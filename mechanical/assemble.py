@@ -8,7 +8,7 @@ over (FLIP: half a turn round X).
 """
 PART = None
 exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
-     .replace('print(f"{k:45s} {v:7.2f}")', 'pass'))
+     .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
 PARTS = ["mid_half", "mid_half", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50"]
@@ -16,6 +16,7 @@ SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
+FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
 PLACE = {
     "mid_half-1": (SAME, (0, -MID_H, 0)),                      # lower: carries the motor, deck down
     "mid_half-2": (FLIP, (0, MID_H, 0)),                       # upper: deck up, its shelf under the upper disc's opening
@@ -32,8 +33,8 @@ PLACE = {
     "pinion-1": (FLIP, (PINION_X, -DISC_Y, -PINION_Z)),
     "bearing_625-1": (SAME, (PIVOT_X, CAP_Y + CAP_T, 0)),
     "bearing_625-2": (FLIP, (PIVOT_X, -CAP_Y - CAP_T, 0)),
-    "pipe_ht50-1": (SAME, (0, CAP_Y + CAP_T, 0)),               # hopper: plain end in the upper cap
-    "pipe_ht50-2": (FLIP, (0, -CAP_Y - CAP_T, 0)),              # outlet
+    "pipe_ht50-1": (FLIP, (0, FIT_Y, 0)),                       # hopper fitting: its socket over the upper cap's spigot
+    "pipe_ht50-2": (SAME, (0, -FIT_Y, 0)),                      # outlet
 }
 model = sw.ActivateDoc3("feeder.SLDASM", False, 0, byref_int())      # another document may be the active one
 comps = {c.Name2: c for c in model.GetComponents(True)}

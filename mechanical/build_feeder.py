@@ -20,7 +20,8 @@ PIPE_ID = PIPE_OD - 2 * PIPE_WALL              # 46.4
 SERVING_ML = 60.0                              # 4 tablespoons (15 ml each)
 BORE_AREA = math.pi * (PIPE_ID / 2) ** 2
 CHAMBER_H = SERVING_ML * 1000 / BORE_AREA      # between the two discs' faces
-SOCKET_DEPTH, SOCKET_WALL, SOCKET_CLEAR = 25.0, 2.4, 0.4
+SPIGOT_L, SPIGOT_CHAMFER = 46.0, 1.0           # printed pipe end on each cap: a fitting's socket slides over it
+SHOULDER_OD = 55.0                             # the fitting's mouth stops on it, above the bearing
 # typical HT pipe piece with a push-fit socket (sizes typical, not measured on a real fitting)
 HT_SPIGOT_L, HT_SOCKET_L, HT_SOCKET_ID, HT_SOCKET_WALL = 100.0, 46.0, 50.8, 2.0
 HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       # seal ring groove bulge, from the socket's floor
@@ -111,15 +112,14 @@ def margin(poly, x, z):
 # ---------------------------------------------------------------- outlines (plan X, Z)
 mh = MOTOR_BODY / 2 + 3.5
 CHAMBER_OD = PIPE_ID + 6.0
-SOCKET_ID = PIPE_OD + SOCKET_CLEAR
-SOCKET_OD = SOCKET_ID + 2 * SOCKET_WALL
 BACK = BACK_X - BLOCK / 2                       # back edge of both plates
 # middle half's deck: chamber ring + back bolts + pivot + the shelf the disc's opening rides over + the motor tab (-Z)
 DECK = [(BACK, BACK_Z + BLOCK / 2), (BACK, -BACK_Z - BLOCK / 2), (-20, -41),
         (PINION_X - mh, -PINION_Z + mh - 6), (PINION_X - mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z - mh),
         (PINION_X + mh, -PINION_Z + mh - 6), (67, -50), (67, -18), (50, 12), (20, 29)]
 # cap's plate: socket + back bolts + pivot bolt
-BRG_BLOCK = (SOCKET_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the socket wall
+BRG_BLOCK = (PIPE_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the shoulder
+SHOULDER_H = BRG_W + 0.5                        # shoulder top above the cap plate
 CAP = [(BACK, -BACK_Z - BLOCK / 2), (BACK, BACK_Z + BLOCK / 2), (10, 33), (BRG_BLOCK[2], BRG_BLOCK[3]), (BRG_BLOCK[2], BRG_BLOCK[1]), (10, -33)]
 RIB = (PINION_X - mh, -PINION_Z - mh, PINION_X - mh + WALL_T, -20.4)       # stiffener: chamber wall to the motor tab
 
@@ -141,8 +141,12 @@ checks = {
     "deck under the disc opening's sweep": min(margin(DECK, x, z) for x, z in sweep) - DISC_HOLE_D / 2,
     "deck round the coupling hole": margin(DECK, PIVOT_X, 0) - BAR_HOLE_D / 2,
     "deck round the motor": min(margin(DECK, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
-    "cap round the socket": min(margin(CAP, SOCKET_OD / 2 * math.cos(t / 10), SOCKET_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
-    "bearing pocket to the socket": PIVOT_X - (BRG_OD + BRG_FIT) / 2 - SOCKET_ID / 2,
+    "cap round the shoulder": min(margin(CAP, SHOULDER_OD / 2 * math.cos(t / 10), SHOULDER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "bearing pocket to the bore": PIVOT_X - (BRG_OD + BRG_FIT) / 2 - PIPE_ID / 2,
+    "axle nut (M5 lock nut, 9.2 over corners) to the fitting's socket": PIVOT_X - 4.6 - (HT_SOCKET_ID / 2 + HT_SOCKET_WALL),
+    "fitting's seal bulge above the axle lock nut (5 high + 1 of bolt)": (SHOULDER_H + HT_SOCKET_L - HT_SEAL_FROM - HT_SEAL_L - HT_SOCKET_WALL) - (BRG_W + 6.0) + 0.6,
+    "spigot wall": PIPE_WALL - 1.2 + 0.6,
+    "fitting socket on the spigot (radial)": (HT_SOCKET_ID - PIPE_OD) / 2 + 0.6,
     "bearing ledge in the cap": (BRG_OD - NUT_HOLE_D) / 2,
     "coupling inside each disc": BAR_L / 2 - (MID_H + RUN_CLEAR) ,
     "motor to the chamber wall": math.hypot(PINION_X - math.copysign(min(abs(PINION_X), MOTOR_BODY / 2), PINION_X), PINION_Z - MOTOR_BODY / 2) - CHAMBER_OD / 2,
@@ -158,7 +162,7 @@ checks = {
     "arm to the decks": MID_H - DECK_T - ARM_T / 2,
 }
 for k, v in checks.items():
-    print(f"{k:45s} {v:7.2f}")
+    print(f"{k:66s} {v:7.2f}")
     assert k in ("chamber height", "middle half height", "ratio") or v >= 0.6, k
 print(f"pinion at X {PINION_X:.2f} Z {-PINION_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
 
@@ -275,15 +279,22 @@ elif PART == "spacer":        # between a middle half and a cap at each back bol
     cut("Bolt hole", 0, RING_T, circles=[(0, 0, BOLT_D)])
     finish("spacer", f"X,Z +-{BLOCK / 2} Y 0..{RING_T}")
 
-elif PART == "cap":           # socket for the 50 mm pipe on a small plate
+elif PART == "cap":           # printed 50 mm pipe end (spigot) on a small plate + bearing pocket
     boss("Plate", 0, CAP_T, polys=[CAP])
-    boss("Pipe socket", CAP_T, CAP_T + SOCKET_DEPTH, circles=[(0, 0, SOCKET_OD), (0, 0, SOCKET_ID)])
+    top = CAP_T + SHOULDER_H + SPIGOT_L
+    boss("Shoulder", CAP_T, CAP_T + SHOULDER_H, circles=[(0, 0, SHOULDER_OD), (0, 0, PIPE_ID)])
+    boss("Spigot", CAP_T + SHOULDER_H, top, circles=[(0, 0, PIPE_OD), (0, 0, PIPE_ID)])
+    model.ClearSelection2(True)                 # lead-in for the fitting's seal ring
+    assert ext.SelectByID2("", "EDGE", PIPE_OD / 2 * M, top * M, 0, False, 0, nothing(), 0)
+    f = fm.InsertFeatureChamfer(4, 1, SPIGOT_CHAMFER * M, math.radians(60), 0, 0, 0, 0)
+    assert f is not None, "chamfer"
+    f.Name = "Spigot lead-in"
     cut("Bore", 0, CAP_T, circles=[(0, 0, PIPE_ID)])
     boss("Bearing block", CAP_T, CAP_T + BRG_W, rects=[BRG_BLOCK])
     cut("Bearing pocket", CAP_T, CAP_T + BRG_W, circles=[(PIVOT_X, 0, BRG_OD + BRG_FIT)])
     cut("Axle nut hole", 0, CAP_T, circles=[(PIVOT_X, 0, NUT_HOLE_D)])
     cut("Back bolt holes", 0, CAP_T, circles=BACK_HOLES)
-    finish("cap", f"X {BACK}..{BRG_BLOCK[2]} Z +-33 Y 0..{CAP_T + SOCKET_DEPTH}")
+    finish("cap", f"X {BACK}..{BRG_BLOCK[2]} Z +-33 Y 0..{top}")
 
 elif PART == "bearing":       # 625: 5 x 16 x 5
     boss("Bearing 625", 0, BRG_W, circles=[(0, 0, BRG_OD), (0, 0, BRG_ID)])

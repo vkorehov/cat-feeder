@@ -41,15 +41,15 @@ Printed parts, each flat on the bed, no supports:
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
 | `mid_half` | 2 | chamber ring, motor tab, stop ribs; the shelf carries the granules left in the upper disc's opening |
-| `cap` | 2 | socket for the pipe + bearing pocket |
+| `cap` | 2 | printed 50 mm pipe end (46 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot |
 
 `pipe_ht50` is a typical HT DN50 pipe piece with a push-fit socket (typical sizes, not measured), shown
-plugged into both caps as the hopper and the outlet.
+pushed over both caps' pipe ends as the hopper and the outlet.
 
 ![assembly](docs/assembly-iso.png)
 
-Top view without the pipes (`docs/assembly-top.png`), side view (`docs/assembly-front.png`).
+Top view without the pipes, caps still with the first socket version (`docs/assembly-top.png`).
 
 Bought: 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
 The second motor and two bearings stay spare.
