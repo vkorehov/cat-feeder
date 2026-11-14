@@ -71,6 +71,22 @@ chamber (heads flush in the upper part's deck, thread cut into the lower part), 
 4 x M3 x 8 for the controller board, 4 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
 (prototype: M3 x 12 for the Hall board). The second motor and two bearings stay spare.
 
+## Printing (sliced 2026-11-14, not printed yet)
+
+CR-10, ABS (`ABS CR-10` + `0.20mm ABS parts @CR-10` as saved, supports off, brim 5 mm), every part on its bed face
+as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in
+`C:\Users\vlad\.orcaslicer-mcp\gcode\`.
+
+| Plate | Parts | Time | ABS |
+|---|---|---|---|
+| `cat_feeder_p1_lower_bracket_shaft_pinion_stand_abs.gcode` | `mid_lower`, `coupling`, `pinion`, `hall_stand` | 8 h 54 min | 49.3 g |
+| `cat_feeder_p2_gear_disc_spacers_abs.gcode` | `disc`, 4 x `spacer`, 2 x `axle_spacer` | 3 h 36 min | 24.8 g |
+| `cat_feeder_p3_plain_disc_upper_bracket_abs.gcode` | `disc_plain`, `mid_upper` | 7 h 11 min | 44.2 g |
+| `cat_feeder_p4_caps_battery_tray_clip_abs.gcode` | 2 x `cap`, `battery_tray`, `battery_clip` | 7 h 22 min | 42.2 g |
+
+Total 27 h 03 min, 160.5 g. The gear disc's brim sits on its teeth: trim it clean. A changed part means a new STL
+(SolidWorks, saved from the part with nothing selected) and a new slice of its plate.
+
 Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,
 between the discs; the screwdriver goes in from the front, past the chamber; the lower part's holes sit 3.3 mm
 higher in their flange so the screwdriver passes over the vibration motor). The pipes clear the wall by 11 mm.
