@@ -29,7 +29,7 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Gears | module 1.5, disc 90 teeth (dia 138 over the tips), pinion 12 teeth: 7.5 : 1 |
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Discs | 2 mm thick (too thin for a granule to ride in the opening), 50 mm opening with a 45 deg bevel that leaves a 0.6 mm cutting edge on the face where the granules are sheared, square hole for the shaft; they stick out of the frame |
-| Axle | M5 x 65 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5) in the caps |
+| Axle | M5 x 65 bolt through the square shaft, a printed spacer (dia 12 x 4, `axle_spacer`) each end between the shaft and the bearing, turning in two 625 bearings (5 x 16 x 5) in the caps; lock nut on the end |
 | Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis, passes 3.8 mm over a Hall sensor on the controller board at rest (both discs closed); the other positions by step count |
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
 | Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 3 mm posts on the lower part beyond the pivot, its inner end under the stop arm. Hall sensor on the centre line 10 mm from the inner end; parts under the arm's sweep (first 16 mm) up to 4 mm high, elsewhere up to 6 mm. 2.4 GHz antenna at the outer end (10 mm), free beyond the deck, the cell and the upper disc. M3 holes: 3.5 from the inner end and 13.5 from the antenna end, 29.9 apart |
@@ -47,11 +47,12 @@ Printed parts, each flat on the bed, no supports:
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm with the magnet bore (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
 | `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor |
-| `mid_upper` | 1 | chamber ring (upper half), shelf that carries the granules left in the upper disc's opening, stop ribs, back flange with two wall screw holes; used turned over |
+| `mid_upper` | 1 | chamber ring (upper half), stop ribs, back flange with two wall screw holes; used turned over. No shelf under the disc's opening any more (2 mm discs) |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `battery_tray` | 1 | plate with two end blocks carrying the cell above the board |
 | `battery_clip` | 1 | bar over the cell, screwed onto the tray's blocks |
 | `hall_stand` | 1 | prototype only: stand for the KY-024 Hall board |
+| `axle_spacer` | 2 | on the axle bolt between the shaft's ends and the bearings |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot (2.6) |
 
 `pipe_ht50` is a typical HT DN50 pipe piece with a push-fit socket (typical sizes, not measured), shown
@@ -59,12 +60,14 @@ pushed over both caps' pipe ends as the hopper and the outlet.
 
 ![assembly](docs/assembly-iso.png)
 
-Inside, upper parts hidden (`docs/assembly-inside.png`): chamber ring, shaft with the stop arm and its magnet over
+Upper bracket with its two tie screws and the axle spacer (`docs/assembly-upper-bracket.png`). Inside, upper parts
+hidden (`docs/assembly-inside.png`): chamber ring, shaft with the stop arm and its magnet over
 the controller board, battery on its tray above the board, vibration motor, stepper.
 
 ![inside](docs/assembly-inside.png)
 
-Bought: 2 bearings 625, M5 x 65 + 2 nuts + lock nut, 2 x M4 x 55 + nuts, 4 x M3 x 8 countersunk for the stepper,
+Bought: 2 bearings 625, M5 x 65 + lock nut, 2 x M3 x 25 countersunk tying the two middle parts together beside the
+chamber (heads flush in the upper part's deck, thread cut into the lower part), 2 x M4 x 55 + nuts, 4 x M3 x 8 countersunk for the stepper,
 4 x M3 x 8 for the controller board, 4 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
 (prototype: M3 x 12 for the Hall board). The second motor and two bearings stay spare.
 

@@ -13,7 +13,8 @@ exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ------
 
 ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
-         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet"]
+         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
+         "axle_spacer", "axle_spacer"]
 FINAL = ["pcb", "battery_tray", "battery", "battery_clip"]                      # finished product: Hall sensor on the controller board
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
@@ -35,6 +36,8 @@ PLACE = {
     "spacer-4": (SAME, (BACK_X, -CAP_Y, -BACK_Z)),
     "motor_16HS2405L20-1": (FLIP, (PINION_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
     "pinion-1": (FLIP, (PINION_X, -DISC_Y, -PINION_Z)),
+    "axle_spacer-1": (SAME, (PIVOT_X, BAR_L / 2, 0)),            # between the shaft's end and the bearing
+    "axle_spacer-2": (FLIP, (PIVOT_X, -BAR_L / 2, 0)),
     "bearing_625-1": (SAME, (PIVOT_X, CAP_Y + CAP_T, 0)),
     "bearing_625-2": (FLIP, (PIVOT_X, -CAP_Y - CAP_T, 0)),
     "pipe_ht50-1": (FLIP, (0, FIT_Y, 0)),                       # hopper fitting: its socket over the upper cap's spigot

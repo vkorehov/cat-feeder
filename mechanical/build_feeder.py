@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, magnet, pcb, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -40,7 +40,12 @@ HOLE_ANGLE = 95.0                              # disc hole away from the pipe wh
 PIVOT_D, BOLT_D = 5.4, 4.4                     # M5 axle bolt through the coupling, M4 through bolts
 BRG_OD, BRG_ID, BRG_W = 16.0, 5.0, 5.0         # the bearings: 625, 5 x 16 x 5 (measured)
 BRG_FIT = 0.2                                  # pocket diameter over the bearing (prints tight)
-NUT_H, NUT_HOLE_D = 4.0, 10.0                  # an M5 nut between the coupling's end and each bearing, turning in the cap
+AXLE_SPACER_L = 4.0                            # printed spacer between the coupling's end and each bearing, on the M5 axle bolt
+AXLE_SPACER_D = BRG_OD - 4.0                   # its outer diameter: clear of the bearing's outer ring
+AXLE_HOLE_D = AXLE_SPACER_D + 1.0              # hole in the cap it turns in
+# two more screws tie the two middle parts together beside the chamber, on the pivot side (marked by the user in
+# the assembly, 2026-11-14): countersunk M3 x 25 from the upper part's deck into the lower part
+TIE_X, TIE_Z, TIE_BLOCK, TIE_DEPTH = 18.5, 23.0, (14.5, 19.0, 23.5, 27.0), 10.0
 BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
 BAR_FIT = 0.2                                  # each side, in the discs' square holes
 ARM_L, ARM_T = 26.0, 8.0                       # stop arm on the coupling: tip radius, thickness along the shaft
@@ -89,7 +94,7 @@ TRAY_POST_GAP = 0.5                            # tray posts beside the board's e
 
 # --- housing plates
 DECK_T, WALL_T = 4.0, 2.4
-CAP_T = NUT_H - RUN_CLEAR                       # cap plate: the axle nut spans it and the gap, the shaft ends flush with the disc
+CAP_T = AXLE_SPACER_L - RUN_CLEAR               # cap plate: the axle spacer spans it and the gap, the shaft ends flush with the disc
 RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
 MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
 BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
@@ -102,7 +107,7 @@ RP_DISC, RP_PIN = MODULE * Z_DISC / 2, MODULE * Z_PINION / 2
 CENTRE = RP_DISC + RP_PIN + CENTRE_EXTRA
 a = math.radians(MOTOR_ANGLE)
 PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
-BAR_L = 2 * (MID_H + RING_T + CAP_T - NUT_H)                                # bearing to bearing less the two nuts
+BAR_L = 2 * (MID_H + RING_T + CAP_T - AXLE_SPACER_L)                        # bearing to bearing less the two spacers
 BAR_HOLE_D = BAR * math.sqrt(2) + 0.6                                       # round hole in the decks
 h = math.radians(HOLE_ANGLE)
 HOLE_X, HOLE_Z = -PIVOT_X * math.cos(h), PIVOT_X * math.sin(h)             # disc's own axes (pivot at 0, 0)
@@ -181,9 +186,9 @@ DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh
                      (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, VIB_DECK[1]), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),
                      (TONGUE_X1, -TONGUE_Z), (TONGUE_X1, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z_IN),
                      (PCB_X0, TONGUE_Z_IN)]
-# upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot + the shelf the
-# upper disc's opening rides over, so the granules left in it do not spill
-DECK_UPPER = back + [(13, -62), (56, -62), (67, -50), (67, -18), (50, 14)]
+# upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot. The shelf under the
+# disc's opening is cut off along the user's sketch (2026-11-14): a 2 mm disc carries no granules in its opening
+DECK_UPPER = back + [(30.09, -42), (50, -20.67), (50, 14)]
 # cap's plate: socket + back bolts + pivot bolt
 BRG_BLOCK = (PIPE_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the shoulder
 SHOULDER_H = BRG_W + 2.5                        # shoulder top above the cap plate: the fitting's seal bulge clears the axle's lock nut
@@ -206,7 +211,12 @@ checks = {
     "pinion root to shaft bore": RF_PIN - SHAFT_BORE / 2,
     "lower deck round the chamber wall": min(margin(DECK_LOWER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
     "upper deck round the chamber wall": min(margin(DECK_UPPER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
-    "upper deck under the disc opening's sweep": min(margin(DECK_UPPER, x, z) for x, z in sweep) - DISC_HOLE_D / 2,
+    "tie screw block inside the chamber wall, clear of the bore": math.hypot(TIE_BLOCK[0], TIE_BLOCK[1]) - PIPE_ID / 2,
+    "tie screw block run into the stop rib": TIE_BLOCK[2] - min(x for x, z in stop_rib(1)),
+    "tie screw hole in its block": min(TIE_X - TIE_BLOCK[0], TIE_BLOCK[2] - TIE_X, TIE_Z - TIE_BLOCK[1], TIE_BLOCK[3] - TIE_Z) - 3.2 + 0.6,
+    "decks under the tie screw blocks": min(margin(d, x, sz * z) for d in (DECK_LOWER, DECK_UPPER) for sz in (1, -1) for x in TIE_BLOCK[0::2] for z in TIE_BLOCK[1::2]) + 0.6,
+    "tie screw blocks below the wall screws' screwdriver line": (WALL_HOLE_Z - 3.5) - TIE_BLOCK[3],
+    "axle spacer in the cap's hole": (AXLE_HOLE_D - AXLE_SPACER_D) / 2 + 0.1,
     "decks round the coupling hole": min(margin(d, PIVOT_X, 0) for d in (DECK_LOWER, DECK_UPPER)) - BAR_HOLE_D / 2,
     "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
     "lower deck round the motor": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
@@ -248,7 +258,7 @@ checks = {
     "fitting's seal bulge above the axle lock nut (5 high + 3 of bolt)": (SHOULDER_H + HT_SOCKET_L - HT_SEAL_FROM - HT_SEAL_L - HT_SOCKET_WALL) - (BRG_W + 8.0) + 0.6,
     "spigot wall": PIPE_WALL - 1.2 + 0.6,
     "fitting socket on the spigot (radial)": (HT_SOCKET_ID - PIPE_OD) / 2 + 0.6,
-    "bearing ledge in the cap": (BRG_OD - NUT_HOLE_D) / 2,
+    "bearing ledge in the cap": (BRG_OD - AXLE_HOLE_D) / 2,
     "coupling inside each disc (of its thickness)": BAR_L / 2 - (MID_H + RUN_CLEAR) - DISC_T + 0.6,
     "coupling's end to the cap": (MID_H + RING_T) - BAR_L / 2 + 0.3,
     "motor to the chamber wall": math.hypot(PINION_X - math.copysign(min(abs(PINION_X), MOTOR_BODY / 2), PINION_X), PINION_Z - MOTOR_BODY / 2) - CHAMBER_OD / 2,
@@ -396,8 +406,14 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     boss("Back web to the chamber", DECK_T, MID_H, rects=[(BACK, -3, -PIPE_ID / 2 - 1.5, 3)])
     boss("Stop rib +Z", DECK_T, MID_H, polys=[stop_rib(1)])
     boss("Stop rib -Z", DECK_T, MID_H, polys=[stop_rib(-1)])
+    boss("Tie screw blocks", DECK_T, MID_H, rects=[(TIE_BLOCK[0], min(sz * TIE_BLOCK[1], sz * TIE_BLOCK[3]), TIE_BLOCK[2], max(sz * TIE_BLOCK[1], sz * TIE_BLOCK[3])) for sz in (-1, 1)])
     cut("Chamber bore", 0, DECK_T, circles=[(0, 0, PIPE_ID)])
     cut("Coupling hole", 0, DECK_T, circles=[(PIVOT_X, 0, BAR_HOLE_D)])
+    if lower:                                   # the screws come from the upper part and cut their thread here
+        cut("Tie screw pilots M3", MID_H - TIE_DEPTH, MID_H, circles=[(TIE_X, sz * TIE_Z, PILOT_D) for sz in (-1, 1)])
+    else:
+        cut("Tie screw holes M3", 0, MID_H, circles=[(TIE_X, sz * TIE_Z, 3.4) for sz in (-1, 1)])
+        cut("Tie screw heads (countersunk M3)", 0, 1.8, circles=[(TIE_X, sz * TIE_Z, 6.4) for sz in (-1, 1)])
     cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
     if lower:
         p = MOTOR_PITCH / 2
@@ -427,12 +443,16 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
     assert f is not None
     f.Name = "Wall screw holes"
-    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 67} Z {-PINION_Z - mh if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {-PINION_Z - mh if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
     boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
     cut("Bolt hole", 0, RING_T, circles=[(0, 0, BOLT_D)])
     finish("spacer", f"X,Z +-{BLOCK / 2} Y 0..{RING_T}")
+
+elif PART == "axle_spacer":   # on the M5 axle bolt between the coupling's end and a bearing's inner ring
+    boss("Spacer", 0, AXLE_SPACER_L, circles=[(0, 0, AXLE_SPACER_D), (0, 0, PIVOT_D)])
+    finish("axle_spacer", f"X,Z +-{AXLE_SPACER_D / 2} Y 0..{AXLE_SPACER_L}")
 
 elif PART == "cap":           # printed 50 mm pipe end (spigot) on a small plate + bearing pocket
     boss("Plate", 0, CAP_T, polys=[CAP])
@@ -447,7 +467,7 @@ elif PART == "cap":           # printed 50 mm pipe end (spigot) on a small plate
     cut("Bore", 0, CAP_T, circles=[(0, 0, PIPE_ID)])
     boss("Bearing block", CAP_T, CAP_T + BRG_W, rects=[BRG_BLOCK])
     cut("Bearing pocket", CAP_T, CAP_T + BRG_W, circles=[(PIVOT_X, 0, BRG_OD + BRG_FIT)])
-    cut("Axle nut hole", 0, CAP_T, circles=[(PIVOT_X, 0, NUT_HOLE_D)])
+    cut("Axle spacer hole", 0, CAP_T, circles=[(PIVOT_X, 0, AXLE_HOLE_D)])
     cut("Back bolt holes", 0, CAP_T, circles=BACK_HOLES)
     finish("cap", f"X {BACK}..{BRG_BLOCK[2]} Z +-33 Y 0..{top}")
 
