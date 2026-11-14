@@ -59,8 +59,7 @@ MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.
 # --- vibration motor (shakes the granules loose): disc dia 29 x 6.3 (measured), in a ring on the lower deck
 VIB_D, VIB_H, VIB_FIT, VIB_WALL = 29.0, 6.3, 0.2, 1.6
 VIB_X, VIB_Z = 66.0, -42.8                     # right beside the controller board, partly under the battery tray, clear of the stepper
-VIB_NOTCH_W = 8.0                              # the ring is cut through along the lower wall screw's line: the screwdriver passes
-                                               # there before the vibrator is pressed in; its wires leave through the same cut
+VIB_WIRE_W, VIB_WIRE_ANGLE = 6.0, 135.0        # one gap in the ring for the wires: width, direction (deg from +X towards +Z): to the board
 
 # --- home sensor: magnet in the stop arm, passing over a Hall sensor on the controller board at the rest position
 # (both discs closed); the other positions by step count
@@ -100,6 +99,7 @@ MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make t
 BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
 BLOCK = 10.0                                   # square blocks and spacers round them
 WALL_HOLE_D, WALL_HOLE_Z = 4.5, 35.0           # wall screws: two per middle part, through the back flange (along X)
+WALL_HOLE_Y_LOWER = 14.0                       # lower part's holes above its bed: high, so the screwdriver passes over the vibrator
 FLANGE_T, FLANGE_Z = 3.0, 42.0                 # back flange against the wall: thickness, half width
 HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
 
@@ -223,7 +223,9 @@ checks = {
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
     "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
     "vibrator ring to the tray's posts": (-TRAY_POST_Z - PCB_POST / 2) - (VIB_Z + VIB_RING_OD / 2),
-    "vibrator held beyond the screwdriver cut (ring left on the board's side)": (VIB_Z + VIB_RING_OD / 2) - (-WALL_HOLE_Z + VIB_NOTCH_W / 2) - VIB_WALL + 0.6,
+    "lower wall screw's screwdriver (dia 6) over the vibrator": (WALL_HOLE_Y_LOWER - 3.0) - (DECK_T + VIB_H),
+    "lower wall screw's screwdriver (dia 7) past the battery tray": (WALL_HOLE_Z - 3.5) - TRAY[3],
+    "lower wall screw hole to the flange's top edge": MID_H - WALL_HOLE_Y_LOWER - WALL_HOLE_D / 2 - 1.0 + 0.6,
     "upper wall screw's screwdriver (dia 7) past the battery tray": (WALL_HOLE_Z - 3.5) - TRAY[3],
     "clip screw pilot in its block": (TRAY_BLOCK[1] - PILOT_D) / 2 - 1.0 + 0.6,
     "clip's screw heads (2.5) to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T + 0.2 + CLIP_T + 2.5),
@@ -422,8 +424,11 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
         cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
-        cut("Vibrator ring cut for the wall screw's screwdriver and the wires", DECK_T, DECK_T + VIB_H,
-            rects=[(VIB_X - VIB_RING_OD / 2 - 0.5, -WALL_HOLE_Z - VIB_NOTCH_W / 2, VIB_X + VIB_RING_OD / 2 + 0.5, -WALL_HOLE_Z + VIB_NOTCH_W / 2)])
+        ca, sa = math.cos(math.radians(VIB_WIRE_ANGLE)), math.sin(math.radians(VIB_WIRE_ANGLE))
+        gap = [(VIB_X + r * ca - t * sa, VIB_Z + r * sa + t * ca)
+               for r, t in ((VIB_D / 2 - 1.5, -VIB_WIRE_W / 2), (VIB_RING_OD / 2 + 0.5, -VIB_WIRE_W / 2),
+                            (VIB_RING_OD / 2 + 0.5, VIB_WIRE_W / 2), (VIB_D / 2 - 1.5, VIB_WIRE_W / 2))]
+        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H, polys=[gap])
         boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H,
              rects=[sq(x, z, PCB_POST) for x, z in PCB_HOLES[:2]] +
                    [(x - PCB_POST / 2, min(z - sz * PCB_POST / 2, sz * (TRAY_POST_Z - PCB_POST / 2)),
@@ -437,7 +442,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
     for z in (-WALL_HOLE_Z, WALL_HOLE_Z):
-        sm.CreateCircleByRadius(z * M, (DECK_T + MID_H) / 2 * M, 0, WALL_HOLE_D / 2 * M)
+        sm.CreateCircleByRadius(z * M, (WALL_HOLE_Y_LOWER if lower else (DECK_T + MID_H) / 2) * M, 0, WALL_HOLE_D / 2 * M)
     sm.InsertSketch(True)
     f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
