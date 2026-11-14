@@ -1,3 +1,8 @@
+*.PcbDoc filter=lfs diff=lfs merge=lfs -text
+*.PcbLib filter=lfs diff=lfs merge=lfs -text
+*.SchDoc -text
+*.SCHLIB -text
+*.PrjPcb -text
 *.SLDPRT filter=lfs diff=lfs merge=lfs -text
 *.SLDASM filter=lfs diff=lfs merge=lfs -text
 *.SLDDRW filter=lfs diff=lfs merge=lfs -text
