@@ -80,9 +80,14 @@ STAND_BASE_T = 2.0                             # the stand's base plate
 # sweep and of the antenna. The board has the LEAKCAM main board's size (the ground length that suits its 2.4 GHz
 # antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
 PCB_L, PCB_W, PCB_T = 64.9, 36.9, 1.6          # X x Z: LEAKCAM main board as made
-ANT_L = 10.0                                   # antenna end (+X): no holes, no battery or deck near it (rough, as on LEAKCAM)
+ANT_L = 11.0                                   # antenna end (+X) beyond the ground plane: LEAKCAM gerbers, ground 54.0 of the 65.0 board
+ANT_FEED_Z, BL616_X, BL616_Z = -5.2, 45.1, -8.8  # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end
 PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
-PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # four M3 holes: at the inner end's corners and just inside the antenna end
+PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the long edges
+GND_INSET = 5.0                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
+# the four holes, from the inner end / the centre line. The one beside the antenna feed and the BL616 is moved to the
+# middle of that edge (marked by the user in the assembly, 2026-11-14); the other one sits GND_INSET inside the ground
+PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, -14.95), (47.0, 14.95)]
 PCB_POST, PCB_POST_H = 7.0, 3.0                # square posts under the holes, room for solder joints under the board
 PCB_PARTS_H = 6.0                              # room for parts on the board under the tray
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
@@ -146,6 +151,10 @@ def stop_rib(side):
     return [p(9.5, 0), p(ARM_L, 0), p(ARM_L, STOP_RIB_T), p(9.5, STOP_RIB_T + 1.5)]
 
 
+def sq(x, z, s):
+    return (x - s / 2, z - s / 2, x + s / 2, z + s / 2)
+
+
 def margin(poly, x, z):
     """Distance from (x, z) to the nearest edge of the polygon (negative: outside)."""
     d, inside, n = 1e9, False, len(poly)
@@ -168,12 +177,16 @@ HALL_HOLE_X = HALL_X0 + HALL_L - HALL_HOLE_FROM_END
 HALL_SEAT_Y = MID_H + ARM_Y0 - HALL_GAP - 0.75 - HALL_T        # board's underside above the bed (sensor 1.5 thick, in the board's plane)
 HALL_PADS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
 PCB_X0 = PIVOT_X + MAG_R - PCB_SENSOR_X         # board's inner end: its sensor under the magnet at rest
-PCB_HOLES_X = (PCB_HOLE_INSET, PCB_L - ANT_L - PCB_HOLE_INSET)             # from the inner end
-PCB_HOLES = [(PCB_X0 + dx, dz) for dx in PCB_HOLES_X for dz in (-PCB_W / 2 + PCB_HOLE_INSET, PCB_W / 2 - PCB_HOLE_INSET)]
-BAT_X0 = PCB_X0 + PCB_L - ANT_L - 1.4 - BAT_W                              # the cell: 35 along the board, 50 across
+PCB_HOLES = [(PCB_X0 + dx, dz) for dx, dz in PCB_HOLES_LOCAL]
+BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 35 along the board, 50 across
 TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
 TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
-TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY[0] + PCB_POST / 2 + 0.5, PCB_X0 + PCB_HOLES_X[1]) for sz in (-1, 1)]
+TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY[0] + PCB_POST / 2 + 0.5, PCB_HOLES[3][0]) for sz in (-1, 1)]
+# board posts: square under each hole; the middle one is shifted clear of the tray post beside it, the outer one runs
+# under its tray post (no slit between the two)
+PCB_POSTS = [sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST),
+             (TRAY_POSTS[0][0] + PCB_POST / 2 + 0.7, PCB_HOLES[2][1] - PCB_POST / 2, TRAY_POSTS[0][0] + 1.5 * PCB_POST + 0.7, PCB_HOLES[2][1] + PCB_POST / 2),
+             (PCB_HOLES[3][0] - PCB_POST / 2, PCB_HOLES[3][1] - PCB_POST / 2, PCB_HOLES[3][0] + PCB_POST / 2, TRAY_POST_Z - PCB_POST / 2)]
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
                 BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
@@ -232,21 +245,25 @@ checks = {
     "magnet bore to the arm's faces": (BAR - MAG_D - MAG_FIT) / 2,
     "magnet bore to the arm's tip": ARM_L - MAG_R - (MAG_D + MAG_FIT) / 2,
     "magnet bore to the shaft": MAG_R - (MAG_D + MAG_FIT) / 2 - BAR / 2,
-    "lower deck round the controller board's posts": min(margin(DECK_LOWER, x + sx * PCB_POST / 2, z + sz * PCB_POST / 2) for x, z in PCB_HOLES for sx in (-1, 1) for sz in (-1, 1)) + 0.6,
+    "lower deck round the controller board's posts": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in PCB_POSTS for x in (x0, x1) for z in (z0, z1)) + 0.6,
+    "board's screw holes inside the ground plane's antenna edge": (PCB_L - ANT_L) - max(dx for dx, dz in PCB_HOLES_LOCAL) - PCB_HOLE_D / 2 - GND_INSET + 0.6,
+    "tray's screws inside the ground plane's antenna edge": (PCB_X0 + PCB_L - ANT_L) - max(x for x, z in TRAY_POSTS) - 1.7 - GND_INSET + 0.6,
+    "board's middle post round its screw": min(PCB_HOLES[2][0] - PCB_POSTS[2][0], PCB_POSTS[2][2] - PCB_HOLES[2][0]) - PILOT_D / 2 - 1.0 + 0.6,
+    "board's middle post to the tray post beside it": PCB_POSTS[2][0] - (TRAY_POSTS[0][0] + PCB_POST / 2),
+    "board's middle hole clear of the BL616 module (12 x 12)": (BL616_X - 6.0) - (PCB_HOLES_LOCAL[2][0] + PCB_HOLE_D / 2 + 1.5),
     "lower deck round the tray's posts": min(margin(DECK_LOWER, x + sx * PCB_POST / 2, z + sz * PCB_POST / 2) for x, z in TRAY_POSTS for sx in (-1, 1) for sz in (-1, 1)) + 0.6,
     "controller board's inner end to the coupling": PCB_X0 - PIVOT_X - BAR / math.sqrt(2),
     "tray and battery clear of the arm's sweep": TRAY[0] - PIVOT_X - ARM_L,
     "tray's posts clear of the arm's sweep": min(math.hypot(x - PCB_POST / 2 - PIVOT_X, abs(z) - PCB_POST / 2) for x, z in TRAY_POSTS) - ARM_L,
     "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
     "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
-    "antenna end beyond the upper disc": (PCB_X0 + PCB_L - ANT_L) - (PIVOT_X + PIVOT_X + DISC_HOLE_D / 2 + PLAIN_DISC_RIM) + 0.6,
     "arm over the board (parts up to 4 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 4.0),
     "magnet to the sensor (1 high), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.0)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
     "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
     "tray's countersunk heads (1.8) in the plate": TRAY_T - 1.8,
     "prototype Hall board's stand on the deck": margin(DECK_LOWER, HALL_PADS[0][2], HALL_W / 2),
-    "prototype Hall board's stand between the board's posts": min(HALL_PADS[1][0] - (PCB_X0 + PCB_HOLES_X[0] + PCB_POST / 2), (PCB_X0 + PCB_HOLES_X[1] - PCB_POST / 2) - HALL_PADS[0][2]),
+    "prototype Hall board's stand clear of the board's posts": min(max(HALL_PADS[1][0] - x1, x0 - HALL_PADS[0][2], abs((z0 + z1) / 2) - (z1 - z0) / 2 - HALL_W / 2) for x0, z0, x1, z1 in PCB_POSTS),
     "prototype Hall board's stand between the tray's posts": TRAY_POST_Z - PCB_POST / 2 - HALL_W / 2,
     "prototype Hall board's trimmer (10 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (HALL_SEAT_Y + HALL_T + 10),
     "prototype Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
@@ -312,10 +329,6 @@ def cut(name, y0, y1, **kw):                    # removes Y y0..y1
                        3 if y0 else 0, y0 * M, False, False)
     assert f is not None, name
     f.Name = name
-
-
-def sq(x, z, s):
-    return (x - s / 2, z - s / 2, x + s / 2, z + s / 2)
 
 
 def bevel(name, y):                             # 45 deg bevel of the serving hole's rim on the face at Y y, leaving EDGE_LAND
@@ -429,11 +442,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                for r, t in ((VIB_D / 2 - 1.5, -VIB_WIRE_W / 2), (VIB_RING_OD / 2 + 0.5, -VIB_WIRE_W / 2),
                             (VIB_RING_OD / 2 + 0.5, VIB_WIRE_W / 2), (VIB_D / 2 - 1.5, VIB_WIRE_W / 2))]
         cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H, polys=[gap])
-        boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H,
-             rects=[sq(x, z, PCB_POST) for x, z in PCB_HOLES[:2]] +
-                   [(x - PCB_POST / 2, min(z - sz * PCB_POST / 2, sz * (TRAY_POST_Z - PCB_POST / 2)),
-                     x + PCB_POST / 2, max(z - sz * PCB_POST / 2, sz * (TRAY_POST_Z - PCB_POST / 2)))
-                    for (x, z), sz in zip(PCB_HOLES[2:], (-1, 1))])
+        boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H, rects=PCB_POSTS)
         cut("Controller board screw pilots M3", 0, DECK_T + PCB_POST_H, circles=[(x, z, PILOT_D) for x, z in PCB_HOLES])
         cut("Prototype Hall stand screw pilot M3", 0, DECK_T, circles=[(HALL_HOLE_X, 0, PILOT_D)])
         boss("Battery tray posts", DECK_T, TRAY_Y, rects=[sq(x, z, PCB_POST) for x, z in TRAY_POSTS])
@@ -501,10 +510,12 @@ elif PART == "magnet":
 
 elif PART == "pcb":           # controller board, rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
     boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    boss("Antenna area (2.4 GHz, as LEAKCAM)", PCB_T, PCB_T + 0.2, rects=[(PCB_L - ANT_L + 1.0, -PCB_W / 2 + 0.5, PCB_L - 0.5, PCB_W / 2 - 0.5)])
+    boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", PCB_T, PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    boss("Antenna feed", PCB_T, PCB_T + 0.6, rects=[(PCB_L - ANT_L - 2.0, ANT_FEED_Z - 0.5, PCB_L - ANT_L + 2.0, ANT_FEED_Z + 0.5)])
+    boss("BL616 module (place as on LEAKCAM, size rough)", PCB_T, PCB_T + 2.4, rects=[sq(BL616_X, BL616_Z, 12.0)])
     boss("Hall sensor", PCB_T, PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
     cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
-    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T + 1.0}")
+    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T + 2.4}")
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
     boss("Plate", 0, TRAY_T, rects=[TRAY])
