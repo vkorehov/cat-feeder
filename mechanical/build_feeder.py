@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, pinion, mid_half, ring, cap. PART = None only computes and prints the numbers.
+PART: disc, pinion, coupling, mid_half, spacer, cap, bearing. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -29,9 +29,15 @@ DISC_T, RUN_CLEAR = 6.0, 0.3                   # disc thickness, gap to the plat
 PIVOT_X = 36.0                                 # disc pivot from the pipe axis
 DISC_HOLE_D = 50.0                             # the disc's opening: the full 50 mm pipe circle
 HOLE_ANGLE = 95.0                              # disc hole away from the pipe when closed (deg round the pivot)
-PIVOT_D, BOLT_D = 5.4, 4.4                     # M5 pivot bolt, M4 through bolts
-STOP_R, STOP_SLOT_W = 40.0, 4.6                # M4 stop bolt in the disc's arc slot
-MOTOR_ANGLE = 16.0                             # motors each side of the X axis, behind the pivot (deg)
+PIVOT_D, BOLT_D = 5.4, 4.4                     # M5 axle bolt through the coupling, M4 through bolts
+BRG_OD, BRG_ID, BRG_W = 16.0, 5.0, 5.0         # the user's bearings: 16 x 5 measured, width 5 assumed (625)
+BRG_FIT = 0.2                                  # pocket diameter over the bearing (prints tight)
+NUT_H, NUT_HOLE_D = 4.0, 10.0                  # an M5 nut between the coupling's end and each bearing, turning in the cap
+BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
+BAR_FIT = 0.2                                  # each side, in the discs' square holes
+ARM_L, ARM_T = 26.0, 8.0                       # stop arm on the coupling: tip radius, thickness along the shaft
+STOP_RIB_T = 5.0                               # stop ribs in the middle halves, +-HOLE_ANGLE from the rest position
+MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
 
 # --- motor (build_motor.py)
 MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.0, 17.5, 30.7
@@ -40,16 +46,16 @@ MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.
 DECK_T, CAP_T, WALL_T = 4.0, 3.0, 2.4
 RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
 MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
-X0, X1, ZH = -38.0, 134.0, 74.0                # plate outline X0..X1, Z -ZH..ZH
-CORNERS = [(x, z) for x in (X0 + 7, X1 - 7) for z in (-ZH + 7, ZH - 7)]
-BLOCK = 12.0                                   # square blocks round the M4 corner bolts
+BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
+BLOCK = 10.0                                   # square blocks and spacers round them
 HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
 
 RP_DISC, RP_PIN = MODULE * Z_DISC / 2, MODULE * Z_PINION / 2
 CENTRE = RP_DISC + RP_PIN + CENTRE_EXTRA
 a = math.radians(MOTOR_ANGLE)
-PINION_X, PINION_Z = PIVOT_X + CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
-STOP_X = PIVOT_X + STOP_R
+PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
+BAR_L = 2 * (MID_H + RING_T + CAP_T - NUT_H)                                # bearing to bearing less the two nuts
+BAR_HOLE_D = BAR * math.sqrt(2) + 0.6                                       # round hole in the decks
 h = math.radians(HOLE_ANGLE)
 HOLE_X, HOLE_Z = -PIVOT_X * math.cos(h), PIVOT_X * math.sin(h)             # disc's own axes (pivot at 0, 0)
 
@@ -78,46 +84,80 @@ def gear(z, gap_at=None):
     return pts, rf, ra
 
 
-def arc_slot(r, a0, a1, w):
-    """Slot along radius r round (0, 0), pivot angles a0..a1 (0 = towards the pipe, as HOLE_ANGLE)."""
-    rad = lambda ang: (-math.cos(math.radians(ang)), math.sin(math.radians(ang)))      # outwards
-    tan = lambda ang: (math.sin(math.radians(ang)), math.cos(math.radians(ang)))       # towards larger angles
-    n = int((a1 - a0) / 2.5) + 1
-    outer = [(rad(t)[0] * (r + w / 2), rad(t)[1] * (r + w / 2)) for t in (a0 + (a1 - a0) * i / n for i in range(n + 1))]
-    inner = [(rad(t)[0] * (r - w / 2), rad(t)[1] * (r - w / 2)) for t in (a1 - (a1 - a0) * i / n for i in range(n + 1))]
+def stop_rib(side):
+    """Rib from the chamber wall that the stop arm meets, HOLE_ANGLE from the rest position (side +1 / -1 in Z)."""
+    t = math.radians(HOLE_ANGLE - 90)
+    u = (-math.sin(t), side * math.cos(t))              # the arm's direction at this stop
+    n = (-math.cos(t), -side * math.sin(t))             # from the arm's face towards the pipe
+    p = lambda s_, t_: (PIVOT_X + BAR / 2 * n[0] + s_ * u[0] + t_ * n[0], BAR / 2 * n[1] + s_ * u[1] + t_ * n[1])
+    return [p(9.5, 0), p(ARM_L, 0), p(ARM_L, STOP_RIB_T), p(9.5, STOP_RIB_T + 1.5)]
 
-    def end(ang, sign):         # half circle from the outer edge (sign 1, at a1) or the inner edge (-1, at a0)
-        (ux, uz), (tx, tz) = rad(ang), tan(ang)
-        return [(r * ux + w / 2 * sign * (math.cos(t) * ux + math.sin(t) * tx),
-                 r * uz + w / 2 * sign * (math.cos(t) * uz + math.sin(t) * tz))
-                for t in (math.pi * i / 8 for i in range(1, 8))]
-    return outer + end(a1, 1) + inner + end(a0, -1)
 
+def margin(poly, x, z):
+    """Distance from (x, z) to the nearest edge of the polygon (negative: outside)."""
+    d, inside, n = 1e9, False, len(poly)
+    for i in range(n):
+        (xa, za), (xb, zb) = poly[i], poly[(i + 1) % n]
+        t = max(0.0, min(1.0, ((x - xa) * (xb - xa) + (z - za) * (zb - za)) / ((xb - xa) ** 2 + (zb - za) ** 2)))
+        d = min(d, math.hypot(x - xa - t * (xb - xa), z - za - t * (zb - za)))
+        if (za > z) != (zb > z) and x < xa + (z - za) * (xb - xa) / (zb - za):
+            inside = not inside
+    return d if inside else -d
+
+
+# ---------------------------------------------------------------- outlines (plan X, Z)
+mh = MOTOR_BODY / 2 + 3.5
+CHAMBER_OD = PIPE_ID + 6.0
+SOCKET_ID = PIPE_OD + SOCKET_CLEAR
+SOCKET_OD = SOCKET_ID + 2 * SOCKET_WALL
+BACK = BACK_X - BLOCK / 2                       # back edge of both plates
+# middle half's deck: chamber ring + back bolts + pivot + the shelf the disc's opening rides over + the motor tab (-Z)
+DECK = [(BACK, BACK_Z + BLOCK / 2), (BACK, -BACK_Z - BLOCK / 2), (-20, -41),
+        (PINION_X - mh, -PINION_Z + mh - 6), (PINION_X - mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z - mh),
+        (PINION_X + mh, -PINION_Z + mh - 6), (67, -50), (67, -18), (50, 12), (20, 29)]
+# cap's plate: socket + back bolts + pivot bolt
+BRG_BLOCK = (SOCKET_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the socket wall
+CAP = [(BACK, -BACK_Z - BLOCK / 2), (BACK, BACK_Z + BLOCK / 2), (10, 33), (BRG_BLOCK[2], BRG_BLOCK[3]), (BRG_BLOCK[2], BRG_BLOCK[1]), (10, -33)]
+RIB = (PINION_X - mh, -PINION_Z - mh, PINION_X - mh + WALL_T, -20.4)       # stiffener: chamber wall to the motor tab
 
 # ---------------------------------------------------------------- numbers and gap checks
 _, RF_DISC, RA_DISC = gear(Z_DISC)
 _, RF_PIN, RA_PIN = gear(Z_PINION)
+sweep = [(PIVOT_X - PIVOT_X * math.cos(math.radians(d)), -PIVOT_X * math.sin(math.radians(d))) for d in range(0, int(HOLE_ANGLE) + 1, 5)]
 checks = {
     "chamber height": CHAMBER_H,
     "middle half height": MID_H,
     "ratio": Z_DISC / Z_PINION,
-    "disc seal round the pipe bore when closed": 2 * PIVOT_X * math.sin(h / 2) - (PIPE_ID + DISC_HOLE_D) / 2,   # hole edge to bore edge
+    "shaft end beyond the pinion's disc": MOTOR_SHAFT_L - DECK_T - RING_T,
+    "disc seal round the pipe bore when closed": 2 * PIVOT_X * math.sin(h / 2) - (PIPE_ID + DISC_HOLE_D) / 2,
     "disc hole to tooth root": RF_DISC - (PIVOT_X + DISC_HOLE_D / 2),
-    "disc hole to pivot hole": PIVOT_X - DISC_HOLE_D / 2 - PIVOT_D / 2,
-    "disc tip to ring wall (Z)": ZH - RA_DISC - 1.0,
-    "disc tip to ring wall (X0)": (PIVOT_X - RA_DISC - 1.0) - X0,
+    "disc hole to coupling hole": PIVOT_X - DISC_HOLE_D / 2 - (BAR / 2 + BAR_FIT) / math.cos(math.radians(HOLE_ANGLE - 90)),
+    "disc tips to the back bolt blocks": math.hypot(PIVOT_X - (BACK_X + BLOCK / 2), BACK_Z - BLOCK / 2) - RA_DISC,
     "pinion root to shaft bore": RF_PIN - SHAFT_BORE / 2,
-    "motors apart": 2 * PINION_Z - MOTOR_BODY,
-    "motor to end wall": (X1 - WALL_T) - (PINION_X + MOTOR_BODY / 2),
-    "motor to stop bolt block": (PINION_X - MOTOR_BODY / 2) - (STOP_X + 5),
-    "other motor's top to this deck": (2 * MID_H - DECK_T) - (DECK_T + MOTOR_H),
-    "shaft end above the cap": MOTOR_SHAFT_L - DECK_T - RING_T - CAP_T,
-    "socket to pivot bolt washer": PIVOT_X - 5 - (PIPE_OD / 2 + SOCKET_CLEAR / 2 + SOCKET_WALL),
+    "deck round the chamber wall": min(margin(DECK, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "deck under the disc opening's sweep": min(margin(DECK, x, z) for x, z in sweep) - DISC_HOLE_D / 2,
+    "deck round the coupling hole": margin(DECK, PIVOT_X, 0) - BAR_HOLE_D / 2,
+    "deck round the motor": min(margin(DECK, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "cap round the socket": min(margin(CAP, SOCKET_OD / 2 * math.cos(t / 10), SOCKET_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "bearing pocket to the socket": PIVOT_X - (BRG_OD + BRG_FIT) / 2 - SOCKET_ID / 2,
+    "bearing ledge in the cap": (BRG_OD - NUT_HOLE_D) / 2,
+    "coupling inside each disc": BAR_L / 2 - (MID_H + RUN_CLEAR) ,
+    "motor to the chamber wall": math.hypot(PINION_X - math.copysign(min(abs(PINION_X), MOTOR_BODY / 2), PINION_X), PINION_Z - MOTOR_BODY / 2) - CHAMBER_OD / 2,
+    "motor to the stop arm's sweep": math.hypot(max(0, abs(PINION_X - PIVOT_X) - MOTOR_BODY / 2), PINION_Z - MOTOR_BODY / 2) - ARM_L,
+    "motor top to the other half's deck": (2 * MID_H - DECK_T) - (DECK_T + MOTOR_H),
+    "rib to the motor": (PINION_X - MOTOR_BODY / 2) - RIB[2],
+    "rib end inside the chamber wall": math.hypot(RIB[0], RIB[3]) - PIPE_ID / 2,
+    "chamber wall beyond the rib end": CHAMBER_OD / 2 - math.hypot(RIB[2], RIB[3]),
+    "coupling corner to chamber wall": PIVOT_X - CHAMBER_OD / 2 - BAR / math.sqrt(2),
+    "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
+    "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
+    "chamber wall beyond the stop rib root": CHAMBER_OD / 2 - math.hypot(*stop_rib(1)[3]),
+    "arm to the decks": MID_H - DECK_T - ARM_T / 2,
 }
 for k, v in checks.items():
     print(f"{k:45s} {v:7.2f}")
-    assert k in ("chamber height", "middle half height", "ratio", "shaft end above the cap") or v >= 0.6, k
-print(f"pinion at X {PINION_X:.2f} Z -/+{PINION_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
+    assert k in ("chamber height", "middle half height", "ratio") or v >= 0.6, k
+print(f"pinion at X {PINION_X:.2f} Z {-PINION_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
 
 # ---------------------------------------------------------------- SolidWorks helpers
 if PART:
@@ -168,20 +208,18 @@ def finish(name, expect):
     print("saved:", ext.SaveAs(OUT + "\\" + name + ".SLDPRT", 0, 1, nothing(), e, w), e.value)
 
 
-OUTLINE = [(X0, -ZH, X1, ZH)]
-CORNER_HOLES = [(x, z, BOLT_D) for x, z in CORNERS]
+BACK_HOLES = [(BACK_X, z, BOLT_D) for z in (-BACK_Z, BACK_Z)]
 
 # ---------------------------------------------------------------- parts
 if PART == "disc":            # gate disc = 90-tooth gear; axes: pivot at 0, 0; the pipe is towards -X
     pts, rf, ra = gear(Z_DISC)
     boss("Gear disc", 0, DISC_T, polys=[pts])
     cut("Serving hole", 0, DISC_T, circles=[(HOLE_X, HOLE_Z, DISC_HOLE_D)])
-    cut("Pivot hole", 0, DISC_T, circles=[(0, 0, PIVOT_D)])
-    cut("Stop slot", 0, DISC_T, polys=[arc_slot(STOP_R, 180, 180 + HOLE_ANGLE, STOP_SLOT_W)])
+    cut("Coupling hole", 0, DISC_T, rects=[sq(0, 0, BAR + 2 * BAR_FIT)])
     finish("disc", f"X,Z +-{ra} Y 0..{DISC_T}")
 
 elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round 5 mm shaft
-    pts, rf, ra = gear(Z_PINION, gap_at=MOTOR_ANGLE)
+    pts, rf, ra = gear(Z_PINION)       # a tooth towards the pivot: the disc has a gap there (motor at 90 deg)
     boss("Gear", 0, DISC_T, polys=[pts])
     boss("Hub", DISC_T, DISC_T + HUB_L, circles=[(0, 0, HUB_D)])
     cut("Shaft bore", 0, DISC_T + HUB_L, circles=[(0, 0, SHAFT_BORE)])
@@ -196,40 +234,54 @@ elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round
     f.Name = "Set screw pilot M3"
     finish("pinion", f"X,Z +-{ra} Y 0..{DISC_T + HUB_L}")
 
+elif PART == "coupling":      # square shaft through both discs + stop arm; printed lying, shaft along X, pivot axis at Y BAR/2, Z 0
+    boss("Shaft", 0, BAR, rects=[(-BAR_L / 2, -BAR / 2, BAR_L / 2, BAR / 2)])
+    boss("Stop arm", 0, BAR, rects=[(-ARM_T / 2, BAR / 2 - 0.5, ARM_T / 2, ARM_L)])
+    model.ClearSelection2(True)                 # M5 pivot bolt bore along the shaft, from the Right Plane (Y, Z)
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    sm.CreateCircleByRadius(0, BAR / 2 * M, 0, PIVOT_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None
+    f.Name = "Pivot bolt bore M5"
+    finish("coupling", f"X +-{BAR_L / 2:.2f} Y 0..{BAR} Z {-BAR / 2}..{ARM_L}")
+
 elif PART == "mid_half":      # deck on the bed (the disc runs on it), walls up; two of them make the chamber
-    boss("Deck", 0, DECK_T, rects=OUTLINE)
-    boss("Outer wall", DECK_T, MID_H, rects=OUTLINE + [(X0 + WALL_T, -ZH + WALL_T, X1 - WALL_T, ZH - WALL_T)])
-    boss("Chamber wall", DECK_T, MID_H, circles=[(0, 0, PIPE_ID + 6.0), (0, 0, PIPE_ID)])
-    boss("Corner bolt blocks", DECK_T, MID_H,
-         rects=[(X0 if x < 48 else X1 - BLOCK, -ZH if z < 0 else ZH - BLOCK,
-                 X0 + BLOCK if x < 48 else X1, -ZH + BLOCK if z < 0 else ZH) for x, z in CORNERS])
-    boss("Spine: pivot and stop bolt", DECK_T, MID_H, rects=[(PIPE_ID / 2 + 2.0, -6, STOP_X + 5, 6)])
+    boss("Deck", 0, DECK_T, polys=[DECK])
+    boss("Chamber wall", DECK_T, MID_H, circles=[(0, 0, CHAMBER_OD), (0, 0, PIPE_ID)])
+    boss("Back bolt blocks", DECK_T, MID_H, rects=[sq(BACK_X, z, BLOCK) for z in (-BACK_Z, BACK_Z)])
+    boss("Back wall", DECK_T, MID_H, rects=[(BACK, -BACK_Z, BACK + WALL_T, BACK_Z)])
+    boss("Back web to the chamber", DECK_T, MID_H, rects=[(BACK, -3, -PIPE_ID / 2 - 1.5, 3)])
+    boss("Stop rib +Z", DECK_T, MID_H, polys=[stop_rib(1)])
+    boss("Stop rib -Z", DECK_T, MID_H, polys=[stop_rib(-1)])
+    boss("Motor tab rib", DECK_T, MID_H, rects=[RIB])
     cut("Chamber bore", 0, DECK_T, circles=[(0, 0, PIPE_ID)])
-    cut("Pivot hole", 0, MID_H, circles=[(PIVOT_X, 0, PIVOT_D)])
-    cut("Stop bolt hole", 0, MID_H, circles=[(STOP_X, 0, BOLT_D)])
-    cut("Corner bolt holes", 0, MID_H, circles=CORNER_HOLES)
+    cut("Coupling hole", 0, DECK_T, circles=[(PIVOT_X, 0, BAR_HOLE_D)])
+    cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
     p = MOTOR_PITCH / 2
     screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
     cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
     cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
     cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
-    cut("Wire window", MID_H - 6, MID_H, rects=[(X1 - WALL_T - 0.5, -8, X1 + 0.5, 8)])
-    finish("mid_half", f"X {X0}..{X1} Z +-{ZH} Y 0..{MID_H:.2f}")
+    finish("mid_half", f"X {BACK}..67 Z {-PINION_Z - mh:.2f}..29 Y 0..{MID_H:.2f}")
 
-elif PART == "ring":          # spacer round the disc and the pinion
-    boss("Ring", 0, RING_T, rects=OUTLINE)
-    cut("Disc room", 0, RING_T, circles=[(PIVOT_X, 0, 2 * (RA_DISC + 1.0))])
-    cut("Pinion room", 0, RING_T, circles=[(PINION_X, -PINION_Z, 2 * (RA_PIN + 1.2))])
-    cut("Corner bolt holes", 0, RING_T, circles=CORNER_HOLES)
-    finish("ring", f"X {X0}..{X1} Z +-{ZH} Y 0..{RING_T}")
+elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
+    boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
+    cut("Bolt hole", 0, RING_T, circles=[(0, 0, BOLT_D)])
+    finish("spacer", f"X,Z +-{BLOCK / 2} Y 0..{RING_T}")
 
-elif PART == "cap":           # plate over the disc + socket for the 50 mm pipe
-    sock_id = PIPE_OD + SOCKET_CLEAR
-    boss("Plate", 0, CAP_T, rects=OUTLINE)
-    boss("Pipe socket", CAP_T, CAP_T + SOCKET_DEPTH, circles=[(0, 0, sock_id + 2 * SOCKET_WALL), (0, 0, sock_id)])
+elif PART == "cap":           # socket for the 50 mm pipe on a small plate
+    boss("Plate", 0, CAP_T, polys=[CAP])
+    boss("Pipe socket", CAP_T, CAP_T + SOCKET_DEPTH, circles=[(0, 0, SOCKET_OD), (0, 0, SOCKET_ID)])
     cut("Bore", 0, CAP_T, circles=[(0, 0, PIPE_ID)])
-    cut("Pivot hole", 0, CAP_T, circles=[(PIVOT_X, 0, PIVOT_D)])
-    cut("Stop bolt hole", 0, CAP_T, circles=[(STOP_X, 0, BOLT_D)])
-    cut("Corner bolt holes", 0, CAP_T, circles=CORNER_HOLES)
-    cut("Pinion hub hole", 0, CAP_T, circles=[(PINION_X, PINION_Z, HUB_D + 1.2)])
-    finish("cap", f"X {X0}..{X1} Z +-{ZH} Y 0..{CAP_T + SOCKET_DEPTH}")
+    boss("Bearing block", CAP_T, CAP_T + BRG_W, rects=[BRG_BLOCK])
+    cut("Bearing pocket", CAP_T, CAP_T + BRG_W, circles=[(PIVOT_X, 0, BRG_OD + BRG_FIT)])
+    cut("Axle nut hole", 0, CAP_T, circles=[(PIVOT_X, 0, NUT_HOLE_D)])
+    cut("Back bolt holes", 0, CAP_T, circles=BACK_HOLES)
+    finish("cap", f"X {BACK}..{BRG_BLOCK[2]} Z +-33 Y 0..{CAP_T + SOCKET_DEPTH}")
+
+elif PART == "bearing":       # 625: 5 x 16 x 5
+    boss("Bearing 625", 0, BRG_W, circles=[(0, 0, BRG_OD), (0, 0, BRG_ID)])
+    finish("bearing_625", f"X,Z +-{BRG_OD / 2} Y 0..{BRG_W}")

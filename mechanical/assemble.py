@@ -1,0 +1,44 @@
+"""Place the parts of mechanical/feeder.SLDASM (rest position: both discs closed). Run on the
+SolidWorks PC through solidworks-mcp: first the new_assembly tool with PARTS below (in this order)
+saved as feeder.SLDASM, then run_python with this file (active document = the assembly).
+
+World axes: pipe axis = Y (up), middle of the dosing chamber at Y 0; disc pivot at X PIVOT_X.
+Parts are modelled as printed (bed face at Y 0), so the upper ones are used as built or turned
+over (FLIP: half a turn round X).
+"""
+PART = None
+exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
+     .replace('print(f"{k:45s} {v:7.2f}")', 'pass'))
+
+PARTS = ["mid_half", "mid_half", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
+         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625"]
+SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
+LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
+DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
+CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
+PLACE = {
+    "mid_half-1": (SAME, (0, -MID_H, 0)),                      # lower: carries the motor, deck down
+    "mid_half-2": (FLIP, (0, MID_H, 0)),                       # upper: deck up, its shelf under the upper disc's opening
+    "disc-1": (SAME, (PIVOT_X, DISC_Y, 0)),                    # upper: opening at +Z
+    "disc-2": (FLIP, (PIVOT_X, -DISC_Y, 0)),                   # lower: opening at -Z
+    "coupling-1": (LYING, (PIVOT_X, 0, -BAR / 2)),
+    "cap-1": (SAME, (0, CAP_Y, 0)),
+    "cap-2": (FLIP, (0, -CAP_Y, 0)),
+    "spacer-1": (SAME, (BACK_X, MID_H, BACK_Z)),
+    "spacer-2": (SAME, (BACK_X, MID_H, -BACK_Z)),
+    "spacer-3": (SAME, (BACK_X, -CAP_Y, BACK_Z)),
+    "spacer-4": (SAME, (BACK_X, -CAP_Y, -BACK_Z)),
+    "motor_16HS2405L20-1": (FLIP, (PINION_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
+    "pinion-1": (FLIP, (PINION_X, -DISC_Y, -PINION_Z)),
+    "bearing_625-1": (SAME, (PIVOT_X, CAP_Y + CAP_T, 0)),
+    "bearing_625-2": (FLIP, (PIVOT_X, -CAP_Y - CAP_T, 0)),
+}
+model = sw.ActivateDoc3("feeder.SLDASM", False, 0, byref_int())      # another document may be the active one
+comps = {c.Name2: c for c in model.GetComponents(True)}
+assert set(comps) == set(PLACE), sorted(set(comps) ^ set(PLACE))
+for name, (r9, t3) in PLACE.items():
+    comps[name].Transform2 = transform(r9, [v * M for v in t3])
+get(model, "EditRebuild3")
+get(model, "ViewZoomtofit2")
+e, w = byref_int(), byref_int()
+print("saved:", model.Save3(1, e, w), e.value)
