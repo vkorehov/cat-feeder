@@ -26,7 +26,7 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 |---|---|
 | Pipe | HT DN50: OD 50, wall 1.8, bore 46.4 (confirm on the real pipe) |
 | Serving | 4 tablespoons = 60 ml -> 35.5 mm of bore between the discs |
-| Gears | module 1.5, disc 90 teeth (dia 138 over the tips), pinion 12 teeth: 7.5 : 1 |
+| Gears | module 1.5, disc 90 teeth (dia 138 over the tips), pinion 12 teeth: 7.5 : 1; 0.2 mm between mating flanks as modelled. The stepper's four screw holes and its centring hole are slots: the motor slides +-1 mm towards the disc, so the mesh is set by hand at mounting |
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Discs | 2 mm thick (too thin for a granule to ride in the opening), 50 mm opening with a 45 deg bevel that leaves a 0.6 mm cutting edge on the face where the granules are sheared, square hole for the shaft; they stick out of the frame |
 | Axle | M5 x 65 bolt through the square shaft, a printed spacer (dia 12 x 4, `axle_spacer`) each end between the shaft and the bearing, turning in two 625 bearings (5 x 16 x 5) in the caps; lock nut on the end |

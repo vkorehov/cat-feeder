@@ -29,7 +29,8 @@ HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       #
 
 # --- gears (module 1.5, 20 deg): disc 90 teeth, pinion 12 -> 7.5 : 1
 MODULE, Z_DISC, Z_PINION, PA = 1.5, 90, 12, math.radians(20)
-FLANK_THIN, CENTRE_EXTRA = 0.1, 0.2            # backlash: each flank thinner, centres apart
+FLANK_THIN, CENTRE_EXTRA = 0.1, 0.0            # clearance between the two gears: 0.2 between mating flanks (each flank 0.1 thinner), centres nominal
+MOTOR_ADJ = 1.0                                # the motor's holes are slots: +- this towards / away from the disc, set at mounting
 PLAIN_DISC_RIM = 3.0                           # upper disc (not driven, no teeth): rim beyond its opening
 DISC_T, RUN_CLEAR = 2.0, 0.3                   # disc thickness (thin: its opening cannot carry granules), gap to the plates each side
 EDGE_LAND = 0.6                                # cutting edge left at the opening's rim; the rest of the thickness is bevelled (45 deg)
@@ -155,6 +156,14 @@ def sq(x, z, s):
     return (x - s / 2, z - s / 2, x + s / 2, z + s / 2)
 
 
+def slot_z(x, z, d, travel):
+    """Outline of a slot along Z: a hole of diameter d that can move +-travel."""
+    n = 12
+    top = [(x + d / 2 * math.cos(math.pi * i / n), z + travel + d / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    bottom = [(x - d / 2 * math.cos(math.pi * i / n), z - travel - d / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    return top + bottom
+
+
 def margin(poly, x, z):
     """Distance from (x, z) to the nearest edge of the polygon (negative: outside)."""
     d, inside, n = 1e9, False, len(poly)
@@ -196,7 +205,7 @@ VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
 VIB_DECK = (VIB_X + VIB_RING_OD / 2 + 1.5, VIB_Z - VIB_RING_OD / 2 - 1.5)   # deck corner round the vibrator
 # lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z) + vibrator + tongue under the cell and the board
 DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
-                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, VIB_DECK[1]), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),
+                     (PINION_X + mh, -PINION_Z - mh), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),     # motor tab's corner joined straight to the vibrator's (user's sketch, 2026-11-14)
                      (TONGUE_X1, -TONGUE_Z), (TONGUE_X1, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z_IN),
                      (PCB_X0, TONGUE_Z_IN)]
 # upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot. The shelf under the
@@ -232,7 +241,9 @@ checks = {
     "axle spacer in the cap's hole": (AXLE_HOLE_D - AXLE_SPACER_D) / 2 + 0.1,
     "decks round the coupling hole": min(margin(d, PIVOT_X, 0) for d in (DECK_LOWER, DECK_UPPER)) - BAR_HOLE_D / 2,
     "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
-    "lower deck round the motor": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "lower deck round the motor (at the slots' ends)": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * (MOTOR_BODY / 2 + MOTOR_ADJ)) for sx in (-1, 1) for sz in (-1, 1)),
+    "motor screw head slots to the pilot slot": MOTOR_PITCH / 2 * math.sqrt(2) - 3.2 - (MOTOR_PILOT_D + 0.4) / 2,
+    "motor (slid away) to the vibrator ring": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2 + MOTOR_ADJ))) - VIB_RING_OD / 2 + 0.4,
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
     "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
     "vibrator ring to the tray's posts": (-TRAY_POST_Z - PCB_POST / 2) - (VIB_Z + VIB_RING_OD / 2),
@@ -433,9 +444,10 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
-        cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
-        cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
-        cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
+        # slots: the motor slides +-MOTOR_ADJ towards the disc's pivot to set the gears' mesh
+        cut("Motor pilot slot", 0, DECK_T, polys=[slot_z(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4, MOTOR_ADJ)])
+        cut("Motor screw slots M3", 0, DECK_T, polys=[slot_z(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
+        cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_z(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
         ca, sa = math.cos(math.radians(VIB_WIRE_ANGLE)), math.sin(math.radians(VIB_WIRE_ANGLE))
         gap = [(VIB_X + r * ca - t * sa, VIB_Z + r * sa + t * ca)
