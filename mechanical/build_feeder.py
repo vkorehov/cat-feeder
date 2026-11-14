@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, pinion, coupling, mid_half, spacer, cap, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, pinion, coupling, mid_lower, mid_upper, spacer, cap, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -20,7 +20,7 @@ PIPE_ID = PIPE_OD - 2 * PIPE_WALL              # 46.4
 SERVING_ML = 60.0                              # 4 tablespoons (15 ml each)
 BORE_AREA = math.pi * (PIPE_ID / 2) ** 2
 CHAMBER_H = SERVING_ML * 1000 / BORE_AREA      # between the two discs' faces
-SPIGOT_L, SPIGOT_CHAMFER = 46.0, 1.0           # printed pipe end on each cap: a fitting's socket slides over it
+SPIGOT_L, SPIGOT_CHAMFER = 23.0, 1.0           # printed pipe end on each cap: a fitting's socket slides over it
 SHOULDER_OD = 55.0                             # the fitting's mouth stops on it, above the bearing
 # typical HT pipe piece with a push-fit socket (sizes typical, not measured on a real fitting)
 HT_SPIGOT_L, HT_SOCKET_L, HT_SOCKET_ID, HT_SOCKET_WALL = 100.0, 46.0, 50.8, 2.0
@@ -52,6 +52,8 @@ RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
 MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
 BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
 BLOCK = 10.0                                   # square blocks and spacers round them
+WALL_HOLE_D, WALL_HOLE_Z = 4.5, 35.0           # wall screws: two per middle part, through the back flange (along X)
+FLANGE_T, FLANGE_Z = 3.0, 42.0                 # back flange against the wall: thickness, half width
 HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
 
 RP_DISC, RP_PIN = MODULE * Z_DISC / 2, MODULE * Z_PINION / 2
@@ -110,18 +112,20 @@ def margin(poly, x, z):
 
 
 # ---------------------------------------------------------------- outlines (plan X, Z)
-mh = MOTOR_BODY / 2 + 3.5
+mh = MOTOR_BODY / 2 + 2.5
 CHAMBER_OD = PIPE_ID + 6.0
-BACK = BACK_X - BLOCK / 2                       # back edge of both plates
-# middle half's deck: chamber ring + back bolts + pivot + the shelf the disc's opening rides over + the motor tab (-Z)
-DECK = [(BACK, BACK_Z + BLOCK / 2), (BACK, -BACK_Z - BLOCK / 2), (-20, -41),
-        (PINION_X - mh, -PINION_Z + mh - 6), (PINION_X - mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z - mh),
-        (PINION_X + mh, -PINION_Z + mh - 6), (67, -50), (67, -18), (50, 12), (20, 29)]
+BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
+back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
+# lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z)
+DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
+                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z + mh), (50, -14), (50, 14)]
+# upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot + the shelf the
+# upper disc's opening rides over, so the granules left in it do not spill
+DECK_UPPER = back + [(13, -62), (56, -62), (67, -50), (67, -18), (50, 14)]
 # cap's plate: socket + back bolts + pivot bolt
 BRG_BLOCK = (PIPE_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the shoulder
 SHOULDER_H = BRG_W + 0.5                        # shoulder top above the cap plate
 CAP = [(BACK, -BACK_Z - BLOCK / 2), (BACK, BACK_Z + BLOCK / 2), (10, 33), (BRG_BLOCK[2], BRG_BLOCK[3]), (BRG_BLOCK[2], BRG_BLOCK[1]), (10, -33)]
-RIB = (PINION_X - mh, -PINION_Z - mh, PINION_X - mh + WALL_T, -20.4)       # stiffener: chamber wall to the motor tab
 
 # ---------------------------------------------------------------- numbers and gap checks
 _, RF_DISC, RA_DISC = gear(Z_DISC)
@@ -137,10 +141,16 @@ checks = {
     "disc hole to coupling hole": PIVOT_X - DISC_HOLE_D / 2 - (BAR / 2 + BAR_FIT) / math.cos(math.radians(HOLE_ANGLE - 90)),
     "disc tips to the back bolt blocks": math.hypot(PIVOT_X - (BACK_X + BLOCK / 2), BACK_Z - BLOCK / 2) - RA_DISC,
     "pinion root to shaft bore": RF_PIN - SHAFT_BORE / 2,
-    "deck round the chamber wall": min(margin(DECK, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
-    "deck under the disc opening's sweep": min(margin(DECK, x, z) for x, z in sweep) - DISC_HOLE_D / 2,
-    "deck round the coupling hole": margin(DECK, PIVOT_X, 0) - BAR_HOLE_D / 2,
-    "deck round the motor": min(margin(DECK, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "lower deck round the chamber wall": min(margin(DECK_LOWER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "upper deck round the chamber wall": min(margin(DECK_UPPER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "upper deck under the disc opening's sweep": min(margin(DECK_UPPER, x, z) for x, z in sweep) - DISC_HOLE_D / 2,
+    "decks round the coupling hole": min(margin(d, PIVOT_X, 0) for d in (DECK_LOWER, DECK_UPPER)) - BAR_HOLE_D / 2,
+    "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
+    "lower deck round the motor": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
+    "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
+    "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
+    "screwdriver line past the chamber wall": WALL_HOLE_Z - 4.5 - CHAMBER_OD / 2,
     "cap round the shoulder": min(margin(CAP, SHOULDER_OD / 2 * math.cos(t / 10), SHOULDER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
     "bearing pocket to the bore": PIVOT_X - (BRG_OD + BRG_FIT) / 2 - PIPE_ID / 2,
     "axle nut (M5 lock nut, 9.2 over corners) to the fitting's socket": PIVOT_X - 4.6 - (HT_SOCKET_ID / 2 + HT_SOCKET_WALL),
@@ -152,9 +162,6 @@ checks = {
     "motor to the chamber wall": math.hypot(PINION_X - math.copysign(min(abs(PINION_X), MOTOR_BODY / 2), PINION_X), PINION_Z - MOTOR_BODY / 2) - CHAMBER_OD / 2,
     "motor to the stop arm's sweep": math.hypot(max(0, abs(PINION_X - PIVOT_X) - MOTOR_BODY / 2), PINION_Z - MOTOR_BODY / 2) - ARM_L,
     "motor top to the other half's deck": (2 * MID_H - DECK_T) - (DECK_T + MOTOR_H),
-    "rib to the motor": (PINION_X - MOTOR_BODY / 2) - RIB[2],
-    "rib end inside the chamber wall": math.hypot(RIB[0], RIB[3]) - PIPE_ID / 2,
-    "chamber wall beyond the rib end": CHAMBER_OD / 2 - math.hypot(RIB[2], RIB[3]),
     "coupling corner to chamber wall": PIVOT_X - CHAMBER_OD / 2 - BAR / math.sqrt(2),
     "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
     "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
@@ -255,24 +262,35 @@ elif PART == "coupling":      # square shaft through both discs + stop arm; prin
     f.Name = "Pivot bolt bore M5"
     finish("coupling", f"X +-{BAR_L / 2:.2f} Y 0..{BAR} Z {-BAR / 2}..{ARM_L}")
 
-elif PART == "mid_half":      # deck on the bed (the disc runs on it), walls up; two of them make the chamber
-    boss("Deck", 0, DECK_T, polys=[DECK])
+elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it), walls up; the two make the chamber
+    lower = PART == "mid_lower"                 # lower: motor tab; upper (turned over in use): shelf under the disc's opening
+    boss("Deck", 0, DECK_T, polys=[DECK_LOWER if lower else DECK_UPPER])
     boss("Chamber wall", DECK_T, MID_H, circles=[(0, 0, CHAMBER_OD), (0, 0, PIPE_ID)])
     boss("Back bolt blocks", DECK_T, MID_H, rects=[sq(BACK_X, z, BLOCK) for z in (-BACK_Z, BACK_Z)])
-    boss("Back wall", DECK_T, MID_H, rects=[(BACK, -BACK_Z, BACK + WALL_T, BACK_Z)])
+    boss("Back flange", DECK_T, MID_H, rects=[(BACK, -FLANGE_Z, BACK + FLANGE_T, FLANGE_Z)])
     boss("Back web to the chamber", DECK_T, MID_H, rects=[(BACK, -3, -PIPE_ID / 2 - 1.5, 3)])
     boss("Stop rib +Z", DECK_T, MID_H, polys=[stop_rib(1)])
     boss("Stop rib -Z", DECK_T, MID_H, polys=[stop_rib(-1)])
-    boss("Motor tab rib", DECK_T, MID_H, rects=[RIB])
     cut("Chamber bore", 0, DECK_T, circles=[(0, 0, PIPE_ID)])
     cut("Coupling hole", 0, DECK_T, circles=[(PIVOT_X, 0, BAR_HOLE_D)])
     cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
-    p = MOTOR_PITCH / 2
-    screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
-    cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
-    cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
-    cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
-    finish("mid_half", f"X {BACK}..67 Z {-PINION_Z - mh:.2f}..29 Y 0..{MID_H:.2f}")
+    if lower:
+        p = MOTOR_PITCH / 2
+        screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
+        cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
+        cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
+        cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
+    model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for z in (-WALL_HOLE_Z, WALL_HOLE_Z):
+        sm.CreateCircleByRadius(z * M, (DECK_T + MID_H) / 2 * M, 0, WALL_HOLE_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None
+    f.Name = "Wall screw holes"
+    finish(PART, f"X {BACK}..{PINION_X + mh if lower else 67} Z {-PINION_Z - mh if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
     boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])

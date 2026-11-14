@@ -40,8 +40,9 @@ Printed parts, each flat on the bed, no supports:
 | `disc` | 2 | gate disc = gear; the lower one is used turned over |
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
-| `mid_half` | 2 | chamber ring, motor tab, stop ribs; the shelf carries the granules left in the upper disc's opening |
-| `cap` | 2 | printed 50 mm pipe end (46 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
+| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes |
+| `mid_upper` | 1 | chamber ring (upper half), shelf that carries the granules left in the upper disc's opening, stop ribs, back flange with two wall screw holes; used turned over |
+| `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot |
 
 `pipe_ht50` is a typical HT DN50 pipe piece with a push-fit socket (typical sizes, not measured), shown
@@ -49,10 +50,13 @@ pushed over both caps' pipe ends as the hopper and the outlet.
 
 ![assembly](docs/assembly-iso.png)
 
-Top view without the pipes, caps still with the first socket version (`docs/assembly-top.png`).
+Top view (`docs/assembly-top.png`): the back flange (left) goes against the wall.
 
 Bought: 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
 The second motor and two bearings stay spare.
 
-Not done yet: nothing printed or tested; electronics (driver, controller, schedule); pipe mount to
-a wall; a guard if the cat plays with the open discs.
+Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,
+between the discs; the screwdriver goes in from the front, past the chamber). The pipes clear the wall by 11 mm.
+
+Not done yet: nothing printed or tested; electronics (driver, controller, schedule); a guard if the
+cat plays with the open discs.

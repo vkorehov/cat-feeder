@@ -10,7 +10,7 @@ PART = None
 exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
      .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
-PARTS = ["mid_half", "mid_half", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
+PARTS = ["mid_lower", "mid_upper", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50"]
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
@@ -18,8 +18,8 @@ DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the ch
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
 FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
 PLACE = {
-    "mid_half-1": (SAME, (0, -MID_H, 0)),                      # lower: carries the motor, deck down
-    "mid_half-2": (FLIP, (0, MID_H, 0)),                       # upper: deck up, its shelf under the upper disc's opening
+    "mid_lower-1": (SAME, (0, -MID_H, 0)),                     # carries the motor, deck down
+    "mid_upper-1": (FLIP, (0, MID_H, 0)),                      # deck up, its shelf under the upper disc's opening
     "disc-1": (SAME, (PIVOT_X, DISC_Y, 0)),                    # upper: opening at +Z
     "disc-2": (FLIP, (PIVOT_X, -DISC_Y, 0)),                   # lower: opening at -Z
     "coupling-1": (LYING, (PIVOT_X, 0, -BAR / 2)),
