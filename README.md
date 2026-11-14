@@ -30,7 +30,9 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Disc | 6 thick, 50 mm opening, square hole for the shaft; sticks out of the frame |
 | Axle | M5 x 70 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5) in the caps |
-| Homing | no sensor: a stop arm on the shaft meets a rib of the frame at each end of the swing |
+| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis; KY-024 Hall board (35 x 15, M3 hole 15 from the header end) on the lower part with its sensor 1.75 mm under the magnet at rest (both discs closed); the other positions by step count |
+| End stops | the stop arm meets a rib of the frame at each end of the swing |
+| Vibration motor | dia 29 x 6.3, in a ring on the lower part beside the chamber (press in, glue or tape; wire gap towards the back) |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
 
 Printed parts, each flat on the bed, no supports:
@@ -38,9 +40,9 @@ Printed parts, each flat on the bed, no supports:
 | Part | Qty | |
 |---|---|---|
 | `disc` | 2 | gate disc = gear; the lower one is used turned over |
-| `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm (printed lying) |
+| `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm with the magnet bore (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
-| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes |
+| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, ring for the vibration motor, seats for the Hall board |
 | `mid_upper` | 1 | chamber ring (upper half), shelf that carries the granules left in the upper disc's opening, stop ribs, back flange with two wall screw holes; used turned over |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot |
@@ -52,7 +54,12 @@ pushed over both caps' pipe ends as the hopper and the outlet.
 
 Top view (`docs/assembly-top.png`): the back flange (left) goes against the wall.
 
-Bought: 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
+Inside, upper parts hidden (`docs/assembly-inside.png`): chamber ring, shaft with the stop arm, Hall board under
+the arm, vibration motor, stepper.
+
+![inside](docs/assembly-inside.png)
+
+Bought: M3 x 8 screw for the Hall board, 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
 The second motor and two bearings stay spare.
 
 Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,

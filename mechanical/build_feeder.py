@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, pinion, coupling, mid_lower, mid_upper, spacer, cap, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, hall_board, magnet, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -12,6 +12,7 @@ All sizes in mm. See README.md for the design.
 import math
 
 M = 0.001
+MAG_SKETCH_SIGN = -1                           # Right Plane sketch x = -Z (found by building)
 OUT = r"C:\hw\cat-feeder\mechanical"
 
 # --- pipe and serving
@@ -45,6 +46,20 @@ MOTOR_ANGLE = 90.0                             # pinion round the pivot from the
 
 # --- motor (build_motor.py)
 MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.0, 17.5, 30.7
+
+# --- vibration motor (shakes the granules loose): disc dia 29 x 6.3 (measured), in a ring on the lower deck
+VIB_D, VIB_H, VIB_FIT, VIB_WALL = 29.0, 6.3, 0.2, 1.6
+VIB_X, VIB_Z = 4.0, -45.0                      # beside the chamber, between the back flange and the stepper
+VIB_WIRE_W = 6.0                               # gap in the ring for the wires, towards the back
+
+# --- home sensor: magnet in the stop arm over a KY-024 Hall board (49E + LM393) at the rest position
+MAG_D, MAG_T, MAG_FIT = 5.0, 5.0, 0.2          # round neodymium magnet, dia 5 x 5 (measured)
+MAG_R = 20.0                                   # magnet from the pivot axis, along the arm
+HALL_L, HALL_W, HALL_T = 35.0, 15.0, 1.6       # KY-024 board, 35 x 15 (measured)
+HALL_HOLE_FROM_END, HALL_HOLE_D = 15.0, 3.0    # its M3 hole: on the centre line, 15 from the edge (measured; taken as the header end)
+HALL_SENSOR_AHEAD = 4.0                        # sensor body's middle beyond the board's fork end (leads can be bent)
+HALL_GAP = 1.75                                # arm's face to the sensor's top
+HALL_PILOT_D = 2.6                             # M3 screw cutting its own thread
 
 # --- housing plates
 DECK_T, CAP_T, WALL_T = 4.0, 3.0, 2.4
@@ -116,9 +131,16 @@ mh = MOTOR_BODY / 2 + 2.5
 CHAMBER_OD = PIPE_ID + 6.0
 BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
 back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
-# lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z)
-DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
-                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z + mh), (50, -14), (50, 14)]
+HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # board's fork end; the board runs out along +X, under the discs' rim
+HALL_X1 = HALL_X0 + HALL_L
+HALL_HOLE_X = HALL_X1 - HALL_HOLE_FROM_END
+HALL_SEAT_Y = MID_H - ARM_T / 2 - HALL_GAP - 0.75 - HALL_T      # board's underside above the bed (sensor 1.5 thick, in the board's plane)
+HALL_SEATS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
+VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
+# lower middle part's deck: chamber ring + back flange + pivot + vibrator + motor tab (-Z)
+DECK_LOWER = back + [(BACK + 6, -30), (-13, -30), (-13, -52), (-4, -62), (PINION_X - mh, -62), (PINION_X - mh, -PINION_Z - mh),
+                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z + mh), (50, -14),
+                     (54, -HALL_W / 2 - 2), (HALL_X1 + 2, -HALL_W / 2 - 2), (HALL_X1 + 2, HALL_W / 2 + 2), (54, HALL_W / 2 + 2), (50, 14)]
 # upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot + the shelf the
 # upper disc's opening rides over, so the granules left in it do not spill
 DECK_UPPER = back + [(13, -62), (56, -62), (67, -50), (67, -18), (50, 14)]
@@ -147,6 +169,17 @@ checks = {
     "decks round the coupling hole": min(margin(d, PIVOT_X, 0) for d in (DECK_LOWER, DECK_UPPER)) - BAR_HOLE_D / 2,
     "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
     "lower deck round the motor": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
+    "vibrator ring to the chamber wall": math.hypot(VIB_X, VIB_Z) - VIB_RING_OD / 2 - CHAMBER_OD / 2,
+    "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.2,
+    "vibrator ring to the stop rib": min(math.hypot(x - VIB_X, z - VIB_Z) for x, z in stop_rib(-1)) - VIB_RING_OD / 2,
+    "magnet bore to the arm's faces": (BAR - MAG_D - MAG_FIT) / 2,
+    "magnet bore to the arm's tip": ARM_L - MAG_R - (MAG_D + MAG_FIT) / 2,
+    "magnet bore to the shaft": MAG_R - (MAG_D + MAG_FIT) / 2 - BAR / 2,
+    "lower deck round the Hall board seats": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in HALL_SEATS for x in (x0, x1) for z in (z0, z1)),
+    "Hall board seat height": HALL_SEAT_Y - DECK_T,
+    "Hall board trimmer (10 high) to the upper deck": (2 * MID_H - DECK_T) - (HALL_SEAT_Y + HALL_T + 10),
+    "Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
     "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
     "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
     "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
@@ -260,6 +293,15 @@ elif PART == "coupling":      # square shaft through both discs + stop arm; prin
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
     assert f is not None
     f.Name = "Pivot bolt bore M5"
+    model.ClearSelection2(True)                 # magnet bore through the arm, along the shaft
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    sm.CreateCircleByRadius(MAG_SKETCH_SIGN * MAG_R * M, BAR / 2 * M, 0, (MAG_D + MAG_FIT) / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None, "magnet bore"
+    f.Name = "Magnet bore"
     finish("coupling", f"X +-{BAR_L / 2:.2f} Y 0..{BAR} Z {-BAR / 2}..{ARM_L}")
 
 elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it), walls up; the two make the chamber
@@ -280,6 +322,11 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
         cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
         cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
+        boss("Hall board seats", DECK_T, HALL_SEAT_Y, rects=HALL_SEATS)
+        cut("Hall board screw pilot M3", 0, HALL_SEAT_Y, circles=[(HALL_HOLE_X, 0, HALL_PILOT_D)])
+        boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
+        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H,
+            rects=[(VIB_X - VIB_RING_OD / 2 - 0.5, VIB_Z - VIB_WIRE_W / 2, VIB_X - VIB_D / 2 + 1.0, VIB_Z + VIB_WIRE_W / 2)])
     model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
     assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
@@ -290,7 +337,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
     assert f is not None
     f.Name = "Wall screw holes"
-    finish(PART, f"X {BACK}..{PINION_X + mh if lower else 67} Z {-PINION_Z - mh if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+    finish(PART, f"X {BACK}..{HALL_X1 + 2 if lower else 67} Z {-PINION_Z - mh if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
     boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
@@ -328,3 +375,18 @@ elif PART == "pipe":          # HT DN50 pipe piece: plain end at Y 0, push-fit s
          circles=[(0, 0, HT_SEAL_OD), (0, 0, HT_SOCKET_ID)])
     cut("Seal groove", y1 + HT_SEAL_FROM, y1 + HT_SEAL_FROM + HT_SEAL_L, circles=[(0, 0, HT_SEAL_ID)])
     finish("pipe_ht50", f"X,Z +-{HT_SEAL_OD / 2} Y 0..{y2}")
+
+elif PART == "vibrator":      # vibration motor, a plain disc
+    boss("Vibration motor", 0, VIB_H, circles=[(0, 0, VIB_D)])
+    finish("vibrator", f"X,Z +-{VIB_D / 2} Y 0..{VIB_H}")
+
+elif PART == "hall_board":    # KY-024: board at Y 0..HALL_T, fork end at X 0, sensor ahead of it, trimmer on top
+    boss("Board", 0, HALL_T, rects=[(0, -HALL_W / 2, HALL_L, HALL_W / 2)])
+    boss("Sensor 49E on its leads", 0.05, 1.55, rects=[(-HALL_SENSOR_AHEAD - 1.5, -2, 0.5, 2)])
+    boss("Trimmer", HALL_T, HALL_T + 10, rects=[(10, -5, 20, 5)])
+    cut("Mounting hole", 0, HALL_T, circles=[(HALL_L - HALL_HOLE_FROM_END, 0, HALL_HOLE_D)])
+    finish("hall_board", f"X {-HALL_SENSOR_AHEAD - 1.5}..{HALL_L} Z +-{HALL_W / 2} Y 0..{HALL_T + 10}")
+
+elif PART == "magnet":
+    boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
+    finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")

@@ -11,7 +11,8 @@ exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ------
      .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
 PARTS = ["mid_lower", "mid_upper", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
-         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50"]
+         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator",
+         "hall_board", "magnet"]
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
@@ -35,6 +36,9 @@ PLACE = {
     "bearing_625-2": (FLIP, (PIVOT_X, -CAP_Y - CAP_T, 0)),
     "pipe_ht50-1": (FLIP, (0, FIT_Y, 0)),                       # hopper fitting: its socket over the upper cap's spigot
     "pipe_ht50-2": (SAME, (0, -FIT_Y, 0)),                      # outlet
+    "vibrator-1": (SAME, (VIB_X, -MID_H + DECK_T, VIB_Z)),      # in its ring on the lower deck
+    "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # on its seats, sensor under the magnet at rest
+    "magnet-1": (SAME, (PIVOT_X + MAG_R, -ARM_T / 2, 0)),        # flush with the arm's lower face
 }
 model = sw.ActivateDoc3("feeder.SLDASM", False, 0, byref_int())      # another document may be the active one
 comps = {c.Name2: c for c in model.GetComponents(True)}
