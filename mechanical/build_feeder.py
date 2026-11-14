@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, magnet, pcb, battery_tray, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, magnet, pcb, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -53,8 +53,9 @@ MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.
 
 # --- vibration motor (shakes the granules loose): disc dia 29 x 6.3 (measured), in a ring on the lower deck
 VIB_D, VIB_H, VIB_FIT, VIB_WALL = 29.0, 6.3, 0.2, 1.6
-VIB_X, VIB_Z = 74.0, -56.5                     # beside the controller board and the stepper, clear of the wall screw's screwdriver
-VIB_WIRE_W = 6.0                               # gap in the ring for the wires, towards the controller board
+VIB_X, VIB_Z = 66.0, -42.8                     # right beside the controller board, partly under the battery tray, clear of the stepper
+VIB_NOTCH_W = 8.0                              # the ring is cut through along the lower wall screw's line: the screwdriver passes
+                                               # there before the vibrator is pressed in; its wires leave through the same cut
 
 # --- home sensor: magnet in the stop arm, passing over a Hall sensor on the controller board at the rest position
 # (both discs closed); the other positions by step count
@@ -82,7 +83,8 @@ PCB_POST, PCB_POST_H = 7.0, 3.0                # square posts under the holes, r
 PCB_PARTS_H = 6.0                              # room for parts on the board under the tray
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
-TRAY_LIP = (11.0, 2.0, 4.0)                    # lips at the cell's two ends: length, thickness, height
+TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
+CLIP_T = 2.5                                   # battery clip: a bar over the cell, two M3 x 10 into the blocks
 TRAY_POST_GAP = 0.5                            # tray posts beside the board's edges
 
 # --- housing plates
@@ -164,16 +166,16 @@ PCB_X0 = PIVOT_X + MAG_R - PCB_SENSOR_X         # board's inner end: its sensor 
 PCB_HOLES_X = (PCB_HOLE_INSET, PCB_L - ANT_L - PCB_HOLE_INSET)             # from the inner end
 PCB_HOLES = [(PCB_X0 + dx, dz) for dx in PCB_HOLES_X for dz in (-PCB_W / 2 + PCB_HOLE_INSET, PCB_W / 2 - PCB_HOLE_INSET)]
 BAT_X0 = PCB_X0 + PCB_L - ANT_L - 1.4 - BAT_W                              # the cell: 35 along the board, 50 across
-TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_LIP[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_LIP[1])
+TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
 TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
 TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY[0] + PCB_POST / 2 + 0.5, PCB_X0 + PCB_HOLES_X[1]) for sz in (-1, 1)]
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
-TRAY_LIPS = [(BAT_X0 + BAT_W / 2 - TRAY_LIP[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_LIP[1] if sz < 0 else 0),
-              BAT_X0 + BAT_W / 2 + TRAY_LIP[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_LIP[1] if sz > 0 else 0)) for sz in (-1, 1)]
+TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
+                BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
+CLIP_HOLES = [(BAT_X0 + BAT_W / 2, sz * (BAT_L / 2 + 0.3 + TRAY_BLOCK[1] / 2)) for sz in (-1, 1)]
 TONGUE_X1, TONGUE_Z, TONGUE_Z_IN = PCB_X0 + PCB_L - ANT_L + 1.0, TRAY_POST_Z + PCB_POST / 2 + 1.0, PCB_W / 2 + 1.5
 VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
 VIB_DECK = (VIB_X + VIB_RING_OD / 2 + 1.5, VIB_Z - VIB_RING_OD / 2 - 1.5)   # deck corner round the vibrator
-WINDOW = (24.0, -50.0, 50.0, -30.0)             # deck left open between the chamber, the motor tab and the vibrator
 # lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z) + vibrator + tongue under the cell and the board
 DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
                      (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, VIB_DECK[1]), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),
@@ -211,7 +213,10 @@ checks = {
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
     "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
     "vibrator ring to the tray's posts": (-TRAY_POST_Z - PCB_POST / 2) - (VIB_Z + VIB_RING_OD / 2),
-    "vibrator ring below the wall screw's screwdriver line": (-WALL_HOLE_Z - 4.5) - (VIB_Z + VIB_RING_OD / 2),
+    "vibrator held beyond the screwdriver cut (ring left on the board's side)": (VIB_Z + VIB_RING_OD / 2) - (-WALL_HOLE_Z + VIB_NOTCH_W / 2) - VIB_WALL + 0.6,
+    "upper wall screw's screwdriver (dia 7) past the battery tray": (WALL_HOLE_Z - 3.5) - TRAY[3],
+    "clip screw pilot in its block": (TRAY_BLOCK[1] - PILOT_D) / 2 - 1.0 + 0.6,
+    "clip's screw heads (2.5) to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T + 0.2 + CLIP_T + 2.5),
     "magnet bore to the arm's faces": (BAR - MAG_D - MAG_FIT) / 2,
     "magnet bore to the arm's tip": ARM_L - MAG_R - (MAG_D + MAG_FIT) / 2,
     "magnet bore to the shaft": MAG_R - (MAG_D + MAG_FIT) / 2 - BAR / 2,
@@ -233,12 +238,6 @@ checks = {
     "prototype Hall board's stand between the tray's posts": TRAY_POST_Z - PCB_POST / 2 - HALL_W / 2,
     "prototype Hall board's trimmer (10 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (HALL_SEAT_Y + HALL_T + 10),
     "prototype Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
-    "deck window to the chamber wall": math.hypot(WINDOW[0], WINDOW[3]) - CHAMBER_OD / 2,
-    "deck window to the stop rib": min(-z for x, z in stop_rib(-1)) and (-WINDOW[3]) - max(-z for x, z in stop_rib(-1)),
-    "deck window to the vibrator ring": (VIB_X - VIB_RING_OD / 2) - WINDOW[2],
-    "deck window to the motor tab": WINDOW[1] - (-PINION_Z + mh),
-    "deck window to the deck's edge": margin(DECK_LOWER, WINDOW[0], WINDOW[1]),
-    "deck window to the tongue": -TONGUE_Z - WINDOW[3] + 0.6 if WINDOW[2] > PCB_X0 else 9.9,
     "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
     "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
     "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
@@ -407,9 +406,8 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
         cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
-        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H,       # towards the controller board
-            rects=[(VIB_X - VIB_WIRE_W / 2, VIB_Z + VIB_D / 2 - 1.5, VIB_X + VIB_WIRE_W / 2, VIB_Z + VIB_RING_OD / 2 + 0.5)])
-        # the outer pair of board posts runs under the tray posts beside them (no slit between the two)
+        cut("Vibrator ring cut for the wall screw's screwdriver and the wires", DECK_T, DECK_T + VIB_H,
+            rects=[(VIB_X - VIB_RING_OD / 2 - 0.5, -WALL_HOLE_Z - VIB_NOTCH_W / 2, VIB_X + VIB_RING_OD / 2 + 0.5, -WALL_HOLE_Z + VIB_NOTCH_W / 2)])
         boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H,
              rects=[sq(x, z, PCB_POST) for x, z in PCB_HOLES[:2]] +
                    [(x - PCB_POST / 2, min(z - sz * PCB_POST / 2, sz * (TRAY_POST_Z - PCB_POST / 2)),
@@ -419,7 +417,6 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Prototype Hall stand screw pilot M3", 0, DECK_T, circles=[(HALL_HOLE_X, 0, PILOT_D)])
         boss("Battery tray posts", DECK_T, TRAY_Y, rects=[sq(x, z, PCB_POST) for x, z in TRAY_POSTS])
         cut("Battery tray screw pilots M3", DECK_T, TRAY_Y, circles=[(x, z, PILOT_D) for x, z in TRAY_POSTS])
-        cut("Deck window", 0, DECK_T, rects=[WINDOW])
     model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
     assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
@@ -486,10 +483,16 @@ elif PART == "pcb":           # controller board, rough: inner end at X 0, centr
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
     boss("Plate", 0, TRAY_T, rects=[TRAY])
-    boss("Lips at the cell's ends", TRAY_T, TRAY_T + TRAY_LIP[2], rects=TRAY_LIPS)
+    boss("Blocks at the cell's ends", TRAY_T, TRAY_T + BAT_T + 0.2, rects=TRAY_BLOCKS)
     cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
     cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
-    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + TRAY_LIP[2]}")
+    cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
+    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
+
+elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
+    boss("Clip", 0, CLIP_T, rects=[(TRAY_BLOCKS[0][0], TRAY[1], TRAY_BLOCKS[0][2], TRAY[3])])
+    cut("Screw holes M3", 0, CLIP_T, circles=[(x, z, 3.4) for x, z in CLIP_HOLES])
+    finish("battery_clip", f"X {TRAY_BLOCKS[0][0]}..{TRAY_BLOCKS[0][2]} Z +-{TRAY[3]} Y 0..{CLIP_T}")
 
 elif PART == "battery":       # Li-ion pouch cell, corner at X 0, Z 0
     boss("Cell", 0, BAT_T, rects=[(0, 0, BAT_W, BAT_L)])

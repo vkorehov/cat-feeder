@@ -33,8 +33,8 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis, passes 3.8 mm over a Hall sensor on the controller board at rest (both discs closed); the other positions by step count |
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
 | Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 3 mm posts on the lower part beyond the pivot, its inner end under the stop arm. Hall sensor on the centre line 10 mm from the inner end; parts under the arm's sweep (first 16 mm) up to 4 mm high, elsewhere up to 6 mm. 2.4 GHz antenna at the outer end (10 mm), free beyond the deck, the cell and the upper disc. M3 holes: 3.5 from the inner end and 13.5 from the antenna end, 29.9 apart |
-| Battery | Li-ion pouch 50 x 35 x 5.5 (1000 mAh) flat above the board's outer part, turned across it, on the printed `battery_tray` (four posts beside the board, countersunk M3 x 10): the ground over the board, clear of the arm and 1.4 mm short of the antenna end |
-| Vibration motor | dia 29 x 6.3, in a ring on the lower part beside the board and the stepper (press in, glue or tape), wire gap towards the board |
+| Battery | Li-ion pouch 50 x 35 x 5.5 (1000 mAh) flat above the board's outer part, turned across it, on the printed `battery_tray` (four posts beside the board, countersunk M3 x 10), held by the `battery_clip` bar screwed over it (2 x M3 x 10): the ground over the board, clear of the arm and 1.4 mm short of the antenna end |
+| Vibration motor | dia 29 x 6.3, in a ring on the lower part right beside the board, partly under the battery tray (press in, glue or tape). The ring is cut through along one wall screw's line: that screw goes in before the vibrator, and the wires leave through the cut |
 | Prototype | until the controller board exists: the KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the printed `hall_stand`, one M3 x 12 through board and stand into the deck, sensor at the same spot under the magnet (`feeder_prototype.SLDASM`) |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
 
@@ -49,7 +49,8 @@ Printed parts, each flat on the bed, no supports:
 | `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor |
 | `mid_upper` | 1 | chamber ring (upper half), shelf that carries the granules left in the upper disc's opening, stop ribs, back flange with two wall screw holes; used turned over |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
-| `battery_tray` | 1 | plate with two end lips carrying the cell above the board |
+| `battery_tray` | 1 | plate with two end blocks carrying the cell above the board |
+| `battery_clip` | 1 | bar over the cell, screwed onto the tray's blocks |
 | `hall_stand` | 1 | prototype only: stand for the KY-024 Hall board |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot (2.6) |
 
@@ -64,7 +65,7 @@ the controller board, battery on its tray above the board, vibration motor, step
 ![inside](docs/assembly-inside.png)
 
 Bought: 2 bearings 625, M5 x 65 + 2 nuts + lock nut, 2 x M4 x 55 + nuts, 4 x M3 x 8 countersunk for the stepper,
-4 x M3 x 8 for the controller board, 4 x M3 x 10 countersunk for the battery tray, M3 set screw for the pinion
+4 x M3 x 8 for the controller board, 4 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
 (prototype: M3 x 12 for the Hall board). The second motor and two bearings stay spare.
 
 Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,

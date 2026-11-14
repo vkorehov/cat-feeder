@@ -14,7 +14,7 @@ exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ------
 ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet"]
-FINAL = ["pcb", "battery_tray", "battery"]                      # finished product: Hall sensor on the controller board
+FINAL = ["pcb", "battery_tray", "battery", "battery_clip"]                      # finished product: Hall sensor on the controller board
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
@@ -46,6 +46,7 @@ PLACE.update({
     "pcb-1": (SAME, (PCB_X0, -MID_H + DECK_T + PCB_POST_H, 0)),  # controller board on its posts, under the arm
     "battery_tray-1": (SAME, (0, -MID_H + TRAY_Y, 0)),           # on its four posts, over the board's outer part
     "battery-1": (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T, -BAT_L / 2)),   # flat on the tray, above the board
+    "battery_clip-1": (SAME, (0, -MID_H + TRAY_Y + TRAY_T + BAT_T + 0.2, 0)),          # screwed over the cell
 } if ASM == "feeder" else {
     "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
     "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),
