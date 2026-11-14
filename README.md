@@ -30,11 +30,12 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Disc | 6 thick, 50 mm opening, square hole for the shaft; sticks out of the frame |
 | Axle | M5 x 70 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5) in the caps |
-| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis; KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the lower part with its sensor 1.75 mm under the magnet at rest (both discs closed); the other positions by step count |
+| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis, passes 3.8 mm over a Hall sensor on the controller board at rest (both discs closed); the other positions by step count |
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
-| Vibration motor | dia 29 x 6.3, in a ring on the lower part, run into the chamber wall (press in, glue or tape); wire gap towards the controller board, 1 mm away |
-| Controller board | stepper driver + BLE microcontroller on one PCB of the LEAKCAM main board's size, 36.9 x 64.9 x 1.6, 2.4 GHz antenna at the outer end (10 mm, hanging free beyond the deck and the battery); on four posts (M3 holes on 29.9 x 47.9, 3.5 from the inner end and the sides) on top of the lower part, against the back |
-| Battery | Li-ion pouch 50 x 35 (1000 mAh, thickness 5.5 assumed) flat on the lower part's underside, behind the board's ground, 3 mm from the lower disc's teeth; two cable ties through slots in the deck |
+| Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 6 mm posts on the lower part beyond the pivot, under the stop arm. Hall sensor on the centre line 10 mm from the inner end; parts under the arm's sweep (first 16 mm) up to 4 mm high. 2.4 GHz antenna at the outer end (10 mm), free beyond the deck, the cell and the upper disc. M3 holes: 3.5 from the inner end and 13.5 from the antenna end, 29.9 apart |
+| Battery | Li-ion pouch 50 x 35 (1000 mAh, thickness 5.5 assumed) flat on the deck under the board, turned across it, between the posts and two end stops: the ground under the board |
+| Vibration motor | dia 29 x 6.3, in a ring on the lower part beside the board and the stepper (press in, glue or tape), wire gap towards the board |
+| Prototype | until the controller board exists: the KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the printed `hall_stand`, one M3 x 16 through board and stand into the deck, sensor at the same spot under the magnet (`feeder_prototype.SLDASM`) |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
 
 Printed parts, each flat on the bed, no supports:
@@ -45,9 +46,10 @@ Printed parts, each flat on the bed, no supports:
 | `disc_plain` | 1 | upper gate disc, no teeth (dia 128), turned by the shaft |
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm with the magnet bore (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
-| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, ring for the vibration motor, seats for the Hall board, posts for the controller board, slots for the battery's cable ties |
+| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the stops for the battery, ring for the vibration motor |
 | `mid_upper` | 1 | chamber ring (upper half), shelf that carries the granules left in the upper disc's opening, stop ribs, back flange with two wall screw holes; used turned over |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
+| `hall_stand` | 1 | prototype only: stand for the KY-024 Hall board |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot |
 
 `pipe_ht50` is a typical HT DN50 pipe piece with a push-fit socket (typical sizes, not measured), shown
@@ -55,16 +57,10 @@ pushed over both caps' pipe ends as the hopper and the outlet.
 
 ![assembly](docs/assembly-iso.png)
 
-Top view (`docs/assembly-top.png`): the back flange (left) goes against the wall; view from below with the
-battery (`docs/assembly-bottom.png`).
-
-Inside, upper parts hidden (`docs/assembly-inside.png`): chamber ring, shaft with the stop arm, Hall board under
-the arm, vibration motor, stepper.
+Inside, upper parts hidden (`docs/assembly-inside.png`, from above `docs/assembly-inside-top.png`): chamber ring,
+shaft with the stop arm and its magnet over the controller board, battery under the board, vibration motor, stepper.
 
 ![inside](docs/assembly-inside.png)
-
-Bought: 4 x M3 x 8 for the controller board, 2 cable ties, M3 x 8 screw for the Hall board, 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
-The second motor and two bearings stay spare.
 
 Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,
 between the discs; the screwdriver goes in from the front, past the chamber). The pipes clear the wall by 11 mm.

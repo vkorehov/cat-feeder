@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, hall_board, magnet, pcb, battery, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, cap, vibrator, magnet, pcb, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -42,6 +42,7 @@ NUT_H, NUT_HOLE_D = 4.0, 10.0                  # an M5 nut between the coupling'
 BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
 BAR_FIT = 0.2                                  # each side, in the discs' square holes
 ARM_L, ARM_T = 26.0, 8.0                       # stop arm on the coupling: tip radius, thickness along the shaft
+ARM_Y0 = 0.0                                   # arm's lower face above the chamber's middle: it passes over the controller board
 STOP_RIB_T = 5.0                               # stop ribs in the middle halves, +-HOLE_ANGLE from the rest position
 MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
 
@@ -50,30 +51,33 @@ MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.
 
 # --- vibration motor (shakes the granules loose): disc dia 29 x 6.3 (measured), in a ring on the lower deck
 VIB_D, VIB_H, VIB_FIT, VIB_WALL = 29.0, 6.3, 0.2, 1.6
-VIB_X, VIB_Z = 13.0, -39.5                     # its ring runs into the chamber wall; between the controller board and the stepper
+VIB_X, VIB_Z = 74.0, -56.5                     # beside the controller board and the stepper, clear of the wall screw's screwdriver
 VIB_WIRE_W = 6.0                               # gap in the ring for the wires, towards the controller board
 
-# --- home sensor: magnet in the stop arm over a KY-024 Hall board (49E + LM393) at the rest position
+# --- home sensor: magnet in the stop arm, passing over a Hall sensor on the controller board at the rest position
+# (both discs closed); the other positions by step count
 MAG_D, MAG_T, MAG_FIT = 5.0, 5.0, 0.2          # round neodymium magnet, dia 5 x 5 (measured)
 MAG_R = 20.0                                   # magnet from the pivot axis, along the arm
+PILOT_D = 2.6                                  # M3 screw cutting its own thread
+# Prototype only (no controller board yet): a KY-024 Hall board (49E + LM393) on a printed stand, screwed into the
+# deck where the cell lies later, with its sensor at the same spot under the magnet.
 HALL_L, HALL_W, HALL_T = 35.0, 15.0, 1.6       # KY-024 board, 35 x 15 (measured)
 HALL_HOLE_FROM_END, HALL_HOLE_D = 8.5, 3.0     # its M3 hole: on the centre line, 8.5 from the pin header edge (measured)
 HALL_SENSOR_AHEAD = 4.0                        # sensor body's middle beyond the board's fork end (leads can be bent)
 HALL_GAP = 1.75                                # arm's face to the sensor's top
-HALL_PILOT_D = 2.6                             # M3 screw cutting its own thread
+STAND_BASE_T = 2.0                             # the stand's base plate
 
-# --- controller board (stepper driver + BLE microcontroller on one PCB) and battery on the lower part, against the
-# back, next to the vibration motor (its short wires are soldered to the board). The board is on top of the deck,
-# the battery flat on the deck's underside behind the board's ground, beside the lower disc. The board has the
-# LEAKCAM main board's size (the ground length that suits its 2.4 GHz antenna); its antenna end hangs free beyond
-# the deck and the battery.
-PCB_L, PCB_W, PCB_T = 36.9, 64.9, 1.6          # X x Z: LEAKCAM main board as made
-ANT_L = 10.0                                   # antenna end (-Z): no holes, no battery or deck behind it (rough, as on LEAKCAM)
+# --- controller board (stepper driver + BLE microcontroller + Hall sensor on one PCB) and battery, on the lower part
+# beyond the pivot, under the stop arm. The battery lies flat on the deck (turned across the board), the board on
+# four posts over it: the cell is the ground under the board. The board has the LEAKCAM main board's size (the ground
+# length that suits its 2.4 GHz antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
+PCB_L, PCB_W, PCB_T = 64.9, 36.9, 1.6          # X x Z: LEAKCAM main board as made
+ANT_L = 10.0                                   # antenna end (+X): no holes, no battery or deck under it (rough, as on LEAKCAM)
+PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
 PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # four M3 holes: at the inner end's corners and just inside the antenna end
-PCB_POST, PCB_POST_H = 7.0, 3.0                # square posts under the holes, room for solder joints under the board
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
-BAT_DISC_CLEAR = 3.0                           # cell to the lower disc's teeth
-TIE_SLOT = (1.6, 5.0)                          # slots in the deck for two cable ties round the cell and the deck's back edge
+PCB_POST, PCB_POST_H = 7.0, BAT_T + 0.5        # square posts under the holes: the cell fits between them
+BAT_STOP = (11.0, 2.0)                         # low walls at the cell's two ends: length, thickness
 
 # --- housing plates
 DECK_T, CAP_T, WALL_T = 4.0, 3.0, 2.4
@@ -145,29 +149,25 @@ mh = MOTOR_BODY / 2 + 2.5
 CHAMBER_OD = PIPE_ID + 6.0
 BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
 back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
-HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # board's fork end; the board runs out along +X, under the discs' rim
-HALL_X1 = HALL_X0 + HALL_L
-HALL_HOLE_X = HALL_X1 - HALL_HOLE_FROM_END
-HALL_SEAT_Y = MID_H - ARM_T / 2 - HALL_GAP - 0.75 - HALL_T      # board's underside above the bed (sensor 1.5 thick, in the board's plane)
-HALL_SEATS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
-PCB_X0 = BACK + 1.0                             # the board's back edge
-BAT_X0 = PCB_X0 + (PCB_L - BAT_W) / 2
-_, _, RA_DISC_ = gear(Z_DISC)
-BAT_Z1 = -math.sqrt((RA_DISC_ + BAT_DISC_CLEAR) ** 2 - (PIVOT_X - BAT_X0 - BAT_W) ** 2)    # cell's inner end: clear of the disc
-BAT_Z0 = BAT_Z1 - BAT_L
-PCB_Z0 = BAT_Z0 - ANT_L                         # antenna end beyond the cell
-PCB_Z1 = PCB_Z0 + PCB_W
-PCB_HOLES_Z = (ANT_L + PCB_HOLE_INSET, PCB_W - PCB_HOLE_INSET)             # from the antenna end
-PCB_HOLES = [(PCB_X0 + dx, PCB_Z0 + dz) for dx in (PCB_HOLE_INSET, PCB_L - PCB_HOLE_INSET) for dz in PCB_HOLES_Z]
-DECK_END = BAT_Z0 - 1.0                         # deck under the board: to the cell's end
-TIE_X = BAT_X0 + BAT_W + 0.7
-TIES_Z = (BAT_Z1 - 9.0, -PINION_Z - mh + 6.0)
-TIE_SLOTS = [(TIE_X, z - TIE_SLOT[1] / 2, TIE_X + TIE_SLOT[0], z + TIE_SLOT[1] / 2) for z in TIES_Z]
+HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # prototype board's fork end; it runs out along +X
+HALL_HOLE_X = HALL_X0 + HALL_L - HALL_HOLE_FROM_END
+HALL_SEAT_Y = MID_H + ARM_Y0 - HALL_GAP - 0.75 - HALL_T        # board's underside above the bed (sensor 1.5 thick, in the board's plane)
+HALL_PADS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
+PCB_X0 = PIVOT_X + MAG_R - PCB_SENSOR_X         # board's inner end: its sensor under the magnet at rest
+PCB_HOLES_X = (PCB_HOLE_INSET, PCB_L - ANT_L - PCB_HOLE_INSET)             # from the inner end
+PCB_HOLES = [(PCB_X0 + dx, dz) for dx in PCB_HOLES_X for dz in (-PCB_W / 2 + PCB_HOLE_INSET, PCB_W / 2 - PCB_HOLE_INSET)]
+BAT_SLOT = (PCB_X0 + PCB_HOLES_X[0] + PCB_POST / 2, PCB_X0 + PCB_HOLES_X[1] - PCB_POST / 2)       # between the posts
+BAT_X0 = (BAT_SLOT[0] + BAT_SLOT[1] - BAT_W) / 2                           # the cell: 35 along the board, 50 across
+BAT_STOPS = [(BAT_X0 + BAT_W / 2 - BAT_STOP[0] / 2, sz * (BAT_L / 2 + 0.3) - (BAT_STOP[1] if sz < 0 else 0),
+              BAT_X0 + BAT_W / 2 + BAT_STOP[0] / 2, sz * (BAT_L / 2 + 0.3) + (BAT_STOP[1] if sz > 0 else 0)) for sz in (-1, 1)]
+TONGUE_X1, TONGUE_Z = PCB_X0 + PCB_L - ANT_L + 1.0, BAT_L / 2 + 0.3 + BAT_STOP[1] + 0.7
 VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
-# lower middle part's deck: chamber ring + back flange + pivot + vibrator + controller board + motor tab (-Z)
-DECK_LOWER = back[:4] + [(BACK, DECK_END), (PCB_X0 + PCB_L + 0.5, DECK_END), (PCB_X0 + PCB_L + 0.5, -PINION_Z - mh),
-                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, -PINION_Z + mh), (50, -14),
-                     (54, -HALL_W / 2 - 2), (HALL_X1 + 2, -HALL_W / 2 - 2), (HALL_X1 + 2, HALL_W / 2 + 2), (54, HALL_W / 2 + 2), (50, 14)]
+VIB_DECK = (VIB_X + VIB_RING_OD / 2 + 1.5, VIB_Z - VIB_RING_OD / 2 - 1.5)   # deck corner round the vibrator
+WINDOW = (24.0, -50.0, 50.0, -30.0)             # deck left open between the chamber, the motor tab and the vibrator
+# lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z) + vibrator + tongue under the cell and the board
+DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
+                     (PINION_X + mh, -PINION_Z - mh), (PINION_X + mh, VIB_DECK[1]), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),
+                     (TONGUE_X1, -TONGUE_Z), (TONGUE_X1, TONGUE_Z), (PCB_X0, TONGUE_Z)]
 # upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot + the shelf the
 # upper disc's opening rides over, so the granules left in it do not spill
 DECK_UPPER = back + [(13, -62), (56, -62), (67, -50), (67, -18), (50, 14)]
@@ -197,27 +197,34 @@ checks = {
     "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
     "lower deck round the motor": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
-    "vibrator ring run into the chamber wall": CHAMBER_OD / 2 + VIB_RING_OD / 2 - math.hypot(VIB_X, VIB_Z),
-    "vibrator pocket to the chamber wall's face": math.hypot(VIB_X, VIB_Z) - (VIB_D + VIB_FIT) / 2 - CHAMBER_OD / 2,
-    "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.2,
-    "vibrator ring to the stop rib": min(math.hypot(x - VIB_X, z - VIB_Z) for x, z in stop_rib(-1)) - VIB_RING_OD / 2,
+    "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
+    "vibrator ring to the battery": (-BAT_L / 2) - (VIB_Z + VIB_RING_OD / 2),
+    "vibrator ring below the wall screw's screwdriver line": (-WALL_HOLE_Z - 4.5) - (VIB_Z + VIB_RING_OD / 2),
     "magnet bore to the arm's faces": (BAR - MAG_D - MAG_FIT) / 2,
     "magnet bore to the arm's tip": ARM_L - MAG_R - (MAG_D + MAG_FIT) / 2,
     "magnet bore to the shaft": MAG_R - (MAG_D + MAG_FIT) / 2 - BAR / 2,
-    "lower deck round the Hall board seats": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in HALL_SEATS for x in (x0, x1) for z in (z0, z1)),
-    "Hall board seat height": HALL_SEAT_Y - DECK_T,
-    "Hall board trimmer (10 high) to the upper deck": (2 * MID_H - DECK_T) - (HALL_SEAT_Y + HALL_T + 10),
-    "Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
     "lower deck round the controller board's posts": min(margin(DECK_LOWER, x + sx * PCB_POST / 2, z + sz * PCB_POST / 2) for x, z in PCB_HOLES for sx in (-1, 1) for sz in (-1, 1)) + 0.6,
-    "controller board to the vibrator ring": (VIB_X - VIB_RING_OD / 2) - (PCB_X0 + PCB_L),
-    "controller board to the wall screw's head (dia 9)": (-WALL_HOLE_Z - 4.5) - PCB_Z1,
-    "controller board to the stepper": (PINION_X - MOTOR_BODY / 2) - (PCB_X0 + PCB_L),
-    "battery clear of the antenna end": BAT_Z0 - (PCB_Z0 + ANT_L) + 0.6,
-    "antenna end beyond the deck": DECK_END - PCB_Z0,
-    "battery to the lower disc's teeth": min(math.hypot(PIVOT_X - x, z) for x in (BAT_X0, BAT_X0 + BAT_W) for z in (BAT_Z0, BAT_Z1)) - RA_DISC_,
-    "cable tie slots inside the wide deck": (TIES_Z[1] - TIE_SLOT[1] / 2) - (-PINION_Z - mh),
-    "cable tie slots to the board's posts": min(abs(z - pz) for z in TIES_Z for _, pz in PCB_HOLES) - PCB_POST / 2 - TIE_SLOT[1] / 2,
-    "cable tie slot to the vibrator ring": math.hypot(TIE_X + TIE_SLOT[0] - VIB_X, TIES_Z[0] + TIE_SLOT[1] / 2 - VIB_Z) - VIB_RING_OD / 2,
+    "lower deck round the battery stops": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in BAT_STOPS for x in (x0, x1) for z in (z0, z1)),
+    "controller board's inner end to the coupling": PCB_X0 - PIVOT_X - BAR / math.sqrt(2),
+    "battery between the board's posts": (BAT_SLOT[1] - BAT_SLOT[0] - BAT_W) / 2,
+    "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
+    "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
+    "antenna end beyond the upper disc": (PCB_X0 + PCB_L - ANT_L) - (PIVOT_X + PIVOT_X + DISC_HOLE_D / 2 + PLAIN_DISC_RIM) + 0.6,
+    "arm over the board (parts up to 4 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 4.0),
+    "magnet to the sensor (1 high), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.0)),
+    "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
+    "board (parts 6 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (DECK_T + PCB_POST_H + PCB_T + 6.0),
+    "prototype Hall board's stand on the deck": margin(DECK_LOWER, HALL_PADS[0][2], HALL_W / 2),
+    "prototype Hall board's stand between the board's posts": min(HALL_PADS[1][0] - (PCB_X0 + PCB_HOLES_X[0] + PCB_POST / 2), (PCB_X0 + PCB_HOLES_X[1] - PCB_POST / 2) - HALL_PADS[0][2]),
+    "prototype Hall board's stand between the battery stops": BAT_L / 2 - HALL_W / 2,
+    "prototype Hall board's trimmer (10 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (HALL_SEAT_Y + HALL_T + 10),
+    "prototype Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
+    "deck window to the chamber wall": math.hypot(WINDOW[0], WINDOW[3]) - CHAMBER_OD / 2,
+    "deck window to the stop rib": min(-z for x, z in stop_rib(-1)) and (-WINDOW[3]) - max(-z for x, z in stop_rib(-1)),
+    "deck window to the vibrator ring": (VIB_X - VIB_RING_OD / 2) - WINDOW[2],
+    "deck window to the motor tab": WINDOW[1] - (-PINION_Z + mh),
+    "deck window to the deck's edge": margin(DECK_LOWER, WINDOW[0], WINDOW[1]),
+    "deck window to the tongue": -TONGUE_Z - WINDOW[3] + 0.6 if WINDOW[2] > PCB_X0 else 9.9,
     "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
     "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
     "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
@@ -237,7 +244,6 @@ checks = {
     "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
     "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
     "chamber wall beyond the stop rib root": CHAMBER_OD / 2 - math.hypot(*stop_rib(1)[3]),
-    "arm to the decks": MID_H - DECK_T - ARM_T / 2,
 }
 for k, v in checks.items():
     print(f"{k:66s} {v:7.2f}")
@@ -328,7 +334,7 @@ elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round
 
 elif PART == "coupling":      # square shaft through both discs + stop arm; printed lying, shaft along X, pivot axis at Y BAR/2, Z 0
     boss("Shaft", 0, BAR, rects=[(-BAR_L / 2, -BAR / 2, BAR_L / 2, BAR / 2)])
-    boss("Stop arm", 0, BAR, rects=[(-ARM_T / 2, BAR / 2 - 0.5, ARM_T / 2, ARM_L)])
+    boss("Stop arm", 0, BAR, rects=[(ARM_Y0, BAR / 2 - 0.5, ARM_Y0 + ARM_T, ARM_L)])       # shaft's X = up in use
     model.ClearSelection2(True)                 # M5 pivot bolt bore along the shaft, from the Right Plane (Y, Z)
     assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
@@ -367,14 +373,14 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor pilot", 0, DECK_T, circles=[(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4)])
         cut("Motor screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in screws])
         cut("Motor screw heads (countersunk M3)", 0, 1.8, circles=[(x, z, 6.4) for x, z in screws])
-        boss("Hall board seats", DECK_T, HALL_SEAT_Y, rects=HALL_SEATS)
-        cut("Hall board screw pilot M3", 0, HALL_SEAT_Y, circles=[(HALL_HOLE_X, 0, HALL_PILOT_D)])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
-        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H,
-            rects=[(VIB_X - VIB_RING_OD / 2 - 0.5, VIB_Z - 5 - VIB_WIRE_W / 2, VIB_X - VIB_D / 2 + 1.5, VIB_Z - 5 + VIB_WIRE_W / 2)])
+        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H,       # towards the controller board
+            rects=[(VIB_X - VIB_WIRE_W / 2, VIB_Z + VIB_D / 2 - 1.5, VIB_X + VIB_WIRE_W / 2, VIB_Z + VIB_RING_OD / 2 + 0.5)])
         boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H, rects=[sq(x, z, PCB_POST) for x, z in PCB_HOLES])
-        cut("Controller board screw pilots M3", 0, DECK_T + PCB_POST_H, circles=[(x, z, HALL_PILOT_D) for x, z in PCB_HOLES])
-        cut("Battery cable tie slots", 0, DECK_T, rects=TIE_SLOTS)
+        cut("Controller board screw pilots M3", 0, DECK_T + PCB_POST_H, circles=[(x, z, PILOT_D) for x, z in PCB_HOLES])
+        cut("Prototype Hall stand screw pilot M3", 0, DECK_T, circles=[(HALL_HOLE_X, 0, PILOT_D)])
+        boss("Battery end stops", DECK_T, DECK_T + BAT_T - 0.5, rects=BAT_STOPS)
+        cut("Deck window", 0, DECK_T, rects=[WINDOW])
     model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
     assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
@@ -385,7 +391,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
     assert f is not None
     f.Name = "Wall screw holes"
-    finish(PART, f"X {BACK}..{HALL_X1 + 2 if lower else 67} Z {DECK_END if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 67} Z {-PINION_Z - mh if lower else -62}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
     boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
@@ -428,23 +434,32 @@ elif PART == "vibrator":      # vibration motor, a plain disc
     boss("Vibration motor", 0, VIB_H, circles=[(0, 0, VIB_D)])
     finish("vibrator", f"X,Z +-{VIB_D / 2} Y 0..{VIB_H}")
 
-elif PART == "hall_board":    # KY-024: board at Y 0..HALL_T, fork end at X 0, sensor ahead of it, trimmer on top
+elif PART == "magnet":
+    boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
+    finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
+
+elif PART == "pcb":           # controller board, rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
+    boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    boss("Antenna area (2.4 GHz, as LEAKCAM)", PCB_T, PCB_T + 0.2, rects=[(PCB_L - ANT_L + 1.0, -PCB_W / 2 + 0.5, PCB_L - 0.5, PCB_W / 2 - 0.5)])
+    boss("Hall sensor", PCB_T, PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
+    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T + 1.0}")
+
+elif PART == "battery":       # Li-ion pouch cell, corner at X 0, Z 0
+    boss("Cell", 0, BAT_T, rects=[(0, 0, BAT_W, BAT_L)])
+    finish("battery", f"X 0..{BAT_W} Z 0..{BAT_L} Y 0..{BAT_T}")
+
+elif PART == "hall_board":    # KY-024 (prototype): board at Y 0..HALL_T, fork end at X 0, sensor ahead of it, trimmer on top
     boss("Board", 0, HALL_T, rects=[(0, -HALL_W / 2, HALL_L, HALL_W / 2)])
     boss("Sensor 49E on its leads", 0.05, 1.55, rects=[(-HALL_SENSOR_AHEAD - 1.5, -2, 0.5, 2)])
     boss("Trimmer", HALL_T, HALL_T + 10, rects=[(10, -5, 20, 5)])
     cut("Mounting hole", 0, HALL_T, circles=[(HALL_L - HALL_HOLE_FROM_END, 0, HALL_HOLE_D)])
     finish("hall_board", f"X {-HALL_SENSOR_AHEAD - 1.5}..{HALL_L} Z +-{HALL_W / 2} Y 0..{HALL_T + 10}")
 
-elif PART == "magnet":
-    boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
-    finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
-
-elif PART == "pcb":           # controller board, rough: corner at X 0, Z 0, antenna end at Z 0..ANT_L
-    boss("Board", 0, PCB_T, rects=[(0, 0, PCB_L, PCB_W)])
-    boss("Antenna area (2.4 GHz, as LEAKCAM)", PCB_T, PCB_T + 0.2, rects=[(0.5, 0.5, PCB_L - 0.5, ANT_L - 1.0)])
-    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z - PCB_Z0, PCB_HOLE_D) for x, z in PCB_HOLES])
-    finish("pcb", f"X 0..{PCB_L} Z 0..{PCB_W} Y 0..{PCB_T + 0.2}")
-
-elif PART == "battery":       # Li-ion pouch cell, corner at X 0, Z 0
-    boss("Cell", 0, BAT_T, rects=[(0, 0, BAT_W, BAT_L)])
-    finish("battery", f"X 0..{BAT_W} Z 0..{BAT_L} Y 0..{BAT_T}")
+elif PART == "hall_stand":    # prototype: carries the KY-024 at the magnet's height; one M3 x 16 through board and stand into the deck
+    x0 = HALL_PADS[1][0]      # plan X of the stand's front; part axes: X from there, Z as the plan
+    h = HALL_SEAT_Y - DECK_T
+    boss("Base", 0, STAND_BASE_T, rects=[(0, -HALL_W / 2, HALL_PADS[0][2] - x0, HALL_W / 2)])
+    boss("Pads under the board", STAND_BASE_T, h, rects=[(a - x0, b, c - x0, d) for a, b, c, d in HALL_PADS])
+    cut("Screw hole M3", 0, h, circles=[(HALL_HOLE_X - x0, 0, 3.4)])
+    finish("hall_stand", f"X 0..{HALL_PADS[0][2] - x0} Z +-{HALL_W / 2} Y 0..{h:.2f}")

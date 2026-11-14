@@ -1,6 +1,7 @@
-"""Place the parts of mechanical/feeder.SLDASM (rest position: both discs closed). Run on the
-SolidWorks PC through solidworks-mcp: first the new_assembly tool with PARTS below (in this order)
-saved as feeder.SLDASM, then run_python with this file (active document = the assembly).
+"""Place the parts of mechanical/feeder.SLDASM (finished product) or, with ASM = "feeder_prototype" set before
+exec, mechanical/feeder_prototype.SLDASM (rest position: both discs closed). Run on the SolidWorks PC
+through solidworks-mcp: first the new_assembly tool with PARTS below (in this order; the prototype has PROTO
+in place of FINAL) saved under that name, then run_python with this file.
 
 World axes: pipe axis = Y (up), middle of the dosing chamber at Y 0; disc pivot at X PIVOT_X.
 Parts are modelled as printed (bed face at Y 0), so the upper ones are used as built or turned
@@ -10,9 +11,11 @@ PART = None
 exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
      .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
+ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
-         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator",
-         "hall_board", "magnet", "pcb", "battery"]
+         "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet"]
+FINAL = ["pcb", "battery"]                      # finished product: Hall sensor on the controller board
+PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
@@ -37,12 +40,16 @@ PLACE = {
     "pipe_ht50-1": (FLIP, (0, FIT_Y, 0)),                       # hopper fitting: its socket over the upper cap's spigot
     "pipe_ht50-2": (SAME, (0, -FIT_Y, 0)),                      # outlet
     "vibrator-1": (SAME, (VIB_X, -MID_H + DECK_T, VIB_Z)),      # in its ring on the lower deck
-    "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # on its seats, sensor under the magnet at rest
-    "magnet-1": (SAME, (PIVOT_X + MAG_R, -ARM_T / 2, 0)),        # flush with the arm's lower face
-    "pcb-1": (SAME, (PCB_X0, -MID_H + DECK_T + PCB_POST_H, PCB_Z0)),   # controller board on its posts
-    "battery-1": (SAME, (BAT_X0, -MID_H - BAT_T, BAT_Z0)),       # flat on the lower deck's underside, beside the lower disc
+    "magnet-1": (SAME, (PIVOT_X + MAG_R, ARM_Y0, 0)),            # flush with the arm's lower face, over the board's sensor
 }
-model = sw.ActivateDoc3("feeder.SLDASM", False, 0, byref_int())      # another document may be the active one
+PLACE.update({
+    "pcb-1": (SAME, (PCB_X0, -MID_H + DECK_T + PCB_POST_H, 0)),  # controller board on its posts, under the arm
+    "battery-1": (SAME, (BAT_X0, -MID_H + DECK_T, -BAT_L / 2)),  # flat on the lower deck, under the board
+} if ASM == "feeder" else {
+    "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
+    "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),
+})
+model = sw.ActivateDoc3(ASM + ".SLDASM", False, 0, byref_int())      # another document may be the active one
 comps = {c.Name2: c for c in model.GetComponents(True)}
 assert set(comps) == set(PLACE), sorted(set(comps) ^ set(PLACE))
 for name, (r9, t3) in PLACE.items():
