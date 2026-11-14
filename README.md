@@ -30,7 +30,7 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Disc | 6 thick, 50 mm opening, square hole for the shaft; sticks out of the frame |
 | Axle | M5 x 70 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5) in the caps |
-| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis; KY-024 Hall board (35 x 15, M3 hole 15 from the header end) on the lower part with its sensor 1.75 mm under the magnet at rest (both discs closed); the other positions by step count |
+| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis; KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the lower part with its sensor 1.75 mm under the magnet at rest (both discs closed); the other positions by step count |
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
 | Vibration motor | dia 29 x 6.3, in a ring on the lower part, run into the chamber wall (press in, glue or tape); wire gap towards the controller board, 1 mm away |
 | Controller board | stepper driver + BLE microcontroller on one PCB of the LEAKCAM main board's size, 36.9 x 64.9 x 1.6, 2.4 GHz antenna at the outer end (10 mm, hanging free beyond the deck and the battery); on four posts (M3 holes on 29.9 x 47.9, 3.5 from the inner end and the sides) on top of the lower part, against the back |
