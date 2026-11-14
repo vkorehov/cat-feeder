@@ -84,7 +84,10 @@ as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-
 | `cat_feeder_p3_plain_disc_upper_bracket_abs.gcode` | `disc_plain`, `mid_upper` | 7 h 11 min | 44.2 g |
 | `cat_feeder_p4_caps_battery_tray_clip_abs.gcode` | 2 x `cap`, `battery_tray`, `battery_clip` | 7 h 22 min | 42.2 g |
 
-Total 27 h 03 min, 160.5 g. The gear disc's brim sits on its teeth: trim it clean. A changed part means a new STL
+Total 27 h 03 min, 160.5 g.
+
+The two gears are also sliced alone, to print first and try the mesh: `cat_feeder_pinion_abs.gcode` (26 min, 1.8 g,
+`docs/sliced-pinion.png`) and `cat_feeder_gear_disc_abs.gcode` (3 h 13 min, 23.0 g, `docs/sliced-gear-disc.png`). The gear disc's brim sits on its teeth: trim it clean. A changed part means a new STL
 (SolidWorks, saved from the part with nothing selected) and a new slice of its plate.
 
 Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,
