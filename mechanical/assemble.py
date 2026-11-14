@@ -10,9 +10,9 @@ PART = None
 exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
      .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
-PARTS = ["mid_lower", "mid_upper", "disc", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
+PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator",
-         "hall_board", "magnet"]
+         "hall_board", "magnet", "pcb", "battery"]
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
@@ -21,8 +21,8 @@ FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitti
 PLACE = {
     "mid_lower-1": (SAME, (0, -MID_H, 0)),                     # carries the motor, deck down
     "mid_upper-1": (FLIP, (0, MID_H, 0)),                      # deck up, its shelf under the upper disc's opening
-    "disc-1": (SAME, (PIVOT_X, DISC_Y, 0)),                    # upper: opening at +Z
-    "disc-2": (FLIP, (PIVOT_X, -DISC_Y, 0)),                   # lower: opening at -Z
+    "disc_plain-1": (SAME, (PIVOT_X, DISC_Y, 0)),              # upper, no teeth: opening at +Z
+    "disc-1": (FLIP, (PIVOT_X, -DISC_Y, 0)),                   # lower, the gear: opening at -Z
     "coupling-1": (LYING, (PIVOT_X, 0, -BAR / 2)),
     "cap-1": (SAME, (0, CAP_Y, 0)),
     "cap-2": (FLIP, (0, -CAP_Y, 0)),
@@ -39,6 +39,8 @@ PLACE = {
     "vibrator-1": (SAME, (VIB_X, -MID_H + DECK_T, VIB_Z)),      # in its ring on the lower deck
     "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # on its seats, sensor under the magnet at rest
     "magnet-1": (SAME, (PIVOT_X + MAG_R, -ARM_T / 2, 0)),        # flush with the arm's lower face
+    "pcb-1": (SAME, (PCB_X0, -MID_H + DECK_T + PCB_POST_H, PCB_Z0)),   # controller board on its posts
+    "battery-1": (SAME, (BAT_X0, -MID_H - BAT_T, BAT_Z0)),       # flat on the lower deck's underside, beside the lower disc
 }
 model = sw.ActivateDoc3("feeder.SLDASM", False, 0, byref_int())      # another document may be the active one
 comps = {c.Name2: c for c in model.GetComponents(True)}
