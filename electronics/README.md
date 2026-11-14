@@ -16,6 +16,10 @@ BQ24072**T**RGTR (C129319); the part must be BQ24072RGTR, C140288, datasheet SLU
 Board file, in Altium: Design > Update PCB Document removes the components and nets that are no longer in the
 schematic; then delete the tracks, vias and pours left without a net, and set the layer stack.
 
+Layer stack: `stack.stackup` = JLCPCB standard 2-layer 1.6 mm (copper 1 oz 35 um each side, FR-4 core 1.5 mm, Dk 4.5
+as JLCPCB lists for 2-layer boards, mask Dk 3.8; finished 1.6 mm +-10 %). Load it in the Layer Stack Manager (File >
+Load Stackup From File) once nothing is left on Mid-Layer 1-4; `catfeeder.PcbDoc` itself still has LEAKCAM's 6 layers.
+
 Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from the long edges; along the board from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),
 47.0 (the other edge). All at least 5 mm inside the ground plane's antenna edge (54.0).
