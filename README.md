@@ -29,7 +29,7 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Gears | module 1.5, disc 90 teeth (dia 138 over the tips), pinion 12 teeth: 7.5 : 1 |
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Disc | 6 thick, 50 mm opening, square hole for the shaft; sticks out of the frame |
-| Axle | M5 x 70 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5, width assumed) in the caps |
+| Axle | M5 x 70 bolt through the square shaft, an M5 nut each end as a spacer, turning in two 625 bearings (5 x 16 x 5) in the caps |
 | Homing | no sensor: a stop arm on the shaft meets a rib of the frame at each end of the swing |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
 
@@ -43,6 +43,13 @@ Printed parts, each flat on the bed, no supports:
 | `mid_half` | 2 | chamber ring, motor tab, stop ribs; the shelf carries the granules left in the upper disc's opening |
 | `cap` | 2 | socket for the pipe + bearing pocket |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot |
+
+`pipe_ht50` is a typical HT DN50 pipe piece with a push-fit socket (typical sizes, not measured), shown
+plugged into both caps as the hopper and the outlet.
+
+![assembly](docs/assembly-iso.png)
+
+Top view without the pipes (`docs/assembly-top.png`), side view (`docs/assembly-front.png`).
 
 Bought: 2 bearings 625, M5 x 70 + 2 nuts + lock nut, 2 x M4 x 60 + nuts, 4 x M3 x 8 countersunk.
 The second motor and two bearings stay spare.

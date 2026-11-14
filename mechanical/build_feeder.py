@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, pinion, coupling, mid_half, spacer, cap, bearing. PART = None only computes and prints the numbers.
+PART: disc, pinion, coupling, mid_half, spacer, cap, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -21,6 +21,9 @@ SERVING_ML = 60.0                              # 4 tablespoons (15 ml each)
 BORE_AREA = math.pi * (PIPE_ID / 2) ** 2
 CHAMBER_H = SERVING_ML * 1000 / BORE_AREA      # between the two discs' faces
 SOCKET_DEPTH, SOCKET_WALL, SOCKET_CLEAR = 25.0, 2.4, 0.4
+# typical HT pipe piece with a push-fit socket (sizes typical, not measured on a real fitting)
+HT_SPIGOT_L, HT_SOCKET_L, HT_SOCKET_ID, HT_SOCKET_WALL = 100.0, 46.0, 50.8, 2.0
+HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       # seal ring groove bulge, from the socket's floor
 
 # --- gears (module 1.5, 20 deg): disc 90 teeth, pinion 12 -> 7.5 : 1
 MODULE, Z_DISC, Z_PINION, PA = 1.5, 90, 12, math.radians(20)
@@ -30,7 +33,7 @@ PIVOT_X = 36.0                                 # disc pivot from the pipe axis
 DISC_HOLE_D = 50.0                             # the disc's opening: the full 50 mm pipe circle
 HOLE_ANGLE = 95.0                              # disc hole away from the pipe when closed (deg round the pivot)
 PIVOT_D, BOLT_D = 5.4, 4.4                     # M5 axle bolt through the coupling, M4 through bolts
-BRG_OD, BRG_ID, BRG_W = 16.0, 5.0, 5.0         # the user's bearings: 16 x 5 measured, width 5 assumed (625)
+BRG_OD, BRG_ID, BRG_W = 16.0, 5.0, 5.0         # the bearings: 625, 5 x 16 x 5 (measured)
 BRG_FIT = 0.2                                  # pocket diameter over the bearing (prints tight)
 NUT_H, NUT_HOLE_D = 4.0, 10.0                  # an M5 nut between the coupling's end and each bearing, turning in the cap
 BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
@@ -285,3 +288,14 @@ elif PART == "cap":           # socket for the 50 mm pipe on a small plate
 elif PART == "bearing":       # 625: 5 x 16 x 5
     boss("Bearing 625", 0, BRG_W, circles=[(0, 0, BRG_OD), (0, 0, BRG_ID)])
     finish("bearing_625", f"X,Z +-{BRG_OD / 2} Y 0..{BRG_W}")
+
+elif PART == "pipe":          # HT DN50 pipe piece: plain end at Y 0, push-fit socket with its seal groove at the other end
+    y1, y2 = HT_SPIGOT_L, HT_SPIGOT_L + HT_SOCKET_L
+    od = HT_SOCKET_ID + 2 * HT_SOCKET_WALL
+    boss("Pipe", 0, y1, circles=[(0, 0, PIPE_OD), (0, 0, PIPE_ID)])
+    boss("Socket floor", y1 - HT_SOCKET_WALL, y1, circles=[(0, 0, od), (0, 0, PIPE_ID)])
+    boss("Socket", y1, y2, circles=[(0, 0, od), (0, 0, HT_SOCKET_ID)])
+    boss("Seal groove bulge", y1 + HT_SEAL_FROM - HT_SOCKET_WALL, y1 + HT_SEAL_FROM + HT_SEAL_L + HT_SOCKET_WALL,
+         circles=[(0, 0, HT_SEAL_OD), (0, 0, HT_SOCKET_ID)])
+    cut("Seal groove", y1 + HT_SEAL_FROM, y1 + HT_SEAL_FROM + HT_SEAL_L, circles=[(0, 0, HT_SEAL_ID)])
+    finish("pipe_ht50", f"X,Z +-{HT_SEAL_OD / 2} Y 0..{y2}")
