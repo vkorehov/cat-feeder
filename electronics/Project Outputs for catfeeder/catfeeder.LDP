@@ -1,0 +1,3 @@
+Layer Pairs Export File for PCB: C:\HW\cat-feeder\electronics\catfeeder.PcbDoc
+LayersSetName=Top_Bot_Thru_Holes|DrillFile=catfeeder-roundholes.txt|DrillLayers=gtl,gbl
+LayersSetName=Top_Bot_Slot_Holes|DrillFile=catfeeder-slotholes.txt|DrillLayers=gtl,gbl
