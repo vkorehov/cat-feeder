@@ -9,3 +9,10 @@ Project Logs for */
 *.SchLibPreview
 # Python
 __pycache__/
+# Altium ODB++ export: the .tgz is kept (LFS), its unpacked copy, the .zip twin and the reports are not
+**/Project Outputs for */odb/
+**/Project Outputs for */*.REP
+**/Project Outputs for */*.rep
+**/Project Outputs for */Status Report.Txt
+**/Project Outputs for */catfeeder.zip
+*.Cam

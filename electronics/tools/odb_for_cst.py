@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reduce Altium's ODB++ export of the board to the antenna model for CST Studio (ODB++ import).
 
-    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz [--left X_MM]
+    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz|OUT.zip [--left X_MM]
 
 Input: File > Fabrication Outputs > ODB++ Files in Altium (all layers), as written (folder, .zip or .tgz).
 
@@ -151,7 +151,12 @@ def main():
         open(pf, 'w', encoding='latin1', newline='').write(re.sub(r'\b(OB|OS) (-?[\d.]+) (-?[\d.]+)', clamp, text))
 
     if os.path.exists(dst): os.remove(dst)
-    with tarfile.open(dst, 'w:gz') as tf: tf.add(root, arcname='odb')
+    if dst.lower().endswith('.zip'):
+        with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
+            for d, _, files in os.walk(root):
+                for f in files: z.write(os.path.join(d, f), os.path.join('odb', os.path.relpath(os.path.join(d, f), root)))
+    else:
+        with tarfile.open(dst, 'w:gz') as tf: tf.add(root, arcname='odb')
     shutil.rmtree(tmp)
     for name, (a, b) in stats.items(): print('  %-40s %5d -> %5d features' % (name, a, b))
     print('component pads kept:', ', '.join('%s.%s' % k for k in sorted(kept_pads)) or 'none')
