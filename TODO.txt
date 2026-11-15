@@ -34,7 +34,14 @@ Project libraries
   S4B-PH-K-S (C157926), libraries electronics/S4B-PH-K-S.* (all in catfeeder.PrjPcb). AIN1 IO00, AIN2 IO01, BIN1 IO10,
   BIN2 IO15, nSLEEP IO22; AISEN, BISEN, pad 17 to GND; VM 10 uF, VINT 2.2 uF to GND, VCP 10 nF to VM; nFAULT open.
   Motor 16HS2405 per ACT's table: 12 V, 0.48 A, 25 Ohm, 22 mH, holding 10 N.cm. On the cell alone (3.7 V) it gets
-  0.15 A = about 3 N.cm: VM needs a boost converter (about 9-10 V, DRV8833 limit 10.8 V), not chosen yet.
+  0.15 A = about 3 N.cm, so VM comes from a boost converter (to draw):
+  VBAT -> 22 uF 25 V (C45783) -> L 10 uH APH0630T100M (C5349698) -> SW of MT3608 (C84817) and anode of SS34 (C8678);
+  cathode = VM with 22 uF 25 V (C45783) + the driver's 10 uF 25 V (C15850); FB divider VM - 1 M (C26083) - FB - 68 k
+  (C36871) - GND = 9.4 V (0.6 V x (1 + 1000/68)); IN to VBAT; EN to IO22 together with the driver's nSLEEP.
+  Asleep the divider draws about 3 uA from the cell through L and the diode, the driver about 2 uA.
+  Limits: the charger's battery path trips above 2 A in the worst case (VBAT - VOUT > 200 mV at up to 100 mOhm) and
+  both windings on at 9.4 V need 2.2-2.7 A from the cell: firmware drives one winding at a time (1.1-1.4 A, about
+  5 N.cm) as the normal mode; both windings (about 7.6 N.cm) only as a short push or on USB.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).

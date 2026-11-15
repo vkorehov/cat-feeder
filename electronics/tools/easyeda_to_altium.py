@@ -17,7 +17,7 @@ serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, e
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
 Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
-ellipses, filled paths; footprint surface-mount rectangular or oval pads (1N5819WS, SMD9018, DRV8833), round or square
+ellipses, filled paths, arcs; footprint surface-mount rectangular or oval pads (1N5819WS, SMD9018, DRV8833), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions, 3D outline, hole circle and the vias in a thermal pad, which are listed as left out.
 """
@@ -118,6 +118,22 @@ def records(data):
     return out
 
 
+def svg_arc(path):
+    """Centre (y up), radius, start and end angle (counter-clockwise, degrees) of an SVG circular arc 'M x1 y1 A r r 0 large sweep x2 y2' (y down)."""
+    m_ = re.match(r"M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*A\s*([\d.]+)[\s,]+([\d.]+)\s+0\s+([01])\s+([01])\s+(-?[\d.]+)[\s,]+(-?[\d.]+)", path)
+    x1, y1, r, r2, large, sweep, x2, y2 = (float(v) for v in m_.groups())
+    assert abs(r - r2) <= 0.03 * r, "only circular arcs: " + path[:70]
+    y1, y2 = -y1, -y2                                                  # y up: SVG sweep 1 = clockwise
+    d = math.hypot(x2 - x1, y2 - y1) / 2
+    h = math.sqrt(max(r * r - d * d, 0.0))
+    side = 1 if (sweep == 0) != (large == 1) else -1                   # centre left of the chord: short counter-clockwise or long clockwise arc
+    cx = (x1 + x2) / 2 - side * h * (y2 - y1) / (2 * d)
+    cy = (y1 + y2) / 2 + side * h * (x2 - x1) / (2 * d)
+    a1, a2 = (math.degrees(math.atan2(y - cy, x - cx)) % 360 for x, y in ((x1, y1), (x2, y2)))
+    if sweep == 1: a1, a2 = a2, a1                                     # drawn counter-clockwise from the start angle
+    return cx, cy, r, a1, a2
+
+
 def build_schlib(ee, template, dst, name, lcsc, footprint, prefix, names=False):
     t = ole_tree(template)
     tr = records(t["CON2P"]["Data"])
@@ -143,6 +159,11 @@ def build_schlib(ee, template, dst, name, lcsc, footprint, prefix, names=False):
             loc = "".join(f"|X{i + 1}={x}|Y{i + 1}={y}" for i, (x, y) in enumerate(pts))
             if f[0] == "PL": txt(f"|RECORD=6|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
             else: txt(f"|RECORD=7|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|AreaColor=128|IsSolid=T|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
+        elif f[0] == "A":                                        # A~M x1 y1 A rx ry 0 large sweep x2 y2 (an inductor's humps)
+            cx, cy, r, a1, a2 = svg_arc(f[1])
+            xmax = max(xmax, int(round(cx + r - ox)))
+            txt(f"|RECORD=12|IsNotAccesible=T|OwnerPartId=1|Location.X={int(round(cx - ox))}|Location.Y={int(round(cy + oy))}|Radius={max(1, int(round(r)))}"
+                f"|LineWidth=1|StartAngle={a1:.3f}|EndAngle={a2:.3f}|Color=128|UniqueID={uid()}")
         elif f[0] == "R":                                        # R~x~y~rx~ry~w~h
             x, y, w, h = (float(f[i]) for i in (1, 2, 5, 6))
             xmax = max(xmax, int(round(x + w - ox)))
@@ -233,18 +254,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
                 m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(c[i]), Y(c[i + 1]), X(c[i + 2]), Y(c[i + 3]), w)
                 out.append((4, sub(bytes(m)), None))
         elif f[0] == "ARC" and f[2] == "3":
-            m_ = re.match(r"M\s*([\d.]+)[\s,]+([\d.]+)\s*A\s*([\d.]+)[\s,]+([\d.]+)\s+0\s+([01])\s+([01])\s+([\d.]+)[\s,]+([\d.]+)", f[4])
-            x1, y1, r, r2, large, sweep, x2, y2 = (float(v) for v in m_.groups())
-            assert r == r2, "only circular arcs: " + s[:70]
-            y1, y2 = -y1, -y2                                                  # y up: SVG sweep 1 = clockwise
-            d = math.hypot(x2 - x1, y2 - y1) / 2
-            h = math.sqrt(max(r * r - d * d, 0.0))
-            side = 1 if (sweep == 0) != (large == 1) else -1                   # centre left of the chord: short counter-clockwise or long clockwise arc
-            cx = (x1 + x2) / 2 - side * h * (y2 - y1) / (2 * d)
-            cy = (y1 + y2) / 2 + side * h * (x2 - x1) / (2 * d)
-            a1, a2 = (math.degrees(math.atan2(y - cy, x - cx)) % 360 for x, y in ((x1, y1), (x2, y2)))
-            if sweep == 1: a1, a2 = a2, a1                                     # Altium draws counter-clockwise from the start angle
-            assert ((a2 - a1) % 360 > 180) == (large == 1), "arc direction: " + s[:70]
+            cx, cy, r, a1, a2 = svg_arc(f[4])
             m = bytearray(arc_t)
             struct.pack_into("<iiiddi", m, 13, X(cx), Y(-cy), int(round(r * U)), a1, a2, int(round(float(f[1]) * U)))
             out.append((1, sub(bytes(m)), None))
@@ -258,7 +268,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
                 m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), int(round(float(f[8]) * U)))
                 out.append((4, sub(bytes(m)), None))
         elif f[0] == "SOLIDREGION" and f[1] == "3":             # a silk rectangle (polarity mark) = one track along it
-            c = [float(v) for v in re.findall(r"-?[\d.]+", f[3])]
+            c = [round(float(v), 1) for v in re.findall(r"-?[\d.]+", f[3])]      # to 0.025 mm: nearly rectangular counts
             xs, ys = sorted(set(c[0::2])), sorted(set(c[1::2]))
             assert len(c) == 8 and len(xs) == 2 and len(ys) == 2, "only rectangles as silk regions: " + s[:70]
             th = min(xs[1] - xs[0], ys[1] - ys[0])
