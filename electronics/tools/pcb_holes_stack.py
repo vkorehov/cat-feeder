@@ -2,7 +2,7 @@
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
     pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors] [--shift-bodies DESIGNATOR DX DY]
-                                          [--vias PAD HOLE] [--fence NET YMIN YMAX Y X,X,...]
+                                          [--vias PAD HOLE] [--fence NET YMIN YMAX Y X,X,...] [--drop-empty-pour NET]
                                           (close the board in Altium first; it is rewritten in place)
 
 --move: put a component's origin at X, Y (mm from the board origin) with its pads, texts, tracks and 3D bodies (layer
@@ -15,6 +15,9 @@ polygons in Altium afterwards).
 
 --fence NET YMIN YMAX Y X,X,...: the vias of that net whose centres lie between YMIN and YMAX (an approximate row) are put
 on one line at Y, at the given X positions (mm from the board origin); vias left over are removed.
+
+--drop-empty-pour NET: remove the polygon pours of that net that hold no poured copper (an outline left behind with
+nothing to connect: invisible in Altium); pours with copper stop the run.
 
 --sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
 left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
@@ -387,6 +390,39 @@ def fence(o, rep, net, ymin, ymax, y, xs):
     print(f"fence: {len(xs)} vias on y {y}, {len(drop)} removed, {len(recs)} vias left")
 
 
+def drop_empty_pour(o, rep, net):
+    rd = lambda *p: o.openstream(list(p)).read()
+    nets, d, j = [], rd("Nets6", "Data"), 0
+    while j < len(d):
+        m, = struct.unpack_from("<I", d, j); nets.append(re.search(r"\|NAME=([^|]*)", d[j + 4:j + 4 + m].decode("latin-1")).group(1)); j += 4 + m
+    polys, d, j = [], rd("Polygons6", "Data"), 0
+    while j < len(d):
+        m, = struct.unpack_from("<I", d, j); polys.append(d[j:j + 4 + m]); j += 4 + m
+    drop = [k for k, r in enumerate(polys) if nets[int(re.search(rb"\|NET=(\d+)", r).group(1))] == net]
+    assert drop, "no pour of net " + net
+    new = {k: k - sum(1 for q in drop if q < k) for k in range(len(polys))}
+    for name in ("Regions6", "ShapeBasedRegions6", "Tracks6", "Arcs6", "Fills6"):      # what a pour is made of points at it by its index
+        raw, j, changed = bytearray(rd(name, "Data")), 0, False
+        while j < len(raw):
+            m, = struct.unpack_from("<I", raw, j + 1); k, = struct.unpack_from("<H", raw, j + 5 + 5)
+            assert k not in drop, f"the pour holds copper ({name}): not removed"
+            if k != 0xFFFF and new[k] != k: struct.pack_into("<H", raw, j + 5 + 5, new[k]); changed = True
+            j += 5 + m
+        if changed: rep[name + "/Data"] = bytes(raw)
+    guids, out = rd("PrimitiveGuids", "Data"), b""
+    ptype = [t for t, i in (struct.unpack_from("<II", guids, j) for j in range(0, len(guids), 24)) if (t & 0xFF) == 10 and i == len(polys) - 1]
+    assert len(ptype) == 1, "the pours' entries in PrimitiveGuids not found"
+    for j in range(0, len(guids), 24):
+        t, i = struct.unpack_from("<II", guids, j)
+        if t == ptype[0]:
+            if i in drop: continue
+            i = new[i]
+        out += struct.pack("<II", t, i) + guids[j + 8:j + 24]
+    rep.update({"Polygons6/Data": b"".join(r for k, r in enumerate(polys) if k not in drop), "Polygons6/Header": struct.pack("<I", len(polys) - len(drop)),
+                "PrimitiveGuids/Data": out, "PrimitiveGuids/Header": struct.pack("<I", len(out) // 24)})
+    print(f"{len(drop)} empty pour(s) of {net} removed, {len(polys) - len(drop)} pours left")
+
+
 if __name__ == "__main__":
     path, what = sys.argv[1], sys.argv[2:]
     o, rep = olefile.OleFileIO(path), {}
@@ -405,6 +441,7 @@ if __name__ == "__main__":
         i = what.index("--vias"); set_vias(o, rep, float(what[i + 1]), float(what[i + 2]))
     if "--fence" in what:
         i = what.index("--fence"); fence(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]), float(what[i + 4]), [float(v) for v in what[i + 5].split(",")])
+    if "--drop-empty-pour" in what: drop_empty_pour(o, rep, what[what.index("--drop-empty-pour") + 1])
     o.close()
     assert rep, "nothing to change"
     rewrite(path, rep, path)
