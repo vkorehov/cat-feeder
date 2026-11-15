@@ -15,7 +15,7 @@ ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
          "axle_spacer", "axle_spacer"]
-FINAL = ["pcb", "battery_tray", "battery", "battery_clip", "sensor_pcb", "sensor_pcb", "usb_plug"]   # finished product: Hall sensor on the controller board, fill sensor boards
+FINAL = ["pcb", "battery_tray", "battery", "battery_clip", "sensor_pcb", "sensor_pcb", "usb_plug", "ntc"]   # finished product: Hall sensor on the controller board, fill sensor boards
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
@@ -55,6 +55,7 @@ PLACE.update({
     "sensor_pcb-1": (SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T)),  # fill sensors: one board each side of the chamber, on the seats
     "sensor_pcb-2": (SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T)),
     "usb_plug-1": (PLUG_IN, (PCB_X0 + USB_X, -MID_H + USB_Y, PCB_W / 2 + 0.3)),   # LEAKCAM's USB-C plug in the board's receptacle, pushed in from +Z
+    "ntc-1": (SAME, (NTC_X, -MID_H + PCB_TOP_Y - PCB_T - 0.4, NTC_Z)),   # film NTC: legs in JT, film over the tray's edge, under the cell
 } if ASM == "feeder" else {
     "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
     "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),

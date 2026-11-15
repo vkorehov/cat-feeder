@@ -40,3 +40,6 @@ Controller board layout
   BOTTOM layer; bottom-layer parts at most 1.5 mm high in the first 16 mm from the inner end (stop arm above), 5 mm elsewhere;
   top-layer parts at most 5 mm high; keep 7 x 7 mm clear on the top layer round each mounting hole (printed posts), and the
   strip between MH3 and the board's edge. USB-C stays within 12.56 +- 0.5 mm from the inner end (plug between two posts).
+- JT (NTC legs) moved in catfeeder.PcbDoc to (52.05, 15.75) from the board origin, pads 1.6 apart along x; it stays a top-layer
+  footprint (two holes): the NTC goes in from the bottom-layer side. Route its two nets again (TS of U1, GND).
+- Buy: film NTC MF55 103F3435, LCSC C394026 (hand soldered, not placed by JLCPCB).

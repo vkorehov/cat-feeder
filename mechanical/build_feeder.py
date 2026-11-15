@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, sensor_pcb, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, ntc, sensor_pcb, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -101,6 +101,16 @@ PCB_UNDER = USB_H                              # tallest part below the board, i
 PCB_POST, PCB_POST_H = 7.0, 5.7                # square posts under the holes: the top-layer parts hang under the board, and a USB-C plug's overmold clears the deck
 PCB_PARTS_H = 5.0                              # room for the bottom-layer parts (battery connector) on the board under the tray
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
+# cell's thermistor, as on LEAKCAM (mechanical/ntc/build_ntc.py): film NTC Shiheng MF55 103F3435 (10k 1 %, B 3435, LCSC C394026):
+# polyimide film 5.0 max wide, 0.7 max thick, 25 long overall, legs bare for 5 (0.5 x 0.15), chip 2.5 from the tip. Its legs are
+# soldered into JT on the board's upper side just before the tray's inner edge; the film stands up in front of that edge, is
+# bent over it and lies in a channel of the tray under the cell (the cell, 35 along the board here, presses on it).
+NTC_FILM_W, NTC_FILM_T, NTC_FILM_L = 5.0, 0.7, 20.0
+NTC_LEG_W, NTC_LEG_T, NTC_LEG_PITCH = 0.5, 0.15, 1.6     # legs bent to JT's 1.6 pitch
+NTC_FILM_Y0 = 4.0                              # film starts above the board: the legs' 5 less ~1 through the board
+NTC_SIDE = 0.55                                # film's face from the legs' line (as on LEAKCAM)
+NTC_Z = -10.0                                  # across the board: away from the centre line (stop arm) and from the USB-C's side
+NTC_CHANNEL_FIT = 0.3                          # channel in the tray: wider than the film each side
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
 TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
 CLIP_T = 2.5                                   # battery clip: a bar over the cell, two M3 x 10 into the blocks
@@ -232,7 +242,14 @@ def _post_to_tray(hole):
 
 PCB_POSTS = [sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])]
 USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
+PCB_TOP_Y = DECK_T + PCB_POST_H + PCB_T          # the board's upper face (its Altium bottom layer) above the bed
+NTC_X = TRAY[0] - 0.2 - NTC_FILM_T - NTC_SIDE    # JT's centre (plan X): the standing film 0.2 in front of the tray's inner edge
+NTC_X_LOCAL = NTC_X - PCB_X0                     # JT from the board's inner end; in Altium (top view): x = centre - NTC_Z, y = this
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
+NTC_FLOOR = TRAY_Y + TRAY_T - NTC_FILM_T - (DECK_T + PCB_POST_H + PCB_T)   # channel floor above the board's upper face
+NTC_UP = NTC_FLOOR + NTC_FILM_T - NTC_FILM_Y0                              # film standing
+NTC_IN = NTC_FILM_L - NTC_UP                                              # film lying in the channel, under the cell
+NTC_CHANNEL = (TRAY[0], NTC_Z - NTC_FILM_W / 2 - NTC_CHANNEL_FIT, None, NTC_Z + NTC_FILM_W / 2 + NTC_CHANNEL_FIT)
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
                 BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
 CLIP_HOLES = [(BAT_X0 + BAT_W / 2, sz * (BAT_L / 2 + 0.3 + TRAY_BLOCK[1] / 2)) for sz in (-1, 1)]
@@ -307,6 +324,12 @@ checks = {
     "USB-C plug's overmold under the stop arm": (MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2),
     "USB-C plug to the tray post beside it": (TRAY_POST_X0 - PCB_POST / 2) - (PCB_X0 + USB_X + USB_PLUG[0] / 2),
     "USB-C plug to the battery tray above it": TRAY_Y - (USB_Y + USB_PLUG[1] / 2) if PCB_X0 + USB_X + USB_PLUG[0] / 2 > TRAY[0] else 9.9,
+    "NTC film and legs clear of the stop arm's sweep": math.hypot(NTC_X - NTC_LEG_T / 2 - PIVOT_X, abs(NTC_Z) - NTC_FILM_W / 2) - ARM_L,
+    "NTC film standing (bend to bend)": NTC_UP,
+    "NTC chip (2.5 from the tip) under the cell": (NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN - 2.5) - BAT_X0,
+    "tray plate left under the NTC channel": TRAY_T - NTC_FILM_T - 1.8 + 0.6,
+    "NTC channel to the tray's screw heads (dia 6.4)": (TRAY_POST_Z - 3.2) - (abs(NTC_Z) + NTC_FILM_W / 2 + NTC_CHANNEL_FIT),
+    "NTC legs on the board (from its inner end, inside its width)": min(NTC_X_LOCAL - 2.0, PCB_W / 2 - abs(NTC_Z) - 2.0),
     "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
     "magnet to the sensor (1 high), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.0)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
@@ -615,7 +638,20 @@ elif PART == "pcb":           # controller board as mounted (top layer down), ro
     boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", y0 + PCB_T, y0 + PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
     boss("Hall sensor (bottom layer, up)", y0 + PCB_T, y0 + PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
     cut("Holes M3", y0, y0 + PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    cut("NTC leg holes (JT)", y0, y0 + PCB_T, circles=[(NTC_X_LOCAL, NTC_Z + sz * NTC_LEG_PITCH / 2, 0.9) for sz in (-1, 1)])
     finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{y0 + PCB_T + 1.0}")
+
+elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the board's upper face (bed = the legs' ends under the board)
+    y0 = PCB_T + 0.4                            # legs through the board and 0.4 beyond
+    legs = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_LEG_T / 2, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
+    bends = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_SIDE + 0.1, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
+    boss("Legs", 0, y0 + NTC_FILM_Y0 + 0.5, rects=legs)
+    boss("Leg bend to the film", y0 + NTC_FILM_Y0, y0 + NTC_FILM_Y0 + 0.5, rects=bends)
+    boss("Film standing in front of the tray", y0 + NTC_FILM_Y0, y0 + NTC_FLOOR + NTC_FILM_T,
+         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T, NTC_FILM_W / 2)])
+    boss("Film in the tray's channel, under the cell", y0 + NTC_FLOOR, y0 + NTC_FLOOR + NTC_FILM_T,
+         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T + NTC_IN, NTC_FILM_W / 2)])
+    finish("ntc", f"X {-NTC_LEG_T / 2}..{NTC_SIDE + NTC_FILM_T + NTC_IN:.2f} Z +-{NTC_FILM_W / 2} Y 0..{y0 + NTC_FLOOR + NTC_FILM_T:.2f}")
 
 elif PART == "sensor_pcb":    # fill sensor board with its four 3 mm LEDs (emitters or phototransistors): back on the bed, LEDs up
     hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2      # plan: X as in use, Z = up in use (for the board on the +Z side)
@@ -644,6 +680,8 @@ elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, 
     cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
     cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
     cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
+    x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
+    cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
     finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
 
 elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
