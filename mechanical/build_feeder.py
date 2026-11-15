@@ -79,19 +79,27 @@ STAND_BASE_T = 2.0                             # the stand's base plate
 # --- controller board (stepper driver + BLE microcontroller + Hall sensor on one PCB) and battery, on the lower part
 # beyond the pivot. The board is on four low posts, its inner end under the stop arm. The battery lies flat above
 # the board's outer part (turned across it) on a printed tray on four posts beside the board, clear of the arm's
+# The board is mounted with its Altium TOP layer facing DOWN (user, 2026-11-15): seen from above it is the mirror image of
+# the Altium top view, its top-layer parts hang between the board and the deck, the bottom layer (battery connector,
+# Hall sensor) faces up.
 # sweep and of the antenna. The board has the LEAKCAM main board's size (the ground length that suits its 2.4 GHz
 # antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
 PCB_L, PCB_W, PCB_T = 64.9, 36.9, 1.6          # X x Z: LEAKCAM main board as made
 ANT_L = 11.0                                   # antenna end (+X) beyond the ground plane: LEAKCAM gerbers, ground 54.0 of the 65.0 board
-ANT_FEED_Z, BL616_X, BL616_Z = -5.2, 45.1, -8.8  # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end
+ANT_FEED_Z, BL616_X, BL616_Z = 5.2, 45.1, 8.8    # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end (mirrored: top layer down)
 PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
 PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the long edges
 GND_INSET = 5.0                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
 # the four holes, from the inner end / the centre line. The one beside the antenna feed and the BL616 is moved to the
 # middle of that edge (marked by the user in the assembly, 2026-11-14); the other one sits GND_INSET inside the ground
-PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, -14.95), (47.0, 14.95)]
-PCB_POST, PCB_POST_H = 7.0, 3.0                # square posts under the holes, room for solder joints under the board
-PCB_PARTS_H = 6.0                              # room for parts on the board under the tray
+PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (47.0, -14.95)]    # as mounted, top layer down
+USB_X, USB_W, USB_H, USB_DEPTH = 12.56, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre from the inner end
+                                               # (Altium, 2026-11-15), on the long edge at +Z as mounted; its width, height, depth
+USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
+                                               # overmold width, thickness, length with the cable's start; its tip is 6.6 long
+PCB_UNDER = USB_H                              # tallest part below the board, in the board's model (the BL616 module is 2.4)
+PCB_POST, PCB_POST_H = 7.0, 5.7                # square posts under the holes: the top-layer parts hang under the board, and a USB-C plug's overmold clears the deck
+PCB_PARTS_H = 5.0                              # room for the bottom-layer parts (battery connector) on the board under the tray
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
 TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
@@ -212,12 +220,18 @@ PCB_HOLES = [(PCB_X0 + dx, dz) for dx, dz in PCB_HOLES_LOCAL]
 BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 35 along the board, 50 across
 TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
 TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
-TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY[0] + PCB_POST / 2 + 0.5, PCB_HOLES[3][0]) for sz in (-1, 1)]
-# board posts: square under each hole; the middle one is shifted clear of the tray post beside it, the outer one runs
-# under its tray post (no slit between the two)
-PCB_POSTS = [sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST),
-             (TRAY_POSTS[0][0] + PCB_POST / 2 + 0.7, PCB_HOLES[2][1] - PCB_POST / 2, TRAY_POSTS[0][0] + 1.5 * PCB_POST + 0.7, PCB_HOLES[2][1] + PCB_POST / 2),
-             (PCB_HOLES[3][0] - PCB_POST / 2, PCB_HOLES[3][1] - PCB_POST / 2, PCB_HOLES[3][0] + PCB_POST / 2, TRAY_POST_Z - PCB_POST / 2)]
+TRAY_POST_X0 = max(TRAY[0] + PCB_POST / 2 + 0.5, PCB_X0 + USB_X + USB_PLUG[0] / 2 + 0.7 + PCB_POST / 2)    # inner pair: beyond the USB plug
+TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY_POST_X0, PCB_HOLES[3][0]) for sz in (-1, 1)]
+# board posts: square under each hole; the middle and the outer one run out to the tray posts' line beside the board (no slit
+# between a board post and a tray post)
+def _post_to_tray(hole):
+    side = math.copysign(1, hole[1])
+    za, zb = hole[1] - side * PCB_POST / 2, side * (TRAY_POST_Z - PCB_POST / 2)
+    return (hole[0] - PCB_POST / 2, min(za, zb), hole[0] + PCB_POST / 2, max(za, zb))
+
+
+PCB_POSTS = [sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])]
+USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
                 BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
@@ -281,8 +295,6 @@ checks = {
     "lower deck round the controller board's posts": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in PCB_POSTS for x in (x0, x1) for z in (z0, z1)) + 0.6,
     "board's screw holes inside the ground plane's antenna edge": (PCB_L - ANT_L) - max(dx for dx, dz in PCB_HOLES_LOCAL) - PCB_HOLE_D / 2 - GND_INSET + 0.6,
     "tray's screws inside the ground plane's antenna edge": (PCB_X0 + PCB_L - ANT_L) - max(x for x, z in TRAY_POSTS) - 1.7 - GND_INSET + 0.6,
-    "board's middle post round its screw": min(PCB_HOLES[2][0] - PCB_POSTS[2][0], PCB_POSTS[2][2] - PCB_HOLES[2][0]) - PILOT_D / 2 - 1.0 + 0.6,
-    "board's middle post to the tray post beside it": PCB_POSTS[2][0] - (TRAY_POSTS[0][0] + PCB_POST / 2),
     "board's middle hole clear of the BL616 module (12 x 12)": (BL616_X - 6.0) - (PCB_HOLES_LOCAL[2][0] + PCB_HOLE_D / 2 + 1.5),
     "lower deck round the tray's posts": min(margin(DECK_LOWER, x + sx * PCB_POST / 2, z + sz * PCB_POST / 2) for x, z in TRAY_POSTS for sx in (-1, 1) for sz in (-1, 1)) + 0.6,
     "controller board's inner end to the coupling": PCB_X0 - PIVOT_X - BAR / math.sqrt(2),
@@ -290,7 +302,12 @@ checks = {
     "tray's posts clear of the arm's sweep": min(math.hypot(x - PCB_POST / 2 - PIVOT_X, abs(z) - PCB_POST / 2) for x, z in TRAY_POSTS) - ARM_L,
     "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
     "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
-    "arm over the board (parts up to 4 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 4.0),
+    "arm over the board (bottom-layer parts up to 1.5 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.5),
+    "USB-C plug's overmold over the deck": (USB_Y - USB_PLUG[1] / 2) - DECK_T,
+    "USB-C plug's overmold under the stop arm": (MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2),
+    "USB-C plug to the tray post beside it": (TRAY_POST_X0 - PCB_POST / 2) - (PCB_X0 + USB_X + USB_PLUG[0] / 2),
+    "USB-C plug to the battery tray above it": TRAY_Y - (USB_Y + USB_PLUG[1] / 2) if PCB_X0 + USB_X + USB_PLUG[0] / 2 > TRAY[0] else 9.9,
+    "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
     "magnet to the sensor (1 high), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.0)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
     "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
@@ -589,14 +606,16 @@ elif PART == "magnet":
     boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
     finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
 
-elif PART == "pcb":           # controller board, rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
-    boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", PCB_T, PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    boss("Antenna feed", PCB_T, PCB_T + 0.6, rects=[(PCB_L - ANT_L - 2.0, ANT_FEED_Z - 0.5, PCB_L - ANT_L + 2.0, ANT_FEED_Z + 0.5)])
-    boss("BL616 module (place as on LEAKCAM, size rough)", PCB_T, PCB_T + 2.4, rects=[sq(BL616_X, BL616_Z, 12.0)])
-    boss("Hall sensor", PCB_T, PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
-    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
-    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T + 2.4}")
+elif PART == "pcb":           # controller board as mounted (top layer down), rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
+    y0 = PCB_UNDER                              # the board's underside (its Altium top layer); the top-layer parts hang below it
+    boss("USB-C receptacle under the board", 0, y0, rects=[(USB_X - USB_W / 2, PCB_W / 2 - USB_DEPTH, USB_X + USB_W / 2, PCB_W / 2)])
+    cut("USB-C opening (for the plug's tip)", y0 / 2 - 1.4, y0 / 2 + 1.4, rects=[(USB_X - 4.3, PCB_W / 2 - 6.9, USB_X + 4.3, PCB_W / 2)])
+    boss("BL616 module under the board (place as on LEAKCAM, size rough)", y0 - 2.4, y0, rects=[sq(BL616_X, BL616_Z, 12.0)])
+    boss("Board", y0, y0 + PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", y0 + PCB_T, y0 + PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    boss("Hall sensor (bottom layer, up)", y0 + PCB_T, y0 + PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
+    cut("Holes M3", y0, y0 + PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{y0 + PCB_T + 1.0}")
 
 elif PART == "sensor_pcb":    # fill sensor board with its four 3 mm LEDs (emitters or phototransistors): back on the bed, LEDs up
     hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2      # plan: X as in use, Z = up in use (for the board on the +Z side)
@@ -607,9 +626,9 @@ elif PART == "sensor_pcb":    # fill sensor board with its four 3 mm LEDs (emitt
     cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
     finish("sensor_pcb", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T + LED_FLANGE_T + LED_NOSE}")
 
-elif PART == "controller_board":   # bare controller board for Altium: outline and M3 holes; inner end at X 0, centre line Z 0, antenna end at X PCB_L
+elif PART == "controller_board":   # bare controller board for Altium, its TOP layer up (the mirror image of the board as mounted): outline and M3 holes
     boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, -z, PCB_HOLE_D) for x, z in PCB_HOLES])
     finish("controller_board", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T}", OUT_BOARDS, True)
 
 elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 holes, the LEDs' lead holes (2.54 apart, along X); LED side up

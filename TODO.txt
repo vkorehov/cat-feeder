@@ -36,3 +36,7 @@ Controller board layout
 - MH3 (27.1, 28.4 from the board origin) sits on the charger group as LEAKCAM placed it (U1 0.4 mm from the hole's centre;
   R7, JT, C11, R21, JB1 within 3.2 mm): move the group, keep ~3.5 mm round the hole clear for the M3 head.
 - catfeeder.PcbDoc with the holes and the new stack values (tools/pcb_holes_stack.py) has not been opened in Altium yet.
+- Board is mounted top layer DOWN (2026-11-15). In Altium: battery connector (JB1), NTC connector (JT) and the Hall sensor on the
+  BOTTOM layer; bottom-layer parts at most 1.5 mm high in the first 16 mm from the inner end (stop arm above), 5 mm elsewhere;
+  top-layer parts at most 5 mm high; keep 7 x 7 mm clear on the top layer round each mounting hole (printed posts), and the
+  strip between MH3 and the board's edge. USB-C stays within 12.56 +- 0.5 mm from the inner end (plug between two posts).
