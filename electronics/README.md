@@ -143,3 +143,23 @@ dots (the 3D model's leads ran past them). Repaired, 34 pads in 8 libraries: DRV
 (0.532 x 1.072), APH0630T100M (2.15 x 3.32), SMD9018 (1.6 x 3.8), 1N5819WS (1.0 x 0.7), H5VUD5BB (0.6 x 0.4), both 0402
 capacitors (0.5 x 0.54). The pin check compares positions only: run this check too after generating a footprint.
 The board needs Tools > Update From PCB Libraries for these eight, a rule check, and new fabrication outputs.
+
+## JLCPCB order files (2026-11-16)
+
+Upload: `catfeeder_fab.zip` (Gerbers and drill files as Altium wrote them, outline from the ODB++ profile),
+`BOM_ASSEMBLY.csv` (34 part numbers), `PickPlace_catfeeder.csv` (63 placements, all on top). Rebuild after every export:
+
+    S=~/.claude/skills/find-cheapest-part/scripts
+    python3 $S/refresh_pnp.py --sheets "*.SchDoc" "Project Outputs for catfeeder/Pick Place for catfeeder.csv"
+    python3 $S/jlc_assembly_files.py "Project Outputs for catfeeder/Pick Place for catfeeder.csv" --rot JLC_ROTATION.csv \
+        --pnp PickPlace_catfeeder.csv --bom BOM_ASSEMBLY.csv --sheets "*.SchDoc" --odb "Project Outputs for catfeeder/catfeeder.tgz" \
+        --skip J1,J2,J3,J4,J5,JB1,JB2,JT,D2,D3,D5,D6,Q1,Q2,Q3,Q4,D10,PR1,ANT1,CT1
+    python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
+        "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
+    python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder
+
+Hand-soldered (not in the files): the JST headers, IR LEDs D2 D3 D5 D6, phototransistors Q1-Q4, red LED D10; CT1 is not
+fitted. On the bottom side only D10, J3, J4 and the PR1 pads: assembly is top side only.
+Rotation corrections (`JLC_ROTATION.csv`): Q5, Q6, U2 +180 (SOT-23 of LEAKCAM.PcbLib against EasyEDA's). D1's pads are
+numbered the other way round than EasyEDA's (`JLC_PINMAP.csv`), its rotation is right as exported.
+R22 is 510k C11616 (fee-free) since 2026-11-16: the 511k part had a 10,000 minimum; 3V3_SLEEP stays 3.30 V.

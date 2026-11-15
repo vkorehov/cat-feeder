@@ -1,0 +1,7 @@
+# Rotation corrections for JLCPCB assembly: degrees added to Altium's rotation where JLCPCB's part model (the raw
+# EasyEDA footprint turned by the CPL angle) puts pin 1 elsewhere than our footprint. Found by verify_jlc_cpl.py
+# (skill verify-jlc-placement, 2026-11-16); applied by jlc_assembly_files.py --rot.
+# designator,degrees
+Q5,180    # AO3400A C20917, FP-SOT23-MFG
+Q6,180    # AO3400A C20917, FP-SOT23-MFG
+U2,180    # DRV5032FADBZR C140921, FP-SOT23-MFG
