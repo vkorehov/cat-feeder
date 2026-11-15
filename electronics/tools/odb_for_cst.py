@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Reduce Altium's ODB++ export of the board to the antenna model for CST Studio (ODB++ import).
+
+    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz [--left X_MM]
+
+Input: File > Fabrication Outputs > ODB++ Files in Altium (all layers), as written (folder, .zip or .tgz).
+
+Kept on the copper layers:
+- the GND pours as poured, with every hole and cut-out in them (surfaces of net GND);
+- all copper without a net that is no component pad (footprint copper: the antenna element);
+- the tracks and arcs of GND and of the feed net (FEED);
+- the pads of the parts in PADS only: the antenna, the matching capacitor's place and the module's three feed pads
+  (ground - signal - ground: the port goes between pad 2 and pads 1 / 3); no other component pad;
+- GND vias (pad and hole) and holes without a net (mounting holes).
+Kept as they are: board outline, stack-up (dielectric), solder masks, components, netlist.
+Removed: every other pour, track, pad, via and hole, silkscreen and paste.
+--left X_MM: the panel is cut at that x (mm from the board origin): the outline starts there and nothing left of it
+stays (the fill sensor boards in the panel's left strip are cut off before use: 23.6).
+
+ODB++ refers to features by their index in each layer's features file (eda/data "FID C|H <layer> <index>"), so the
+references are renumbered and those to removed features dropped. Fab outputs are not touched.
+Based on LEAKCAM tools/strip_odb_for_cst.py.
+"""
+import collections, os, re, shutil, sys, tarfile, tempfile, zipfile
+
+GND, FEED = 'GND', 'NetANT1_1'
+PADS = {'ANT1': None, 'CT1': None, 'U11': {'1', '2', '3'}}        # None = every pad of the part
+NO_NET = (None, '$NONE$')
+EMPTY_TYPES = {'SILK_SCREEN', 'SOLDER_PASTE'}
+RECORD = re.compile(r'^(L|P|A|T|B|S) ')
+
+
+def read_matrix(root):
+    layers, cur = {}, {}
+    for l in open(os.path.join(root, 'matrix', 'matrix'), encoding='latin1'):
+        l = l.strip()
+        if l.startswith('LAYER'): cur = {}
+        elif '=' in l:
+            k, v = l.split('=', 1); cur[k] = v
+        elif l == '}' and 'NAME' in cur: layers[cur['NAME'].lower()] = cur.get('TYPE', '')
+    return layers
+
+
+def split_features(path):
+    """header lines, records (each a list of lines; anything else as ('RAW', line)) and whether the file ends with a line end"""
+    text = open(path, encoding='latin1', newline='').read()
+    lines = text.split('\n')
+    if text.endswith('\n'): lines.pop()
+    head, recs, i = [], [], 0
+    while i < len(lines) and not RECORD.match(lines[i]):
+        head.append(lines[i]); i += 1
+    while i < len(lines):
+        l = lines[i]
+        if RECORD.match(l):
+            rec = [l]; i += 1
+            if l.startswith('S '):
+                while i < len(lines) and lines[i].strip() != 'SE':
+                    rec.append(lines[i]); i += 1
+                if i < len(lines):
+                    rec.append(lines[i]); i += 1
+            recs.append(rec)
+        else:
+            if l.strip(): recs.append(('RAW', l))
+            i += 1
+    return head, recs, text.endswith('\n')
+
+
+def pins(step, layer):
+    """(component index, toeprint index) -> (designator, pin name) of one component layer"""
+    out, f = {}, os.path.join(step, 'layers', layer, 'components')
+    if not os.path.exists(f): return out
+    ci = -1
+    for l in open(f, encoding='latin1'):
+        p = l.split()
+        if l.startswith('CMP '): ci += 1; ref, ti = p[6], -1
+        elif l.startswith('TOP '): ti += 1; out[(ci, ti)] = (ref, p[8] if len(p) > 8 else p[1])
+    return out
+
+
+def first_x(rec):
+    p = (rec[1] if rec[0].startswith('S ') else rec[0]).split()
+    return float(p[1])
+
+
+def main():
+    src, dst = sys.argv[1], sys.argv[2]
+    left = float(sys.argv[sys.argv.index('--left') + 1]) if '--left' in sys.argv else None
+    tmp = tempfile.mkdtemp()
+    if os.path.isdir(src): shutil.copytree(src, os.path.join(tmp, 'odb'))
+    elif zipfile.is_zipfile(src): zipfile.ZipFile(src).extractall(tmp)
+    else: tarfile.open(src).extractall(tmp)
+    root = next(os.path.join(d) for d, sub, _ in os.walk(tmp) if 'matrix' in sub and 'steps' in sub)
+    types = read_matrix(root)
+    step = os.path.join(root, 'steps', os.listdir(os.path.join(root, 'steps'))[0])
+    eda = os.path.join(step, 'eda', 'data')
+    eda_lines = open(eda, encoding='latin1', newline='').read().split('\n')
+    assert any(l.startswith('UNITS=MM') or l.startswith('U MM') for l in open(os.path.join(step, 'profile'), encoding='latin1')), 'export the ODB++ in millimetres'
+    toe = {'T': pins(step, 'comp_+_top'), 'B': pins(step, 'comp_+_bot')}
+
+    # feature -> net and what it is: a pour (PLN), a track (TRC), a via (VIA) or a component pad (designator, pin)
+    lyr = next(l.split()[1:] for l in eda_lines if l.startswith('LYR '))
+    feat, net, kind = {}, None, None
+    for l in eda_lines:
+        p = l.split()
+        if l.startswith('NET '): net, kind = p[1], None
+        elif l.startswith('SNT '): kind = toe[p[2]].get((int(p[3]), int(p[4])), ('?', '?')) if p[1] == 'TOP' else p[1]
+        elif l.startswith('FID ') and net is not None: feat[(lyr[int(p[2])], int(p[3]))] = (net, kind)
+
+    def wanted(t, rec, ref):
+        net, kind = feat.get(ref, (None, None))
+        if left is not None and t in ('SIGNAL', 'DRILL', 'SOLDER_MASK') and first_x(rec) < left: return False
+        if t in EMPTY_TYPES: return False
+        if t not in ('SIGNAL', 'DRILL'): return True              # dielectric, mask, keep-out, component layers
+        if isinstance(kind, tuple):                               # a component's pad (and its hole), also an unconnected one
+            return kind[0] in PADS and (PADS[kind[0]] is None or kind[1] in PADS[kind[0]])
+        if net in NO_NET: return True                             # antenna copper, mounting holes
+        if rec[0].startswith('S '): return net == GND
+        return net == GND or (net == FEED and kind != 'VIA')
+
+    remap, stats, kept_pads = {}, collections.OrderedDict(), collections.Counter()
+    for name, t in types.items():
+        f = os.path.join(step, 'layers', name, 'features')
+        if not os.path.exists(f): continue
+        head, recs, final_eol = split_features(f)
+        out, keep_idx, fi = head[:], [], 0
+        for r in recs:
+            if isinstance(r, tuple): out.append(r[1]); continue
+            if wanted(t, r, (name, fi)):
+                keep_idx.append(fi); out.extend(r)
+                k = feat.get((name, fi), (None, None))[1]
+                if t == 'SIGNAL' and isinstance(k, tuple): kept_pads[k] += 1
+            fi += 1
+        remap[name] = {old: new for new, old in enumerate(keep_idx)}
+        open(f, 'w', encoding='latin1', newline='').write('\n'.join(out) + ('\n' if final_eol else ''))
+        if fi != len(keep_idx): stats[name] = (fi, len(keep_idx))
+
+    out, dropped = [], 0
+    for l in eda_lines:
+        if l.startswith('FID '):
+            p = l.split(); ln = lyr[int(p[2])]
+            if ln in remap:
+                new = remap[ln].get(int(p[3]))
+                if new is None: dropped += 1; continue
+                p[3] = str(new); l = ' '.join(p) + ('\r' if l.endswith('\r') else '')
+        out.append(l)
+    open(eda, 'w', encoding='latin1', newline='').write('\n'.join(out))
+
+    if left is not None:                                          # the outline: nothing left of the cut
+        pf = os.path.join(step, 'profile'); text = open(pf, encoding='latin1', newline='').read()
+        def clamp(m): return '%s %s %s' % (m.group(1), ('%.8f' % left).rstrip('0').rstrip('.') if float(m.group(2)) < left else m.group(2), m.group(3))
+        open(pf, 'w', encoding='latin1', newline='').write(re.sub(r'\b(OB|OS) (-?[\d.]+) (-?[\d.]+)', clamp, text))
+
+    if os.path.exists(dst): os.remove(dst)
+    with tarfile.open(dst, 'w:gz') as tf: tf.add(root, arcname='odb')
+    shutil.rmtree(tmp)
+    for name, (a, b) in stats.items(): print('  %-40s %5d -> %5d features' % (name, a, b))
+    print('component pads kept:', ', '.join('%s.%s' % k for k in sorted(kept_pads)) or 'none')
+    print('netlist feature references dropped: %d' % dropped)
+    for ref, want in PADS.items():
+        have = {k[1] for k in kept_pads if k[0] == ref}
+        assert have and (want is None or want <= have), 'pads of %s not found in the export: %s' % (ref, sorted(want or []))
+
+
+if __name__ == '__main__':
+    assert len(sys.argv) >= 3, __doc__
+    main()

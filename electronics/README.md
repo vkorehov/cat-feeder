@@ -100,3 +100,17 @@ Library footprints and sheet pins against the datasheets, pin by pin (all match)
 
 Not settled by a datasheet: the battery plug's polarity on JB1 (pin 1 GND, pin 2 BAT) against the cell that is bought, and
 the motor's wire order on J5 (1-2 one winding, 3-4 the other).
+
+## Antenna model for CST Studio
+
+The antenna is retuned in CST on a reduced copy of the board, in ODB++:
+
+1. In Altium: File > Fabrication Outputs > ODB++ Files (all layers, millimetres) and commit the export as it is written
+   (folder, .zip or .tgz) under `Project Outputs for catfeeder/`.
+2. `tools/odb_for_cst.py EXPORT catfeeder_cst.tgz --left 23.6` writes the model: the GND pours as poured with every
+   hole and cut-out, the antenna element (ANT1), the feed track, CT1's pads, the module's three feed pads only
+   (U11 pins 1 GND, 2 RF, 3 GND: the port goes between pad 2 and pads 1 / 3), the GND tracks and vias (the fence),
+   the mounting holes, outline and stack-up; the panel's left strip (fill sensor boards) cut off at x 23.6. Everything
+   else (other nets' copper, all other pads and vias, silkscreen, paste) is removed.
+
+Tested on LEAKCAM's export (`MIFA_cst_full.tgz`): the pads left are ANT1, CT1 and U11.1-3, every netlist reference valid.
