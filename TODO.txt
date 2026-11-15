@@ -16,10 +16,12 @@ Parts to add to the controller board
   "IR204C-A-L C98863"), the symbol's Description is the bare number.
 
 Project libraries
-- Add the four library files to catfeeder.PrjPcb (Project > Add Existing to Project):
-  electronics/PT204-6B.SchLib, electronics/PT204-6B.PcbLib, electronics/IR204C-A-L.SchLib, electronics/IR204C-A-L.PcbLib.
-  The project lists only LEAKCAM.SCHLIB and LEAKCAM.PcbLib now, so the symbols PT204-6B and IR204C-A-L (library
-  reference = footprint name = part name) are not found until they are added.
+- PT204-6B and IR204C-A-L libraries: in catfeeder.PrjPcb since 2026-11-15 (done).
+- Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
+  IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
+  the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).
+  Wiring: LED anodes through 100R to 3V3_SLEEP, the four cathodes to the drain, source to GND, gate to a BL616 pin
+  with 100k to GND.
 
 Boards
 - Fill sensor board (2 pcs, same design): new PCB project from electronics/board-models/sensor_board (.SLDPRT / .step);
