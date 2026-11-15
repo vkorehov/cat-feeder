@@ -24,5 +24,5 @@ Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),
 47.0 (the other edge). All at least 5 mm inside the ground plane's antenna edge (54.0).
 
-Microphone: the BL616 has an audio ADC (bouffalo_sdk `bflb_auadc`, example `examples/peripherals/audio/auadc_record_to_mem`):
-analog differential input on GPIO27 (channel 4, module pin 39) and GPIO30 (channel 7, module pin 43). Not tried on a board.
+Chamber fill: measured optically (light through the dosing chamber), decided 2026-11-15; no microphone.
+Sensor, its place on the chamber ring and the BL616 pins are not chosen yet.
