@@ -33,7 +33,8 @@ Project libraries
 - Stepper driver (to draw): DRV8833PWPR, JLCPCB C50506 (Extended), libraries electronics/DRV8833PWPR.*; motor header
   S4B-PH-K-S (C157926), libraries electronics/S4B-PH-K-S.* (all in catfeeder.PrjPcb). AIN1 IO00, AIN2 IO01, BIN1 IO10,
   BIN2 IO15, nSLEEP = VMOT_EN (IO29); AISEN and BISEN each through 0.5 Ohm (FRL0805JR500TS, C2934281) to GND
-  (limit 0.4 A a winding), pad 17 to GND; VM 10 uF, VINT 2.2 uF to GND, VCP 10 nF to VM; nFAULT open.
+  (limit 0.4 A a winding), pad 17 to GND; VM 10 uF 25 V (C96446), VINT 2.2 uF (CL05A225MQ5NSNC, C12530) to GND,
+  VCP 10 nF 50 V (CL05B103KB5NNNC, C15195) to VM; nFAULT open.
   Motor 16HS2405 per ACT's table: 12 V, 0.48 A, 25 Ohm, 22 mH, holding 10 N.cm. On the cell alone (3.7 V) it gets
   0.15 A = about 3 N.cm, so VM comes from a boost converter (to draw):
   VBAT -> 22 uF 25 V (C45783) -> L 10 uH APH0630T100M (C5349698) -> SW of MT3608 (C84817) and anode of SS34 (C8678);

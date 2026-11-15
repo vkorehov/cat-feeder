@@ -21,6 +21,8 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `APH0630T100M.SchLib`, `APH0630T100M.PcbLib` | EasyEDA data of C5349698 (`easyeda/C5349698.json`) | boost inductor 10 uH, 4.5 A, 68 mOhm, moulded 7 x 6.6 x 3 mm, Extended (no fee-free power inductor found). In `catfeeder.PrjPcb` |
 | `SS34.SchLib`, `SS34.PcbLib` | EasyEDA data of C8678 (`easyeda/C8678.json`) | boost diode, Schottky 40 V 3 A, SMA, Basic. Pin 1 = cathode, pin 2 = anode. In `catfeeder.PrjPcb` |
 | `FRL0805JR500TS.SchLib`, `FRL0805JR500TS.PcbLib` | EasyEDA data of C2934281 (`easyeda/C2934281.json`) | stepper driver's current sense resistors: 0.5 Ohm 5 % 0805 125 mW, two pieces (AISEN to GND, BISEN to GND): the driver limits each winding at 0.2 V / 0.5 Ohm = 0.4 A. Extended (no fee-free resistor below 1 Ohm found). In `catfeeder.PrjPcb` |
+| `CL05B103KB5NNNC.SchLib`, `.PcbLib` | EasyEDA data of C15195 (`easyeda/C15195.json`) | 10 nF 50 V X7R 0402, Basic: stepper driver's charge pump capacitor, VCP (pin 11) to VM (pin 12). In `catfeeder.PrjPcb` |
+| `CL05A225MQ5NSNC.SchLib`, `.PcbLib` | EasyEDA data of C12530 (`easyeda/C12530.json`) | 2.2 uF 6.3 V X5R 0402, Basic: stepper driver's VINT (pin 14) to GND. In `catfeeder.PrjPcb` |
 
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
