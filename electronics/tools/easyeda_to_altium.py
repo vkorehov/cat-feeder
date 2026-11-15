@@ -1,7 +1,9 @@
 """Make an Altium symbol library and footprint library for one simple through-hole part from its
 EasyEDA data, on Linux without Altium.
 
-    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX
+    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX [NAME]
+
+NAME: the part's name in both libraries when EasyEDA's title is not wanted (B3B-PH-K-S for "B3B-PH-K-S(LF)(SN)").
 
 EASYEDA.json: https://lceda.cn/api/products/<C number>/components?version=6.4.19.5 (kept in electronics/easyeda/).
 The two templates are existing libraries (LEAKCAM.SCHLIB / LEAKCAM.PcbLib): their file-level streams are copied,
@@ -9,8 +11,9 @@ and one 2-pin symbol (CON2P) and one through-hole pad (footprint CON_2P), one ov
 serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, each holding the one part.
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
-Handles what the PT204-6B and the IR204C-A-L need: symbol pins, polylines, polygons; footprint round or square
-through-hole pads, top overlay tracks, arcs, circles and rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
+Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
+ellipses; footprint round or square
+through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions, 3D outline and hole circle, which are listed as left out.
 """
 import json, math, random, re, struct, sys
@@ -134,11 +137,19 @@ def build_schlib(ee, template, dst, name, lcsc, footprint, prefix):
             loc = "".join(f"|X{i + 1}={x}|Y{i + 1}={y}" for i, (x, y) in enumerate(pts))
             if f[0] == "PL": txt(f"|RECORD=6|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
             else: txt(f"|RECORD=7|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|AreaColor=128|IsSolid=T|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
+        elif f[0] == "R":                                        # R~x~y~rx~ry~w~h
+            x, y, w, h = (float(f[i]) for i in (1, 2, 5, 6))
+            xmax = max(xmax, int(round(x + w - ox)))
+            txt(f"|RECORD=14|IsNotAccesible=T|OwnerPartId=1|Location.X={int(round(x - ox))}|Location.Y={int(round(oy - y - h))}|Corner.X={int(round(x + w - ox))}"
+                f"|Corner.Y={int(round(oy - y))}|LineWidth=1|Color=128|AreaColor=11599871|IsSolid=T|UniqueID={uid()}")
+        elif f[0] == "E":                                        # E~cx~cy~rx~ry (pin 1 dot)
+            txt(f"|RECORD=8|IsNotAccesible=T|OwnerPartId=1|Location.X={int(round(float(f[1]) - ox))}|Location.Y={int(round(oy - float(f[2])))}|Radius={max(1, int(round(float(f[3]))))}"
+                f"|SecondaryRadius={max(1, int(round(float(f[4]))))}|LineWidth=1|Color=128|AreaColor=128|IsSolid=T|UniqueID={uid()}")
         elif f[0] == "P":
             seg = s.split("^^")
             number = f[3]
             ex, ey = (int(round(float(v) - o)) for v, o in zip(seg[1].split("~"), (ox, oy)))   # electrical end
-            m = re.match(r"M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+([hv])\s*(-?[\d.]+)", seg[2].split("~")[0])
+            m = re.match(r"M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*([hv])\s*(-?[\d.]+)", seg[2].split("~")[0])
             L = float(m.group(4)); dx, dy = (L, 0) if m.group(3) == "h" else (0, L)
             bx, by = ex + dx, ey + dy                             # body end (EasyEDA coordinates)
             pname = seg[3].split("~")[4]
@@ -205,21 +216,30 @@ def build_pcblib(ee, template, dst, name, lcsc):
                 m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(c[i]), Y(c[i + 1]), X(c[i + 2]), Y(c[i + 3]), w)
                 out.append((4, sub(bytes(m)), None))
         elif f[0] == "ARC" and f[2] == "3":
-            m_ = re.match(r"M\s*([\d.]+)\s+([\d.]+)\s*A\s*([\d.]+)\s+([\d.]+)\s+0\s+0\s+0\s+([\d.]+)\s+([\d.]+)", f[4])
-            x1, y1, r, r2, x2, y2 = (float(v) for v in m_.groups())
-            assert r == r2 and abs(math.hypot(x1 - ox, y1 - oy) - r) < 0.01 and abs(math.hypot(x2 - ox, y2 - oy) - r) < 0.01, \
-                "only circular arcs round the footprint origin: " + s[:70]
-            a1 = math.degrees(math.atan2(-(y1 - oy), x1 - ox)) % 360          # SVG sweep 0 with y down = counter-clockwise seen y up
-            a2 = math.degrees(math.atan2(-(y2 - oy), x2 - ox)) % 360
-            assert (a2 - a1) % 360 < 180, "arc longer than half a turn: check its direction"
+            m_ = re.match(r"M\s*([\d.]+)\s+([\d.]+)\s*A\s*([\d.]+)\s+([\d.]+)\s+0\s+([01])\s+([01])\s+([\d.]+)\s+([\d.]+)", f[4])
+            x1, y1, r, r2, large, sweep, x2, y2 = (float(v) for v in m_.groups())
+            assert r == r2, "only circular arcs: " + s[:70]
+            y1, y2 = -y1, -y2                                                  # y up: SVG sweep 1 = clockwise
+            d = math.hypot(x2 - x1, y2 - y1) / 2
+            h = math.sqrt(max(r * r - d * d, 0.0))
+            side = 1 if (sweep == 0) != (large == 1) else -1                   # centre left of the chord: short counter-clockwise or long clockwise arc
+            cx = (x1 + x2) / 2 - side * h * (y2 - y1) / (2 * d)
+            cy = (y1 + y2) / 2 + side * h * (x2 - x1) / (2 * d)
+            a1, a2 = (math.degrees(math.atan2(y - cy, x - cx)) % 360 for x, y in ((x1, y1), (x2, y2)))
+            if sweep == 1: a1, a2 = a2, a1                                     # Altium draws counter-clockwise from the start angle
+            assert ((a2 - a1) % 360 > 180) == (large == 1), "arc direction: " + s[:70]
             m = bytearray(arc_t)
-            struct.pack_into("<iiiddi", m, 13, 0, 0, int(round(r * U)), a1, a2, int(round(float(f[1]) * U)))
+            struct.pack_into("<iiiddi", m, 13, X(cx), Y(-cy), int(round(r * U)), a1, a2, int(round(float(f[1]) * U)))
             out.append((1, sub(bytes(m)), None))
         elif f[0] == "CIRCLE" and f[5] == "3":
-            assert abs(float(f[1]) - ox) < 0.01 and abs(float(f[2]) - oy) < 0.01, "only circles round the footprint origin: " + s[:60]
             m = bytearray(arc_t)
-            struct.pack_into("<iiiddi", m, 13, 0, 0, int(round(float(f[3]) * U)), 0.0, 360.0, int(round(float(f[4]) * U)))
+            struct.pack_into("<iiiddi", m, 13, X(f[1]), Y(f[2]), int(round(float(f[3]) * U)), 0.0, 360.0, int(round(float(f[4]) * U)))
             out.append((1, sub(bytes(m)), None))
+        elif f[0] == "RECT" and f[5] == "3":                    # outlined rectangle: four tracks
+            x, y, w, h = (float(f[i]) for i in (1, 2, 3, 4))
+            for a, b in (((x, y), (x + w, y)), ((x + w, y), (x + w, y + h)), ((x + w, y + h), (x, y + h)), ((x, y + h), (x, y))):
+                m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), int(round(float(f[8]) * U)))
+                out.append((4, sub(bytes(m)), None))
         elif f[0] == "SOLIDREGION" and f[1] == "3":             # a silk rectangle (polarity mark) = one track along it
             c = [float(v) for v in re.findall(r"-?[\d.]+", f[3])]
             xs, ys = sorted(set(c[0::2])), sorted(set(c[1::2]))
@@ -274,7 +294,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
 if __name__ == "__main__":
     src, sch_t, pcb_t, base, prefix = sys.argv[1:6]
     r = json.load(open(src))["result"]
-    name, lcsc = r["title"], r["dataStr"]["head"]["c_para"]["Supplier Part"]
+    name, lcsc = (sys.argv[6:7] or [r["title"]])[0], r["dataStr"]["head"]["c_para"]["Supplier Part"]
     n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, name, prefix)
     print(f"{base}.SchLib: {name} ({lcsc}), {n} records, pins (number, name, x, y, length, quarter turns): {pins}")
     out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name, lcsc)
