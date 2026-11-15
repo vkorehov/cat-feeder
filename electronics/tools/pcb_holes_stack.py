@@ -2,12 +2,16 @@
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
     pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors] [--shift-bodies DESIGNATOR DX DY]
+                                          [--vias PAD HOLE]
                                           (close the board in Altium first; it is rewritten in place)
 
 --move: put a component's origin at X, Y (mm from the board origin) with its pads, texts, tracks and 3D bodies (layer
 and turn kept); it stops if the component owns anything else (arcs, fills, vias, regions).
 --shift-bodies DESIGNATOR DX DY: move only a component's 3D bodies (repair: U2's body was left behind by an earlier
 --move that did not know bodies).
+
+--vias PAD HOLE: give every via that pad diameter and hole (mm), on all layers; the changed ones are listed (re-pour the
+polygons in Altium afterwards).
 
 --sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
 left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
@@ -336,6 +340,21 @@ def sensors(o, rep):
               ", ".join(f"{d} ({want[d][0] - ox:.2f}, {want[d][1] - oy:.2f})" for d in ds))
 
 
+def set_vias(o, rep, pad, hole):
+    recs, mm = records(o.openstream(["Vias6", "Data"]).read(), 1), 393700.787
+    kv = dict(q.split("=", 1) for q in text(o.openstream(["Board6", "Data"]).read()).split("|") if "=" in q)
+    ox, oy = (float(kv[k].replace("mil", "")) * 0.0254 for k in ("ORIGINX", "ORIGINY"))
+    d, h, n = round(pad * mm), round(hole * mm), 0
+    for subs in recs:
+        r = bytearray(subs[0]); x, y, d0, h0 = struct.unpack_from("<4i", r, 13)
+        if (d0, h0) == (d, h) and all(struct.unpack_from("<i", r, 75 + 4 * k)[0] == d for k in range(32)): continue
+        struct.pack_into("<2i", r, 21, d, h); struct.pack_into("<32i", r, 75, *[d] * 32)      # the pad on every layer too
+        subs[0] = bytes(r); n += 1
+        print(f"via at ({x / mm - ox:.2f}, {y / mm - oy:.2f}): pad {d0 / mm:.2f} hole {h0 / mm:.2f} -> {pad} / {hole}")
+    print(f"{n} of {len(recs)} vias changed")
+    if n: rep["Vias6/Data"] = pack(3, recs)
+
+
 if __name__ == "__main__":
     path, what = sys.argv[1], sys.argv[2:]
     o, rep = olefile.OleFileIO(path), {}
@@ -350,6 +369,8 @@ if __name__ == "__main__":
     if "--move" in what:
         i = what.index("--move"); move(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]))
     if "--sensors" in what: sensors(o, rep)
+    if "--vias" in what:
+        i = what.index("--vias"); set_vias(o, rep, float(what[i + 1]), float(what[i + 2]))
     o.close()
-    assert rep, "nothing to do: --holes, --stack, --move, --sensors or --shift-bodies"
+    assert rep, "nothing to change"
     rewrite(path, rep, path)
