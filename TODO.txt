@@ -21,6 +21,9 @@ Project libraries
   libraries in electronics/, in catfeeder.PrjPcb; the sheets use them (JB1, J1, J2 and the two on LEVEL). Run
   Design > Update PCB to swap the footprints on the board (it still has the straight B*B ones), then place them with
   the mouth at a free board edge. Check the cell's plug polarity against JB1 pad 1 = BAT, pad 2 = GND.
+- Home Hall switch: DRV5032FADBZR, JLCPCB C140921 (Extended), library electronics/DRV5032FA.SchLib (in catfeeder.PrjPcb),
+  footprint FP-SOT23-MFG. Place on HALL.SchDoc: VCC = 3V3_SLEEP + 100 nF, OUT = net HALL to IO29 (U11 pin 42), GND.
+  On the board: bottom layer (faces up), on the centre line 10 mm from the inner end, under the magnet at rest.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).

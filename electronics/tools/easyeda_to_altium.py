@@ -2,7 +2,10 @@
 EasyEDA data, on Linux without Altium.
 
     easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX [NAME [SYMBOL.json]]
+    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB --footprint FOOTPRINT OUT_BASENAME DESIGNATOR_PREFIX [NAME]
 
+--footprint: symbol library only, for a surface-mount part whose footprint is already in a project library (DRV5032FA
+on FP-SOT23-MFG of LEAKCAM.PcbLib); its pin names are shown.
 NAME: the part's name in both libraries when EasyEDA's title is not wanted (S3B-PH-K-S for "S3B-PH-K-S-(LF)(SN)").
 SYMBOL.json: EasyEDA data of another part whose symbol drawing is used instead (the angled S*B-PH-K-S headers keep the
 straight B*B-PH-K-S symbols, already placed and wired in the sheets).
@@ -115,7 +118,7 @@ def records(data):
     return out
 
 
-def build_schlib(ee, template, dst, name, lcsc, footprint, prefix):
+def build_schlib(ee, template, dst, name, lcsc, footprint, prefix, names=False):
     t = ole_tree(template)
     tr = records(t["CON2P"]["Data"])
     pin_t = next(b for k, b in tr if k == 1)
@@ -161,7 +164,7 @@ def build_schlib(ee, template, dst, name, lcsc, footprint, prefix):
             sys.exit("symbol shape not handled: " + s[:60])
     for number, pname, x, y, L, rot in sorted(pins):
         b = bytearray(pin_t[:14])                                 # record, owner part, symbols, description as in the template
-        b += bytes([4, 0x30 | rot]) + struct.pack("<Hhh", L, x, y) + pin_t[22:26]     # passive; designator shown, name hidden
+        b += bytes([4, (0x38 if names else 0x30) | rot]) + struct.pack("<Hhh", L, x, y) + pin_t[22:26]     # passive; designator shown, name hidden
         b += pstr(pname) + pstr(number) + pin_t[-6:]
         recs.append((1, bytes(b)))
     txt(f"|RECORD=34|IndexInSheet=-1|OwnerPartId=-1|Location.X={xmax + 10}|Location.Y=10|Color=8388608|FontID=1|Text={prefix}?|Name=Designator|ReadOnlyState=1|UniqueID={uid()}")
@@ -297,6 +300,11 @@ def build_pcblib(ee, template, dst, name, lcsc):
 if __name__ == "__main__":
     src, sch_t, pcb_t, base, prefix = sys.argv[1:6]
     r = json.load(open(src))["result"]
+    if pcb_t == "--footprint":
+        src, sch_t, _, fp, base, prefix = sys.argv[1:7]
+        name, lcsc = (sys.argv[7:8] or [r["title"]])[0], r["dataStr"]["head"]["c_para"]["Supplier Part"]
+        n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, fp, prefix, names=True)
+        sys.exit(print(f"{base}.SchLib: {name} ({lcsc}), footprint {fp}, {n} records, pins: {pins}"))
     name, lcsc = (sys.argv[6:7] or [r["title"]])[0], r["dataStr"]["head"]["c_para"]["Supplier Part"]
     sym = json.load(open(sys.argv[7]))["result"]["dataStr"] if len(sys.argv) > 7 else r["dataStr"]
     n, pins = build_schlib(sym, sch_t, base + ".SchLib", name, lcsc, name, prefix)
