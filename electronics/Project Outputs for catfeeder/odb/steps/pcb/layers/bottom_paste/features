@@ -1,0 +1,27 @@
+UNITS=MM
+#Layer_Color=128
+#
+#Feature symbol names
+#
+$0 r1000.00054
+
+#
+#Feature attribute names
+#
+@0 .geometry
+@1 .pad_usage
+
+#
+#Feature attribute text strings
+#
+&0 SMD_RoundX1000.0005Y1000.0005
+
+#
+#Layer features
+#
+P 30.83829494 41.14585624 0 P 0 0 ;0=0,1=0
+P 30.83829494 43.14585732 0 P 0 0 ;0=0,1=0
+P 30.83829494 45.14585586 0 P 0 0 ;0=0,1=0
+P 30.83829494 47.14585694 0 P 0 0 ;0=0,1=0
+P 30.83829494 49.14585548 0 P 0 0 ;0=0,1=0
+P 30.83829494 51.14585656 0 P 0 0 ;0=0,1=0
