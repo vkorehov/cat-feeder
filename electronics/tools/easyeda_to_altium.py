@@ -1,9 +1,11 @@
 """Make an Altium symbol library and footprint library for one simple through-hole part from its
 EasyEDA data, on Linux without Altium.
 
-    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX [NAME]
+    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX [NAME [SYMBOL.json]]
 
-NAME: the part's name in both libraries when EasyEDA's title is not wanted (B3B-PH-K-S for "B3B-PH-K-S(LF)(SN)").
+NAME: the part's name in both libraries when EasyEDA's title is not wanted (S3B-PH-K-S for "S3B-PH-K-S-(LF)(SN)").
+SYMBOL.json: EasyEDA data of another part whose symbol drawing is used instead (the angled S*B-PH-K-S headers keep the
+straight B*B-PH-K-S symbols, already placed and wired in the sheets).
 
 EASYEDA.json: https://lceda.cn/api/products/<C number>/components?version=6.4.19.5 (kept in electronics/easyeda/).
 The two templates are existing libraries (LEAKCAM.SCHLIB / LEAKCAM.PcbLib): their file-level streams are copied,
@@ -203,10 +205,11 @@ def build_pcblib(ee, template, dst, name, lcsc):
     for s in ee["shape"]:
         f = s.split("~")
         if f[0] == "PAD":
-            assert f[1] in ("ELLIPSE", "RECT") and f[4] == f[5] and f[6] == "11", "only round or square through-hole pads: " + s[:60]
-            size, hole = int(round(float(f[4]) * U)), int(round(float(f[9]) * 2 * U))
+            assert f[1] in ("ELLIPSE", "RECT") and f[6] == "11" and (f[4] == f[5] or f[1] == "RECT" and float(f[11] or 0) % 180 == 0), \
+                "only round or unturned rectangular through-hole pads: " + s[:60]
+            sx, sy, hole = int(round(float(f[4]) * U)), int(round(float(f[5]) * U)), int(round(float(f[9]) * 2 * U))
             m = bytearray(pad_t[4])
-            struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), *([size] * 6), hole)
+            struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy, hole)       # x sizes top / mid / bottom, then y sizes
             assert bytes(m[49:52]) == b"\1\1\1"                                # top / mid / bottom shape: 1 round, 2 rectangle
             m[49:52] = bytes([2 if f[1] == "RECT" else 1]) * 3
             out.append((2, sub(pstr(f[8])) + sub(pad_t[1]) + sub(pad_t[2]) + sub(pad_t[3]) + sub(bytes(m)) + sub(pad_t[5]), f[8]))
@@ -295,7 +298,8 @@ if __name__ == "__main__":
     src, sch_t, pcb_t, base, prefix = sys.argv[1:6]
     r = json.load(open(src))["result"]
     name, lcsc = (sys.argv[6:7] or [r["title"]])[0], r["dataStr"]["head"]["c_para"]["Supplier Part"]
-    n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, name, prefix)
+    sym = json.load(open(sys.argv[7]))["result"]["dataStr"] if len(sys.argv) > 7 else r["dataStr"]
+    n, pins = build_schlib(sym, sch_t, base + ".SchLib", name, lcsc, name, prefix)
     print(f"{base}.SchLib: {name} ({lcsc}), {n} records, pins (number, name, x, y, length, quarter turns): {pins}")
     out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name, lcsc)
     print(f"{base}.PcbLib: {name}, {sum(k == 2 for k, _, _ in out)} pads, {sum(k == 4 for k, _, _ in out)} tracks, "

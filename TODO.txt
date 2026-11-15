@@ -17,9 +17,10 @@ Parts to add to the controller board
 
 Project libraries
 - PT204-6B and IR204C-A-L libraries: in catfeeder.PrjPcb since 2026-11-15 (done).
-- JST PH through-hole headers B2B-PH-K-S (C131337), B3B-PH-K-S (C131339), B6B-PH-K-S (C131342): libraries in
-  electronics/, in catfeeder.PrjPcb. JB1 (battery) set to B2B-PH-K-S in POWER.SchDoc: run Design > Update PCB to swap
-  its footprint on the board, then place and route it. Check the cell's plug polarity against pad 1 = BAT, pad 2 = GND.
+- JST PH headers: angled (side entry) through-hole S2B-PH-K-S (C173752), S3B-PH-K-S (C157929), S6B-PH-K-S (C157920),
+  libraries in electronics/, in catfeeder.PrjPcb; the sheets use them (JB1, J1, J2 and the two on LEVEL). Run
+  Design > Update PCB to swap the footprints on the board (it still has the straight B*B ones), then place them with
+  the mouth at a free board edge. Check the cell's plug polarity against JB1 pad 1 = BAT, pad 2 = GND.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).

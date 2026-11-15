@@ -11,7 +11,7 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `LEAKCAM.SCHLIB`, `LEAKCAM.PcbLib` | same | unchanged copies |
 | `PT204-6B.SchLib`, `PT204-6B.PcbLib` | EasyEDA data of C5133 (`easyeda/C5133.json`) | fill level phototransistor, made by `tools/easyeda_to_altium.py`; not opened in Altium yet, not in `catfeeder.PrjPcb` yet |
 | `IR204C-A-L.SchLib`, `IR204C-A-L.PcbLib` | EasyEDA data of C98863 (`easyeda/C98863.json`) | fill level IR emitter, same tool and state |
-| `B2B-PH-K-S`, `B3B-PH-K-S`, `B6B-PH-K-S` `.SchLib` + `.PcbLib` | EasyEDA data of C131337, C131339, C131342 (`easyeda/`) | JST PH 2.0 mm top-entry through-hole headers, 2 / 3 / 6 pins (Extended parts: JLCPCB has no fee-free through-hole header). Pads 1.6 / hole 0.9 (3 pins: 1.0; 6 pins: 1.5 / 0.9). In `catfeeder.PrjPcb`. JB1 (battery) uses B2B-PH-K-S since 2026-11-15: pad 1 = BAT, pad 2 = GND - check against the cell's plug |
+| `S2B-PH-K-S`, `S3B-PH-K-S`, `S6B-PH-K-S` `.SchLib` + `.PcbLib` | footprints: EasyEDA data of C173752, C157929, C157920; symbols: the drawings of the straight B*B headers (C131337, C131339, C131342), which were placed first (`easyeda/`) | JST PH 2.0 mm side-entry (angled) through-hole headers, 2 / 3 / 6 pins, 4.8 mm high (Extended parts: JLCPCB has no fee-free through-hole header). Pin 1 pad square. In `catfeeder.PrjPcb`. All JST headers are angled since 2026-11-15 (the straight B*B libraries are removed): JB1 battery (pad 1 = BAT, pad 2 = GND - check against the cell's plug), J1 / J2 on the controller board, J3 / J4 on the sensor boards |
 
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
