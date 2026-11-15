@@ -25,4 +25,8 @@ the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer th
 47.0 (the other edge). All at least 5 mm inside the ground plane's antenna edge (54.0).
 
 Chamber fill: measured optically (light through the dosing chamber), decided 2026-11-15; no microphone.
-Sensor, its place on the chamber ring and the BL616 pins are not chosen yet.
+Parts: the 5 mm pair of the Chanzon IR LED Diode Kit BA0008x20 (`docs/photos/20261115_082312.jpg`): emitter clear,
+940 nm, 20 mA, 1.2-1.5 V, 45 deg; receiver black, 940 nm, 30 deg; body dia 5.0, flange dia 5.8. The kit does not say
+whether the receiver is a photodiode or a phototransistor: measure one before drawing its circuit. The 3 mm pair
+(`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX) has no maker or part number, so it is not used.
+Their place on the chamber ring and the BL616 pins are not chosen yet.
