@@ -30,6 +30,11 @@ Project libraries
 - Beeper (to draw): passive piezo SMD9018, JLCPCB C49246958 (Extended), libraries electronics/SMD9018.* (in
   catfeeder.PrjPcb); pin 1 to IO11 (U11 pin 15, net BEEP), pin 2 to GND, no other parts. Louder option: pin 2 to IO15
   (pin 19) driven in opposite phase (check the BL616 timer outputs for these two pins first). 1.8 mm high.
+- Stepper driver (to draw): DRV8833PWPR, JLCPCB C50506 (Extended), libraries electronics/DRV8833PWPR.*; motor header
+  S4B-PH-K-S (C157926), libraries electronics/S4B-PH-K-S.* (all in catfeeder.PrjPcb). AIN1 IO00, AIN2 IO01, BIN1 IO10,
+  BIN2 IO15, nSLEEP IO22; AISEN, BISEN, pad 17 to GND; VM 10 uF, VINT 2.2 uF to GND, VCP 10 nF to VM; nFAULT open.
+  Motor 16HS2405 per ACT's table: 12 V, 0.48 A, 25 Ohm, 22 mH, holding 10 N.cm. On the cell alone (3.7 V) it gets
+  0.15 A = about 3 N.cm: VM needs a boost converter (about 9-10 V, DRV8833 limit 10.8 V), not chosen yet.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).

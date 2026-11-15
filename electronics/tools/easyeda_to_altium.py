@@ -17,9 +17,9 @@ serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, e
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
 Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
-ellipses, filled paths; footprint surface-mount rectangular pads (1N5819WS, SMD9018), round or square
+ellipses, filled paths; footprint surface-mount rectangular or oval pads (1N5819WS, SMD9018, DRV8833), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
-texts, solid regions, 3D outline and hole circle, which are listed as left out.
+texts, solid regions, 3D outline, hole circle and the vias in a thermal pad, which are listed as left out.
 """
 import json, math, random, re, struct, sys
 import olefile
@@ -211,11 +211,12 @@ def build_pcblib(ee, template, dst, name, lcsc):
     for s in ee["shape"]:
         f = s.split("~")
         if f[0] == "PAD" and f[6] == "1":                        # surface-mount, top layer
-            assert f[1] == "RECT" and float(f[11] or 0) % 90 == 0, "only rectangular surface-mount pads turned by quarter turns: " + s[:60]
+            assert f[1] in ("RECT", "OVAL") and float(f[11] or 0) % 90 == 0, "only rectangular or oval surface-mount pads turned by quarter turns: " + s[:60]
             sx, sy = int(round(float(f[4]) * U)), int(round(float(f[5]) * U))
             if float(f[11] or 0) % 180: sx, sy = sy, sx                # a quarter turn: written unturned with the sizes swapped
             m = bytearray(smd_t[4])
             struct.pack_into("<ii6i", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy)
+            if f[1] == "OVAL": m[49:52] = b"\1\1\1"                    # round shape with unequal sizes = oval
             out.append((2, sub(pstr(f[8])) + sub(smd_t[1]) + sub(smd_t[2]) + sub(smd_t[3]) + sub(bytes(m)) + sub(smd_t[5]), f[8]))
         elif f[0] == "PAD":
             assert f[1] in ("ELLIPSE", "RECT") and f[6] == "11" and (f[4] == f[5] or f[1] == "RECT" and float(f[11] or 0) % 180 == 0), \
@@ -232,7 +233,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
                 m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(c[i]), Y(c[i + 1]), X(c[i + 2]), Y(c[i + 3]), w)
                 out.append((4, sub(bytes(m)), None))
         elif f[0] == "ARC" and f[2] == "3":
-            m_ = re.match(r"M\s*([\d.]+)\s+([\d.]+)\s*A\s*([\d.]+)\s+([\d.]+)\s+0\s+([01])\s+([01])\s+([\d.]+)\s+([\d.]+)", f[4])
+            m_ = re.match(r"M\s*([\d.]+)[\s,]+([\d.]+)\s*A\s*([\d.]+)[\s,]+([\d.]+)\s+0\s+([01])\s+([01])\s+([\d.]+)[\s,]+([\d.]+)", f[4])
             x1, y1, r, r2, large, sweep, x2, y2 = (float(v) for v in m_.groups())
             assert r == r2, "only circular arcs: " + s[:70]
             y1, y2 = -y1, -y2                                                  # y up: SVG sweep 1 = clockwise
@@ -264,7 +265,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
             a, b = ((xs[0] + th / 2, ys[0] + th / 2), (xs[1] - th / 2, ys[1] - th / 2))
             m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), int(round(th * U)))
             out.append((4, sub(bytes(m)), None))
-        elif f[0] in ("TEXT", "SOLIDREGION", "SVGNODE", "CIRCLE"):
+        elif f[0] in ("TEXT", "SOLIDREGION", "SVGNODE", "CIRCLE", "VIA"):
             left.append(f[0])
         else:
             sys.exit("footprint shape not handled: " + s[:60])
@@ -317,7 +318,8 @@ if __name__ == "__main__":
         sys.exit(print(f"{base}.SchLib: {name} ({lcsc}), footprint {fp}, {n} records, pins: {pins}"))
     name, lcsc = (sys.argv[6:7] or [r["title"]])[0], r["dataStr"]["head"]["c_para"]["Supplier Part"]
     sym = json.load(open(sys.argv[7]))["result"]["dataStr"] if len(sys.argv) > 7 else r["dataStr"]
-    n, pins = build_schlib(sym, sch_t, base + ".SchLib", name, lcsc, name, prefix)
+    named = any(s_.split("^^")[3].split("~")[4] != s_.split("~")[3] for s_ in sym["shape"] if s_.startswith("P~"))    # an IC: show the pin names
+    n, pins = build_schlib(sym, sch_t, base + ".SchLib", name, lcsc, name, prefix, names=named)
     print(f"{base}.SchLib: {name} ({lcsc}), {n} records, pins (number, name, x, y, length, quarter turns): {pins}")
     out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name, lcsc)
     print(f"{base}.PcbLib: {name}, {sum(k == 2 for k, _, _ in out)} pads, {sum(k == 4 for k, _, _ in out)} tracks, "
