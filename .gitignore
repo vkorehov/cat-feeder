@@ -1,1 +1,11 @@
 ~$*
+# Altium: backups, previews, logs (made again on every save)
+History/
+__Previews/
+Project Logs for */
+*.SchDocPreview
+*.PcbDocPreview
+*.PcbLibPreview
+*.SchLibPreview
+# Python
+__pycache__/
