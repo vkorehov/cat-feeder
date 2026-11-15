@@ -10,6 +10,7 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `catfeeder.PcbDoc` | MIFA.PcbDoc | **unchanged copy** (rules, outline 36.9 x 64.9, antenna, feed, ground plane): the other parts still have to be removed in Altium |
 | `LEAKCAM.SCHLIB`, `LEAKCAM.PcbLib` | same | unchanged copies |
 | `PT204-6B.SchLib`, `PT204-6B.PcbLib` | EasyEDA data of C5133 (`easyeda/C5133.json`) | fill level phototransistor, made by `tools/easyeda_to_altium.py`; not opened in Altium yet, not in `catfeeder.PrjPcb` yet |
+| `IR204C-A-L.SchLib`, `IR204C-A-L.PcbLib` | EasyEDA data of C98863 (`easyeda/C98863.json`) | fill level IR emitter, same tool and state |
 
 The sheets were only cut: nothing kept was moved or edited. Still to do by hand in the schematic: U1 is drawn as
 BQ24072**T**RGTR (C129319); the part must be BQ24072RGTR, C140288, datasheet SLUS810K (LEAKCAM bugs/bug-001).
@@ -26,7 +27,7 @@ the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer th
 47.0 (the other edge). All at least 5 mm inside the ground plane's antenna edge (54.0).
 
 Chamber fill: measured optically (light through the dosing chamber), decided 2026-11-15; no microphone.
-Parts: the 3 mm pair (`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX, no maker or part number).
+Parts on the board: PT204-6B (C5133) and IR204C-A-L (C98863), libraries above. On the bench: the 3 mm pair (`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX, no maker or part number).
 Measured 2026-11-15: the black receiver is a phototransistor, short leg collector, long leg emitter; with 4.7 k to
 2.4 V the collector sits at 2.3 V dark and 40 mV lit (saturated, distance not noted). Closest known part, used as
 its stand-in datasheet: Everlight PT204-6B (3 mm, black, 940 nm, long lead emitter; Vceo 30 V, Ic 20 mA max,

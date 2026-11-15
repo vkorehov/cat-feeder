@@ -1,15 +1,16 @@
 """Make an Altium symbol library and footprint library for one simple through-hole part from its
 EasyEDA data, on Linux without Altium.
 
-    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME
+    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX
 
 EASYEDA.json: https://lceda.cn/api/products/<C number>/components?version=6.4.19.5 (kept in electronics/easyeda/).
 The two templates are existing libraries (LEAKCAM.SCHLIB / LEAKCAM.PcbLib): their file-level streams are copied,
 and one 2-pin symbol (CON2P) and one through-hole pad (footprint CON_2P), one overlay track and one overlay arc
 serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, each holding the one part.
 
-Handles what the PT204-6B needs: symbol pins, polylines, polygons; footprint round through-hole pads, overlay
-tracks and arcs. Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
+The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
+Handles what the PT204-6B and the IR204C-A-L need: symbol pins, polylines, polygons; footprint round or square
+through-hole pads, top overlay tracks, arcs, circles and rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions, 3D outline and hole circle, which are listed as left out.
 """
 import json, math, random, re, struct, sys
@@ -109,7 +110,7 @@ def records(data):
     return out
 
 
-def build_schlib(ee, template, dst, name, lcsc, footprint):
+def build_schlib(ee, template, dst, name, lcsc, footprint, prefix):
     t = ole_tree(template)
     tr = records(t["CON2P"]["Data"])
     pin_t = next(b for k, b in tr if k == 1)
@@ -119,25 +120,30 @@ def build_schlib(ee, template, dst, name, lcsc, footprint):
     txt(f"|RECORD=1|LibReference={name}|ComponentDescription={lcsc}|PartCount=2|DisplayModeCount=1|IndexInSheet=-1|OwnerPartId=-1"
         f"|CurrentPartId=1|LibraryPath=*|SourceLibraryName=*|TargetFileName=*|UniqueID={uid()}|AreaColor=11599871|Color=128"
         f"|PartIDLocked=T|DesignItemId={name}|AllPinCount={npins}")
-    pins = []
+    ends = sorted((s.split("~")[3], [float(v) for v in s.split("^^")[1].split("~")]) for s in ee["shape"] if s.startswith("P~"))
+    cx, cy = (sum(e[i] for _, e in ends) / len(ends) for i in (0, 1))
+    ox = ends[0][1][0] + 10 * round((cx - ends[0][1][0]) / 10)   # origin: near the middle of the pins, pin ends on the 10 grid
+    oy = ends[0][1][1] + 10 * round((cy - ends[0][1][1]) / 10)
+    pins, xmax = [], 0
     for s in ee["shape"]:
         f = s.split("~")
         if f[0] in ("PL", "PG"):                                 # EasyEDA y is down
-            c = [int(round(float(v))) for v in f[1].split()]
-            pts = [(c[i], -c[i + 1]) for i in range(0, len(c), 2)]
+            c = [float(v) for v in f[1].split()]
+            pts = [(int(round(c[i] - ox)), int(round(oy - c[i + 1]))) for i in range(0, len(c), 2)]
+            xmax = max([xmax] + [x for x, _ in pts])
             loc = "".join(f"|X{i + 1}={x}|Y{i + 1}={y}" for i, (x, y) in enumerate(pts))
             if f[0] == "PL": txt(f"|RECORD=6|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
             else: txt(f"|RECORD=7|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|AreaColor=128|IsSolid=T|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
         elif f[0] == "P":
             seg = s.split("^^")
             number = f[3]
-            ex, ey = (int(round(float(v))) for v in seg[1].split("~"))          # electrical end
+            ex, ey = (int(round(float(v) - o)) for v, o in zip(seg[1].split("~"), (ox, oy)))   # electrical end
             m = re.match(r"M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+([hv])\s*(-?[\d.]+)", seg[2].split("~")[0])
             L = float(m.group(4)); dx, dy = (L, 0) if m.group(3) == "h" else (0, L)
             bx, by = ex + dx, ey + dy                             # body end (EasyEDA coordinates)
             pname = seg[3].split("~")[4]
             rot = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}[((ex > bx) - (ex < bx), (-ey > -by) - (-ey < -by))]
-            pins.append((number, pname, int(bx), int(-by), int(abs(L)), rot))
+            pins.append((number, pname, int(bx), int(-by), int(abs(L)), rot)); xmax = max(xmax, int(bx), ex)
         else:
             sys.exit("symbol shape not handled: " + s[:60])
     for number, pname, x, y, L, rot in sorted(pins):
@@ -145,8 +151,8 @@ def build_schlib(ee, template, dst, name, lcsc, footprint):
         b += bytes([4, 0x30 | rot]) + struct.pack("<Hhh", L, x, y) + pin_t[22:26]     # passive; designator shown, name hidden
         b += pstr(pname) + pstr(number) + pin_t[-6:]
         recs.append((1, bytes(b)))
-    txt(f"|RECORD=34|IndexInSheet=-1|OwnerPartId=-1|Location.X=20|Location.Y=10|Color=8388608|FontID=1|Text=Q?|Name=Designator|ReadOnlyState=1|UniqueID={uid()}")
-    txt(f"|RECORD=41|IndexInSheet=-1|OwnerPartId=-1|Location.X=20|Location.Y=0|Color=8388608|FontID=1|Text={name}|Name=Comment|UniqueID={uid()}")
+    txt(f"|RECORD=34|IndexInSheet=-1|OwnerPartId=-1|Location.X={xmax + 10}|Location.Y=10|Color=8388608|FontID=1|Text={prefix}?|Name=Designator|ReadOnlyState=1|UniqueID={uid()}")
+    txt(f"|RECORD=41|IndexInSheet=-1|OwnerPartId=-1|Location.X={xmax + 10}|Location.Y=0|Color=8388608|FontID=1|Text={name} {lcsc}|Name=Comment|UniqueID={uid()}")
     txt("|RECORD=44")
     i44 = len(recs) - 1
     txt(f"|RECORD=45|OwnerIndex={i44}|IndexInSheet=-1|ModelName={footprint}|ModelType=PCBLIB|DatafileCount=1|ModelDatafileEntity0={footprint}|ModelDatafileKind0=PCBLib|IsCurrent=T|UniqueID={uid()}")
@@ -173,7 +179,7 @@ def first(t, fp, kind):
     sys.exit(f"no template primitive {kind} in {fp}")
 
 
-def build_pcblib(ee, template, dst, name):
+def build_pcblib(ee, template, dst, name, lcsc):
     t = ole_tree(template)
     pad_t, track_t, arc_t = first(t, "CON_2P", 2), first(t, "AHT30", 4)[0], first(t, "FP-DLA0010A-MFG", 1)[0]
     assert len(pad_t[4]) == 202 and len(track_t) == 49 and len(arc_t) == 60, (len(pad_t[4]), len(track_t), len(arc_t))
@@ -186,10 +192,12 @@ def build_pcblib(ee, template, dst, name):
     for s in ee["shape"]:
         f = s.split("~")
         if f[0] == "PAD":
-            assert f[1] == "ELLIPSE" and f[4] == f[5] and f[6] == "11", "only round through-hole pads: " + s[:60]
+            assert f[1] in ("ELLIPSE", "RECT") and f[4] == f[5] and f[6] == "11", "only round or square through-hole pads: " + s[:60]
             size, hole = int(round(float(f[4]) * U)), int(round(float(f[9]) * 2 * U))
             m = bytearray(pad_t[4])
             struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), *([size] * 6), hole)
+            assert bytes(m[49:52]) == b"\1\1\1"                                # top / mid / bottom shape: 1 round, 2 rectangle
+            m[49:52] = bytes([2 if f[1] == "RECT" else 1]) * 3
             out.append((2, sub(pstr(f[8])) + sub(pad_t[1]) + sub(pad_t[2]) + sub(pad_t[3]) + sub(bytes(m)) + sub(pad_t[5]), f[8]))
         elif f[0] == "TRACK" and f[2] == "3":
             c = f[4].split(); w = int(round(float(f[1]) * U))
@@ -207,6 +215,19 @@ def build_pcblib(ee, template, dst, name):
             m = bytearray(arc_t)
             struct.pack_into("<iiiddi", m, 13, 0, 0, int(round(r * U)), a1, a2, int(round(float(f[1]) * U)))
             out.append((1, sub(bytes(m)), None))
+        elif f[0] == "CIRCLE" and f[5] == "3":
+            assert abs(float(f[1]) - ox) < 0.01 and abs(float(f[2]) - oy) < 0.01, "only circles round the footprint origin: " + s[:60]
+            m = bytearray(arc_t)
+            struct.pack_into("<iiiddi", m, 13, 0, 0, int(round(float(f[3]) * U)), 0.0, 360.0, int(round(float(f[4]) * U)))
+            out.append((1, sub(bytes(m)), None))
+        elif f[0] == "SOLIDREGION" and f[1] == "3":             # a silk rectangle (polarity mark) = one track along it
+            c = [float(v) for v in re.findall(r"-?[\d.]+", f[3])]
+            xs, ys = sorted(set(c[0::2])), sorted(set(c[1::2]))
+            assert len(c) == 8 and len(xs) == 2 and len(ys) == 2, "only rectangles as silk regions: " + s[:70]
+            th = min(xs[1] - xs[0], ys[1] - ys[0])
+            a, b = ((xs[0] + th / 2, ys[0] + th / 2), (xs[1] - th / 2, ys[1] - th / 2))
+            m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), int(round(th * U)))
+            out.append((4, sub(bytes(m)), None))
         elif f[0] in ("TEXT", "SOLIDREGION", "SVGNODE", "CIRCLE"):
             left.append(f[0])
         else:
@@ -227,7 +248,7 @@ def build_pcblib(ee, template, dst, name):
     assert i == len(ld), "Library/Data: something follows the footprint list"
     toc = lib["ComponentParamsTOC"]["Data"]
     assert toc[4:].startswith(b"Name=") and struct.unpack_from("<I", toc, 0)[0] == len(toc) - 4
-    one = f"Name={name}|Pad Count={npads}|Height=0|Description=".encode()
+    one = f"Name={name}|Pad Count={npads}|Height=0|Description={name} {lcsc}".encode()
     toc_tail = toc[4:].rsplit(b"Description=", 1)[1]             # what closes the last line in the template
     tree = {
         "FileHeader": t["FileHeader"], "FileVersionInfo": t["FileVersionInfo"], "SectionKeys": struct.pack("<I", 0),
@@ -240,7 +261,7 @@ def build_pcblib(ee, template, dst, name):
         },
         name: {
             "Data": data, "Header": struct.pack("<I", len(out)),
-            "Parameters": text_block(f"|PATTERN={name}|HEIGHT=0mil|DESCRIPTION=|ITEMGUID=|REVISIONGUID="),
+            "Parameters": text_block(f"|PATTERN={name}|HEIGHT=0mil|DESCRIPTION={name} {lcsc}|ITEMGUID=|REVISIONGUID="),
             "WideStrings": t["CON_2P"]["WideStrings"],
             "PrimitiveGuids": {"Header": struct.pack("<I", len(out) + 1), "Data": guids},
             "UniqueIDPrimitiveInformation": {"Header": struct.pack("<I", npads), "Data": uids},
@@ -251,11 +272,11 @@ def build_pcblib(ee, template, dst, name):
 
 
 if __name__ == "__main__":
-    src, sch_t, pcb_t, base = sys.argv[1:5]
+    src, sch_t, pcb_t, base, prefix = sys.argv[1:6]
     r = json.load(open(src))["result"]
     name, lcsc = r["title"], r["dataStr"]["head"]["c_para"]["Supplier Part"]
-    n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, name)
+    n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, name, prefix)
     print(f"{base}.SchLib: {name} ({lcsc}), {n} records, pins (number, name, x, y, length, quarter turns): {pins}")
-    out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name)
+    out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name, lcsc)
     print(f"{base}.PcbLib: {name}, {sum(k == 2 for k, _, _ in out)} pads, {sum(k == 4 for k, _, _ in out)} tracks, "
           f"{sum(k == 1 for k, _, _ in out)} arcs; left out: {sorted(set(left))}")

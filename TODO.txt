@@ -7,8 +7,16 @@ Parts to add to the controller board
   Altium libraries made from it (electronics/tools/easyeda_to_altium.py): electronics/PT204-6B.SchLib and
   electronics/PT204-6B.PcbLib (2 pads dia 1.65 / hole 1.0 at 2.54, outline dia 4.0 with the flat at pad 2).
   To do: open both in Altium (never opened yet), place 4.
+- Fill level IR emitter, 4 pcs: Everlight IR204C-A-L (3 mm, water clear, 940 nm, 40 deg, 5.6 mW/sr at 20 mA,
+  1.2 V typ / 1.4 V max at 20 mA, 100 mA max), JLCPCB/LCSC C98863 (Extended part).
+  EasyEDA footprint LED-TH_BD3.9-P2.54-FD (pad 1 square = anode, pad 2 = cathode); data in electronics/easyeda/C98863.json.
+  Altium libraries: electronics/IR204C-A-L.SchLib and electronics/IR204C-A-L.PcbLib (2 pads 1.52 / hole 0.91 at 2.54,
+  outline dia 4.4, + mark at pad 1). To do: open both in Altium (never opened yet), place 4.
+- Both parts: the symbol's Comment and the footprint's Description carry the JLCPCB number ("PT204-6B C5133",
+  "IR204C-A-L C98863"), the symbol's Description is the bare number.
 
 Project libraries
-- Add electronics/PT204-6B.SchLib and electronics/PT204-6B.PcbLib to catfeeder.PrjPcb (Project > Add Existing to
-  Project). The project lists only LEAKCAM.SCHLIB and LEAKCAM.PcbLib now, so the symbol PT204-6B (library
-  reference PT204-6B, footprint PT204-6B) is not found until both are added.
+- Add the four library files to catfeeder.PrjPcb (Project > Add Existing to Project):
+  electronics/PT204-6B.SchLib, electronics/PT204-6B.PcbLib, electronics/IR204C-A-L.SchLib, electronics/IR204C-A-L.PcbLib.
+  The project lists only LEAKCAM.SCHLIB and LEAKCAM.PcbLib now, so the symbols PT204-6B and IR204C-A-L (library
+  reference = footprint name = part name) are not found until they are added.
