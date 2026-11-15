@@ -24,8 +24,8 @@ Project libraries
   with 100k to GND.
 
 Boards
-- Fill sensor board (2 pcs, same design): new PCB project from electronics/board-models/sensor_board (.SLDPRT / .step);
-  4 x IR204C-A-L on one, 4 x PT204-6B on the other; wires to the controller board (connector not chosen).
+- Fill sensor boards: laid out in the left strip of catfeeder.PcbDoc (parts, holes MH5-MH8, cut lines; electronics/README.md).
+  Still to do: wire pads / connectors on both boards and on the controller board (add to the schematic first), routing.
 - Controller board outline: electronics/board-models/controller_board (.SLDPRT / .step).
 
 Mechanical

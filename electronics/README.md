@@ -20,6 +20,13 @@ boards on the left are cut off by hand after delivery. 2 layers. `tools/pcb_hole
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 47.0) mm. MH3 lies on the LEAKCAM place of the
   charger (U1, R7, JT, C11, R21 within 3 mm): that group has to move;
 - the stack as JLCPCB's standard 2-layer 1.6 mm: copper 35 um each side, core 1.5 mm, Dk 4.5 (was 59 mil, Dk 4.3).
+- the two fill sensor boards (`--sensors`, picture `../docs/sensor-boards-panel.png`) in the left strip, each 21.0 x 25.68,
+  left edge on the panel's edge, 1 mm cutting gap between them: emitters D2 D3 D5 D6 on the lower one (y 0..25.68),
+  phototransistors Q1..Q4 on the upper one (y 26.68..52.36), in one column at x 10.0, 7 mm apart, top layer, pad 1
+  left; holes MH5 (17.25, 19.84), MH6 (2.75, 5.84), MH7 (17.25, 46.52), MH8 (2.75, 32.52); cut lines on the top
+  overlay at x 20.5 and y 25.68, 26.68, 52.36; the long line between the strip and the controller board moved from
+  x 24.0 to the controller board's edge, x 23.6. Q1 / LEVEL0 (and D2) are at the upper end in Altium = the lower end
+  in the feeder. No wire pads on the sensor boards yet (not in the schematic).
 
 Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from the long edges; along the board from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),

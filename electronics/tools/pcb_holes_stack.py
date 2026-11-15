@@ -1,11 +1,20 @@
 """Edit catfeeder.PcbDoc on Linux without Altium: add the controller board's four M3 mounting holes and set the
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
-    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y]
+    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors]
                                           (close the board in Altium first; it is rewritten in place)
 
 --move: put a component's origin at X, Y (mm from the board origin) with its pads and texts; for footprints made of
 pads and texts only (the 2-pad connectors); it stops if the component owns anything else.
+
+--sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
+left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
+the lower board, phototransistors Q1..Q4 on the upper one, each in one column on the board's centre line, 7 mm apart,
+leads along x, all on the top layer (= the LED side) turned the same way (pad 1 left); two 3.2 mm unplated holes per
+board (MH5..MH8) on a diagonal; cut lines on the top overlay round the two boards, and the panel's long line between
+the strip and the controller board is put on the controller board's edge (36.9 from the panel's right edge). Q1 / LEVEL0 (and D2) are at the Altium-top end, which is
+the lower end in the feeder. Each part's primitives are rewritten from a part of the same footprint that lies unturned
+on the top layer (D3, Q3).
 
 Holes: four free pads MH1..MH4, multi-layer, round 3.2 mm with a 3.2 mm unplated hole (no copper ring), no net.
 The board file is a panel: the controller board (36.9 wide) is its right part, the LED boards on the left are cut
@@ -163,6 +172,127 @@ def move(o, rep, des, x, y):
     print(f"{des}: moved by ({d[0]:.3f}, {d[1]:.3f}) mm to ({x}, {y}); {moved}")
 
 
+SENS_W, SENS_H, SENS_GAP = 21.0, 25.68, 1.0     # sensor board (build_feeder.py SENS_PCB_W, SENS_PCB_H); cutting gap between the two
+SENS_LED_Y = (10.5, 3.5, -3.5, -10.5)           # beams from the board's middle, first = LEVEL0 = lowest in the feeder
+SENS_SCREWS = ((7.25, 7.0), (-7.25, -7.0))      # seen from the LED side (top layer)
+SENS_PARTS = (("D3", ("D2", "D3", "D5", "D6")), ("Q3", ("Q1", "Q2", "Q3", "Q4")))      # (reference part, parts bottom board / top board)
+SENS_NAME_AT = (3.6, -0.5)                      # designator text from the part's centre
+LINE_W = 0.2
+
+
+def records(data, nsub):
+    i, out = 0, []
+    while i < len(data):
+        i += 1; subs = []
+        for _ in range(nsub):
+            m, = struct.unpack_from("<I", data, i); subs.append(data[i + 4:i + 4 + m]); i += 4 + m
+        out.append(subs)
+    return out
+
+
+def pack(tb, recs):
+    return b"".join(bytes([tb]) + b"".join(struct.pack("<I", len(x)) + x for x in subs) for subs in recs)
+
+
+def sensors(o, rep):
+    rd = lambda *p: rep.get("/".join(p)) or o.openstream(list(p)).read()
+    kv = dict(q.split("=", 1) for q in text(rd("Board6", "Data")).split("|") if "=" in q)
+    mil = lambda v: float(v.replace("mil", "")) * 0.0254
+    ox, oy = mil(kv["ORIGINX"]), mil(kv["ORIGINY"])
+    left = min(mil(kv[f"VX{i}"]) for i in range(1000) if f"VX{i}" in kv)
+    bottom = min(mil(kv[f"VY{i}"]) for i in range(1000) if f"VY{i}" in kv)
+    iu = lambda v: int(round(v * U))
+    centres = [(left + SENS_W / 2, bottom + SENS_H / 2 + k * (SENS_H + SENS_GAP)) for k in (0, 1)]
+    want = {d: (cx, cy + y) for (ref, ds), (cx, cy) in zip(SENS_PARTS, centres) for d, y in zip(ds, SENS_LED_Y)}
+    refs = {d: ref for ref, ds in SENS_PARTS for d in ds}
+    # components: position, unturned, top layer
+    c, j, comps, at = rd("Components6", "Data"), 0, [], {}
+    while j < len(c):
+        m, = struct.unpack_from("<I", c, j); comps.append(c[j + 4:j + 4 + m].decode("latin-1")); j += 4 + m
+    idx = {re.search(r"\|SOURCEDESIGNATOR=([^|]*)", t).group(1): k for k, t in enumerate(comps)}
+    for d in want:
+        t = comps[idx[d]]
+        at[d] = tuple(mil(re.search(r"\|%s=([^|]*)" % a, t).group(1)) for a in ("X", "Y"))
+    for d, (x, y) in want.items():
+        t = comps[idx[d]]
+        for a, v in (("X", "%.4fmil" % (x / 0.0254)), ("Y", "%.4fmil" % (y / 0.0254)), ("ROTATION", " 0.00000000000000E+0000"), ("LAYER", "TOP")):
+            t, n = re.subn(r"(\|%s=)[^|]*" % a, lambda m_: m_.group(1) + v, t, count=1); assert n == 1, (d, a)
+        comps[idx[d]] = t
+    rep["Components6/Data"] = b"".join(struct.pack("<I", len(t)) + t.encode("latin-1") for t in comps)
+    for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6", "Polygons6", "Fills6", "Vias6"):
+        blob = rd(name, "Data")
+        for d in want:
+            assert b"|COMPONENT=%d|" % idx[d] not in blob, f"{d} owns something in {name}: not handled"
+    # primitives: each part's rewritten from its reference part's, shifted
+    for name, tb, nsub, main, npos in (("Pads6", 2, 6, 4, 1), ("Texts6", 5, 2, 0, 1), ("Tracks6", 4, 1, 0, 2), ("Arcs6", 1, 1, 0, 1)):
+        recs = records(rd(name, "Data"), nsub)
+        own = {}
+        for k, subs in enumerate(recs): own.setdefault(struct.unpack_from("<H", subs[main], 7)[0], []).append(k)
+        refmain = {ref: [recs[k] for k in own[idx[ref]]] for ref, _ in SENS_PARTS}       # before any is changed
+        refmain = {ref: [[bytes(x) for x in subs] for subs in v] for ref, v in refmain.items()}
+        for d, (x, y) in want.items():
+            mine, theirs = own[idx[d]], refmain[refs[d]]
+            assert len(mine) == len(theirs), (d, name)
+            if name == "Pads6":                                        # by pad name, not by order
+                theirs = [next(s for s in theirs if s[0] == recs[k][0]) for k in mine]
+            for n, (k, src) in enumerate(zip(mine, theirs)):
+                m = bytearray(src[main])
+                m[3:5] = recs[k][main][3:5]                            # own net
+                m[7:9] = recs[k][main][7:9]                            # own component
+                rx, ry = at[refs[d]]
+                for q in range(npos):
+                    px, py = struct.unpack_from("<ii", m, 13 + 8 * q)
+                    struct.pack_into("<ii", m, 13 + 8 * q, px + iu(x - rx), py + iu(y - ry))
+                if name == "Texts6" and n == 0:                        # the designator: beside the part
+                    struct.pack_into("<ii", m, 13, iu(x + SENS_NAME_AT[0]), iu(y + SENS_NAME_AT[1]))
+                recs[k] = recs[k][:main] + [bytes(m)] + recs[k][main + 1:]
+        rep[name + "/Data"] = pack(tb, recs)
+    # cut lines on the top overlay
+    tracks = records(rep["Tracks6/Data"], 1)
+    line = next(s[0] for s in tracks if s[0][0] == 33 and struct.unpack_from("<H", s[0], 7)[0] == 0xFFFF)   # a free top overlay track
+    x1, top = left + SENS_W, bottom + 2 * SENS_H + SENS_GAP
+    lines = [(x1, bottom, x1, top)] + [(left, y, x1, y) for y in (bottom + SENS_H, bottom + SENS_H + SENS_GAP, top)]
+    right = max(mil(kv[f"VX{i}"]) for i in range(1000) if f"VX{i}" in kv)
+    for s_ in tracks:                                                  # the drawn line strip | controller board: onto the board's edge
+        ax, ay, bx, by = (v / U for v in struct.unpack_from("<iiii", s_[0], 13))
+        if s_[0][0] == 33 and struct.unpack_from("<H", s_[0], 7)[0] == 0xFFFF and ax == bx and x1 < ax < right - BOARD_W + 1.0 and abs(by - ay) > 2 * SENS_H:
+            m = bytearray(s_[0]); struct.pack_into("<i", m, 13, iu(right - BOARD_W)); struct.pack_into("<i", m, 21, iu(right - BOARD_W)); s_[0] = bytes(m)
+            print(f"line strip | controller board: x {ax - ox:.2f} -> {right - BOARD_W - ox:.2f}")
+    n0 = len(tracks)
+    assert struct.unpack("<I", rd("Tracks6", "Header"))[0] == n0
+    guids = rd("PrimitiveGuids", "Data")
+    ttype = next(t for t, i in (struct.unpack_from("<II", guids, i) for i in range(0, len(guids), 24)) if (t & 0xFF) == 4 and i == n0 - 1)
+    for k, l in enumerate(lines):
+        m = bytearray(line); struct.pack_into("<iiiii", m, 13, *(iu(v) for v in l), iu(LINE_W))
+        tracks.append([bytes(m)]); guids += struct.pack("<II", ttype, n0 + k) + random.randbytes(16)
+    rep["Tracks6/Data"] = pack(4, tracks); rep["Tracks6/Header"] = struct.pack("<I", len(tracks))
+    rep["PrimitiveGuids/Data"] = guids; rep["PrimitiveGuids/Header"] = struct.pack("<I", len(guids) // 24)
+    # mounting holes
+    ps = pads(rep["Pads6/Data"])
+    first = 1 + max(int(p[0][3:]) for p in ps if p[0][1:3] == b"MH")
+    hole = next(p for p in ps if p[0][1:3] == b"MH")
+    data, uids = rep["Pads6/Data"], rd("UniqueIDPrimitiveInformation", "Data")
+    ptype = next(t for t, i in (struct.unpack_from("<II", guids, i) for i in range(0, len(guids), 24)) if (t & 0xFF) == 2 and i == len(ps) - 1)
+    k = 0
+    for cx, cy in centres:
+        for sx, sy in SENS_SCREWS:
+            m = bytearray(hole[4]); struct.pack_into("<ii", m, 13, iu(cx + sx), iu(cy + sy))
+            nm = b"MH%d" % (first + k)
+            subs = [bytes([len(nm)]) + nm] + hole[1:4] + [bytes(m), hole[5]]
+            data += b"\2" + b"".join(struct.pack("<I", len(x)) + x for x in subs)
+            guids += struct.pack("<II", ptype, len(ps) + k) + random.randbytes(16)
+            u = "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(8))
+            uids += block(f"|PRIMITIVEINDEX={len(ps) + k}|PRIMITIVEOBJECTID=Pad|UNIQUEID={u}\0")
+            print(f"   {nm.decode()} {cx + sx - ox:.3f} {cy + sy - oy:.3f}"); k += 1
+    rep.update({"Pads6/Data": data, "Pads6/Header": struct.pack("<I", len(ps) + k),
+                "PrimitiveGuids/Data": guids, "PrimitiveGuids/Header": struct.pack("<I", len(guids) // 24),
+                "UniqueIDPrimitiveInformation/Data": uids,
+                "UniqueIDPrimitiveInformation/Header": struct.pack("<I", struct.unpack("<I", rd("UniqueIDPrimitiveInformation", "Header"))[0] + k)})
+    for (ref, ds), (cx, cy) in zip(SENS_PARTS, centres):
+        print(f"board x {cx - SENS_W / 2 - ox:.2f}..{cx + SENS_W / 2 - ox:.2f} y {cy - SENS_H / 2 - oy:.2f}..{cy + SENS_H / 2 - oy:.2f}:",
+              ", ".join(f"{d} ({want[d][0] - ox:.2f}, {want[d][1] - oy:.2f})" for d in ds))
+
+
 if __name__ == "__main__":
     path, what = sys.argv[1], sys.argv[2:]
     o, rep = olefile.OleFileIO(path), {}
@@ -170,6 +300,7 @@ if __name__ == "__main__":
     if "--stack" in what: set_stack(o, rep)
     if "--move" in what:
         i = what.index("--move"); move(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]))
+    if "--sensors" in what: sensors(o, rep)
     o.close()
-    assert rep, "nothing to do: --holes, --stack or --move"
+    assert rep, "nothing to do: --holes, --stack, --move or --sensors"
     rewrite(path, rep, path)
