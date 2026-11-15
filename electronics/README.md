@@ -124,3 +124,16 @@ Tested on LEAKCAM's export (`MIFA_cst_full.tgz`): the pads left are ANT1, CT1 an
 Result on the simplified model (CST Studio 2026, frequency domain solver, 88,977 tetrahedrons, port between the module's
 pad 2 and pads 1 / 3; `simplified_s11.png`, 2026-11-16): S11 below -18 dB over the whole 2.40 ... 2.50 GHz band,
 -19.7 dB at 2.40, best -23.7 dB at 2.444, -18.5 dB at 2.50 GHz. No retuning needed on this model (CT1 stays unfitted).
+
+## 3D models (2026-11-16)
+
+On the board 12 footprints of `LEAKCAM.PcbLib` carry a STEP model; the 16 generated footprints had none (D7, D8, D4/D9,
+D10, D2-D6, Q1-Q4, U3, U4, L1, BZ1, C9, C10, the JST headers). `tools/pcblib_model.py LIB.PcbLib easyeda/C....json`
+downloads each part's EasyEDA model once to `models/<footprint>.step` (LFS) and embeds it in the library with a 3D body,
+placed as EasyEDA places it (model centre on EasyEDA's origin, lowest point at EasyEDA's z; `--on-pads` for MT3608 and
+DRV8833, `--round` for the 3 mm LEDs and the phototransistor). Checked here: body, model list and embedded file agree
+in all 16 libraries; the JST bodies lie over where their silkscreen outline was. NOT checked: how Altium takes them
+(its model checksum is unknown, a made-up one ties body and model). In Altium: open one library, look at the body in
+3D, then Tools > Update From PCB Libraries for these footprints, and export the board's STEP.
+To look at in 3D: pin 1 side of U3 and U4 (a half turn would not show in the numbers); the phototransistor's model
+stands 14.6 mm tall on long leads; PR1, JT and ANT1 are bare pads and need no model.
