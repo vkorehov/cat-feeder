@@ -133,3 +133,13 @@ D10, D2-D6, Q1-Q4, U3, U4, L1, BZ1, C9, C10, the JST headers). Their EasyEDA STE
 Embedding them from Linux was tried and reverted: the libraries read back consistently here, but after Update From PCB
 Libraries the PCB editor crashed (Altium's embedded-model record and its checksum are not understood well enough).
 PR1, JT and ANT1 are bare pads and need no model.
+
+## Pad sizes of the generated footprints (2026-11-16)
+
+`tools/pcblib_pad_sizes.py` compares every generated footprint's pad sizes with its EasyEDA source (`--fix` repairs).
+A pad record holds x size, y size per layer (top, middle, bottom); `easyeda_to_altium.py` wrote x, x, x, y, y, y until
+2026-11-16, so every non-square pad came out x by x. Found on U4: the DRV8833's 0.35 x 1.3 mm lead pads were 0.35 mm
+dots (the 3D model's leads ran past them). Repaired, 34 pads in 8 libraries: DRV8833PWPR (0.35 x 1.3), MT3608
+(0.532 x 1.072), APH0630T100M (2.15 x 3.32), SMD9018 (1.6 x 3.8), 1N5819WS (1.0 x 0.7), H5VUD5BB (0.6 x 0.4), both 0402
+capacitors (0.5 x 0.54). The pin check compares positions only: run this check too after generating a footprint.
+The board needs Tools > Update From PCB Libraries for these eight, a rule check, and new fabrication outputs.

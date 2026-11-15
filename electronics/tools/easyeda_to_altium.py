@@ -238,7 +238,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
             sx, sy = int(round(float(f[4]) * U)), int(round(float(f[5]) * U))
             if float(f[11] or 0) % 180: sx, sy = sy, sx                # a quarter turn: written unturned with the sizes swapped
             m = bytearray(smd_t[4])
-            struct.pack_into("<ii6i", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy)
+            struct.pack_into("<ii6i", m, 13, X(f[2]), Y(f[3]), sx, sy, sx, sy, sx, sy)       # x, y size on top, then mid, then bottom
             if f[1] == "OVAL": m[49:52] = b"\1\1\1"                    # round shape with unequal sizes = oval
             out.append((2, sub(pstr(f[8])) + sub(smd_t[1]) + sub(smd_t[2]) + sub(smd_t[3]) + sub(bytes(m)) + sub(smd_t[5]), f[8]))
         elif f[0] == "PAD":
@@ -246,7 +246,7 @@ def build_pcblib(ee, template, dst, name, lcsc):
                 "only round or unturned rectangular through-hole pads: " + s[:60]
             sx, sy, hole = int(round(float(f[4]) * U)), int(round(float(f[5]) * U)), int(round(float(f[9]) * 2 * U))
             m = bytearray(pad_t[4])
-            struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy, hole)       # x sizes top / mid / bottom, then y sizes
+            struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), sx, sy, sx, sy, sx, sy, hole)       # x, y size on top, then mid, then bottom
             assert bytes(m[49:52]) == b"\1\1\1"                                # top / mid / bottom shape: 1 round, 2 rectangle
             m[49:52] = bytes([2 if f[1] == "RECT" else 1]) * 3
             out.append((2, sub(pstr(f[8])) + sub(pad_t[1]) + sub(pad_t[2]) + sub(pad_t[3]) + sub(bytes(m)) + sub(pad_t[5]), f[8]))

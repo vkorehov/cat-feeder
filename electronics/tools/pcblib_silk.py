@@ -31,7 +31,7 @@ def main(path, gap):
     pads = []
     for k, s in prims:
         if k == 2:
-            x, y, sx, _, _, sy = struct.unpack_from("<6i", s[4], 13)
+            x, y, sx, sy = struct.unpack_from("<4i", s[4], 13)
             assert struct.unpack_from("<d", s[4], 52)[0] == 0, "turned pad"
             pads.append((x / MM, y / MM, sx / MM / 2, sy / MM / 2))
     def inside(px, py, w): return any(abs(px - x) < hx + gap + w / 2 and abs(py - y) < hy + gap + w / 2 for x, y, hx, hy in pads)
