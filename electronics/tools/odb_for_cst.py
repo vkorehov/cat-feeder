@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reduce Altium's ODB++ export of the board to the antenna model for CST Studio (ODB++ import).
 
-    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz|OUT.zip [--left X_MM] [--gnd-above Y_MM] [--solid] [--no-components]
+    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz|OUT.zip [--left X_MM] [--gnd-above Y_MM] [--solid] [--no-components] [--full]
 
 Input: File > Fabrication Outputs > ODB++ Files in Altium (all layers), as written (folder, .zip or .tgz).
 
@@ -26,6 +26,9 @@ pour's edge closed too), and no holes without
 a net (mounting holes: pads without a net on both copper layers). The vias that stay are plated through the solid plane.
 --no-components: no component layers, packages or pins (CST makes a lumped element with leads out of every
 component it finds); the pads that stay are kept in their nets as plain copper.
+
+--full: the whole board's copper as routed (every net's pours, tracks, pads, vias and holes); only --left's panel cut,
+--no-components, silkscreen and paste still apply. For the full-board simulation; the model above is the fast one.
 
 ODB++ refers to features by their index in each layer's features file (eda/data "FID C|H <layer> <index>"), so the
 references are renumbered and those to removed features dropped. Fab outputs are not touched.
@@ -122,7 +125,7 @@ def main():
     src, dst = sys.argv[1], sys.argv[2]
     left = float(sys.argv[sys.argv.index('--left') + 1]) if '--left' in sys.argv else None
     above = float(sys.argv[sys.argv.index('--gnd-above') + 1]) if '--gnd-above' in sys.argv else None
-    solid, no_comp = '--solid' in sys.argv, '--no-components' in sys.argv
+    solid, no_comp, full = '--solid' in sys.argv, '--no-components' in sys.argv, '--full' in sys.argv
     tmp = tempfile.mkdtemp()
     if os.path.isdir(src): shutil.copytree(src, os.path.join(tmp, 'odb'))
     elif zipfile.is_zipfile(src): zipfile.ZipFile(src).extractall(tmp)
@@ -157,7 +160,7 @@ def main():
         if solid and t in ('SIGNAL', 'DRILL') and net in NO_NET and rec[0][0] == 'P' and tuple(round(float(v), 3) for v in rec[0].split()[1:3]) in holes: return False
         if left is not None and t in ('SIGNAL', 'DRILL', 'SOLDER_MASK') and first_x(rec) < left: return False
         if t in EMPTY_TYPES: return False
-        if t not in ('SIGNAL', 'DRILL'): return True              # dielectric, mask, keep-out, component layers
+        if full or t not in ('SIGNAL', 'DRILL'): return True      # dielectric, mask, keep-out, component layers; --full: all copper
         if isinstance(kind, tuple):                               # a component's pad (and its hole), also an unconnected one
             return kind[0] in PADS and (PADS[kind[0]] is None or kind[1] in PADS[kind[0]])
         if net in NO_NET: return True                             # antenna copper, mounting holes
