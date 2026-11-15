@@ -1,11 +1,13 @@
 """Edit catfeeder.PcbDoc on Linux without Altium: add the controller board's four M3 mounting holes and set the
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
-    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors]
+    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors] [--shift-bodies DESIGNATOR DX DY]
                                           (close the board in Altium first; it is rewritten in place)
 
---move: put a component's origin at X, Y (mm from the board origin) with its pads, texts and tracks (layer and turn
-kept); it stops if the component owns anything else (arcs, fills, vias, bodies, regions).
+--move: put a component's origin at X, Y (mm from the board origin) with its pads, texts, tracks and 3D bodies (layer
+and turn kept); it stops if the component owns anything else (arcs, fills, vias, regions).
+--shift-bodies DESIGNATOR DX DY: move only a component's 3D bodies (repair: U2's body was left behind by an earlier
+--move that did not know bodies).
 
 --sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
 left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
@@ -135,6 +137,45 @@ def set_stack(o, rep):
     print(f"stack: core {height} / {material} -> {CORE_MIL} ({CORE_MM}), Dk {CORE_DK}; {n} text fields + the Layer Stack Manager's XML")
 
 
+def owned(o, rep, name, idx):
+    """Records of a region / 3D body stream owned by component idx: (offset of the record's length field, its body)."""
+    d = rep.get(name + "/Data") or o.openstream([name, "Data"]).read()
+    i, out = 0, []
+    while i < len(d):
+        n, = struct.unpack_from("<I", d, i + 1)
+        if struct.unpack_from("<H", d, i + 5 + 7)[0] == idx: out.append((i + 1, d[i + 5:i + 5 + n]))
+        i += 5 + n
+    return d, out
+
+
+def shift_bodies(o, rep, idx, dx, dy):
+    """Move a component's 3D bodies (outline + model position) by dx, dy mm, in both body streams."""
+    n = 0
+    for name, shaped in (("ComponentBodies6", False), ("ShapeBasedComponentBodies6", True)):
+        d, recs = owned(o, rep, name, idx)
+        for at, b in reversed(recs):                                   # from the end: offsets stay valid
+            pl, = struct.unpack_from("<I", b, 18)
+            props, rest = b[22:22 + pl].decode("latin-1"), bytearray(b[22 + pl:])
+            for a, dv in (("MODEL.2D.X", dx), ("MODEL.2D.Y", dy)):
+                props, k = re.subn(r"(\|%s=)(-?[\d.]+)mil" % re.escape(a), lambda m: "%s%.4fmil" % (m.group(1), float(m.group(2)) + dv / 0.0254), props, count=1)
+                assert k == 1, (name, a)
+            nv, = struct.unpack_from("<I", rest, 0)
+            if shaped:
+                assert len(rest) >= 4 + 37 * (nv + 1)
+                for q in range(nv + 1):
+                    px, py = struct.unpack_from("<ii", rest, 4 + 37 * q + 1)
+                    struct.pack_into("<ii", rest, 4 + 37 * q + 1, px + int(round(dx * U)), py + int(round(dy * U)))
+            else:
+                assert len(rest) >= 4 + 16 * nv
+                for q in range(nv):
+                    px, py = struct.unpack_from("<dd", rest, 4 + 16 * q)
+                    struct.pack_into("<dd", rest, 4 + 16 * q, px + dx * U, py + dy * U)
+            nb = b[:18] + struct.pack("<I", len(props)) + props.encode("latin-1") + bytes(rest)
+            d = d[:at] + struct.pack("<I", len(nb)) + nb + d[at + 4 + len(b):]; n += 1
+        rep[name + "/Data"] = d
+    return n
+
+
 def move(o, rep, des, x, y):
     rd = lambda *p: o.openstream(list(p)).read()
     kv = dict(q.split("=", 1) for q in text(rd("Board6", "Data")).split("|") if "=" in q)
@@ -169,8 +210,9 @@ def move(o, rep, des, x, y):
                     struct.pack_into("<ii", data, subs[main] + 13 + 8 * q, px + di[0], py + di[1])
                 n += 1
         if n: rep[name + "/Data"] = bytes(data); moved[name] = n
-    for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6", "Polygons6"):
-        assert b"|COMPONENT=%d|" % idx not in rd(name, "Data"), f"{des} owns something in {name}: not handled"
+    for name in ("Regions6", "ShapeBasedRegions6"):
+        assert not owned(o, rep, name, idx)[1], f"{des} owns something in {name}: not handled"
+    moved["3D bodies"] = shift_bodies(o, rep, idx, *d)
     print(f"{des}: moved by ({d[0]:.3f}, {d[1]:.3f}) mm to ({x}, {y}); {moved}")
 
 
@@ -221,10 +263,9 @@ def sensors(o, rep):
             t, n = re.subn(r"(\|%s=)[^|]*" % a, lambda m_: m_.group(1) + v, t, count=1); assert n == 1, (d, a)
         comps[idx[d]] = t
     rep["Components6/Data"] = b"".join(struct.pack("<I", len(t)) + t.encode("latin-1") for t in comps)
-    for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6", "Polygons6", "Fills6", "Vias6"):
-        blob = rd(name, "Data")
+    for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6"):
         for d in want:
-            assert b"|COMPONENT=%d|" % idx[d] not in blob, f"{d} owns something in {name}: not handled"
+            assert not owned(o, rep, name, idx[d])[1], f"{d} owns something in {name}: not handled"
     # primitives: each part's rewritten from its reference part's, shifted
     for name, tb, nsub, main, npos in (("Pads6", 2, 6, 4, 1), ("Texts6", 5, 2, 0, 1), ("Tracks6", 4, 1, 0, 2), ("Arcs6", 1, 1, 0, 1)):
         recs = records(rd(name, "Data"), nsub)
@@ -300,9 +341,15 @@ if __name__ == "__main__":
     o, rep = olefile.OleFileIO(path), {}
     if "--holes" in what: add_holes(o, rep)
     if "--stack" in what: set_stack(o, rep)
+    if "--shift-bodies" in what:
+        i = what.index("--shift-bodies"); c, j, k = o.openstream(["Components6", "Data"]).read(), 0, 0
+        while j < len(c):
+            m, = struct.unpack_from("<I", c, j)
+            if b"|SOURCEDESIGNATOR=%s|" % what[i + 1].encode() in c[j + 4:j + 4 + m]: print("3D bodies moved:", shift_bodies(o, rep, k, float(what[i + 2]), float(what[i + 3])))
+            j += 4 + m; k += 1
     if "--move" in what:
         i = what.index("--move"); move(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]))
     if "--sensors" in what: sensors(o, rep)
     o.close()
-    assert rep, "nothing to do: --holes, --stack, --move or --sensors"
+    assert rep, "nothing to do: --holes, --stack, --move, --sensors or --shift-bodies"
     rewrite(path, rep, path)
