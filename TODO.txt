@@ -75,3 +75,10 @@ Controller board layout
 - JT (NTC legs) moved in catfeeder.PcbDoc to (55.05, 15.75) from the board origin, pads 1.6 apart along x; it stays a top-layer
   footprint (two holes): the NTC goes in from the bottom-layer side. Route its two nets again (TS of U1, GND).
 - Buy: film NTC MF55 103F3435, LCSC C394026 (hand soldered, not placed by JLCPCB).
+
+Mechanics follow the routed board (2026-11-15)
+- Board hole MH4 at 51.0, JT at (57.6, 13.89), five headers under the board: posts, tray (three screws) and the NTC channel
+  rebuilt to match; assembly without interference. STLs and slices of mid_lower and battery_tray are out of date.
+- JB1 (battery header) and the USB-C plug sit 0.4 mm apart along the edge; J2 / J5 / J1 plugs clear the posts by 0.5 mm.
+- JB2's pins: cut flush on the bottom-layer side (under the stop arm). MH4's screw and the tray's outer screws are 1.2 mm
+  from the antenna end of the ground plane.

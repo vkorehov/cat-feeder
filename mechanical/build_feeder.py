@@ -89,15 +89,23 @@ ANT_L = 11.0                                   # antenna end (+X) beyond the gro
 ANT_FEED_Z, BL616_X, BL616_Z = 5.2, 45.1, 8.8    # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end (mirrored: top layer down)
 PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
 PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the long edges
-GND_INSET = 5.0                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
+GND_INSET = 1.2                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
+                                               # (was 5.0 until the routed board of 2026-11-15 put the outer hole 51.0 from the inner end)
 # the four holes, from the inner end / the centre line. The one beside the antenna feed and the BL616 is moved to the
 # middle of that edge (marked by the user in the assembly, 2026-11-14); the other one sits GND_INSET inside the ground
-PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (47.0, -14.95)]    # as mounted, top layer down
+PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (51.0, -14.95)]    # as mounted, top layer down; the last one
+                                               # = MH4 as routed 2026-11-15 (Altium 57.0, 51.0; was 47.0)
+# the JST PH angled headers under the board (Altium top layer), read from the routed board 2026-11-15: name, along the board
+# from .. to (= Altium y), across it from .. to (= 42.05 - Altium x; the mouth is at the larger |z|). 4.8 high.
+CONN_H = 4.8
+CONNECTORS = [("JB1", 19.5, 25.5, 10.65, 18.25), ("JB2", 6.92, 12.92, -17.81, -10.21), ("J2", 15.01, 22.91, -17.76, -10.16),
+              ("J5", 23.0, 33.0, -17.75, -10.15), ("J1", 33.0, 47.0, -17.70, -10.05)]
+PCB_POST_CUT = {0: (None, 6.6), 2: (26.0, None)}     # board posts shortened along the board beside a header (JB2, JB1): hole index -> from, to
 USB_X, USB_W, USB_H, USB_DEPTH = 12.56, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre from the inner end
                                                # (Altium, 2026-11-15), on the long edge at +Z as mounted; its width, height, depth
 USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
                                                # overmold width, thickness, length with the cable's start; its tip is 6.6 long
-PCB_UNDER = USB_H                              # tallest part below the board, in the board's model (the BL616 module is 2.4)
+PCB_UNDER = CONN_H                             # tallest part below the board, in the board's model (the headers; USB-C 3.2, BL616 module 2.4)
 PCB_POST, PCB_POST_H = 7.0, 5.7                # square posts under the holes: the top-layer parts hang under the board, and a USB-C plug's overmold clears the deck
 PCB_PARTS_H = 5.0                              # room for the bottom-layer parts (battery connector) on the board under the tray
 BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
@@ -109,7 +117,8 @@ NTC_FILM_W, NTC_FILM_T, NTC_FILM_L = 5.0, 0.7, 20.0
 NTC_LEG_W, NTC_LEG_T, NTC_LEG_PITCH = 0.5, 0.15, 1.6     # legs bent to JT's 1.6 pitch
 NTC_FILM_Y0 = 4.0                              # film starts above the board: the legs' 5 less ~1 through the board
 NTC_SIDE = 0.55                                # film's face from the legs' line (as on LEAKCAM)
-NTC_Z = -13.0                                  # across the board: away from the centre line (stop arm) and from the USB-C's side
+NTC_Z = -15.55                                 # across the board: JT as routed 2026-11-15 (Altium 57.6, 13.89), near the edge away from the USB-C
+NTC_X_LOCAL = 13.89                            # JT from the board's inner end (the film stands about 2 mm before the tray's inner edge and bridges that)
 NTC_CHANNEL_FIT = 0.3                          # channel in the tray: wider than the film each side
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
 TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
@@ -230,8 +239,12 @@ PCB_HOLES = [(PCB_X0 + dx, dz) for dx, dz in PCB_HOLES_LOCAL]
 BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 35 along the board, 50 across
 TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
 TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
-TRAY_POST_X0 = max(TRAY[0] + PCB_POST / 2 + 0.5, PCB_X0 + USB_X + USB_PLUG[0] / 2 + 0.7 + PCB_POST / 2)    # inner pair: beyond the USB plug
-TRAY_POSTS = [(x, sz * TRAY_POST_Z) for x in (TRAY_POST_X0, PCB_HOLES[3][0]) for sz in (-1, 1)]
+# tray posts beside the board's long edges, where no header's plug comes out (routed board 2026-11-15): three. On the USB-C's
+# side (+Z) one right after the battery header JB1, joined to the middle board post; at the outer end one each side in line with
+# the outer board hole. The edge away from the USB-C is taken by JB2, J2, J5, J1 from 7 to 47: no inner post there.
+TRAY_POST_X0 = PCB_X0 + PCB_POST_CUT[2][0] + PCB_POST / 2
+TRAY_POSTS = [(TRAY_POST_X0, TRAY_POST_Z), (PCB_HOLES[3][0], TRAY_POST_Z), (PCB_HOLES[3][0], -TRAY_POST_Z)]
+TRAY_PLATE = (TRAY[0], TRAY[1], max(TRAY[2], PCB_HOLES[3][0] + 3.2 + 1.2), TRAY[3])      # plate run out round the outer screw heads
 # board posts: square under each hole; the middle and the outer one run out to the tray posts' line beside the board (no slit
 # between a board post and a tray post)
 def _post_to_tray(hole):
@@ -240,11 +253,15 @@ def _post_to_tray(hole):
     return (hole[0] - PCB_POST / 2, min(za, zb), hole[0] + PCB_POST / 2, max(za, zb))
 
 
-PCB_POSTS = [sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])]
+def _cut(i, r):
+    a, b = PCB_POST_CUT.get(i, (None, None))
+    return (r[0] if a is None else PCB_X0 + a, r[1], r[2] if b is None else PCB_X0 + b, r[3])
+
+
+PCB_POSTS = [_cut(i, r) for i, r in enumerate([sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])])]
 USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
 PCB_TOP_Y = DECK_T + PCB_POST_H + PCB_T          # the board's upper face (its Altium bottom layer) above the bed
-NTC_X = TRAY[0] - 0.2 - NTC_FILM_T - NTC_SIDE    # JT's centre (plan X): the standing film 0.2 in front of the tray's inner edge
-NTC_X_LOCAL = NTC_X - PCB_X0                     # JT from the board's inner end; in Altium (top view): x = centre - NTC_Z, y = this
+NTC_X = PCB_X0 + NTC_X_LOCAL                     # JT's centre (plan X); in Altium (top view): x = centre - NTC_Z, y = NTC_X_LOCAL
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
 NTC_FLOOR = TRAY_Y + TRAY_T - NTC_FILM_T - (DECK_T + PCB_POST_H + PCB_T)   # channel floor above the board's upper face
 NTC_UP = NTC_FLOOR + NTC_FILM_T - NTC_FILM_Y0                              # film standing
@@ -330,8 +347,16 @@ checks = {
     "tray plate left under the NTC channel": TRAY_T - NTC_FILM_T - 1.8 + 0.6,
     "NTC channel to the tray's screw heads (dia 6.4)": (TRAY_POST_Z - 3.2) - (abs(NTC_Z) + NTC_FILM_W / 2 + NTC_CHANNEL_FIT),
     "NTC legs on the board (from its inner end, inside its width)": min(NTC_X_LOCAL - 2.0, PCB_W / 2 - abs(NTC_Z) - 2.0),
+    "NTC film in front of the tray's inner edge": TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T) + 0.6,
+    "NTC film's free span to the tray's edge, must be under 4": 4.0 - (TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T)) + 0.6,
+    "headers (4.8 high) over the deck": PCB_POST_H - CONN_H,
+    "headers clear of the board's posts (under the board)": min(max(PCB_X0 + a - r[2], r[0] - PCB_X0 - b, min(za, zb) - r[3], r[1] - max(za, zb)) for n, a, b, za, zb in CONNECTORS for r in PCB_POSTS) + 0.6 - 0.3,
+    "headers' plugs clear of the tray's posts (along the edge)": min(max(a - (x - PCB_X0 + PCB_POST / 2), (x - PCB_X0 - PCB_POST / 2) - b) for n, a, b, za, zb in CONNECTORS for x, z in TRAY_POSTS if z * (za + zb) > 0) + 0.6 - 0.3,
+    "battery header's plug beside the USB-C plug": CONNECTORS[0][1] - (USB_X + USB_PLUG[0] / 2) + 0.6 - 0.3,
+    "shortened board posts round their pilots": min(PCB_POST_CUT[0][1] - PCB_HOLES_LOCAL[0][0], PCB_HOLES_LOCAL[2][0] - PCB_POST_CUT[2][0]) - PILOT_D / 2 - 1.0 + 0.6,
+    "tray plate round its outer screw heads": TRAY_PLATE[2] - PCB_HOLES[3][0] - 3.2 - 1.0 + 0.6,
     "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
-    "magnet to the sensor (1 high), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.0)),
+    "magnet to the sensor (under the board since 2026-11-15, its element 0.5 below it), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H - 0.5)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
     "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
     "tray's countersunk heads (1.8) in the plate": TRAY_T - 1.8,
@@ -631,15 +656,17 @@ elif PART == "magnet":
 
 elif PART == "pcb":           # controller board as mounted (top layer down), rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
     y0 = PCB_UNDER                              # the board's underside (its Altium top layer); the top-layer parts hang below it
-    boss("USB-C receptacle under the board", 0, y0, rects=[(USB_X - USB_W / 2, PCB_W / 2 - USB_DEPTH, USB_X + USB_W / 2, PCB_W / 2)])
-    cut("USB-C opening (for the plug's tip)", y0 / 2 - 1.4, y0 / 2 + 1.4, rects=[(USB_X - 4.3, PCB_W / 2 - 6.9, USB_X + 4.3, PCB_W / 2)])
+    boss("USB-C receptacle under the board", y0 - USB_H, y0, rects=[(USB_X - USB_W / 2, PCB_W / 2 - USB_DEPTH, USB_X + USB_W / 2, PCB_W / 2)])
+    cut("USB-C opening (for the plug's tip)", y0 - USB_H / 2 - 1.4, y0 - USB_H / 2 + 1.4, rects=[(USB_X - 4.3, PCB_W / 2 - 6.9, USB_X + 4.3, PCB_W / 2)])
     boss("BL616 module under the board (place as on LEAKCAM, size rough)", y0 - 2.4, y0, rects=[sq(BL616_X, BL616_Z, 12.0)])
     boss("Board", y0, y0 + PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    for n, a, b_, za, zb in CONNECTORS:        # one feature each: J5 and J1 share an edge
+        boss(f"JST PH header {n} under the board", y0 - CONN_H, y0, rects=[(a, za, b_, zb)])
     boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", y0 + PCB_T, y0 + PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    boss("Hall sensor (bottom layer, up)", y0 + PCB_T, y0 + PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
+    boss("Hall sensor (top layer, under the board)", y0 - 1.0, y0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
     cut("Holes M3", y0, y0 + PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
     cut("NTC leg holes (JT)", y0, y0 + PCB_T, circles=[(NTC_X_LOCAL, NTC_Z + sz * NTC_LEG_PITCH / 2, 0.9) for sz in (-1, 1)])
-    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{y0 + PCB_T + 1.0}")
+    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{y0 + PCB_T + 0.2}")
 
 elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the board's upper face (bed = the legs' ends under the board)
     y0 = PCB_T + 0.4                            # legs through the board and 0.4 beyond
@@ -675,14 +702,14 @@ elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 h
     finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
-    boss("Plate", 0, TRAY_T, rects=[TRAY])
+    boss("Plate", 0, TRAY_T, rects=[TRAY_PLATE])
     boss("Blocks at the cell's ends", TRAY_T, TRAY_T + BAT_T + 0.2, rects=TRAY_BLOCKS)
     cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
     cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
     cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
     x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
     cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
-    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
+    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
 
 elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
     boss("Clip", 0, CLIP_T, rects=[(TRAY_BLOCKS[0][0], TRAY[1], TRAY_BLOCKS[0][2], TRAY[3])])
