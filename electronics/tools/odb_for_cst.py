@@ -18,7 +18,7 @@ Removed: every other pour, track, pad, via and hole, silkscreen and paste.
 stays (the fill sensor boards in the panel's left strip are cut off before use: 23.6).
 
 --gnd-above Y_MM: GND vias and GND tracks stay only from that y on (the fence and the vias at the antenna's ground
-pads and beside the feed, 52.0); the stitching vias, via stubs and GND islands under 25 mm2 over the rest of the
+pads and the four beside the module's ground - signal - ground pads, 50.0); the stitching vias, via stubs and GND islands under 25 mm2 over the rest of the
 board go.
 
 ODB++ refers to features by their index in each layer's features file (eda/data "FID C|H <layer> <index>"), so the
