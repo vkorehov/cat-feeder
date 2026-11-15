@@ -1,0 +1,9 @@
+cat-feeder to-do
+
+Parts to add to the controller board
+- Fill level phototransistor, 4 pcs: Everlight PT204-6B (3 mm, black, 940 nm), JLCPCB/LCSC C5133 (Extended part).
+  EasyEDA symbol PT204-6B, footprint SENSOR-TH_BD4.0-P2.54-D0.5-1 (pad 1 = emitter, pad 2 = collector);
+  EasyEDA data cached in electronics/easyeda/C5133.json.
+  Altium libraries made from it (electronics/tools/easyeda_to_altium.py): electronics/PT204-6B.SchLib and
+  electronics/PT204-6B.PcbLib (2 pads dia 1.65 / hole 1.0 at 2.54, outline dia 4.0 with the flat at pad 2).
+  To do: open both in Altium (never opened yet), add them to catfeeder.PrjPcb, place 4.

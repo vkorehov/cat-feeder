@@ -1,0 +1,261 @@
+"""Make an Altium symbol library and footprint library for one simple through-hole part from its
+EasyEDA data, on Linux without Altium.
+
+    easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME
+
+EASYEDA.json: https://lceda.cn/api/products/<C number>/components?version=6.4.19.5 (kept in electronics/easyeda/).
+The two templates are existing libraries (LEAKCAM.SCHLIB / LEAKCAM.PcbLib): their file-level streams are copied,
+and one 2-pin symbol (CON2P) and one through-hole pad (footprint CON_2P), one overlay track and one overlay arc
+serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, each holding the one part.
+
+Handles what the PT204-6B needs: symbol pins, polylines, polygons; footprint round through-hole pads, overlay
+tracks and arcs. Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
+texts, solid regions, 3D outline and hole circle, which are listed as left out.
+"""
+import json, math, random, re, struct, sys
+import olefile
+
+SS, MSS, CUTOFF = 512, 64, 4096
+END, FREE, FATSECT = 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFD
+
+
+def cfb_write(path, tree):
+    """tree: {name: bytes | {..}} -> compound file (version 3, 512-byte sectors)."""
+    entries = [dict(name="Root Entry", type=5, data=None, child=FREE, left=FREE, right=FREE)]
+
+    def key(n): return (len(n.encode("utf-16-le")), n.upper())
+
+    def add(node):                                   # -> sid of the root of this storage's sibling tree
+        names = sorted(node, key=key)
+        sids = []
+        for n in names:
+            v = node[n]
+            e = dict(name=n, type=1 if isinstance(v, dict) else 2, data=None if isinstance(v, dict) else bytes(v),
+                     child=FREE, left=FREE, right=FREE)
+            entries.append(e); sids.append(len(entries) - 1)
+        for n, s in zip(names, sids):
+            if isinstance(node[n], dict): entries[s]["child"] = add(node[n])
+
+        def bst(lo, hi):
+            if lo >= hi: return FREE
+            m = (lo + hi) // 2
+            entries[sids[m]]["left"], entries[sids[m]]["right"] = bst(lo, m), bst(m + 1, hi)
+            return sids[m]
+        return bst(0, len(sids))
+
+    entries[0]["child"] = add(tree)
+    mini, minifat = b"", []
+    for e in entries:
+        if e["type"] == 2 and len(e["data"]) < CUTOFF:
+            n = (len(e["data"]) + MSS - 1) // MSS
+            e["start"] = len(minifat) if n else END
+            minifat += [len(minifat) + i + 1 for i in range(n - 1)] + ([END] if n else [])
+            mini += e["data"].ljust(n * MSS, b"\0")
+    ndir = (len(entries) * 128 + SS - 1) // SS
+    nminifat = (len(minifat) * 4 + SS - 1) // SS
+    blobs = [("mini", mini)] + [(i, e["data"]) for i, e in enumerate(entries) if e["type"] == 2 and len(e["data"]) >= CUTOFF]
+    ndata = sum((len(b) + SS - 1) // SS for _, b in blobs)
+    nfat = 1
+    while nfat * (SS // 4) < nfat + ndir + nminifat + ndata: nfat += 1
+    assert nfat <= 109
+    fat = [FATSECT] * nfat
+    def chain(n):
+        s = len(fat)
+        fat.extend([s + i + 1 for i in range(n - 1)] + [END] if n else [])
+        return s if n else END
+    dir_start, minifat_start = chain(ndir), chain(nminifat)
+    body = b""
+    for who, b in blobs:
+        s = chain((len(b) + SS - 1) // SS)
+        body += b.ljust((len(b) + SS - 1) // SS * SS, b"\0")
+        if who == "mini": entries[0]["start"], entries[0]["size"] = s, len(b)
+        else: entries[who]["start"] = s
+    d = b""
+    for e in entries:
+        nm = e["name"].encode("utf-16-le") + b"\0\0"
+        size = e.get("size", len(e["data"]) if e["type"] == 2 else 0)
+        d += struct.pack("<64sHBBIII16sIQQIQ", nm, len(nm), e["type"], 1, e["left"], e["right"], e["child"], b"\0" * 16,
+                         0, 0, 0, e.get("start", 0 if e["type"] == 1 else END), size)
+    while len(d) % SS: d += struct.pack("<64sHBBIII16sIQQIQ", b"", 0, 0, 0, FREE, FREE, FREE, b"\0" * 16, 0, 0, 0, 0, 0)
+    fat += [FREE] * (nfat * (SS // 4) - len(fat))
+    hdr = struct.pack("<8s16sHHHHHHIIIIIIIIII", bytes.fromhex("d0cf11e0a1b11ae1"), b"\0" * 16, 0x3E, 3, 0xFFFE, 9, 6, 0, 0, 0,
+                      nfat, dir_start, 0, CUTOFF, minifat_start if nminifat else END, nminifat, END, 0)
+    hdr += struct.pack("<109I", *(list(range(nfat)) + [FREE] * (109 - nfat)))
+    out = hdr + struct.pack("<%dI" % len(fat), *fat) + d
+    out += struct.pack("<%dI" % len(minifat), *minifat).ljust(nminifat * SS, b"\xff") + body
+    open(path, "wb").write(out)
+
+
+def ole_tree(path):
+    o = olefile.OleFileIO(path); tree = {}
+    for p in o.listdir(streams=True, storages=False):
+        n = tree
+        for part in p[:-1]: n = n.setdefault(part, {})
+        n[p[-1]] = o.openstream(p).read()
+    return tree
+
+
+def uid(): return "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(8))
+def text_block(s): return struct.pack("<I", len(s) + 1) + s.encode("latin-1") + b"\0"
+def pstr(s): return bytes([len(s)]) + s.encode("latin-1")
+
+
+# ---------------------------------------------------------------- symbol
+def records(data):
+    i, out = 0, []
+    while i < len(data):
+        n, = struct.unpack_from("<I", data, i)
+        out.append((n >> 24, data[i + 4:i + 4 + (n & 0xFFFFFF)])); i += 4 + (n & 0xFFFFFF)
+    return out
+
+
+def build_schlib(ee, template, dst, name, lcsc, footprint):
+    t = ole_tree(template)
+    tr = records(t["CON2P"]["Data"])
+    pin_t = next(b for k, b in tr if k == 1)
+    recs = []                                                    # (kind, bytes)
+    def txt(s): recs.append((0, s.encode("latin-1") + b"\0"))
+    npins = sum(1 for s in ee["shape"] if s.startswith("P~"))
+    txt(f"|RECORD=1|LibReference={name}|ComponentDescription={lcsc}|PartCount=2|DisplayModeCount=1|IndexInSheet=-1|OwnerPartId=-1"
+        f"|CurrentPartId=1|LibraryPath=*|SourceLibraryName=*|TargetFileName=*|UniqueID={uid()}|AreaColor=11599871|Color=128"
+        f"|PartIDLocked=T|DesignItemId={name}|AllPinCount={npins}")
+    pins = []
+    for s in ee["shape"]:
+        f = s.split("~")
+        if f[0] in ("PL", "PG"):                                 # EasyEDA y is down
+            c = [int(round(float(v))) for v in f[1].split()]
+            pts = [(c[i], -c[i + 1]) for i in range(0, len(c), 2)]
+            loc = "".join(f"|X{i + 1}={x}|Y{i + 1}={y}" for i, (x, y) in enumerate(pts))
+            if f[0] == "PL": txt(f"|RECORD=6|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
+            else: txt(f"|RECORD=7|IsNotAccesible=T|OwnerPartId=1|LineWidth=1|Color=128|AreaColor=128|IsSolid=T|LocationCount={len(pts)}{loc}|UniqueID={uid()}")
+        elif f[0] == "P":
+            seg = s.split("^^")
+            number = f[3]
+            ex, ey = (int(round(float(v))) for v in seg[1].split("~"))          # electrical end
+            m = re.match(r"M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+([hv])\s*(-?[\d.]+)", seg[2].split("~")[0])
+            L = float(m.group(4)); dx, dy = (L, 0) if m.group(3) == "h" else (0, L)
+            bx, by = ex + dx, ey + dy                             # body end (EasyEDA coordinates)
+            pname = seg[3].split("~")[4]
+            rot = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}[((ex > bx) - (ex < bx), (-ey > -by) - (-ey < -by))]
+            pins.append((number, pname, int(bx), int(-by), int(abs(L)), rot))
+        else:
+            sys.exit("symbol shape not handled: " + s[:60])
+    for number, pname, x, y, L, rot in sorted(pins):
+        b = bytearray(pin_t[:14])                                 # record, owner part, symbols, description as in the template
+        b += bytes([4, 0x30 | rot]) + struct.pack("<Hhh", L, x, y) + pin_t[22:26]     # passive; designator shown, name hidden
+        b += pstr(pname) + pstr(number) + pin_t[-6:]
+        recs.append((1, bytes(b)))
+    txt(f"|RECORD=34|IndexInSheet=-1|OwnerPartId=-1|Location.X=20|Location.Y=10|Color=8388608|FontID=1|Text=Q?|Name=Designator|ReadOnlyState=1|UniqueID={uid()}")
+    txt(f"|RECORD=41|IndexInSheet=-1|OwnerPartId=-1|Location.X=20|Location.Y=0|Color=8388608|FontID=1|Text={name}|Name=Comment|UniqueID={uid()}")
+    txt("|RECORD=44")
+    i44 = len(recs) - 1
+    txt(f"|RECORD=45|OwnerIndex={i44}|IndexInSheet=-1|ModelName={footprint}|ModelType=PCBLIB|DatafileCount=1|ModelDatafileEntity0={footprint}|ModelDatafileKind0=PCBLib|IsCurrent=T|UniqueID={uid()}")
+    txt(f"|RECORD=46|OwnerIndex={i44 + 1}")
+    txt(f"|RECORD=48|OwnerIndex={i44 + 1}")
+    data = b"".join(struct.pack("<I", len(b) | k << 24) + b for k, b in recs)
+    fh = t["FileHeader"][4:-1].decode("latin-1")
+    fh = fh[:fh.index("|CompCount=")]
+    fh = re.sub(r"\|Weight=\d+", f"|Weight={len(recs)}", fh)
+    fh = re.sub(r"\|UniqueID=\w+", f"|UniqueID={uid()}", fh)
+    fh += f"|CompCount=1|LibRef0={name}|CompDescr0={lcsc}|PartCount0=2"
+    cfb_write(dst, {"FileHeader": text_block(fh), "Storage": t["Storage"], name: {"Data": data}})
+    return len(recs), pins
+
+
+# ---------------------------------------------------------------- footprint
+def first(t, fp, kind):
+    d = t[fp]["Data"]; n, = struct.unpack_from("<I", d, 0); i = 4 + n
+    while i < len(d):
+        k = d[i]; i += 1; subs = []
+        for _ in range({2: 6, 1: 1, 4: 1}[k]):
+            m, = struct.unpack_from("<I", d, i); subs.append(d[i + 4:i + 4 + m]); i += 4 + m
+        if k == kind and (k == 2 or subs[0][0] == 33): return subs
+    sys.exit(f"no template primitive {kind} in {fp}")
+
+
+def build_pcblib(ee, template, dst, name):
+    t = ole_tree(template)
+    pad_t, track_t, arc_t = first(t, "CON_2P", 2), first(t, "AHT30", 4)[0], first(t, "FP-DLA0010A-MFG", 1)[0]
+    assert len(pad_t[4]) == 202 and len(track_t) == 49 and len(arc_t) == 60, (len(pad_t[4]), len(track_t), len(arc_t))
+    ox, oy = float(ee["head"]["x"]), float(ee["head"]["y"])
+    U = 100000                                                   # EasyEDA unit 10 mil -> Altium 1/10000 mil
+    def X(v): return int(round((float(v) - ox) * U))
+    def Y(v): return int(round(-(float(v) - oy) * U))
+    def sub(b): return struct.pack("<I", len(b)) + b
+    out, left = [], []                                            # (kind, bytes)
+    for s in ee["shape"]:
+        f = s.split("~")
+        if f[0] == "PAD":
+            assert f[1] == "ELLIPSE" and f[4] == f[5] and f[6] == "11", "only round through-hole pads: " + s[:60]
+            size, hole = int(round(float(f[4]) * U)), int(round(float(f[9]) * 2 * U))
+            m = bytearray(pad_t[4])
+            struct.pack_into("<ii6ii", m, 13, X(f[2]), Y(f[3]), *([size] * 6), hole)
+            out.append((2, sub(pstr(f[8])) + sub(pad_t[1]) + sub(pad_t[2]) + sub(pad_t[3]) + sub(bytes(m)) + sub(pad_t[5]), f[8]))
+        elif f[0] == "TRACK" and f[2] == "3":
+            c = f[4].split(); w = int(round(float(f[1]) * U))
+            for i in range(0, len(c) - 2, 2):
+                m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(c[i]), Y(c[i + 1]), X(c[i + 2]), Y(c[i + 3]), w)
+                out.append((4, sub(bytes(m)), None))
+        elif f[0] == "ARC" and f[2] == "3":
+            m_ = re.match(r"M\s*([\d.]+)\s+([\d.]+)\s*A\s*([\d.]+)\s+([\d.]+)\s+0\s+0\s+0\s+([\d.]+)\s+([\d.]+)", f[4])
+            x1, y1, r, r2, x2, y2 = (float(v) for v in m_.groups())
+            assert r == r2 and abs(math.hypot(x1 - ox, y1 - oy) - r) < 0.01 and abs(math.hypot(x2 - ox, y2 - oy) - r) < 0.01, \
+                "only circular arcs round the footprint origin: " + s[:70]
+            a1 = math.degrees(math.atan2(-(y1 - oy), x1 - ox)) % 360          # SVG sweep 0 with y down = counter-clockwise seen y up
+            a2 = math.degrees(math.atan2(-(y2 - oy), x2 - ox)) % 360
+            assert (a2 - a1) % 360 < 180, "arc longer than half a turn: check its direction"
+            m = bytearray(arc_t)
+            struct.pack_into("<iiiddi", m, 13, 0, 0, int(round(r * U)), a1, a2, int(round(float(f[1]) * U)))
+            out.append((1, sub(bytes(m)), None))
+        elif f[0] in ("TEXT", "SOLIDREGION", "SVGNODE", "CIRCLE"):
+            left.append(f[0])
+        else:
+            sys.exit("footprint shape not handled: " + s[:60])
+    out.sort(key=lambda p: {2: 0, 4: 1, 1: 2}[p[0]])
+    data = sub(pstr(name)) + b"".join(bytes([k]) + b for k, b, _ in out)
+    guids = struct.pack("<II", 85, 0) + random.randbytes(16)
+    uids = b""
+    for i, (k, _, des) in enumerate(out):
+        guids += struct.pack("<II", k, i) + random.randbytes(16)
+        if k == 2: uids += text_block(f"|PRIMITIVEINDEX={i}|PRIMITIVEOBJECTID=Pad|UNIQUEID={uid()}")
+    npads = sum(1 for k, _, _ in out if k == 2)
+    lib = t["Library"]
+    ld = lib["Data"]; n, = struct.unpack_from("<I", ld, 0)
+    cnt, = struct.unpack_from("<I", ld, 4 + n); i = 8 + n
+    for _ in range(cnt):
+        m, = struct.unpack_from("<I", ld, i); i += 4 + m
+    assert i == len(ld), "Library/Data: something follows the footprint list"
+    toc = lib["ComponentParamsTOC"]["Data"]
+    assert toc[4:].startswith(b"Name=") and struct.unpack_from("<I", toc, 0)[0] == len(toc) - 4
+    one = f"Name={name}|Pad Count={npads}|Height=0|Description=".encode()
+    toc_tail = toc[4:].rsplit(b"Description=", 1)[1]             # what closes the last line in the template
+    tree = {
+        "FileHeader": t["FileHeader"], "FileVersionInfo": t["FileVersionInfo"], "SectionKeys": struct.pack("<I", 0),
+        "Library": {
+            "Header": lib["Header"], "Data": ld[:4 + n] + struct.pack("<I", 1) + sub(pstr(name)),
+            "ComponentParamsTOC": {"Header": lib["ComponentParamsTOC"]["Header"], "Data": sub(one + toc_tail)},
+            "Models": {"Header": struct.pack("<I", 0), "Data": b""},
+            "ModelsNoEmbed": lib["ModelsNoEmbed"], "Textures": lib["Textures"], "PadViaLibrary": lib["PadViaLibrary"],
+            "LayerKindMapping": lib["LayerKindMapping"], "EmbeddedFonts": lib["EmbeddedFonts"],
+        },
+        name: {
+            "Data": data, "Header": struct.pack("<I", len(out)),
+            "Parameters": text_block(f"|PATTERN={name}|HEIGHT=0mil|DESCRIPTION=|ITEMGUID=|REVISIONGUID="),
+            "WideStrings": t["CON_2P"]["WideStrings"],
+            "PrimitiveGuids": {"Header": struct.pack("<I", len(out) + 1), "Data": guids},
+            "UniqueIDPrimitiveInformation": {"Header": struct.pack("<I", npads), "Data": uids},
+        },
+    }
+    cfb_write(dst, tree)
+    return out, left
+
+
+if __name__ == "__main__":
+    src, sch_t, pcb_t, base = sys.argv[1:5]
+    r = json.load(open(src))["result"]
+    name, lcsc = r["title"], r["dataStr"]["head"]["c_para"]["Supplier Part"]
+    n, pins = build_schlib(r["dataStr"], sch_t, base + ".SchLib", name, lcsc, name)
+    print(f"{base}.SchLib: {name} ({lcsc}), {n} records, pins (number, name, x, y, length, quarter turns): {pins}")
+    out, left = build_pcblib(r["packageDetail"]["dataStr"], pcb_t, base + ".PcbLib", name)
+    print(f"{base}.PcbLib: {name}, {sum(k == 2 for k, _, _ in out)} pads, {sum(k == 4 for k, _, _ in out)} tracks, "
+          f"{sum(k == 1 for k, _, _ in out)} arcs; left out: {sorted(set(left))}")

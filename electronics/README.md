@@ -9,6 +9,7 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `WIFI.SchDoc` | WIFI.SchDoc | cut the same way: BL616 module U11, antenna ANT1 + CT1, 32 kHz crystal, decoupling, EN/BOOT/PGOOD resistors, 2 mm programming header PR1 with its ESD array D4 |
 | `catfeeder.PcbDoc` | MIFA.PcbDoc | **unchanged copy** (rules, outline 36.9 x 64.9, antenna, feed, ground plane): the other parts still have to be removed in Altium |
 | `LEAKCAM.SCHLIB`, `LEAKCAM.PcbLib` | same | unchanged copies |
+| `PT204-6B.SchLib`, `PT204-6B.PcbLib` | EasyEDA data of C5133 (`easyeda/C5133.json`) | fill level phototransistor, made by `tools/easyeda_to_altium.py`; not opened in Altium yet, not in `catfeeder.PrjPcb` yet |
 
 The sheets were only cut: nothing kept was moved or edited. Still to do by hand in the schematic: U1 is drawn as
 BQ24072**T**RGTR (C129319); the part must be BQ24072RGTR, C140288, datasheet SLUS810K (LEAKCAM bugs/bug-001).
