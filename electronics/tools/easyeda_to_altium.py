@@ -17,7 +17,7 @@ serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, e
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
 Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
-ellipses; footprint round or square
+ellipses, filled paths; footprint surface-mount rectangular pads (1N5819WS), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions, 3D outline and hole circle, which are listed as left out.
 """
@@ -135,8 +135,9 @@ def build_schlib(ee, template, dst, name, lcsc, footprint, prefix, names=False):
     pins, xmax = [], 0
     for s in ee["shape"]:
         f = s.split("~")
-        if f[0] in ("PL", "PG"):                                 # EasyEDA y is down
-            c = [float(v) for v in f[1].split()]
+        if f[0] in ("PL", "PG", "PT"):                           # EasyEDA y is down; PT: a closed path of straight lines
+            c = [float(v) for v in (re.findall(r"-?[\d.]+", f[1]) if f[0] == "PT" else f[1].split())]
+            assert f[0] != "PT" or re.fullmatch(r"M[\d\s.\-L]+Z\s*", f[1]), "only straight closed paths: " + s[:60]
             pts = [(int(round(c[i] - ox)), int(round(oy - c[i + 1]))) for i in range(0, len(c), 2)]
             xmax = max([xmax] + [x for x, _ in pts])
             loc = "".join(f"|X{i + 1}={x}|Y{i + 1}={y}" for i, (x, y) in enumerate(pts))
@@ -198,6 +199,8 @@ def first(t, fp, kind):
 def build_pcblib(ee, template, dst, name, lcsc):
     t = ole_tree(template)
     pad_t, track_t, arc_t = first(t, "CON_2P", 2), first(t, "AHT30", 4)[0], first(t, "FP-DLA0010A-MFG", 1)[0]
+    smd_t = first(t, "FP-SOT23-MFG", 2)                           # a top layer rectangular pad
+    assert smd_t[4][0] == 1 and len(smd_t[4]) == 202 and bytes(smd_t[4][49:52]) == b"\2\2\2" and struct.unpack_from("<d", smd_t[4], 52)[0] == 0
     assert len(pad_t[4]) == 202 and len(track_t) == 49 and len(arc_t) == 60, (len(pad_t[4]), len(track_t), len(arc_t))
     ox, oy = float(ee["head"]["x"]), float(ee["head"]["y"])
     U = 100000                                                   # EasyEDA unit 10 mil -> Altium 1/10000 mil
@@ -207,7 +210,13 @@ def build_pcblib(ee, template, dst, name, lcsc):
     out, left = [], []                                            # (kind, bytes)
     for s in ee["shape"]:
         f = s.split("~")
-        if f[0] == "PAD":
+        if f[0] == "PAD" and f[6] == "1":                        # surface-mount, top layer
+            assert f[1] == "RECT" and float(f[11] or 0) % 180 == 0, "only unturned rectangular surface-mount pads: " + s[:60]
+            sx, sy = int(round(float(f[4]) * U)), int(round(float(f[5]) * U))
+            m = bytearray(smd_t[4])
+            struct.pack_into("<ii6i", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy)
+            out.append((2, sub(pstr(f[8])) + sub(smd_t[1]) + sub(smd_t[2]) + sub(smd_t[3]) + sub(bytes(m)) + sub(smd_t[5]), f[8]))
+        elif f[0] == "PAD":
             assert f[1] in ("ELLIPSE", "RECT") and f[6] == "11" and (f[4] == f[5] or f[1] == "RECT" and float(f[11] or 0) % 180 == 0), \
                 "only round or unturned rectangular through-hole pads: " + s[:60]
             sx, sy, hole = int(round(float(f[4]) * U)), int(round(float(f[5]) * U)), int(round(float(f[9]) * 2 * U))

@@ -26,6 +26,10 @@ Project libraries
   On the board (2026-11-15): U2 on the top layer (as placed in Altium; it faces down, the field passes through the
   board: about 30 mT estimated against 4.8 mT needed) at (42.05, 10.0) from the board origin = under the magnet's
   centre at rest. C4 still to place beside it.
+- Vibration motor switch (to draw): motor + to VBAT, motor - to the drain of an AO3400A (C20917), source to GND,
+  gate to IO30 (U11 pin 43, net VIB_ON) with 100 k (C25741) gate to GND; flyback diode 1N5819WS (C191023, Basic,
+  libraries electronics/1N5819WS.*, in catfeeder.PrjPcb) across the motor: cathode (pin 1) to VBAT, anode (pin 2) to
+  the drain. Motor wires: an S2B-PH-K-S or two solder pads. Motor current and voltage not measured yet.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).
