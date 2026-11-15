@@ -127,13 +127,9 @@ pad 2 and pads 1 / 3; `simplified_s11.png`, 2026-11-16): S11 below -18 dB over t
 
 ## 3D models (2026-11-16)
 
-On the board 12 footprints of `LEAKCAM.PcbLib` carry a STEP model; the 16 generated footprints had none (D7, D8, D4/D9,
-D10, D2-D6, Q1-Q4, U3, U4, L1, BZ1, C9, C10, the JST headers). `tools/pcblib_model.py LIB.PcbLib easyeda/C....json`
-downloads each part's EasyEDA model once to `models/<footprint>.step` (LFS) and embeds it in the library with a 3D body,
-placed as EasyEDA places it (model centre on EasyEDA's origin, lowest point at EasyEDA's z; `--on-pads` for MT3608 and
-DRV8833, `--round` for the 3 mm LEDs and the phototransistor). Checked here: body, model list and embedded file agree
-in all 16 libraries; the JST bodies lie over where their silkscreen outline was. NOT checked: how Altium takes them
-(its model checksum is unknown, a made-up one ties body and model). In Altium: open one library, look at the body in
-3D, then Tools > Update From PCB Libraries for these footprints, and export the board's STEP.
-To look at in 3D: pin 1 side of U3 and U4 (a half turn would not show in the numbers); the phototransistor's model
-stands 14.6 mm tall on long leads; PR1, JT and ANT1 are bare pads and need no model.
+On the board 12 footprints of `LEAKCAM.PcbLib` carry a STEP model; the 16 generated footprints have none (D7, D8, D4/D9,
+D10, D2-D6, Q1-Q4, U3, U4, L1, BZ1, C9, C10, the JST headers). Their EasyEDA STEP models are in `models/<footprint>.step`
+(LFS), to attach in Altium by hand (footprint editor: Place > 3D Body, embed the STEP file).
+Embedding them from Linux was tried and reverted: the libraries read back consistently here, but after Update From PCB
+Libraries the PCB editor crashed (Altium's embedded-model record and its checksum are not understood well enough).
+PR1, JT and ANT1 are bare pads and need no model.
