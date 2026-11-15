@@ -19,7 +19,8 @@ The symbol's Comment and the footprint's Description are "<part> <LCSC number>",
 Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
 ellipses, filled paths, arcs; footprint surface-mount rectangular or oval pads (1N5819WS, SMD9018, DRV8833), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
-texts, solid regions, 3D outline, hole circle and the vias in a thermal pad, which are listed as left out.
+texts, solid regions (also silk ones that are not rectangles), 3D outline, hole circle and the vias in a thermal pad,
+which are listed as left out.
 """
 import json, math, random, re, struct, sys
 import olefile
@@ -271,7 +272,8 @@ def build_pcblib(ee, template, dst, name, lcsc):
         elif f[0] == "SOLIDREGION" and f[1] == "3":             # a silk rectangle (polarity mark) = one track along it
             c = [round(float(v), 1) for v in re.findall(r"-?[\d.]+", f[3])]      # to 0.025 mm: nearly rectangular counts
             xs, ys = sorted(set(c[0::2])), sorted(set(c[1::2]))
-            assert len(c) == 8 and len(xs) == 2 and len(ys) == 2, "only rectangles as silk regions: " + s[:70]
+            if not (len(c) == 8 and len(xs) == 2 and len(ys) == 2):        # a silk triangle or other shape (drawn mark): left out
+                left.append("SOLIDREGION (silk, not a rectangle)"); continue
             th = min(xs[1] - xs[0], ys[1] - ys[0])
             a, b = ((xs[0] + th / 2, ys[0] + th / 2), (xs[1] - th / 2, ys[1] - th / 2))
             m = bytearray(track_t); struct.pack_into("<iiiii", m, 13, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), int(round(th * U)))
