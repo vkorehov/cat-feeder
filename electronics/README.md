@@ -25,8 +25,12 @@ the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer th
 47.0 (the other edge). All at least 5 mm inside the ground plane's antenna edge (54.0).
 
 Chamber fill: measured optically (light through the dosing chamber), decided 2026-11-15; no microphone.
-Parts: the 5 mm pair of the Chanzon IR LED Diode Kit BA0008x20 (`docs/photos/20261115_082312.jpg`): emitter clear,
-940 nm, 20 mA, 1.2-1.5 V, 45 deg; receiver black, 940 nm, 30 deg; body dia 5.0, flange dia 5.8. The kit does not say
-whether the receiver is a photodiode or a phototransistor: measure one before drawing its circuit. The 3 mm pair
-(`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX) has no maker or part number, so it is not used.
+Parts: the 3 mm pair (`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX, no maker or part number).
+Measured 2026-11-15: the black receiver is a phototransistor, short leg collector, long leg emitter; with 4.7 k to
+2.4 V the collector sits at 2.3 V dark and 40 mV lit (saturated, distance not noted). Closest known part, used as
+its stand-in datasheet: Everlight PT204-6B (3 mm, black, 940 nm, long lead emitter; Vceo 30 V, Ic 20 mA max,
+0.7-5.07 mA at 1 mW/cm2 and 5 V, Vce(sat) 0.4 V max, dark current 100 nA max, 15 us), LCSC C5133.
+Circuit per level: 3V3 - 10 k - collector + BL616 ADC pin, emitter to GND; beam free = low, blocked = high.
+Four levels: 4 ADC pins + 1 pin switching the four emitters. Not measured yet: the signal at 50 mm, the emitter's
+forward voltage. The 5 mm Chanzon kit (`docs/photos/20261115_082312.jpg`) is the spare option.
 Their place on the chamber ring and the BL616 pins are not chosen yet.
