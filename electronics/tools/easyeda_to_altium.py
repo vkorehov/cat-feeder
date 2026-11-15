@@ -17,7 +17,7 @@ serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, e
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
 Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
-ellipses, filled paths; footprint surface-mount rectangular pads (1N5819WS), round or square
+ellipses, filled paths; footprint surface-mount rectangular pads (1N5819WS, SMD9018), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions, 3D outline and hole circle, which are listed as left out.
 """
@@ -211,8 +211,9 @@ def build_pcblib(ee, template, dst, name, lcsc):
     for s in ee["shape"]:
         f = s.split("~")
         if f[0] == "PAD" and f[6] == "1":                        # surface-mount, top layer
-            assert f[1] == "RECT" and float(f[11] or 0) % 180 == 0, "only unturned rectangular surface-mount pads: " + s[:60]
+            assert f[1] == "RECT" and float(f[11] or 0) % 90 == 0, "only rectangular surface-mount pads turned by quarter turns: " + s[:60]
             sx, sy = int(round(float(f[4]) * U)), int(round(float(f[5]) * U))
+            if float(f[11] or 0) % 180: sx, sy = sy, sx                # a quarter turn: written unturned with the sizes swapped
             m = bytearray(smd_t[4])
             struct.pack_into("<ii6i", m, 13, X(f[2]), Y(f[3]), sx, sx, sx, sy, sy, sy)
             out.append((2, sub(pstr(f[8])) + sub(smd_t[1]) + sub(smd_t[2]) + sub(smd_t[3]) + sub(bytes(m)) + sub(smd_t[5]), f[8]))

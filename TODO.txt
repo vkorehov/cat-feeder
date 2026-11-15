@@ -27,6 +27,9 @@ Project libraries
   the board origin = the magnet's centre at rest (board centre line, 10 mm from the inner end). C4 still to place.
 - Vibration motor switch: drawn on VIBRATOR.SchDoc (Q6 AO3400A, R18 100 k, D7 1N5819WS, C5 10 uF, JB2 S2B-PH-K-S,
   VIBRATOR_ON = IO30); reviewed 2026-11-15, correct. To place and route. Motor current and voltage not measured yet.
+- Beeper (to draw): passive piezo SMD9018, JLCPCB C49246958 (Extended), libraries electronics/SMD9018.* (in
+  catfeeder.PrjPcb); pin 1 to IO11 (U11 pin 15, net BEEP), pin 2 to GND, no other parts. Louder option: pin 2 to IO15
+  (pin 19) driven in opposite phase (check the BL616 timer outputs for these two pins first). 1.8 mm high.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).
