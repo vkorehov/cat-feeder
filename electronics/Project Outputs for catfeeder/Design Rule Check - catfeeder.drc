@@ -1,7 +1,7 @@
 Protel Design System Design Rule Check
 PCB File : C:\HW\cat-feeder\electronics\catfeeder.PcbDoc
 Date     : 11/15/2026
-Time     : 8:08:11 PM
+Time     : 9:20:38 PM
 
 Processing Rule : Clearance Constraint (Gap=5.906mil) (All),(All)
 Rule Violations :0
@@ -21,10 +21,10 @@ Rule Violations :0
 Processing Rule : Modified Polygon (Allow modified: No), (Allow shelved: No)
 Rule Violations :0
 
-Processing Rule : Width Constraint (Min=6mil) (Max=120mil) (Preferred=20mil) (InNet('3V3') or InNet('3V3_SLEEP') or InNet('NetD2_2') or InNet('VUSB') or InNet('BAT') or InNet('VBAT') or InNet('NetL3_1') or InNet('NetL3_2') or InNet('0V8') or InNet('1V1') or InNet('1V8') or InNet('VMOT'))
+Processing Rule : Width Constraint (Min=6mil) (Max=120mil) (Preferred=6mil) (InNet('3V3') or InNet('3V3_SLEEP') or InNet('NetD2_2') or InNet('VUSB') or InNet('BAT') or InNet('VBAT') or InNet('NetL3_1') or InNet('NetL3_2') or InNet('0V8') or InNet('1V1') or InNet('1V8') or InNet('VMOT'))
 Rule Violations :0
 
-Processing Rule : Width Constraint (Min=6mil) (Max=150mil) (Preferred=15mil) (All)
+Processing Rule : Width Constraint (Min=6mil) (Max=150mil) (Preferred=6mil) (All)
 Rule Violations :0
 
 Processing Rule : Routing Topology Rule(Topology=Shortest) (All)
@@ -43,20 +43,7 @@ Processing Rule : Minimum Solder Mask Sliver (Gap=0.1mil) (All),(All)
 Rule Violations :0
 
 Processing Rule : Silk To Solder Mask (Clearance=1.575mil) (IsPad),(All)
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Arc (393.701mil,367.716mil) on Top Overlay And Pad D5-1(343.701mil,367.716mil) on Multi-Layer [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Arc (393.701mil,643.307mil) on Top Overlay And Pad D3-1(343.701mil,643.307mil) on Multi-Layer [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Arc (393.701mil,918.898mil) on Top Overlay And Pad D2-1(343.701mil,918.898mil) on Multi-Layer [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Arc (393.701mil,92.126mil) on Top Overlay And Pad D6-1(343.701mil,92.126mil) on Multi-Layer [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad D7-1(2027.559mil,439.861mil) on Top Layer And Track (2001.963mil,430.212mil)(2003.838mil,430.212mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad D7-1(2027.559mil,439.861mil) on Top Layer And Track (2051.271mil,430.212mil)(2053.147mil,430.212mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad D7-2(2027.559mil,347.541mil) on Top Layer And Track (1998.965mil,358.218mil)(2007.083mil,358.218mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad D7-2(2027.559mil,347.541mil) on Top Layer And Track (2048.423mil,358.218mil)(2056.145mil,358.218mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad J4-3(236.22mil,866.141mil) on Multi-Layer And Text "R15" (161.559mil,885.457mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad JB1-1(1161.417mil,925.197mil) on Multi-Layer And Track (1003.936mil,940.944mil)(1153.543mil,940.944mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad JB1-2(1161.417mil,846.457mil) on Multi-Layer And Track (1003.936mil,830.71mil)(1153.543mil,830.71mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad JB2-1(2112.671mil,351.272mil) on Multi-Layer And Track (2120.544mil,335.524mil)(2270.151mil,335.524mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-   Violation between Silk To Solder Mask Clearance Constraint: (Collision < 1.575mil) Between Pad JB2-2(2112.671mil,430.012mil) on Multi-Layer And Track (2120.544mil,445.759mil)(2270.151mil,445.759mil) on Top Overlay [Top Overlay] to [Top Solder] clearance [0mil]
-Rule Violations :13
+Rule Violations :0
 
 Processing Rule : Silk to Silk (Clearance=2mil) (All),(All)
 Rule Violations :0
@@ -68,6 +55,6 @@ Processing Rule : Height Constraint (Min=0mil) (Max=1000mil) (Prefered=500mil) (
 Rule Violations :0
 
 
-Violations Detected : 13
+Violations Detected : 0
 Waived Violations : 0
-Time Elapsed        : 00:00:01
+Time Elapsed        : 00:00:00
