@@ -35,4 +35,12 @@ its stand-in datasheet: Everlight PT204-6B (3 mm, black, 940 nm, long lead emitt
 Circuit per level: 3V3 - 10 k - collector + BL616 ADC pin, emitter to GND; beam free = low, blocked = high.
 Four levels: 4 ADC pins + 1 pin switching the four emitters. Not measured yet: the signal at 50 mm, the emitter's
 forward voltage. The 5 mm Chanzon kit (`docs/photos/20261115_082312.jpg`) is the spare option.
-Their place on the chamber ring and the BL616 pins are not chosen yet.
+Place: two identical sensor boards on the chamber (root README, `mechanical/build_feeder.py`), one with the four
+emitters, one with the four phototransistors. BL616 pins: 4 ADC inputs + 1 output switching the emitters, not assigned yet.
+
+Board models for Altium (`board-models/`, SLDPRT and STEP, bare boards: Design > Board Shape > Define from 3D body):
+
+| File | Board |
+|---|---|
+| `sensor_board` | fill sensor board 21.0 x 25.68 x 1.6. From its centre, seen from the LED side: M3 holes dia 3.2 at (7.25, 7.0) and (-7.25, -7.0); LEDs at (0, +-3.5) and (0, +-10.5), their leads 2.54 apart along X (holes dia 1.0 in the model). The board must not be longer: 0.6 mm to each deck |
+| `controller_board` | controller board 64.9 x 36.9 x 1.6 with its four M3 holes (positions above) |

@@ -34,6 +34,7 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
 | Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 3 mm posts on the lower part beyond the pivot, its inner end under the stop arm. Hall sensor on the centre line 10 mm from the inner end; parts under the arm's sweep (first 16 mm) up to 4 mm high, elsewhere up to 6 mm. As on LEAKCAM (gerbers): ground plane 54 mm long, the last 11 mm beyond it is the 2.4 GHz antenna, free beyond the deck and the cell; feed 12.8 mm from one long edge, BL616 module beside it. M3 holes 3.5 from the long edges: two at the inner end (3.5), one in the middle of the BL616's edge (28.4 from the inner end), one on the other edge 47.0 from the inner end. All screws, the battery tray's too, are at least 5 mm inside the ground plane's antenna edge (`docs/board-top.png`) |
 | Battery | Li-ion pouch 50 x 35 x 5.5 (1000 mAh) flat above the board's outer part, turned across it, on the printed `battery_tray` (four posts beside the board, countersunk M3 x 10), held by the `battery_clip` bar screwed over it (2 x M3 x 10): the ground over the board, clear of the arm and 0.7 mm short of the antenna zone |
+| Fill level | four IR beams across the chamber through the pipe axis, 7 mm apart: 20, 40, 60, 80 % of the serving. 3 mm emitters (IR204C-A-L) on one side, 3 mm phototransistors (PT204-6B) on the other, each four on a small board 21 x 25.7 x 1.6 (the same board design both sides) standing between the two decks on a seat block of the middle parts; their bodies sit in 3.2 mm holes through the chamber wall, tips 0.3 mm short of the bore. Each board: two M3 x 6 on a diagonal, one into each middle part (2.6 pilots, 1 mm of wall left to the bore) (`docs/fill-sensors-iso.png`, `docs/fill-sensors-top.png`, `docs/fill-sensors-board.png`) |
 | Vibration motor | dia 29 x 6.3, in a ring on the lower part right beside the board, partly under the battery tray (press in, glue or tape); one 6 mm gap in the ring for the wires, towards the board |
 | Prototype | until the controller board exists: the KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the printed `hall_stand`, one M3 x 12 through board and stand into the deck, sensor at the same spot under the magnet; the battery tray stays off, the board's trimmer is in its place (`feeder_prototype.SLDASM`, `docs/prototype-inside.png`) |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
@@ -46,8 +47,8 @@ Printed parts, each flat on the bed, no supports:
 | `disc_plain` | 1 | upper gate disc, 2 mm, no teeth (dia 128), turned by the shaft |
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm with the magnet bore (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
-| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor |
-| `mid_upper` | 1 | chamber ring (upper half), stop ribs, back flange with two wall screw holes; used turned over. No shelf under the disc's opening any more (2 mm discs) |
+| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor, two fill sensor seats with two beam holes |
+| `mid_upper` | 1 | chamber ring (upper half), stop ribs, back flange with two wall screw holes, two fill sensor seats with two beam holes; used turned over. No shelf under the disc's opening any more (2 mm discs) |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `battery_tray` | 1 | plate with two end blocks carrying the cell above the board |
 | `battery_clip` | 1 | bar over the cell, screwed onto the tray's blocks |
@@ -66,12 +67,19 @@ the controller board, battery on its tray above the board, vibration motor, step
 
 ![inside](docs/assembly-inside.png)
 
+Fill sensor boards on the chamber, upper parts hidden:
+
+![fill sensors](docs/fill-sensors-iso.png)
+
 Bought: 2 bearings 625, M5 x 65 + lock nut, 2 x M3 x 25 countersunk tying the two middle parts together beside the
 chamber (heads flush in the upper part's deck, thread cut into the lower part), 2 x M4 x 55 + nuts, 4 x M3 x 8 countersunk for the stepper,
-4 x M3 x 8 for the controller board, 4 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
+4 x M3 x 8 for the controller board, 4 x M3 x 6 for the two fill sensor boards, 4 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
 (prototype: M3 x 12 for the Hall board). The second motor and two bearings stay spare.
 
-## Printing (sliced 2026-11-14, not printed yet)
+## Printing (sliced 2026-11-14)
+
+The gear disc alone is printing since 2026-11-15. `mid_lower` and `mid_upper` changed on 2026-11-15 (fill sensor seats and holes, wall
+screws 75 mm apart): plates 1 and 3 below are out of date, new STLs and slices needed before they are printed.
 
 CR-10, ABS (`ABS CR-10` + `0.20mm ABS parts @CR-10` as saved, supports off, brim 5 mm), every part on its bed face
 as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in
@@ -90,7 +98,7 @@ The two gears are also sliced alone, to print first and try the mesh: `cat_feede
 `docs/sliced-pinion.png`) and `cat_feeder_gear_disc_abs.gcode` (3 h 13 min, 23.0 g, `docs/sliced-gear-disc.png`). The gear disc's brim sits on its teeth: trim it clean. A changed part means a new STL
 (SolidWorks, saved from the part with nothing selected) and a new slice of its plate.
 
-Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 70 mm apart,
+Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 75 mm apart (moved out so the screwdriver passes the fill sensor boards),
 between the discs; the screwdriver goes in from the front, past the chamber; the lower part's holes sit 3.3 mm
 higher in their flange so the screwdriver passes over the vibration motor). The pipes clear the wall by 11 mm.
 

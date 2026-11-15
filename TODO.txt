@@ -20,3 +20,12 @@ Project libraries
   electronics/PT204-6B.SchLib, electronics/PT204-6B.PcbLib, electronics/IR204C-A-L.SchLib, electronics/IR204C-A-L.PcbLib.
   The project lists only LEAKCAM.SCHLIB and LEAKCAM.PcbLib now, so the symbols PT204-6B and IR204C-A-L (library
   reference = footprint name = part name) are not found until they are added.
+
+Boards
+- Fill sensor board (2 pcs, same design): new PCB project from electronics/board-models/sensor_board (.SLDPRT / .step);
+  4 x IR204C-A-L on one, 4 x PT204-6B on the other; wires to the controller board (connector not chosen).
+- Controller board outline: electronics/board-models/controller_board (.SLDPRT / .step).
+
+Mechanical
+- mid_lower / mid_upper changed 2026-11-15 (fill sensor seats, wall screws 75 mm apart): new STLs + slices of plates 1 and 3.
+- feeder_prototype.SLDASM not rebuilt after that change.

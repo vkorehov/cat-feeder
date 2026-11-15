@@ -15,10 +15,11 @@ ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
          "axle_spacer", "axle_spacer"]
-FINAL = ["pcb", "battery_tray", "battery", "battery_clip"]                      # finished product: Hall sensor on the controller board
+FINAL = ["pcb", "battery_tray", "battery", "battery_clip", "sensor_pcb", "sensor_pcb"]   # finished product: Hall sensor on the controller board, fill sensor boards
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
+SENS_P, SENS_N = [1, 0, 0, 0, 0, -1, 0, 1, 0], [-1, 0, 0, 0, 0, 1, 0, 1, 0]   # sensor boards standing: LEDs (their Y) towards the pipe, their Z up
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
 FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
@@ -50,6 +51,8 @@ PLACE.update({
     "battery_tray-1": (SAME, (0, -MID_H + TRAY_Y, 0)),           # on its four posts, over the board's outer part
     "battery-1": (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T, -BAT_L / 2)),   # flat on the tray, above the board
     "battery_clip-1": (SAME, (0, -MID_H + TRAY_Y + TRAY_T + BAT_T + 0.2, 0)),          # screwed over the cell
+    "sensor_pcb-1": (SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T)),  # fill sensors: one board each side of the chamber, on the seats
+    "sensor_pcb-2": (SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T)),
 } if ASM == "feeder" else {
     "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
     "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),

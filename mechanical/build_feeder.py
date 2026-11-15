@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, sensor_pcb, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
@@ -14,6 +14,7 @@ import math
 M = 0.001
 MAG_SKETCH_SIGN = -1                           # Right Plane sketch x = -Z (found by building)
 OUT = r"C:\hw\cat-feeder\mechanical"
+OUT_BOARDS = r"C:\hw\cat-feeder\electronics\board-models"      # bare boards for Altium (board shape from a 3D body)
 
 # --- pipe and serving
 PIPE_OD, PIPE_WALL = 50.0, 1.8                 # HT (PP) DN50; confirm on the real pipe
@@ -97,6 +98,20 @@ TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, 
 CLIP_T = 2.5                                   # battery clip: a bar over the cell, two M3 x 10 into the blocks
 TRAY_POST_GAP = 0.5                            # tray posts beside the board's edges
 
+# --- fill level sensors: four IR beams across the chamber (along Z, through the pipe axis), 3 mm emitters (IR204C-A-L)
+# on a small board on one side, 3 mm phototransistors (PT204-6B) on the same board design on the other side. Each
+# board is screwed to both middle parts (one M3 x 6 each), its parts' noses in holes through the chamber wall.
+SENS_Y = (3.5, 10.5)                           # beams above and below the chamber's middle: 20, 40, 60, 80 % of the serving
+SENS_HOLE_D = 3.2                              # hole for a 3 mm LED body (printer + 0.2)
+LED_NOSE, LED_FLANGE_T, LED_FLANGE_D = 4.2, 1.0, 4.0   # 3 mm LED: body beyond its flange, the flange (PT204-6B / IR204 drawings)
+LED_RECESS = 0.3                               # the nose's tip stays this far inside the wall: granules do not catch on it
+SENS_PCB_W, SENS_PCB_T = 21.0, 1.6             # sensor board: width (along X), thickness; its height follows the decks
+SENS_PCB_GAP = 0.6                             # board's ends to the two decks
+SENS_SCREW_X, SENS_SCREW_Y = 7.25, 7.0         # board's two screws: diagonal, one into each middle part
+SENS_BLOCK_X = (-4.0, 10.5)                    # seat block on the +Z side (the -Z side's is turned half round the pipe axis)
+SENS_CHANNEL_W = LED_FLANGE_D + 0.6            # channel in the seat for the LEDs' flanges
+SENS_SCREW_HEAD = 2.5                          # pan head M3 on the board's back
+
 # --- housing plates
 DECK_T, WALL_T = 4.0, 2.4
 CAP_T = AXLE_SPACER_L - RUN_CLEAR               # cap plate: the axle spacer spans it and the gap, the shaft ends flush with the disc
@@ -104,7 +119,7 @@ RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
 MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
 BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
 BLOCK = 10.0                                   # square blocks and spacers round them
-WALL_HOLE_D, WALL_HOLE_Z = 4.5, 35.0           # wall screws: two per middle part, through the back flange (along X)
+WALL_HOLE_D, WALL_HOLE_Z = 4.5, 37.5           # wall screws: two per middle part, through the back flange (along X); their screwdriver passes the fill sensor boards
 WALL_HOLE_Y_LOWER = 14.0                       # lower part's holes above its bed: high, so the screwdriver passes over the vibrator
 FLANGE_T, FLANGE_Z = 3.0, 42.0                 # back flange against the wall: thickness, half width
 HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
@@ -179,6 +194,13 @@ def margin(poly, x, z):
 # ---------------------------------------------------------------- outlines (plan X, Z)
 mh = MOTOR_BODY / 2 + 2.5
 CHAMBER_OD = PIPE_ID + 6.0
+SENS_SEAT_Z = PIPE_ID / 2 + LED_RECESS + LED_NOSE + LED_FLANGE_T              # boards' front face (the LEDs sit on the board), from the pipe axis
+SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                                             # seat blocks start inside the chamber wall, clear of the bore
+SENS_CHANNEL_Z0 = SENS_SEAT_Z - LED_FLANGE_T - 0.2
+SENS_PILOT_Z0 = math.sqrt((PIPE_ID / 2) ** 2 - (SENS_SCREW_X - PILOT_D / 2) ** 2) + 1.0    # pilot's end: 1 mm of wall left to the bore
+SENS_PCB_H = 2 * (MID_H - DECK_T - SENS_PCB_GAP)                              # between the two decks
+SENS_BLOCKS = [(SENS_BLOCK_X[0], SENS_BLOCK_Z0, SENS_BLOCK_X[1], SENS_SEAT_Z), (-SENS_BLOCK_X[1], -SENS_SEAT_Z, -SENS_BLOCK_X[0], -SENS_BLOCK_Z0)]
+SENS_CHANNELS = [(-SENS_CHANNEL_W / 2, SENS_CHANNEL_Z0, SENS_CHANNEL_W / 2, SENS_SEAT_Z + 1.0), (-SENS_CHANNEL_W / 2, -SENS_SEAT_Z - 1.0, SENS_CHANNEL_W / 2, -SENS_CHANNEL_Z0)]
 BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
 back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
 HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # prototype board's fork end; it runs out along +X
@@ -298,6 +320,21 @@ checks = {
     "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
     "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
     "chamber wall beyond the stop rib root": CHAMBER_OD / 2 - math.hypot(*stop_rib(1)[3]),
+    "sensor hole to the deck (lowest beam)": (MID_H - SENS_Y[1] - SENS_HOLE_D / 2) - DECK_T + 0.6,
+    "sensor hole to the parting face (inner beam)": SENS_Y[0] - SENS_HOLE_D / 2,
+    "sensor holes apart": SENS_Y[1] - SENS_Y[0] - SENS_HOLE_D,
+    "sensor hole long enough for the LED's nose": (SENS_CHANNEL_Z0 - PIPE_ID / 2) - LED_NOSE + 0.6,
+    "wall left under the flange channel": SENS_CHANNEL_Z0 - PIPE_ID / 2,
+    "seat block clear of the bore": min(math.hypot(x, SENS_BLOCK_Z0) for x in (0, SENS_BLOCK_X[0])) - PIPE_ID / 2 + 0.6,
+    "seat block's far end run into the chamber wall": math.sqrt((CHAMBER_OD / 2) ** 2 - SENS_BLOCK_X[1] ** 2) - SENS_BLOCK_Z0 + 0.6,
+    "seat block round its screw pilot": min(SENS_BLOCK_X[1] - SENS_SCREW_X, SENS_SCREW_X - SENS_CHANNEL_W / 2) - PILOT_D / 2 - 1.0 + 0.6,
+    "screw pilot depth for an M3 x 6 through the board": (SENS_SEAT_Z - SENS_PILOT_Z0) - (6.0 - SENS_PCB_T) + 0.6,
+    "decks under the seat blocks": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for x0, z0, x1, z1 in SENS_BLOCKS for x in (x0, x1) for z in (z0, z1)) + 0.6,
+    "seat blocks to the tie screw blocks": TIE_BLOCK[0] - SENS_BLOCK_X[1],
+    "sensor board's pads (dia 1.65) to its ends": SENS_PCB_H / 2 - SENS_Y[1] - 0.83,
+    "sensor board's screw holes to its edges": min(SENS_PCB_W / 2 - SENS_SCREW_X, SENS_PCB_H / 2 - SENS_SCREW_Y) - 1.6 - 1.0 + 0.6,
+    "sensor board's screw heads (dia 6) to the LED pads": math.hypot(SENS_SCREW_X - 1.27, SENS_SCREW_Y - SENS_Y[0]) - 3.0 - 0.83,
+    "wall screws' screwdriver (dia 7) past the sensor boards' screw heads": (WALL_HOLE_Z - 3.5) - (SENS_SEAT_Z + SENS_PCB_T + SENS_SCREW_HEAD),
 }
 for k, v in checks.items():
     print(f"{k:66s} {v:7.2f}")
@@ -342,6 +379,21 @@ def cut(name, y0, y1, **kw):                    # removes Y y0..y1
     f.Name = name
 
 
+def blind_z(name, side, z0, z1, circles):    # horizontal blind holes: removes Z z0..z1 (side 1) or -z1..-z0 (side -1); circles (x, y, d)
+    model.ClearSelection2(True)                 # Front Plane sketch (x, y) = model (X, Y); start offset along Z (tried 2026-11-15)
+    assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for x, y, d in circles:
+        sm.CreateCircleByRadius(x * M, y * M, 0, d / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(True, False, side > 0, 0, 0, (z1 - z0) * M, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 3, z0 * M, side < 0, False)
+    assert f is not None, name
+    f.Name = name
+    zs = [v for face in get(f, "GetFaces") for v in (get(face, "GetBox")[2], get(face, "GetBox")[5])]
+    assert abs(min(zs) * 1000 - min(side * z0, side * z1)) < 0.01 and abs(max(zs) * 1000 - max(side * z0, side * z1)) < 0.01, (name, zs)
+
+
 def bevel(name, y):                             # 45 deg bevel of the serving hole's rim on the face at Y y, leaving EDGE_LAND
     edge = None                                 # picked from the hole's own face (a point pick misses edges not in view)
     for face in get(model.FeatureByName("Serving hole"), "GetFaces"):
@@ -356,11 +408,12 @@ def bevel(name, y):                             # 45 deg bevel of the serving ho
     f.Name = name
 
 
-def finish(name, expect):
+def finish(name, expect, out=OUT, step=False):
     sm.AddToDB = False
     print(name, "box", [round(v * 1000, 2) for v in model.GetPartBox(True)], "expect", expect)
-    e, w = byref_int(), byref_int()
-    print("saved:", ext.SaveAs(OUT + "\\" + name + ".SLDPRT", 0, 1, nothing(), e, w), e.value)
+    for suffix in (".SLDPRT", ".step") if step else (".SLDPRT",):
+        e, w = byref_int(), byref_int()
+        print("saved", suffix, ext.SaveAs(out + "\\" + name + suffix, 0, 1, nothing(), e, w), e.value)
 
 
 BACK_HOLES = [(BACK_X, z, BOLT_D) for z in (-BACK_Z, BACK_Z)]
@@ -441,6 +494,22 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Tie screw holes M3", 0, MID_H, circles=[(TIE_X, sz * TIE_Z, 3.4) for sz in (-1, 1)])
         cut("Tie screw heads (countersunk M3)", 0, 1.8, circles=[(TIE_X, sz * TIE_Z, 6.4) for sz in (-1, 1)])
     cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
+    # fill sensors: the same on both parts (the upper one is used turned half round X, so its +Z side is the -Z side in use)
+    boss("Sensor board seats", DECK_T, MID_H, rects=SENS_BLOCKS)
+    cut("LED flange channels", DECK_T, MID_H, rects=SENS_CHANNELS)
+    model.ClearSelection2(True)                 # beam holes along Z through both walls, from the Front Plane (sketch x = X, y = Y)
+    assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for y in SENS_Y:
+        sm.CreateCircleByRadius(0, (MID_H - y) * M, 0, SENS_HOLE_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None, "sensor holes"
+    f.Name = "Sensor holes 3.2"
+    for side, sx in ((1, SENS_SCREW_X), (-1, -SENS_SCREW_X)):       # the boards' screw pilots: blind, from the seat face inwards
+        blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, SENS_PILOT_Z0, SENS_SEAT_Z,
+                [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
@@ -528,6 +597,27 @@ elif PART == "pcb":           # controller board, rough: inner end at X 0, centr
     boss("Hall sensor", PCB_T, PCB_T + 1.0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
     cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
     finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T + 2.4}")
+
+elif PART == "sensor_pcb":    # fill sensor board with its four 3 mm LEDs (emitters or phototransistors): back on the bed, LEDs up
+    hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2      # plan: X as in use, Z = up in use (for the board on the +Z side)
+    boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
+    leds = [(0, sy * y) for y in SENS_Y for sy in (-1, 1)]
+    boss("LED flanges", SENS_PCB_T, SENS_PCB_T + LED_FLANGE_T, circles=[(x, z, LED_FLANGE_D) for x, z in leds])
+    boss("LED bodies (3 mm)", SENS_PCB_T + LED_FLANGE_T, SENS_PCB_T + LED_FLANGE_T + LED_NOSE, circles=[(x, z, 3.0) for x, z in leds])
+    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
+    finish("sensor_pcb", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T + LED_FLANGE_T + LED_NOSE}")
+
+elif PART == "controller_board":   # bare controller board for Altium: outline and M3 holes; inner end at X 0, centre line Z 0, antenna end at X PCB_L
+    boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    finish("controller_board", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T}", OUT_BOARDS, True)
+
+elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 holes, the LEDs' lead holes (2.54 apart, along X); LED side up
+    hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2
+    boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
+    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
+    cut("LED lead holes", 0, SENS_PCB_T, circles=[(sx * 1.27, sy * y, 1.0) for y in SENS_Y for sy in (-1, 1) for sx in (-1, 1)])
+    finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
     boss("Plate", 0, TRAY_T, rects=[TRAY])
