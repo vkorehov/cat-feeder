@@ -1,7 +1,11 @@
 """Edit catfeeder.PcbDoc on Linux without Altium: add the controller board's four M3 mounting holes and set the
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
-    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack]      (close the board in Altium first; it is rewritten in place)
+    pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y]
+                                          (close the board in Altium first; it is rewritten in place)
+
+--move: put a component's origin at X, Y (mm from the board origin) with its pads and texts; for footprints made of
+pads and texts only (the 2-pad connectors); it stops if the component owns anything else.
 
 Holes: four free pads MH1..MH4, multi-layer, round 3.2 mm with a 3.2 mm unplated hole (no copper ring), no net.
 The board file is a panel: the controller board (36.9 wide) is its right part, the LED boards on the left are cut
@@ -122,11 +126,50 @@ def set_stack(o, rep):
     print(f"stack: core {height} / {material} -> {CORE_MIL} ({CORE_MM}), Dk {CORE_DK}; {n} text fields + the Layer Stack Manager's XML")
 
 
+def move(o, rep, des, x, y):
+    rd = lambda *p: o.openstream(list(p)).read()
+    kv = dict(q.split("=", 1) for q in text(rd("Board6", "Data")).split("|") if "=" in q)
+    mil = lambda v: float(v.replace("mil", "")) * 0.0254
+    ox, oy = mil(kv["ORIGINX"]), mil(kv["ORIGINY"])
+    c, j, out, idx, d = rd("Components6", "Data"), 0, b"", None, None
+    k = 0
+    while j < len(c):
+        m, = struct.unpack_from("<I", c, j); t = c[j + 4:j + 4 + m].decode("latin-1"); j += 4 + m
+        if f"|SOURCEDESIGNATOR={des}|" in t:
+            assert idx is None, "two components " + des
+            idx = k
+            cx, cy = (mil(re.search(r"\|%s=([^|]*)" % a, t).group(1)) for a in ("X", "Y"))
+            d = (ox + x - cx, oy + y - cy)
+            for a, v in (("X", ox + x), ("Y", oy + y)):
+                t, n = re.subn(r"(\|%s=)[^|]*" % a, lambda m_: m_.group(1) + "%.4fmil" % (v / 0.0254), t, count=1); assert n == 1
+        out += struct.pack("<I", len(t)) + t.encode("latin-1"); k += 1
+    assert idx is not None, "no component " + des
+    rep["Components6/Data"] = out
+    di = (int(round(d[0] * U)), int(round(d[1] * U)))
+    moved = {}
+    for name, nsub, main in (("Pads6", 6, 4), ("Texts6", 2, 0), ("Tracks6", 1, 0), ("Arcs6", 1, 0), ("Fills6", 1, 0), ("Vias6", 1, 0)):
+        data = bytearray(rep.get(name + "/Data") or rd(name, "Data")); i = 0; n = 0
+        while i < len(data):
+            i += 1; subs = []
+            for _ in range(nsub):
+                m, = struct.unpack_from("<I", data, i); subs.append(i + 4); i += 4 + m
+            if struct.unpack_from("<H", data, subs[main] + 7)[0] == idx:
+                assert name in ("Pads6", "Texts6"), f"{des} owns something in {name}: not handled"
+                px, py = struct.unpack_from("<ii", data, subs[main] + 13)
+                struct.pack_into("<ii", data, subs[main] + 13, px + di[0], py + di[1]); n += 1
+        if n: rep[name + "/Data"] = bytes(data); moved[name] = n
+    for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6", "Polygons6"):
+        assert b"|COMPONENT=%d|" % idx not in rd(name, "Data"), f"{des} owns something in {name}: not handled"
+    print(f"{des}: moved by ({d[0]:.3f}, {d[1]:.3f}) mm to ({x}, {y}); {moved}")
+
+
 if __name__ == "__main__":
     path, what = sys.argv[1], sys.argv[2:]
     o, rep = olefile.OleFileIO(path), {}
     if "--holes" in what: add_holes(o, rep)
     if "--stack" in what: set_stack(o, rep)
+    if "--move" in what:
+        i = what.index("--move"); move(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]))
     o.close()
-    assert rep, "nothing to do: --holes and / or --stack"
+    assert rep, "nothing to do: --holes, --stack or --move"
     rewrite(path, rep, path)
