@@ -46,6 +46,9 @@ Project libraries
   Limits: the charger's battery path trips above 2 A in the worst case (VBAT - VOUT > 200 mV at up to 100 mOhm) and
   both windings on at 9.4 V need 2.2-2.7 A from the cell: firmware drives one winding at a time (1.1-1.4 A, about
   5 N.cm) as the normal mode; both windings (about 7.6 N.cm) only as a short push or on USB.
+- USB protection D4: H5VU13U (C20615795, no supply pin) on WIFI.SchDoc since 2026-11-15; the nets AIP_D_P / AIP_D_N
+  are merged into AI_D_P / AI_D_N (the old array passed the lines through its package). On the board D4 is still
+  the SOT886 footprint: Design > Update PCB, then route D+ and D- straight from USBC1 to U11 with D4 beside them.
 - Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
   IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
   the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).
