@@ -2,7 +2,7 @@
 2-layer stack's core to JLCPCB's standard 1.6 mm figures.
 
     pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors] [--shift-bodies DESIGNATOR DX DY]
-                                          [--vias PAD HOLE]
+                                          [--vias PAD HOLE] [--fence NET YMIN YMAX Y X,X,...]
                                           (close the board in Altium first; it is rewritten in place)
 
 --move: put a component's origin at X, Y (mm from the board origin) with its pads, texts, tracks and 3D bodies (layer
@@ -12,6 +12,9 @@ and turn kept); it stops if the component owns anything else (arcs, fills, vias,
 
 --vias PAD HOLE: give every via that pad diameter and hole (mm), on all layers; the changed ones are listed (re-pour the
 polygons in Altium afterwards).
+
+--fence NET YMIN YMAX Y X,X,...: the vias of that net whose centres lie between YMIN and YMAX (an approximate row) are put
+on one line at Y, at the given X positions (mm from the board origin); vias left over are removed.
 
 --sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
 left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
@@ -355,6 +358,35 @@ def set_vias(o, rep, pad, hole):
     if n: rep["Vias6/Data"] = pack(3, recs)
 
 
+def fence(o, rep, net, ymin, ymax, y, xs):
+    recs, mm = records(o.openstream(["Vias6", "Data"]).read(), 1), 393700.787
+    kv = dict(q.split("=", 1) for q in text(o.openstream(["Board6", "Data"]).read()).split("|") if "=" in q)
+    ox, oy = (float(kv[k].replace("mil", "")) * 0.0254 for k in ("ORIGINX", "ORIGINY"))
+    nets, d, j = [], o.openstream(["Nets6", "Data"]).read(), 0
+    while j < len(d):
+        m, = struct.unpack_from("<I", d, j); nets.append(re.search(r"\|NAME=([^|]*)", d[j + 4:j + 4 + m].decode("latin-1")).group(1)); j += 4 + m
+    ni = nets.index(net)
+    row = [k for k, subs in enumerate(recs) if struct.unpack_from("<H", subs[0], 3)[0] == ni
+           and ymin <= struct.unpack_from("<i", subs[0], 17)[0] / mm - oy <= ymax]
+    assert len(row) >= len(xs), f"{len(row)} vias in the row, {len(xs)} positions"
+    row.sort(key=lambda k: struct.unpack_from("<i", recs[k][0], 13)[0])
+    for k, x in zip(row, sorted(xs)):
+        r = bytearray(recs[k][0]); struct.pack_into("<2i", r, 13, round((x + ox) * mm), round((y + oy) * mm)); recs[k][0] = bytes(r)
+    drop = sorted(row[len(xs):])
+    guids, out = o.openstream(["PrimitiveGuids", "Data"]).read(), b""
+    vtype = next(t for t, i in (struct.unpack_from("<II", guids, j) for j in range(0, len(guids), 24)) if (t & 0xFF) == 3 and i == len(recs) - 1)
+    for j in range(0, len(guids), 24):                       # the vias' entries: the removed ones go, the later ones move up
+        t, i = struct.unpack_from("<II", guids, j)
+        if t == vtype:
+            if i in drop: continue
+            i -= sum(1 for q in drop if q < i)
+        out += struct.pack("<II", t, i) + guids[j + 8:j + 24]
+    recs = [r for k, r in enumerate(recs) if k not in drop]
+    rep.update({"Vias6/Data": pack(3, recs), "Vias6/Header": struct.pack("<I", len(recs)),
+                "PrimitiveGuids/Data": out, "PrimitiveGuids/Header": struct.pack("<I", len(out) // 24)})
+    print(f"fence: {len(xs)} vias on y {y}, {len(drop)} removed, {len(recs)} vias left")
+
+
 if __name__ == "__main__":
     path, what = sys.argv[1], sys.argv[2:]
     o, rep = olefile.OleFileIO(path), {}
@@ -371,6 +403,8 @@ if __name__ == "__main__":
     if "--sensors" in what: sensors(o, rep)
     if "--vias" in what:
         i = what.index("--vias"); set_vias(o, rep, float(what[i + 1]), float(what[i + 2]))
+    if "--fence" in what:
+        i = what.index("--fence"); fence(o, rep, what[i + 1], float(what[i + 2]), float(what[i + 3]), float(what[i + 4]), [float(v) for v in what[i + 5].split(",")])
     o.close()
     assert rep, "nothing to change"
     rewrite(path, rep, path)

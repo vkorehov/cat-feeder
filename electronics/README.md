@@ -32,6 +32,10 @@ boards on the left are cut off by hand after delivery. 2 layers. `tools/pcb_hole
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 47.0) mm. MH3 lies on the LEAKCAM place of the
   charger (U1, R7, JT, C11, R21 within 3 mm): that group has to move;
 - the stack as JLCPCB's standard 2-layer 1.6 mm: copper 35 um each side, core 1.5 mm, Dk 4.5 (was 59 mil, Dk 4.3).
+- all vias 0.45 mm pad / 0.3 mm hole (`--vias 0.45 0.3`);
+- the via fence along the antenna's ground edge (`--fence`): GND vias on one line at y 53.6 (0.4 mm inside the pour's
+  edge at y 54.0), 1.5 mm apart: x 25.9 ... 36.4 left of the antenna feed (none at 30.4: the 3V3_SLEEP track is there)
+  and x 39.0 ... 58.5 right of it. 1.5 mm is about 1/40 of the 2.4 GHz wavelength in the board;
 - the two fill sensor boards (`--sensors`, picture `../docs/sensor-boards-panel.png`) in the left strip, each 21.0 x 25.68,
   left edge on the panel's edge, 1 mm cutting gap between them: emitters D2 D3 D5 D6 on the lower one (y 0..25.68),
   phototransistors Q1..Q4 on the upper one (y 26.68..52.36), in one column at x 10.0, 7 mm apart, top layer, pad 1
@@ -62,3 +66,7 @@ Board models for Altium (`board-models/`, SLDPRT and STEP, bare boards: Design >
 |---|---|
 | `sensor_board` | fill sensor board 21.0 x 25.68 x 1.6. From its centre, seen from the LED side: M3 holes dia 3.2 at (7.25, 7.0) and (-7.25, -7.0); LEDs at (0, +-3.5) and (0, +-10.5), their leads 2.54 apart along X (holes dia 1.0 in the model). The board must not be longer: 0.6 mm to each deck |
 | `controller_board` | controller board 64.9 x 36.9 x 1.6 with its four M3 holes (positions above) |
+
+Silkscreen of the generated footprints (`tools/pcblib_silk.py`, 2026-11-15): removed from the JST headers
+(`S2B/S3B/S4B/S6B-PH-K-S`, `--none`); cut back from the pads on `IR204C-A-L`, `PT204-6B`, `SS34`, `H5VUD5BB` (`--gap 0.15`)
+and `1N5819WS` (`--gap 0.12`, the cathode bar stays). The board takes them with Tools > Update From PCB Libraries.
