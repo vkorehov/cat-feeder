@@ -70,3 +70,33 @@ Board models for Altium (`board-models/`, SLDPRT and STEP, bare boards: Design >
 Silkscreen of the generated footprints (`tools/pcblib_silk.py`, 2026-11-15): removed from the JST headers
 (`S2B/S3B/S4B/S6B-PH-K-S`, `--none`); cut back from the pads on `IR204C-A-L`, `PT204-6B`, `SS34`, `H5VUD5BB` (`--gap 0.15`)
 and `1N5819WS` (`--gap 0.12`, the cathode bar stays). The board takes them with Tools > Update From PCB Libraries.
+
+## Pin check (2026-11-15)
+
+`tools/pcb_pin_check.py catfeeder.PcbDoc [DESIGNATOR ...]` compares every component on the board with its footprint in
+the libraries pad by pad (position, not only the net) and reports a part that only fits as a mirror image. Run it
+after every board change: on 2026-11-15 U1, U5 and USBC1 were mirror images (X or Y pressed while dragging in Altium;
+use Space to turn and L to change side), which a net comparison and Altium's rule check do not see. The LEAKCAM board
+passes it (269 parts), this board passes since e50bff9 (81 parts).
+
+Library footprints and sheet pins against the datasheets, pin by pin (all match):
+
+| Part | Checked against | Pins |
+|---|---|---|
+| U1 BQ24072 (RGT) | TI SLUS810N, top view | 1 TS, 2-3 BAT, 4 CE, 5 EN2, 6 EN1, 7 PGOOD, 8 VSS, 9 CHG, 10-11 OUT, 12 ILIM, 13 IN, 14 TMR, 15 TD, 16 ISET, pad VSS; counter-clockwise from the top left |
+| U5 TPS63802 (DLA) | TI SLVSEU9D, top view | 1 EN, 2 MODE, 3 AGND, 4 FB, 5 PG, 6 VOUT, 7 L2, 8 GND, 9 L1, 10 VIN |
+| U11 Ai-M62-CBS | module specification 1.0.0, pin table | all 44 pins + the IO2 pad; every IO used is on the pin of its number |
+| U4 DRV8833 (PWP) | TI pinout | 1 nSLEEP, 2 AOUT1, 3 AISEN, 4 AOUT2, 5 BOUT2, 6 BISEN, 7 BOUT1, 8 nFAULT, 9 BIN1, 10 BIN2, 11 VCP, 12 VM, 13 GND, 14 VINT, 15 AIN2, 16 AIN1, pad GND |
+| U3 MT3608 (SOT-23-6) | pinout | 1 SW, 2 GND, 3 FB, 4 EN, 5 IN, 6 NC |
+| U2 DRV5032FA (SOT-23) | TI pinout | 1 VCC, 2 OUT, 3 GND |
+| Q5, Q6 AO3400A | pinout | 1 G, 2 S, 3 D |
+| USBC1 | USB Type-C receptacle order, seen from above with the mouth towards the viewer | left to right GND, VBUS, SBU2, CC1, D-, D+, D-, D+, SBU1, CC2, VBUS, GND |
+| D7 1N5819WS, D8 SS34 | pad 1 = cathode (bar) | D7 cathode on VBAT, D8 cathode on VMOT |
+| D1 | pad 1 = cathode | on U1 CHG, anode through R12 to VBAT |
+| D2 D3 D5 D6 IR204C-A-L | Everlight drawing (`datasheets/`) | pad 1 anode = the long lead, pad 2 cathode = the flat side |
+| Q1-Q4 PT204-6B | Everlight drawing (`datasheets/`) | pad 1 emitter = the LONG lead (to GND), pad 2 collector = the short lead and the flat side: the other way round than an LED's habit |
+| BZ1 SMD9018 | XHXDZ-9018 drawing (`datasheets/`) | piezo, no polarity, lands 8.4 mm apart inside |
+| JST S2B/S3B/S4B/S6B-PH-K-S | JST PH catalogue, KiCad's footprint | seen from above with the opening towards the viewer, circuit 1 is on the left |
+
+Not settled by a datasheet: the battery plug's polarity on JB1 (pin 1 GND, pin 2 BAT) against the cell that is bought, and
+the motor's wire order on J5 (1-2 one winding, 3-4 the other).
