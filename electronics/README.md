@@ -107,10 +107,15 @@ The antenna is retuned in CST on a reduced copy of the board, in ODB++:
 
 1. In Altium: File > Fabrication Outputs > ODB++ Files (all layers, millimetres) and commit the export as it is written
    (folder, .zip or .tgz) under `Project Outputs for catfeeder/`.
-2. `tools/odb_for_cst.py catfeeder.tgz catfeeder_simplified.zip --left 23.6 --gnd-above 50.0` (in `Project Outputs for catfeeder/`, both files in LFS) writes the model: the GND pours as poured with every
-   hole and cut-out, the antenna element (ANT1), the feed track, CT1's pads, the module's three feed pads only
-   (U11 pins 1 GND, 2 RF, 3 GND: the port goes between pad 2 and pads 1 / 3), the GND vias and tracks from y 50 on only (the fence, the vias at the antenna's ground pads, and the four beside the module's ground - signal - ground pads and the feed; no stitching vias elsewhere, to keep the simulation short),
-   the mounting holes, outline and stack-up; the panel's left strip (fill sensor boards) cut off at x 23.6. Everything
-   else (other nets' copper, all other pads and vias, silkscreen, paste) is removed.
+2. `tools/odb_for_cst.py catfeeder.tgz catfeeder_simplified.zip --left 23.6 --gnd-above 50.0 --solid --no-components`
+   (in `Project Outputs for catfeeder/`, both files in LFS) writes the model, kept small for a short simulation:
+   - bottom layer: one solid ground rectangle (x 24.5 ... 60.0, y 0.3 ... 54.0), no holes or cut-outs;
+   - top layer: the two ground strips along the antenna edge, the antenna element (ANT1), the feed track, CT1's pads
+     and the module's three feed pads only (U11 pins 1 GND, 2 RF, 3 GND: the port goes between pad 2 and pads 1 / 3);
+   - 33 GND vias: the fence (21), those at the antenna's ground pads and beside the feed, and the four beside the
+     module's ground - signal - ground pads; no other via, no mounting holes;
+   - outline and stack-up, the panel's left strip (fill sensor boards) cut off at x 23.6;
+   - no components, packages or pins (CST would make a lumped element with leads out of each), no other copper,
+     silkscreen or paste.
 
 Tested on LEAKCAM's export (`MIFA_cst_full.tgz`): the pads left are ANT1, CT1 and U11.1-3, every netlist reference valid.
