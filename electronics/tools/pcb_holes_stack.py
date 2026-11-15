@@ -4,8 +4,8 @@
     pcb_holes_stack.py catfeeder.PcbDoc [--holes] [--stack] [--move DESIGNATOR X Y] [--sensors]
                                           (close the board in Altium first; it is rewritten in place)
 
---move: put a component's origin at X, Y (mm from the board origin) with its pads and texts; for footprints made of
-pads and texts only (the 2-pad connectors); it stops if the component owns anything else.
+--move: put a component's origin at X, Y (mm from the board origin) with its pads, texts and tracks (layer and turn
+kept); it stops if the component owns anything else (arcs, fills, vias, bodies, regions).
 
 --sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
 left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
@@ -163,9 +163,11 @@ def move(o, rep, des, x, y):
             for _ in range(nsub):
                 m, = struct.unpack_from("<I", data, i); subs.append(i + 4); i += 4 + m
             if struct.unpack_from("<H", data, subs[main] + 7)[0] == idx:
-                assert name in ("Pads6", "Texts6"), f"{des} owns something in {name}: not handled"
-                px, py = struct.unpack_from("<ii", data, subs[main] + 13)
-                struct.pack_into("<ii", data, subs[main] + 13, px + di[0], py + di[1]); n += 1
+                assert name in ("Pads6", "Texts6", "Tracks6"), f"{des} owns something in {name}: not handled"
+                for q in range(2 if name == "Tracks6" else 1):         # a track: both ends
+                    px, py = struct.unpack_from("<ii", data, subs[main] + 13 + 8 * q)
+                    struct.pack_into("<ii", data, subs[main] + 13 + 8 * q, px + di[0], py + di[1])
+                n += 1
         if n: rep[name + "/Data"] = bytes(data); moved[name] = n
     for name in ("ComponentBodies6", "ShapeBasedComponentBodies6", "Regions6", "ShapeBasedRegions6", "Polygons6"):
         assert b"|COMPONENT=%d|" % idx not in rd(name, "Data"), f"{des} owns something in {name}: not handled"
