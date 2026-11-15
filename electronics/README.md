@@ -20,6 +20,7 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `MT3608.SchLib`, `MT3608.PcbLib` | EasyEDA data of C84817 (`easyeda/C84817.json`) | boost converter for the stepper's supply, SOT-23-6: pins 1 SW, 2 GND, 3 FB (0.6 V), 4 EN, 5 IN, 6 NC; 2-24 V in, 1.2 MHz, 4 A switch. Extended (the only fee-free boost chips, TPS61040 and MC34063, are too weak). In `catfeeder.PrjPcb` |
 | `APH0630T100M.SchLib`, `APH0630T100M.PcbLib` | EasyEDA data of C5349698 (`easyeda/C5349698.json`) | boost inductor 10 uH, 4.5 A, 68 mOhm, moulded 7 x 6.6 x 3 mm, Extended (no fee-free power inductor found). In `catfeeder.PrjPcb` |
 | `SS34.SchLib`, `SS34.PcbLib` | EasyEDA data of C8678 (`easyeda/C8678.json`) | boost diode, Schottky 40 V 3 A, SMA, Basic. Pin 1 = cathode, pin 2 = anode. In `catfeeder.PrjPcb` |
+| `FRL0805JR500TS.SchLib`, `FRL0805JR500TS.PcbLib` | EasyEDA data of C2934281 (`easyeda/C2934281.json`) | stepper driver's current sense resistors: 0.5 Ohm 5 % 0805 125 mW, two pieces (AISEN to GND, BISEN to GND): the driver limits each winding at 0.2 V / 0.5 Ohm = 0.4 A. Extended (no fee-free resistor below 1 Ohm found). In `catfeeder.PrjPcb` |
 
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 

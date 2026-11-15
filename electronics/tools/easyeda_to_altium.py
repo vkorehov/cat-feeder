@@ -178,7 +178,8 @@ def build_schlib(ee, template, dst, name, lcsc, footprint, prefix, names=False):
             ex, ey = (int(round(float(v) - o)) for v, o in zip(seg[1].split("~"), (ox, oy)))   # electrical end
             m = re.match(r"M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*([hv])\s*(-?[\d.]+)", seg[2].split("~")[0])
             L = float(m.group(4)); dx, dy = (L, 0) if m.group(3) == "h" else (0, L)
-            bx, by = ex + dx, ey + dy                             # body end (EasyEDA coordinates)
+            px, py = float(m.group(1)) - ox, float(m.group(2)) - oy   # the path starts at the electrical end, or at the body
+            bx, by = (ex + dx, ey + dy) if abs(px - ex) < 0.5 and abs(py - ey) < 0.5 else (px, py)   # body end (EasyEDA coordinates)
             pname = seg[3].split("~")[4]
             rot = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}[((ex > bx) - (ex < bx), (-ey > -by) - (-ey < -by))]
             pins.append((number, pname, int(bx), int(-by), int(abs(L)), rot)); xmax = max(xmax, int(bx), ex)
