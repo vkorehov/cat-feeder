@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reduce Altium's ODB++ export of the board to the antenna model for CST Studio (ODB++ import).
 
-    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz|OUT.zip [--left X_MM]
+    odb_for_cst.py EXPORT.tgz|EXPORT.zip|EXPORT_FOLDER OUT.tgz|OUT.zip [--left X_MM] [--gnd-above Y_MM]
 
 Input: File > Fabrication Outputs > ODB++ Files in Altium (all layers), as written (folder, .zip or .tgz).
 
@@ -16,6 +16,10 @@ Kept as they are: board outline, stack-up (dielectric), solder masks, components
 Removed: every other pour, track, pad, via and hole, silkscreen and paste.
 --left X_MM: the panel is cut at that x (mm from the board origin): the outline starts there and nothing left of it
 stays (the fill sensor boards in the panel's left strip are cut off before use: 23.6).
+
+--gnd-above Y_MM: GND vias and GND tracks stay only from that y on (the fence and the vias at the antenna's ground
+pads and beside the feed, 52.0); the stitching vias, via stubs and GND islands under 25 mm2 over the rest of the
+board go.
 
 ODB++ refers to features by their index in each layer's features file (eda/data "FID C|H <layer> <index>"), so the
 references are renumbered and those to removed features dropped. Fab outputs are not touched.
@@ -85,6 +89,7 @@ def first_x(rec):
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     left = float(sys.argv[sys.argv.index('--left') + 1]) if '--left' in sys.argv else None
+    above = float(sys.argv[sys.argv.index('--gnd-above') + 1]) if '--gnd-above' in sys.argv else None
     tmp = tempfile.mkdtemp()
     if os.path.isdir(src): shutil.copytree(src, os.path.join(tmp, 'odb'))
     elif zipfile.is_zipfile(src): zipfile.ZipFile(src).extractall(tmp)
@@ -114,7 +119,11 @@ def main():
         if isinstance(kind, tuple):                               # a component's pad (and its hole), also an unconnected one
             return kind[0] in PADS and (PADS[kind[0]] is None or kind[1] in PADS[kind[0]])
         if net in NO_NET: return True                             # antenna copper, mounting holes
-        if rec[0].startswith('S '): return net == GND
+        if rec[0].startswith('S '):
+            pts = [(float(q.split()[1]), float(q.split()[2])) for q in rec if q.startswith(('OB', 'OS', 'OC'))]
+            small = (max(x for x, _ in pts) - min(x for x, _ in pts)) * (max(y for _, y in pts) - min(y for _, y in pts)) < 25
+            return net == GND and not (above is not None and small and max(y for _, y in pts) < above)      # no islands left without their via
+        if above is not None and net == GND and max(float(v) for v in rec[0].split()[2:(5 if rec[0][0] in 'LA' else 3):2]) < above: return False
         return net == GND or (net == FEED and kind != 'VIA')
 
     remap, stats, kept_pads = {}, collections.OrderedDict(), collections.Counter()
