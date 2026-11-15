@@ -120,3 +120,7 @@ The antenna is retuned in CST on a reduced copy of the board, in ODB++:
      silkscreen or paste.
 
 Tested on LEAKCAM's export (`MIFA_cst_full.tgz`): the pads left are ANT1, CT1 and U11.1-3, every netlist reference valid.
+
+Result on the simplified model (CST Studio 2026, frequency domain solver, 88,977 tetrahedrons, port between the module's
+pad 2 and pads 1 / 3; `simplified_s11.png`, 2026-11-16): S11 below -18 dB over the whole 2.40 ... 2.50 GHz band,
+-19.7 dB at 2.40, best -23.7 dB at 2.444, -18.5 dB at 2.50 GHz. No retuning needed on this model (CT1 stays unfitted).
