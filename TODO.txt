@@ -31,3 +31,8 @@ Boards
 Mechanical
 - mid_lower / mid_upper changed 2026-11-15 (fill sensor seats, wall screws 75 mm apart): new STLs + slices of plates 1 and 3.
 - feeder_prototype.SLDASM not rebuilt after that change.
+
+Controller board layout
+- MH3 (27.1, 28.4 from the board origin) sits on the charger group as LEAKCAM placed it (U1 0.4 mm from the hole's centre;
+  R7, JT, C11, R21, JB1 within 3.2 mm): move the group, keep ~3.5 mm round the hole clear for the M3 head.
+- catfeeder.PcbDoc with the holes and the new stack values (tools/pcb_holes_stack.py) has not been opened in Altium yet.

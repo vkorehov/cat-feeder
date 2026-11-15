@@ -12,15 +12,14 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 | `PT204-6B.SchLib`, `PT204-6B.PcbLib` | EasyEDA data of C5133 (`easyeda/C5133.json`) | fill level phototransistor, made by `tools/easyeda_to_altium.py`; not opened in Altium yet, not in `catfeeder.PrjPcb` yet |
 | `IR204C-A-L.SchLib`, `IR204C-A-L.PcbLib` | EasyEDA data of C98863 (`easyeda/C98863.json`) | fill level IR emitter, same tool and state |
 
-The sheets were only cut: nothing kept was moved or edited. Still to do by hand in the schematic: U1 is drawn as
-BQ24072**T**RGTR (C129319); the part must be BQ24072RGTR, C140288, datasheet SLUS810K (LEAKCAM bugs/bug-001).
+U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
-Board file, in Altium: Design > Update PCB Document removes the components and nets that are no longer in the
-schematic; then delete the tracks, vias and pours left without a net, and set the layer stack.
-
-Layer stack: `stack.stackup` = JLCPCB standard 2-layer 1.6 mm (copper 1 oz 35 um each side, FR-4 core 1.5 mm, Dk 4.5
-as JLCPCB lists for 2-layer boards, mask Dk 3.8; finished 1.6 mm +-10 %). Load it in the Layer Stack Manager (File >
-Load Stackup From File) once nothing is left on Mid-Layer 1-4; `catfeeder.PcbDoc` itself still has LEAKCAM's 6 layers.
+Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two LED
+boards on the left are cut off by hand after delivery. 2 layers. `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
+- the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
+  from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 47.0) mm. MH3 lies on the LEAKCAM place of the
+  charger (U1, R7, JT, C11, R21 within 3 mm): that group has to move;
+- the stack as JLCPCB's standard 2-layer 1.6 mm: copper 35 um each side, core 1.5 mm, Dk 4.5 (was 59 mil, Dk 4.3).
 
 Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from the long edges; along the board from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),
