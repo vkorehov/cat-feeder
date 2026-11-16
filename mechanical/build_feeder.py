@@ -224,13 +224,12 @@ def margin(poly, x, z):
 # ---------------------------------------------------------------- outlines (plan X, Z)
 mh = MOTOR_BODY / 2 + 2.5
 # motor tab stiffening (user, 2026-11-16: the motor needs mechanical stability): a U of walls round the motor up to the parting
-# face (the two sides guide it while it slides +-MOTOR_ADJ for the mesh, 0.4 free each side; the far end wall), and a lower rib
-# along the tab's inner edge that ties it to the deck round the chamber, as low as the vibrator ring so the wall screw's
-# screwdriver still passes over it; it ends before the -Z sensor board
+# face (the two sides guide it while it slides +-MOTOR_ADJ for the mesh, 0.4 free each side; the far end wall), and a rib of the
+# same height along the tab's inner edge that ties it to the deck round the chamber (user: "fence of same height"); the rib ends
+# before the -Z wall screw's screwdriver line (dia 7 along X at Z -WALL_HOLE_Z), which must stay free
 MOTOR_GAP = 0.4
 MOTOR_RIB_T = mh - MOTOR_BODY / 2 - MOTOR_GAP                                   # 2.1
 MOTOR_TAB_END = -PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ - MOTOR_GAP - MOTOR_RIB_T  # the tab 1 mm longer than before, for the end wall
-MOTOR_RIB_H = DECK_T + VIB_H                                                    # the root rib's top above the bed (= vibrator ring)
 CHAMBER_OD = PIPE_ID + 6.0
 SENS_SEAT_Z = PIPE_ID / 2 + LED_RECESS + LED_NOSE + LED_FLANGE_T              # boards' front face (the LEDs sit on the board), from the pipe axis
 SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                                             # seat blocks start inside the chamber wall, clear of the bore
@@ -288,9 +287,9 @@ RED_LED_NOTCH = (RED_LED[0] - 1.0, RED_LED[1] - (LED_FLANGE_D + 0.6) / 2, TRAY_P
 _ex, _ez = -13 - (PINION_X - mh), -28 - (-PINION_Z + mh); _el = math.hypot(_ex, _ez)
 _nx, _nz = -_ez / _el, _ex / _el                                                 # the inner edge's normal into the deck (towards the chamber)
 if _nx * (-(PINION_X - mh)) + _nz * (PINION_Z - mh) < 0: _nx, _nz = -_nx, -_nz
-ROOT_END_X = -6.0                                                               # root rib's end: 3 mm clear of the -Z sensor board's back
-_t = (ROOT_END_X - (PINION_X - mh)) / _ex
-_a, _b = (PINION_X - mh - 2.0 * _ex / _el, -PINION_Z + mh - 2.0 * _ez / _el), (ROOT_END_X, -PINION_Z + mh + _t * _ez)   # starts 2 mm into the U (an edge-only touch does not merge)
+_zend = -WALL_HOLE_Z - 3.5 - 0.6 - MOTOR_RIB_T * _nz                         # root rib's end on the edge: its inner corner 0.6 from the screwdriver
+_t = (_zend - (-PINION_Z + mh)) / _ez
+_a, _b = (PINION_X - mh - 2.0 * _ex / _el, -PINION_Z + mh - 2.0 * _ez / _el), (PINION_X - mh + _t * _ex, _zend)   # starts 2 mm into the U (an edge-only touch does not merge)
 _x0, _x1, _e = PINION_X - mh, PINION_X + mh, MOTOR_TAB_END                     # one U outline: -X side, far end, +X side into the vibrator ring's wall
 MOTOR_RIBS = [(_x0, -PINION_Z + mh), (_x0, _e), (_x1, _e), (_x1, -55.3), (_x1 - MOTOR_RIB_T, -55.3),
               (_x1 - MOTOR_RIB_T, _e + MOTOR_RIB_T), (_x0 + MOTOR_RIB_T, _e + MOTOR_RIB_T), (_x0 + MOTOR_RIB_T, -PINION_Z + mh)]
@@ -343,8 +342,8 @@ checks = {
     "motor (slid away from the chamber) to the end wall": (-PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ) - (MOTOR_TAB_END + MOTOR_RIB_T) + 0.4,
     "+X motor rib clear of the vibrator's pocket": math.hypot(PINION_X + mh - VIB_X, -55.3 - VIB_Z) - (VIB_D + VIB_FIT) / 2 + 0.6,
     "+X motor rib run into the vibrator ring's wall": -55.3 - (VIB_Z - math.sqrt((VIB_RING_OD / 2) ** 2 - (PINION_X + mh - MOTOR_RIB_T - VIB_X) ** 2)) + 0.6,
-    "motor root rib under the wall screw's screwdriver (dia 6)": (WALL_HOLE_Y_LOWER - 3.0) - MOTOR_RIB_H,
-    "motor root rib clear of the -Z sensor board": (-SENS_SEAT_Z - SENS_PCB_T) - max(p[1] for p in MOTOR_ROOT_RIB),
+    "motor root rib clear of the -Z wall screw's screwdriver (dia 7)": (-WALL_HOLE_Z - 3.5) - max(p[1] for p in MOTOR_ROOT_RIB),
+    "motor root rib clear of the stop arm's sweep": min(math.hypot(x - PIVOT_X, z) for x, z in MOTOR_ROOT_RIB) - ARM_L,
     "motor (slid away) to the vibrator ring": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2 + MOTOR_ADJ))) - VIB_RING_OD / 2 + 0.4,
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
     "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
@@ -618,7 +617,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor screw slots M3", 0, DECK_T, polys=[slot_z(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
         cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_z(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
         boss("Motor stiffening walls", DECK_T, MID_H, polys=[MOTOR_RIBS])
-        boss("Motor tab root rib", DECK_T, MOTOR_RIB_H, polys=[MOTOR_ROOT_RIB])
+        boss("Motor tab root rib", DECK_T, MID_H, polys=[MOTOR_ROOT_RIB])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
         ca, sa = math.cos(math.radians(VIB_WIRE_ANGLE)), math.sin(math.radians(VIB_WIRE_ANGLE))
         gap = [(VIB_X + r * ca - t * sa, VIB_Z + r * sa + t * ca)
