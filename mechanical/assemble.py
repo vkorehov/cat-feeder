@@ -15,13 +15,23 @@ ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
          "axle_spacer", "axle_spacer"]
-FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_pcb", "sensor_pcb", "usb_plug", "ntc"]   # finished product: Hall sensor on the controller board, fill sensor boards
+FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug", "ntc"]   # finished product: Hall sensor on the controller board, fill sensor boards
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 PLUG_IN = [-1, 0, 0, 0, 1, 0, 0, 0, -1]        # USB-C plug (its tip along its +Z) turned to point at -Z
 ALTIUM = [0, 0, -1, 1, 0, 0, 0, -1, 0]      # the board as exported from Altium (pcb_real): its x -> -Z, its y -> X, its z -> -Y (top layer down)
 SENS_P, SENS_N = [1, 0, 0, 0, 0, -1, 0, 1, 0], [-1, 0, 0, 0, 0, 1, 0, 1, 0]   # sensor boards standing: LEDs (their Y) towards the pipe, their Z up
+# The real sensor boards (sensor_emitter / sensor_receiver.SLDPRT) are cut from Altium's STEP export and keep its coordinates:
+# board centre (cx, cy), top layer (the LEDs) at Altium z 0. Into the sensor board frame above (X across, Y = LED direction,
+# Z = up in use): X = +-(x - cx), Y = z + 1.6 (front face at 1.6), Z = -+(y - cy); the sign is picked so that the board's
+# connector (J4 / J3, on the back) is in the lower half. Then the seat's placement on top of it.
+A_EMIT, A_RECV = [1, 0, 0, 0, 0, -1, 0, 1, 0], [-1, 0, 0, 0, 0, 1, 0, 1, 0]     # rows: images of Altium x, y, z
+def compose(rs, ts, a, c):
+    app = lambda r, v: [sum(v[i] * r[3 * i + j] for i in range(3)) for j in range(3)]
+    r9 = sum((app(rs, a[3 * i:3 * i + 3]) for i in range(3)), [])
+    t = [p - q for p, q in zip([0, SENS_PCB_T, 0], app(a, c))]
+    return r9, tuple(p + q for p, q in zip(app(rs, t), ts))
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
 FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
@@ -55,8 +65,9 @@ PLACE.update({
     "battery_tray-1": (SAME, (0, -MID_H + TRAY_Y, 0)),           # on its four posts, over the board's outer part
     "battery-1": (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T, -BAT_L / 2)),   # flat on the tray, above the board
     "battery_clip-1": (SAME, (0, -MID_H + TRAY_Y + TRAY_T + BAT_T + 0.2, 0)),          # screwed over the cell
-    "sensor_pcb-1": (SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T)),  # fill sensors: one board each side of the chamber, on the seats
-    "sensor_pcb-2": (SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T)),
+    # fill sensors: the emitter board (IR LEDs D2 D3 D5 D6, J4) on the +Z seat, the receiver board (Q1-Q4, J3) on the -Z seat
+    "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (10.0, 12.84, 0)),
+    "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (10.0, 39.52, 0)),
     "usb_plug-1": (PLUG_IN, (PCB_X0 + USB_X, -MID_H + USB_Y, PCB_W / 2 + 0.3)),   # LEAKCAM's USB-C plug in the board's receptacle, pushed in from +Z
     "ntc-1": (SAME, (NTC_X, -MID_H + PCB_TOP_Y - PCB_T - 0.4, NTC_Z)),   # film NTC: legs in JT, film over the tray's edge, under the cell
 } if ASM == "feeder" else {

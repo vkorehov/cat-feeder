@@ -79,8 +79,14 @@ chamber (heads flush in the upper part's deck, thread cut into the lower part), 
 
 ## Printing (sliced 2026-11-14)
 
-The gear disc, the pinion and the plain disc were printed alone on 2026-11-15. `mid_lower` and `battery_tray` changed again that day (posts and holes follow the routed board). `mid_lower` and `mid_upper` changed on 2026-11-15 (fill sensor seats and holes, wall
-screws 75 mm apart): plates 1 and 3 below are out of date, new STLs and slices needed before they are printed.
+Printed: gear disc, pinion, plain disc, one cap (2026-11-15); second cap, coupling, battery clip, 4 spacers, 2 axle
+spacers as `cat_feeder_p5_cap_coupling_spacers_clip_abs.gcode` (4 h 31 min, 25.2 g, started 2026-11-16 07:46).
+Still to print: `mid_lower`, `mid_upper`, `battery_tray`. Their STLs were exported again on 2026-11-16 after the check
+against the real boards (Altium STEP): `mid_lower` got walls round the motor (a U up to the parting face, the sides guide
+the motor's mesh slide with 0.4 each side) and a low rib tying the motor tab to the deck; both middle parts' sensor seats
+end at the flange channel (the boards' connector pins come through on the LED side), `mid_upper` has a notch for J3's top
+pin; `battery_tray` has the notch for the red LED D10 (bent over and lying in it, lens beyond the tray's end). Plates 1,
+3 and 4 below are out of date.
 
 CR-10, ABS (`ABS CR-10` + `0.20mm ABS parts @CR-10` as saved, supports off, brim 5 mm), every part on its bed face
 as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in

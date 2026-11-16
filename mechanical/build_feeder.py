@@ -3,9 +3,10 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, pcb, ntc, sensor_pcb, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
-Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
+The controller board and the two fill sensor boards come from Altium's STEP export (pcb_real, sensor_emitter,
+sensor_receiver .SLDPRT, see assemble.py). Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
 (pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
 All sizes in mm. See README.md for the design.
 """
@@ -135,8 +136,10 @@ LED_RECESS = 0.3                               # the nose's tip stays this far i
 SENS_PCB_W, SENS_PCB_T = 21.0, 1.6             # sensor board: width (along X), thickness; its height follows the decks
 SENS_PCB_GAP = 0.6                             # board's ends to the two decks
 SENS_SCREW_X, SENS_SCREW_Y = 7.25, 7.0         # board's two screws: diagonal, one into each middle part
-SENS_BLOCK_X = (-4.0, 10.5)                    # seat block on the +Z side (the -Z side's is turned half round the pipe axis)
 SENS_CHANNEL_W = LED_FLANGE_D + 0.6            # channel in the seat for the LEDs' flanges
+SENS_BLOCK_X = (-SENS_CHANNEL_W / 2, 10.5)     # seat block on the +Z side (the -Z side's is turned half round the pipe axis); it ends
+                                               # at the flange channel: the boards' connector pins (J4 / J3, soldered on the LED side,
+                                               # 1.8 mm out at 4.0 from the centre) cut into the old end at -4.0 (real boards, 2026-11-16)
 SENS_SCREW_HEAD = 2.5                          # pan head M3 on the board's back
 
 # --- housing plates
@@ -220,6 +223,14 @@ def margin(poly, x, z):
 
 # ---------------------------------------------------------------- outlines (plan X, Z)
 mh = MOTOR_BODY / 2 + 2.5
+# motor tab stiffening (user, 2026-11-16: the motor needs mechanical stability): a U of walls round the motor up to the parting
+# face (the two sides guide it while it slides +-MOTOR_ADJ for the mesh, 0.4 free each side; the far end wall), and a lower rib
+# along the tab's inner edge that ties it to the deck round the chamber, as low as the vibrator ring so the wall screw's
+# screwdriver still passes over it; it ends before the -Z sensor board
+MOTOR_GAP = 0.4
+MOTOR_RIB_T = mh - MOTOR_BODY / 2 - MOTOR_GAP                                   # 2.1
+MOTOR_TAB_END = -PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ - MOTOR_GAP - MOTOR_RIB_T  # the tab 1 mm longer than before, for the end wall
+MOTOR_RIB_H = DECK_T + VIB_H                                                    # the root rib's top above the bed (= vibrator ring)
 CHAMBER_OD = PIPE_ID + 6.0
 SENS_SEAT_Z = PIPE_ID / 2 + LED_RECESS + LED_NOSE + LED_FLANGE_T              # boards' front face (the LEDs sit on the board), from the pipe axis
 SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                                             # seat blocks start inside the chamber wall, clear of the bore
@@ -269,13 +280,28 @@ NTC_IN = NTC_FILM_L - NTC_UP                                              # film
 NTC_CHANNEL = (TRAY[0], NTC_Z - NTC_FILM_W / 2 - NTC_CHANNEL_FIT, None, NTC_Z + NTC_FILM_W / 2 + NTC_CHANNEL_FIT)
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
                 BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
+# red LED D10 (3 mm, feeding failure; Altium 44.23, 51.0 on the board's upper side, under the tray): its leads stand up through a
+# notch in the tray's outer end and are bent over like the NTC, the LED lying in the notch (axis 1.9 under the plate's top face,
+# so the cell's end stays flat on the plate), lens out beyond the tray's edge (user, 2026-11-16)
+RED_LED = (PCB_X0 + 51.0, 42.05 - 44.23)
+RED_LED_NOTCH = (RED_LED[0] - 1.0, RED_LED[1] - (LED_FLANGE_D + 0.6) / 2, TRAY_PLATE[2] + 1.0, RED_LED[1] + (LED_FLANGE_D + 0.6) / 2)
+_ex, _ez = -13 - (PINION_X - mh), -28 - (-PINION_Z + mh); _el = math.hypot(_ex, _ez)
+_nx, _nz = -_ez / _el, _ex / _el                                                 # the inner edge's normal into the deck (towards the chamber)
+if _nx * (-(PINION_X - mh)) + _nz * (PINION_Z - mh) < 0: _nx, _nz = -_nx, -_nz
+ROOT_END_X = -6.0                                                               # root rib's end: 3 mm clear of the -Z sensor board's back
+_t = (ROOT_END_X - (PINION_X - mh)) / _ex
+_a, _b = (PINION_X - mh - 2.0 * _ex / _el, -PINION_Z + mh - 2.0 * _ez / _el), (ROOT_END_X, -PINION_Z + mh + _t * _ez)   # starts 2 mm into the U (an edge-only touch does not merge)
+_x0, _x1, _e = PINION_X - mh, PINION_X + mh, MOTOR_TAB_END                     # one U outline: -X side, far end, +X side into the vibrator ring's wall
+MOTOR_RIBS = [(_x0, -PINION_Z + mh), (_x0, _e), (_x1, _e), (_x1, -55.3), (_x1 - MOTOR_RIB_T, -55.3),
+              (_x1 - MOTOR_RIB_T, _e + MOTOR_RIB_T), (_x0 + MOTOR_RIB_T, _e + MOTOR_RIB_T), (_x0 + MOTOR_RIB_T, -PINION_Z + mh)]
+MOTOR_ROOT_RIB = [_a, _b, (_b[0] + MOTOR_RIB_T * _nx, _b[1] + MOTOR_RIB_T * _nz), (_a[0] + MOTOR_RIB_T * _nx, _a[1] + MOTOR_RIB_T * _nz)]
 CLIP_HOLES = [(BAT_X0 + BAT_W / 2, sz * (BAT_L / 2 + 0.3 + TRAY_BLOCK[1] / 2)) for sz in (-1, 1)]
 TONGUE_X1, TONGUE_Z, TONGUE_Z_IN = PCB_X0 + PCB_L - ANT_L + 1.0, TRAY_POST_Z + PCB_POST / 2 + 1.0, PCB_W / 2 + 1.5
 VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
 VIB_DECK = (VIB_X + VIB_RING_OD / 2 + 1.5, VIB_Z - VIB_RING_OD / 2 - 1.5)   # deck corner round the vibrator
 # lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z) + vibrator + tongue under the cell and the board
-DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, -PINION_Z - mh),
-                     (PINION_X + mh, -PINION_Z - mh), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),     # motor tab's corner joined straight to the vibrator's (user's sketch, 2026-11-14)
+DECK_LOWER = back + [(BACK + 6, -30), (-13, -28), (PINION_X - mh, -PINION_Z + mh), (PINION_X - mh, MOTOR_TAB_END),
+                     (PINION_X + mh, MOTOR_TAB_END), VIB_DECK, (VIB_DECK[0], -TONGUE_Z),     # motor tab's corner joined straight to the vibrator's (user's sketch, 2026-11-14)
                      (TONGUE_X1, -TONGUE_Z), (TONGUE_X1, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z_IN),
                      (PCB_X0, TONGUE_Z_IN)]
 # upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot. The shelf under the
@@ -313,6 +339,12 @@ checks = {
     "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
     "lower deck round the motor (at the slots' ends)": min(margin(DECK_LOWER, PINION_X + sx * MOTOR_BODY / 2, -PINION_Z + sz * (MOTOR_BODY / 2 + MOTOR_ADJ)) for sx in (-1, 1) for sz in (-1, 1)),
     "motor screw head slots to the pilot slot": MOTOR_PITCH / 2 * math.sqrt(2) - 3.2 - (MOTOR_PILOT_D + 0.4) / 2,
+    "motor ribs to the motor body (each side, a free fit: 0.4 needed)": MOTOR_GAP - 0.4 + 0.6,
+    "motor (slid away from the chamber) to the end wall": (-PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ) - (MOTOR_TAB_END + MOTOR_RIB_T) + 0.4,
+    "+X motor rib clear of the vibrator's pocket": math.hypot(PINION_X + mh - VIB_X, -55.3 - VIB_Z) - (VIB_D + VIB_FIT) / 2 + 0.6,
+    "+X motor rib run into the vibrator ring's wall": -55.3 - (VIB_Z - math.sqrt((VIB_RING_OD / 2) ** 2 - (PINION_X + mh - MOTOR_RIB_T - VIB_X) ** 2)) + 0.6,
+    "motor root rib under the wall screw's screwdriver (dia 6)": (WALL_HOLE_Y_LOWER - 3.0) - MOTOR_RIB_H,
+    "motor root rib clear of the -Z sensor board": (-SENS_SEAT_Z - SENS_PCB_T) - max(p[1] for p in MOTOR_ROOT_RIB),
     "motor (slid away) to the vibrator ring": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2 + MOTOR_ADJ))) - VIB_RING_OD / 2 + 0.4,
     "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
     "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
@@ -575,6 +607,9 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     for side, sx in ((1, SENS_SCREW_X), (-1, -SENS_SCREW_X)):       # the boards' screw pilots: blind, from the seat face inwards
         blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, SENS_PILOT_Z0, SENS_SEAT_Z,
                 [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
+    if not lower:   # the receiver board's J3 (6 pins at X 4.0, soldered on the LED side, 1.8 out) crosses the parting face: its top
+                    # pin (0.5 above it) needs a notch in this part's seat (its +Z block is the -Z one in use), run into the flange channel
+        cut("J3 top pin notch", MID_H - 1.5, MID_H, rects=[(SENS_CHANNEL_W / 2, SENS_SEAT_Z - 2.2, 5.5, SENS_SEAT_Z + 0.5)])
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
@@ -582,6 +617,8 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Motor pilot slot", 0, DECK_T, polys=[slot_z(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4, MOTOR_ADJ)])
         cut("Motor screw slots M3", 0, DECK_T, polys=[slot_z(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
         cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_z(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
+        boss("Motor stiffening walls", DECK_T, MID_H, polys=[MOTOR_RIBS])
+        boss("Motor tab root rib", DECK_T, MOTOR_RIB_H, polys=[MOTOR_ROOT_RIB])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
         ca, sa = math.cos(math.radians(VIB_WIRE_ANGLE)), math.sin(math.radians(VIB_WIRE_ANGLE))
         gap = [(VIB_X + r * ca - t * sa, VIB_Z + r * sa + t * ca)
@@ -603,7 +640,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
     assert f is not None
     f.Name = "Wall screw holes"
-    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {-PINION_Z - mh if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {MOTOR_TAB_END if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
     boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
@@ -654,20 +691,6 @@ elif PART == "magnet":
     boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
     finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
 
-elif PART == "pcb":           # controller board as mounted (top layer down), rough: inner end at X 0, centre line Z 0, antenna end at X PCB_L
-    y0 = PCB_UNDER                              # the board's underside (its Altium top layer); the top-layer parts hang below it
-    boss("USB-C receptacle under the board", y0 - USB_H, y0, rects=[(USB_X - USB_W / 2, PCB_W / 2 - USB_DEPTH, USB_X + USB_W / 2, PCB_W / 2)])
-    cut("USB-C opening (for the plug's tip)", y0 - USB_H / 2 - 1.4, y0 - USB_H / 2 + 1.4, rects=[(USB_X - 4.3, PCB_W / 2 - 6.9, USB_X + 4.3, PCB_W / 2)])
-    boss("BL616 module under the board (place as on LEAKCAM, size rough)", y0 - 2.4, y0, rects=[sq(BL616_X, BL616_Z, 12.0)])
-    boss("Board", y0, y0 + PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    for n, a, b_, za, zb in CONNECTORS:        # one feature each: J5 and J1 share an edge
-        boss(f"JST PH header {n} under the board", y0 - CONN_H, y0, rects=[(a, za, b_, zb)])
-    boss("Antenna area beyond the ground plane (2.4 GHz, as LEAKCAM)", y0 + PCB_T, y0 + PCB_T + 0.2, rects=[(PCB_L - ANT_L, -PCB_W / 2, PCB_L, PCB_W / 2)])
-    boss("Hall sensor (top layer, under the board)", y0 - 1.0, y0, rects=[sq(PCB_SENSOR_X, 0, 3.0)])
-    cut("Holes M3", y0, y0 + PCB_T, circles=[(x - PCB_X0, z, PCB_HOLE_D) for x, z in PCB_HOLES])
-    cut("NTC leg holes (JT)", y0, y0 + PCB_T, circles=[(NTC_X_LOCAL, NTC_Z + sz * NTC_LEG_PITCH / 2, 0.9) for sz in (-1, 1)])
-    finish("pcb", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{y0 + PCB_T + 0.2}")
-
 elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the board's upper face (bed = the legs' ends under the board)
     y0 = PCB_T + 0.4                            # legs through the board and 0.4 beyond
     legs = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_LEG_T / 2, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
@@ -679,15 +702,6 @@ elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the
     boss("Film in the tray's channel, under the cell", y0 + NTC_FLOOR, y0 + NTC_FLOOR + NTC_FILM_T,
          rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T + NTC_IN, NTC_FILM_W / 2)])
     finish("ntc", f"X {-NTC_LEG_T / 2}..{NTC_SIDE + NTC_FILM_T + NTC_IN:.2f} Z +-{NTC_FILM_W / 2} Y 0..{y0 + NTC_FLOOR + NTC_FILM_T:.2f}")
-
-elif PART == "sensor_pcb":    # fill sensor board with its four 3 mm LEDs (emitters or phototransistors): back on the bed, LEDs up
-    hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2      # plan: X as in use, Z = up in use (for the board on the +Z side)
-    boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
-    leds = [(0, sy * y) for y in SENS_Y for sy in (-1, 1)]
-    boss("LED flanges", SENS_PCB_T, SENS_PCB_T + LED_FLANGE_T, circles=[(x, z, LED_FLANGE_D) for x, z in leds])
-    boss("LED bodies (3 mm)", SENS_PCB_T + LED_FLANGE_T, SENS_PCB_T + LED_FLANGE_T + LED_NOSE, circles=[(x, z, 3.0) for x, z in leds])
-    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
-    finish("sensor_pcb", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T + LED_FLANGE_T + LED_NOSE}")
 
 elif PART == "controller_board":   # bare controller board for Altium, its TOP layer up (the mirror image of the board as mounted): outline and M3 holes
     boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
@@ -709,6 +723,7 @@ elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, 
     cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
     x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
     cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
+    cut("Red LED notch (D10 bent over, lying in it)", 0, TRAY_T, rects=[RED_LED_NOTCH])
     finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
 
 elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
