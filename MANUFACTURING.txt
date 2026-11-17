@@ -1,0 +1,102 @@
+CAT FEEDER: MANUFACTURING AT 100 KITS, AND WHAT MAKES IT CHEAPER
+Status 2026-11-17. The kit is packed and checked in Latvia (Riga). It holds the assembled board, the stepper and the
+vibration motor (both with plugs), the cables, the screws, bearings, magnet and NTC. No battery and no printed parts
+(STL download), as decided in MARKETING.txt. Prices are before VAT. Rate used: 1 EUR = 1.10 USD.
+"Real" = read from a quote or a shop page on that date. "Estimate" = not looked up yet.
+
+1. ASSEMBLED BOARD (JLCPCB)
+   Real quote 2026-11-16, 100 boards with the through-hole (THT) JST headers: $864.52, components $631.79 (module
+   included), see MARKETING.txt section 1. Per board $8.65; with Y3 and bottom parts ~$0.2 and DHL ~$1: ~$9.9.
+
+   Change made 2026-11-17: all seven PH headers (JB1, JB2, J1-J5) are surface-mount XUNPU WAFER-PH2.0-xPWB (sheets
+   and libraries done; the board layout still has to follow in Altium). Effect, from the quote's own unit prices:
+                                        THT JST (now)              SMD XUNPU (new)
+     2P  JB1, JB2                       C173752 $0.0318 x2         C3029440 $0.0509 x2
+     3P  J2, J4                         C157929 $0.0329 x2         C3029441 $0.0671 x2
+     4P  J5                             C157926 $0.0591            C3029442 $0.0734
+     6P  J1, J3                         C157920 $0.0581 x2         C3029444 $0.0935 x2
+     Parts per board                    $0.30                      $0.50          (+$0.19)
+     Hand soldering per board           26 of 42 joints: ~$0.34    0              (-$0.34)
+     SMT placement (~40 pads more)      -                          ~$0.06         (+$0.06)
+     Net                                                                          about -$0.09 per board, -$9 per 100
+   The saving is small because JLCPCB's hand soldering is cheap (~$0.013 a joint) and the clone SMD headers cost more
+   than JST's THT ones. Cheaper SMD clones with less stock exist (HX PH2.0-xPWT, C22461285 2P $0.032, 4P $0.034,
+   6P $0.045): with those the parts cost the same as THT and the change saves ~$0.25 per board.
+   The bigger step: the 16 remaining THT joints are the IR LEDs D2 D3 D5 D6 and phototransistors Q1-Q4 on the sensor
+   boards. With SMD side-looking emitter/receiver parts, hand soldering goes away completely: -$0.21 per board plus the
+   $3.61 setup per order. They must still look through the 3.2 mm wall holes, so it changes the sensor seats.
+
+   Mechanics of the SMD headers (TODO.txt): 5.6 mm high (THT 4.8), 2 mm wider each. Under the board (top layer,
+   facing down) only 0.1 mm stays to the deck on the 5.7 mm posts: posts +0.6 mm in mid_lower.
+   Putting them on the other layer (facing up) instead: JB2 cannot (it sits under the stop arm, 1.5 mm limit), the
+   others would be under the battery tray (5 mm limit, so the tray goes up ~1 mm), and JLCPCB then assembles a second
+   side (second stencil + setup, ~$34 an order = $0.34 a board, more than the headers save). Recommended: keep them on
+   the top layer, posts +0.6 mm.
+
+2. STEPPER MOTOR (Alibaba, real listing prices 2026-11-17, per piece at about 100)
+   Needed (from the 16HS2405 now used): 39 x 39 mm, body ~20 mm, 5 mm shaft, 4 wires, 0.4-0.5 A, winding ~25-30 Ohm
+   (driven at 9.4 V from the MT3608; a 0.8 A / ~6 Ohm motor would draw ~1.5 A, beyond the DRV8833 and the cell).
+     Shenzhen Ruised "Micro 39" 39HS2004A4, 20/26/34/40 mm body, 12/24 V, 4 wires   EUR 3.13-4.14  MOQ 20  (1601609391468)
+     Hangzhou Siheng 39BYGH20-0404A, 20 mm, 0.4 A, CE                               EUR 5.15 (1-9)  MOQ 1   (1600967557253)
+     Ningbo Yuntaike NEMA16 20/26/34 mm, 0.4/0.6/1.2 A variants, 8-24 N.cm          EUR 5.98-7.81   MOQ 2   (1601811189409)
+     (not fitting: Waillynice 25 mm body, 6 mm shaft, EUR 3.68; Shengyang 39BYGH28 0.8 A, EUR 2.30)
+   AliExpress single pieces for comparison: XHGMAK OK39STH20-0404AC EUR 12.39 + 6.71 shipping; "39BYGH20" EUR 15.99 +
+   9.59: Alibaba at 100 is 3-4x cheaper.
+   Ask the supplier for the lead made to order: 150 mm (measure in the assembly), PH 2.0 4-pin housing, wire order
+   A+ A- B+ B- = J5 pin 1-4. Usually free or ~EUR 0.1-0.3 at 100. Then no separate motor cable is needed.
+   Ask for winding resistance and holding torque in writing and a sample of 2 first.
+   Estimate per motor landed: EUR 3.5-5.5 + shipping ~EUR 1.5-2.5 (12 kg express; one listing quotes EUR 59.87 for 10
+   motors) + duty 2.7 % = EUR 5-8.
+
+3. VIBRATION MOTOR
+   The current one is a 29 x 6.3 mm disc. Coin/ERM motors with leads and a plug are a standard factory option:
+     Leader Micro (Huizhou), 10 x 3.0 coin with custom PCB / leads     EUR 0.32-0.40  MOQ 100
+     Shantou Jiali JL-A1027 10 x 2.7 coin                              EUR 0.24-0.37  MOQ 5
+     Yichang Flourishing 1027 coin with JST 1.25 plug                   EUR 0.60/pair  MOQ 100 (wrong plug family)
+   A 10 mm coin shakes much less than the 29 mm disc: before changing the type, test whether it still frees stuck food.
+   Ask for the present motor (or a 20-30 mm flat ERM) with a 100 mm lead and a PH 2.0 2-pin housing.
+   Estimate landed: EUR 0.5-1.5.
+
+4. CABLES (AliExpress, real, Locheuk Connector Store, 20 cm, female-female PH 2.0, shipping EUR 1.51 per order)
+     2P EUR 1.46 / 10    3P EUR 1.64 / 10    4P EUR 2.02 / 10    6P EUR 2.84 / 10
+   Per kit: controller J1 <-> sensor J3 (6P) EUR 0.28, J2 <-> J4 (3P) EUR 0.16. Motor and vibrator cables only if the
+   motors come without plugs (4P EUR 0.20, 2P EUR 0.15). Check the wire order: a "same direction" cable keeps pin 1
+   to pin 1. Buy as packs of 10 from one seller: one shipping charge, one tariff line.
+
+5. SMALL PARTS (estimates, not looked up yet)
+   Screws M3/M4/M5, 2 x 625 bearing, magnet ~EUR 1.0; NTC MF55 103F3435 (C394026) ~EUR 0.1; bags, box, printed card
+   ~EUR 0.8.
+
+6. PACKING AND CHECKING IN LATVIA (estimate)
+   Per kit ~10-12 min: board flash check over USB (self-test), motor spin test on a jig board, count parts into bags,
+   box, label. 100 kits = ~18-20 h. Own time, or a helper at ~EUR 8-10 per hour = EUR 1.5-2 per kit.
+
+7. PER KIT, 100 KITS
+                                              EUR
+   Assembled board (JLCPCB + DHL)            ~9.0   (real quote; SMD headers -0.1)
+   Stepper with PH lead                       5-8   (real listing prices + shipping estimate)
+   Vibration motor with PH lead            0.5-1.5
+   Cables (6P + 3P)                           0.5   (real)
+   Small parts + packaging                   ~1.9   (estimate)
+   Import duty / handling                    ~0.5
+   Packing and checking in LV               0-2.0   (own time = 0)
+   Total                                  ~18-23   (MARKETING.txt had $25-27; the factory motor is the difference)
+
+8. OPTIMISATIONS, BY EFFECT AT 100
+   - Motors from a factory with the plug on the lead instead of AliExpress single pieces: saves ~EUR 10-20 per kit, and
+     the buyer only plugs in.
+   - Pre-crimped cables in packs of 10 from one seller: EUR 0.2-0.3 each, no crimping in Latvia.
+   - Sensor boards in the same panel as the controller board (already one PcbDoc): one order, one stencil.
+   - IR LEDs and phototransistors as SMD side-looking parts: no hand soldering at JLCPCB (-$0.21 a board, -$3.61 an
+     order); needs the sensor seats changed.
+   - Keep everything on one board side: a second assembled side costs ~$34 an order.
+   - Order the BL616 module ahead: JLCPCB stock was 100-180 on 2026-11-16.
+   - Fee-free (Basic) parts where a value allows it: each Extended part type costs a $3 feeder fee per order (~$0.03
+     a board at 100 each).
+   - A test jig (pogo pins on the programming header) makes the Latvian check ~2 min per board.
+   - Ship the kits from Latvia (MARKETING.txt logistics): no IOSS, no EUR 3 per parcel.
+
+9. OPEN
+   - Board layout for the SMD headers (Altium, user), posts +0.6 mm in mid_lower, new JLCPCB quote after that.
+   - Supplier quotes for both motors with PH leads (MOQ, lead time, shipping to Riga), samples.
+   - Real prices for bearings, screws, magnets, boxes.

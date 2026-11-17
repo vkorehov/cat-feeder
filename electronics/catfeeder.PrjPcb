@@ -237,7 +237,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document12]
-DocumentPath=S2B-PH-K-S.PcbLib
+DocumentPath=WAFER-PH2.0-2PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -254,7 +254,7 @@ GenerateClassCluster=0
 DocumentUniqueId=CCIPLLOP
 
 [Document13]
-DocumentPath=S2B-PH-K-S.SchLib
+DocumentPath=WAFER-PH2.0-2PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -271,7 +271,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document14]
-DocumentPath=S3B-PH-K-S.PcbLib
+DocumentPath=WAFER-PH2.0-3PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -288,7 +288,7 @@ GenerateClassCluster=0
 DocumentUniqueId=QKXYWEMK
 
 [Document15]
-DocumentPath=S3B-PH-K-S.SchLib
+DocumentPath=WAFER-PH2.0-3PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -305,7 +305,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document16]
-DocumentPath=S6B-PH-K-S.PcbLib
+DocumentPath=WAFER-PH2.0-6PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -322,7 +322,7 @@ GenerateClassCluster=0
 DocumentUniqueId=UNPPXZEC
 
 [Document17]
-DocumentPath=S6B-PH-K-S.SchLib
+DocumentPath=WAFER-PH2.0-6PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -509,7 +509,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document28]
-DocumentPath=S4B-PH-K-S.PcbLib
+DocumentPath=WAFER-PH2.0-4PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -526,7 +526,7 @@ GenerateClassCluster=0
 DocumentUniqueId=BEUXPIGW
 
 [Document29]
-DocumentPath=S4B-PH-K-S.SchLib
+DocumentPath=WAFER-PH2.0-4PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
