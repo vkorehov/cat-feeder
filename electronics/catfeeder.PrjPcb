@@ -237,7 +237,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document12]
-DocumentPath=WAFER-MX1.25-3PWB.PcbLib
+DocumentPath=WAFER-PH2.0-3PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -254,7 +254,7 @@ GenerateClassCluster=0
 DocumentUniqueId=QKXYWEMK
 
 [Document13]
-DocumentPath=WAFER-MX1.25-3PWB.SchLib
+DocumentPath=WAFER-PH2.0-3PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -271,7 +271,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document14]
-DocumentPath=WAFER-MX1.25-6PWB.PcbLib
+DocumentPath=WAFER-PH2.0-6PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -288,7 +288,7 @@ GenerateClassCluster=0
 DocumentUniqueId=UNPPXZEC
 
 [Document15]
-DocumentPath=WAFER-MX1.25-6PWB.SchLib
+DocumentPath=WAFER-PH2.0-6PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -475,7 +475,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document26]
-DocumentPath=WAFER-MX1.25-4PWB.PcbLib
+DocumentPath=WAFER-PH2.0-4PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -492,7 +492,7 @@ GenerateClassCluster=0
 DocumentUniqueId=BEUXPIGW
 
 [Document27]
-DocumentPath=WAFER-MX1.25-4PWB.SchLib
+DocumentPath=WAFER-PH2.0-4PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -798,7 +798,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document45]
-DocumentPath=XL-3216SURC-FB.SchLib
+DocumentPath=XL-1606SURC.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -815,7 +815,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document46]
-DocumentPath=XL-3216SURC-FB.PcbLib
+DocumentPath=XL-1606SURC.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -951,7 +951,7 @@ GenerateClassCluster=0
 DocumentUniqueId=
 
 [Document54]
-DocumentPath=WAFER-MX1.25-2PWB.PcbLib
+DocumentPath=WAFER-PH2.0-2PWB.PcbLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0
@@ -968,7 +968,7 @@ GenerateClassCluster=0
 DocumentUniqueId=OXFSNNFT
 
 [Document55]
-DocumentPath=WAFER-MX1.25-2PWB.SchLib
+DocumentPath=WAFER-PH2.0-2PWB.SchLib
 AnnotationEnabled=1
 AnnotateStartValue=1
 AnnotationIndexControlEnabled=0

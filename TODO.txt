@@ -1,108 +1,56 @@
 cat-feeder to-do
+Version 1 (THT board, prints of 2026-11-15/17) is built as it is. Everything below is VERSION 2. Status 2026-11-17.
 
-Parts to add to the controller board
-- Fill level phototransistor, 4 pcs: Everlight PT204-6B (3 mm, black, 940 nm), JLCPCB/LCSC C5133 (Extended part).
-  EasyEDA symbol PT204-6B, footprint SENSOR-TH_BD4.0-P2.54-D0.5-1 (pad 1 = emitter, pad 2 = collector);
-  EasyEDA data cached in electronics/easyeda/C5133.json.
-  Altium libraries made from it (electronics/tools/easyeda_to_altium.py): electronics/PT204-6B.SchLib and
-  electronics/PT204-6B.PcbLib (2 pads dia 1.65 / hole 1.0 at 2.54, outline dia 4.0 with the flat at pad 2).
-  To do: open both in Altium (never opened yet), place 4.
-- Fill level IR emitter, 4 pcs: Everlight IR204C-A-L (3 mm, water clear, 940 nm, 40 deg, 5.6 mW/sr at 20 mA,
-  1.2 V typ / 1.4 V max at 20 mA, 100 mA max), JLCPCB/LCSC C98863 (Extended part).
-  EasyEDA footprint LED-TH_BD3.9-P2.54-FD (pad 1 square = anode, pad 2 = cathode); data in electronics/easyeda/C98863.json.
-  Altium libraries: electronics/IR204C-A-L.SchLib and electronics/IR204C-A-L.PcbLib (2 pads 1.52 / hole 0.91 at 2.54,
-  outline dia 4.4, + mark at pad 1). To do: open both in Altium (never opened yet), place 4.
-- Both parts: the symbol's Comment and the footprint's Description carry the JLCPCB number ("PT204-6B C5133",
-  "IR204C-A-L C98863"), the symbol's Description is the bare number.
+Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
+- All parts surface-mount, one assembly order at JLCPCB, no hand soldering:
+  - wire-to-board headers, all seven one family: 2.0 mm XUNPU WAFER-PH2.0-xPWB (JST PH compatible): JB1 battery 3-pin
+    (1 GND, 2 BAT, 3 TS = the cell's own 10 k NTC; JT removed), JB2 vibration motor 2-pin, J1 / J3 6-pin, J2 / J4 3-pin,
+    J5 stepper 4-pin (C3029440 2P, C3029441 3P, C3029442 4P, C3029444 6P);
+  - fill level optics: IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280), phototransistors Q1-Q4 PT26-21C/TR8
+    (C73930), switched by Q5 AO3400A;
+  - D10 red SIDE-VIEW XL-1606SURC (C965860), top layer at the board edge beside the USB-C, shining sideways.
+- Drawn and reviewed: charger BQ24072 + TPS63802, boost MT3608 9.4 V for the stepper (R19 100 k / R20 6.8 k), DRV8833,
+  Hall DRV5032FA (U2 + C4), vibration motor switch (Q6, D7, C5), beeper SMD9018, USB ESD diodes D4 / D9, BL616 module.
+- PR1 programming pads stay (first firmware by hand in Riga, decided 2026-11-17); CT1 not fitted.
+- Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1; verify_jlc_cpl.py with JLC_PINMAP.csv (IR26 and XL-1606
+  have pads 1 / 2 renumbered: pad 1 = anode).
 
-Project libraries
-- PT204-6B and IR204C-A-L libraries: in catfeeder.PrjPcb since 2026-11-15 (done).
-- Wire-to-board headers SURFACE-MOUNT since 2026-11-17 (version 2; no hand soldering at JLCPCB): all seven 1.25 mm
-  XUNPU WAFER-MX1.25-2/3/4/6PWB (C3029359 / C3029360 / C3029361 / C3029363, "JST 1.25" = PicoBlade cables, 1 A per
-  pin), one family, all or nothing: JB1 battery 3-pin (GND / BAT / NTC, JT removed), JB2 vibration motor, J1 / J2,
-  J3 / J4, J5 stepper. Libraries in electronics/, in catfeeder.PrjPcb; THT and 2.0 mm libraries removed. In Altium:
-  Design > Update PCB (footprints swap), then place:
-  - 3.6 high, 5.25 deep, width pins x 1.25 + 5 (2P 7.5, 3P 8.75, 4P 10.0, 6P 12.5): lower and narrower than the THT
-    headers, so the row along the edge and the 0.9 mm to the deck stay as they are (no post change);
-  - mouths flush with the board edge, tabs soldered (they take the plug force);
-  - J3 / J4 (sensor boards) to the TOP layer (user 2026-11-17): then every SMD part is on top, one-sided SMT only (a
-    second assembled side is ~$34 an order). The top is the LED side, facing the seat block on the chamber: pockets in
-    the seat blocks for the 3.6 mm bodies, clear of the LED column (x 0) and the M3 holes (+-7.25, +-7.0), mouths at a
-    free board edge.
-  Check the cell's plug against JB1: pad 1 = GND, pad 2 = BAT, pad 3 = NTC (as on the sheet).
-- All parts surface-mount (version 2, 2026-11-17, sheets done): IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280),
-  phototransistors Q1-Q4 PT26-21C/TR8 (C73930), D10 reverse-mount red XL-3216SURC-FB (C3646938); THT libraries removed.
-  In Altium: Update PCB; D10 on the TOP layer with a board cut-out ~2.0 x 1.8 mm between its pads (it shines through to
-  the tray notch side); emitters / receivers centred on the old LED positions (0, +-3.5 / +-10.5 on the sensor board).
-  Mechanics: the sensor boards now lie flat on their seat (no LED leads in the wall holes, no flange channel); the
-  3.2 mm wall holes become apertures in front of the 1206 domes. Test the light budget and cross-talk on a printed
-  seat before ordering (20 deg emitter, 4 beams 7 mm apart).
-  Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1 only (electronics/README.md); run verify_jlc_cpl.py with
-  JLC_PINMAP.csv (IR26 and XL-3216 have pads 1 / 2 renumbered: pad 1 = anode).
-- Version 2 mechanics: battery tray and clip for the decided cell 604050 (6 x 40 x 50, was 5 x 34 x 50); vibrator
-  mount for a 130-size cylinder motor (20 mm dia, eccentric weight) instead of the 29 mm disc ring.
-- Battery with its own NTC (version 2, 2026-11-17): 3-wire LiPo, 10 k NTC (B 3435, as BQ24072's TS expects),
-  1.25 mm 3-pin plug wired GND / BAT / NTC = JB1 pins 1-3. Without an NTC (a 2-wire cell) TS floats and U1 does not
-  charge: say so in the kit's instructions, or add a 10 k from TS to GND as a fit-on-demand part.
-  In Altium: Update PCB removes JT; route TS from U1.1 to JB1.3.
-- Home Hall switch: DRV5032FADBZR, JLCPCB C140921 (Extended), library electronics/DRV5032FA.SchLib (in catfeeder.PrjPcb),
-  footprint FP-SOT23-MFG. Place on HALL.SchDoc: VCC = 3V3_SLEEP + 100 nF, OUT = net HALL to IO29 (U11 pin 42), GND.
-  On the board (2026-11-15): U2 on the bottom layer (faces up, towards the magnet), its centre at (42.05, 10.0) from
-  the board origin = the magnet's centre at rest (board centre line, 10 mm from the inner end). C4 still to place.
-- Vibration motor switch: drawn on VIBRATOR.SchDoc (Q6 AO3400A, R18 100 k, D7 1N5819WS, C5 10 uF, JB2 WAFER-MX1.25-2PWB,
-  VIBRATOR_ON = IO30); reviewed 2026-11-15, correct. To place and route. Motor current and voltage not measured yet.
-- Beeper (to draw): passive piezo SMD9018, JLCPCB C49246958 (Extended), libraries electronics/SMD9018.* (in
-  catfeeder.PrjPcb); pin 1 to IO11 (U11 pin 15, net BEEP), pin 2 to GND, no other parts. Louder option: pin 2 to IO15
-  (pin 19) driven in opposite phase (check the BL616 timer outputs for these two pins first). 1.8 mm high.
-- Stepper driver (to draw): DRV8833PWPR, JLCPCB C50506 (Extended), libraries electronics/DRV8833PWPR.*; motor header
-  J5 WAFER-MX1.25-4PWB (C3029361), libraries electronics/WAFER-MX1.25-4PWB.* (all in catfeeder.PrjPcb). AIN1 IO00, AIN2 IO01, BIN1 IO10,
-  BIN2 IO15, nSLEEP = VMOT_EN (IO29); AISEN, BISEN and pad 17 straight to GND (no sense resistors, decided 2026-11-15:
-  the 25 Ohm winding limits the current to 0.37 A at 9.4 V); VM 10 uF 25 V (C96446), VINT 2.2 uF (CL05A225MQ5NSNC, C12530) to GND,
-  VCP 10 nF 50 V (CL05B103KB5NNNC, C15195) to VM; nFAULT open.
-  Motor 16HS2405 per ACT's table: 12 V, 0.48 A, 25 Ohm, 22 mH, holding 10 N.cm. On the cell alone (3.7 V) it gets
-  0.15 A = about 3 N.cm, so VM comes from a boost converter (to draw):
-  VBAT -> 22 uF 25 V (C45783) -> L 10 uH APH0630T100M (C5349698) -> SW of MT3608 (C84817) and anode of SS34 (C8678);
-  cathode = VMOT with C6 and the driver's capacitor, each 10 uF 25 V 0603 (C96446; the 10 V part C19702 must not be used on VMOT); FB divider (R19, R20 on POWER.SchDoc, set 2026-11-15) VM - 100 k (C25741) - FB - 6.8 k
-  (C25917) - GND = 9.4 V (0.6 V x (1 + 100/6.8)), values in the datasheet's range (2026-11-15; was 1 M / 68 k);
-  IN to VBAT; EN together with the driver's nSLEEP on a pin that is quiet at boot (IO29 proposed, 100 k to GND).
-  Asleep the divider draws about 31 uA from the cell through L and the diode (0.27 Ah a year), the driver about 2 uA.
-  Middle way if that is too much: 330 k (C25778) / 22 k (C25768) = 9.6 V, about 9 uA.
-  Limits: the charger's battery path trips above 2 A in the worst case (VBAT - VOUT > 200 mV at up to 100 mOhm) and
-  both windings on at 9.4 V need 2.2-2.7 A from the cell: firmware drives one winding at a time (1.1-1.4 A, about
-  5 N.cm) as the normal mode; both windings (about 7.6 N.cm) only as a short push or on USB.
-- USB protection: D4 (AI_D_P) and D9 (AI_D_N), H5VUD5BB (C20615820, SOD-523, no supply pin), each to GND, on WIFI.SchDoc
-  since 2026-11-15; AIP_D_P / AIP_D_N are merged into AI_D_P / AI_D_N. The board is updated by the user (Update PCB,
-  D+ and D- routed straight from USBC1 to U11 with the two diodes beside them).
-- Add electronics/AO3400A.SchLib to catfeeder.PrjPcb (Project > Add Existing to Project): N-MOSFET switching the four
-  IR LEDs, JLCPCB C20917 (Basic), SOT-23, pins 1 G, 2 S, 3 D, footprint FP-SOT23-MFG from LEAKCAM.PcbLib (already in
-  the project). The same symbol is also in LEAKCAM.SCHLIB under the name CMP-12801-000001-1 (LEAKCAM Q2 / Q4).
-  Wiring: LED anodes through 100R to 3V3_SLEEP, the four cathodes to the drain, source to GND, gate to a BL616 pin
-  with 100k to GND.
+Board layout in Altium (user)
+- Design > Update PCB: the header, optics and D10 footprints swap; JT goes.
+- Headers 5.6 high, 7.59 deep, width pins x 2 + 4 (2P 8, 3P 10, 4P 12, 6P 16): mouths flush with the board edge, tabs
+  soldered; check the row along the edge against the posts and the USB-C (the bodies are wider than the THT ones).
+- Route TS from U1.1 to JB1.3.
+- D10: top layer at the board edge beside the USB-C, lens (long side) flush with the edge; no cut-out.
+- Sensor boards: J3 / J4 to the TOP layer; emitters / receivers centred on the old LED positions (0, +-3.5 / +-10.5).
+- One-sided assembly: the controller board is mounted top layer DOWN and JB1 (battery header) and U2 + C4 (Hall) sit on
+  the BOTTOM layer. Either move them to the top (JB1's plug then enters from the deck side; U2 senses the magnet through
+  the 1.6 mm board: check DRV5032FA's threshold at the larger distance) or accept two-sided assembly (~$34 an order).
+  DECIDE before the new JLCPCB quote.
+- MH3 (27.1, 28.4) sits on the charger group: move the group, ~3.5 mm round the hole clear for the M3 head.
+- Panel: mouse bites between the controller and the two sensor boards (broken apart by hand in Riga).
+- Then a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
 
-Boards
-- Fill sensor boards: laid out in the left strip of catfeeder.PcbDoc (parts, holes MH5-MH8, cut lines; electronics/README.md).
-  Still to do: wire pads / connectors on both boards and on the controller board (add to the schematic first), routing.
-- Controller board outline: electronics/board-models/controller_board (.SLDPRT / .step).
+Mechanics, version 2 (SolidWorks)
+- Board posts in mid_lower +0.6 mm (the SMD PH headers are 5.6 high, the THT ones were 4.8 with 0.9 mm to the deck).
+- Vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
+  sample first: weight sweep, current at 3.7 V).
+- Battery tray and clip for the chosen cell (604050 = 6 x 40 x 50 if a PH 2.0 version is found; was 5 x 34 x 50).
+- Sensor seats for the SMD optics: boards lie flat on the seat, the 3.2 mm wall holes become apertures in front of the
+  1206 domes, pockets for the J3 / J4 bodies (5.6 high) clear of the LED column and the M3 holes. Test light budget and
+  cross-talk on a printed seat before ordering (20 deg emitters, 4 beams 7 mm apart).
+- New STLs and slices after these changes.
 
-Mechanical
-- mid_lower / mid_upper changed 2026-11-15 (fill sensor seats, wall screws 75 mm apart): new STLs + slices of plates 1 and 3.
-- feeder_prototype.SLDASM not rebuilt after that change.
+Sourcing, open (MANUFACTURING.txt has the decided items and prices)
+- Stepper: choose a supplier, 2 samples; lead with a PH 2.0 4-pin plug, A+ A- B+ B- = J5 pin 1-4, winding ~25-30 Ohm.
+- Vibration motor: Zhongda reply (PH 2.0 2-pin plug asked 2026-11-17); assumed EUR 0.46 with plug.
+- Battery for the instructions: the decided 604050 has a 1.25 mm plug; find it (or similar) with a PH 2.0 3-pin plug,
+  NTC 10 k B3435, wired 1 GND, 2 BAT, 3 NTC. A 2-wire cell does not charge (TS open): the instructions say so.
+- Sensor cables: PH 2.0 double-head 10 cm, 6P and 3P, pin 1 to pin 1.
+- Plastic parts for 100 sets (14 pieces, 160.5 g, 27 h on the CR-10): own print farm or a service; decide.
 
-Controller board layout
-- MH3 (27.1, 28.4 from the board origin) sits on the charger group as LEAKCAM placed it (U1 0.4 mm from the hole's centre;
-  R7, JT, C11, R21, JB1 within 3.2 mm): move the group, keep ~3.5 mm round the hole clear for the M3 head.
-- catfeeder.PcbDoc with the holes and the new stack values (tools/pcb_holes_stack.py) has not been opened in Altium yet.
-- Board is mounted top layer DOWN (2026-11-15). In Altium: battery connector (JB1), NTC connector (JT) and the Hall sensor on the
-  BOTTOM layer; bottom-layer parts at most 1.5 mm high in the first 16 mm from the inner end (stop arm above), 5 mm elsewhere;
-  top-layer parts at most 5 mm high; keep 7 x 7 mm clear on the top layer round each mounting hole (printed posts), and the
-  strip between MH3 and the board's edge. USB-C stays within 12.56 +- 0.5 mm from the inner end (plug between two posts).
-- JT (NTC legs) moved in catfeeder.PcbDoc to (55.05, 15.75) from the board origin, pads 1.6 apart along x; it stays a top-layer
-  footprint (two holes): the NTC goes in from the bottom-layer side. Route its two nets again (TS of U1, GND).
-- Buy: film NTC MF55 103F3435, LCSC C394026 (hand soldered, not placed by JLCPCB).
-
-Mechanics follow the routed board (2026-11-15)
-- Board hole MH4 at 51.0, JT at (57.6, 13.89), five headers under the board: posts, tray (three screws) and the NTC channel
-  rebuilt to match; assembly without interference. STLs and slices of mid_lower and battery_tray are out of date.
-- JB1 (battery header) and the USB-C plug sit 0.4 mm apart along the edge; J2 / J5 / J1 plugs clear the posts by 0.5 mm.
-- JB2's pins: cut flush on the bottom-layer side (under the stop arm). MH4's screw and the tray's outer screws are 1.2 mm
-  from the antenna end of the ground plane.
+Firmware notes (from the circuit)
+- Stepper: one winding at a time as the normal mode (1.1-1.4 A from the cell, ~5 N.cm); both windings (2.2-2.7 A,
+  ~7.6 N.cm) only as a short push or on USB: the charger's battery path trips above ~2 A.
+- VMOT_EN (IO29) switches the MT3608 and the driver's nSLEEP together; asleep the FB divider draws ~31 uA from the cell.
+- Pin map (netlist 2026-11-17): HALL_IN IO11, VMOT_EN IO29 (100 k to GND), VIBRATOR_ON IO30, BUZZ GPIO22,
+  RED_LED GPIO21 (D10 via R26 100 R).
