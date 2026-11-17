@@ -1,6 +1,6 @@
 CAT FEEDER: MANUFACTURING AT 100 KITS, AND WHAT MAKES IT CHEAPER
 Status 2026-11-17, for VERSION 2 (version 1, THT headers, prints and is built as it is). The kit is packed and checked in Latvia (Riga). It holds the assembled board, the stepper and the
-vibration motor (both with plugs), the cables, the screws, bearings, magnet and NTC. No battery and no printed parts
+vibration motor (both with plugs), the cables, the screws, bearings and magnet. No battery and no printed parts
 (STL download), as decided in MARKETING.txt. Prices are before VAT. Rate used: 1 EUR = 1.10 USD.
 "Real" = read from a quote or a shop page on that date. "Estimate" = not looked up yet.
 
@@ -8,30 +8,28 @@ vibration motor (both with plugs), the cables, the screws, bearings, magnet and 
    Real quote 2026-11-16, 100 boards with the through-hole (THT) JST headers: $864.52, components $631.79 (module
    included), see MARKETING.txt section 1. Per board $8.65; with Y3 and bottom parts ~$0.2 and DHL ~$1: ~$9.9.
 
-   Change made 2026-11-17: all seven PH headers (JB1, JB2, J1-J5) are surface-mount XUNPU WAFER-PH2.0-xPWB (sheets
-   and libraries done; the board layout still has to follow in Altium). Effect, from the quote's own unit prices:
-                                        THT JST (now)              SMD XUNPU (new)
-     2P  JB1, JB2                       C173752 $0.0318 x2         C3029440 $0.0509 x2
-     3P  J2, J4                         C157929 $0.0329 x2         C3029441 $0.0671 x2
-     4P  J5                             C157926 $0.0591            C3029442 $0.0734
-     6P  J1, J3                         C157920 $0.0581 x2         C3029444 $0.0935 x2
-     Parts per board                    $0.30                      $0.50          (+$0.19)
+   Changes made 2026-11-17 (sheets and libraries done; the board layout still has to follow in Altium):
+   - all wire-to-board headers surface-mount, from XUNPU: JB1 battery 2.0 mm 3-pin (cell current above 1 A), the
+     other six 1.25 mm ("JST 1.25" = Molex PicoBlade compatible, 1 A per pin);
+   - JB1 has 3 pins: GND, BAT, NTC of a 3-wire cell; the separate NTC header JT and the film NTC are gone.
+   Effect, from the quote's own unit prices and LCSC prices at 100:
+                                        THT JST (quoted)           SMD XUNPU (new)
+     JB1 battery                        C173752 2P $0.0318         C3029441 PH2.0 3P $0.0671
+     JB2 vibration motor                C173752 2P $0.0318         C3029359 1.25 2P  $0.0389
+     J2, J4 (3P)                        C157929 $0.0329 x2         C3029360 1.25 3P  $0.0468 x2
+     J5 stepper (4P)                    C157926 $0.0591            C3029361 1.25 4P  $0.0534
+     J1, J3 (6P)                        C157920 $0.0581 x2         C3029363 1.25 6P  $0.0655 x2
+     Parts per board                    $0.30                      $0.38          (+$0.08)
      Hand soldering per board           26 of 42 joints: ~$0.34    0              (-$0.34)
      SMT placement (~40 pads more)      -                          ~$0.06         (+$0.06)
-     Net                                                                          about -$0.09 per board, -$9 per 100
-   The saving is small because JLCPCB's hand soldering is cheap (~$0.013 a joint) and the clone SMD headers cost more
-   than JST's THT ones. Cheaper SMD clones with less stock exist (HX PH2.0-xPWT, C22461285 2P $0.032, 4P $0.034,
-   6P $0.045): with those the parts cost the same as THT and the change saves ~$0.25 per board.
-   The bigger step: the 16 remaining THT joints are the IR LEDs D2 D3 D5 D6 and phototransistors Q1-Q4 on the sensor
-   boards. With SMD side-looking emitter/receiver parts, hand soldering goes away completely: -$0.21 per board plus the
-   $3.61 setup per order. They must still look through the 3.2 mm wall holes, so it changes the sensor seats.
-
-   Mechanics of the SMD headers (TODO.txt): 5.6 mm high (THT 4.8), 2 mm wider each. Under the board (top layer,
-   facing down) only 0.1 mm stays to the deck on the 5.7 mm posts: posts +0.6 mm in mid_lower.
-   Putting them on the other layer (facing up) instead: JB2 cannot (it sits under the stop arm, 1.5 mm limit), the
-   others would be under the battery tray (5 mm limit, so the tray goes up ~1 mm), and JLCPCB then assembles a second
-   side (second stencil + setup, ~$34 an order = $0.34 a board, more than the headers save). Recommended: keep them on
-   the top layer, posts +0.6 mm.
+     Net                                                                          about -$0.20 per board, -$20 per 100
+     Also gone: the film NTC (C394026, ~EUR 0.1) and soldering it by hand in Latvia.
+   The 1.25 mm parts are 3.6 mm high and narrower than the THT headers: they fit under the board on the 5.7 mm posts
+   as they are. Only JB1 (2.0 mm, 5.6 mm high) needs room: decided with the layout (TODO.txt).
+   The rest of the THT joints (16 per board: IR LEDs D2 D3 D5 D6, phototransistors Q1-Q4, plus the red LED D10) are
+   the next step to SMD: then no hand soldering at JLCPCB at all (-$0.21 a board and -$3.61 an order).
+   J3 / J4 on the sensor boards go to the top layer, so every SMD part is on one side: one-sided assembly (a second
+   assembled side costs ~$34 an order).
 
 2. STEPPER MOTOR (Alibaba, real listing prices 2026-11-17, per piece at about 100)
    Needed (from the 16HS2405 now used): 39 x 39 mm, body ~20 mm, 5 mm shaft, 4 wires, 0.4-0.5 A, winding ~25-30 Ohm
@@ -57,14 +55,30 @@ vibration motor (both with plugs), the cables, the screws, bearings, magnet and 
    Ask for the present motor (or a 20-30 mm flat ERM) with a 100 mm lead and a PH 2.0 2-pin housing.
    Estimate landed: EUR 0.5-1.5.
 
-4. CABLES (AliExpress, real, Locheuk Connector Store, 20 cm, female-female PH 2.0, shipping EUR 1.51 per order)
-     2P EUR 1.46 / 10    3P EUR 1.64 / 10    4P EUR 2.02 / 10    6P EUR 2.84 / 10
-   Per kit: controller J1 <-> sensor J3 (6P) EUR 0.28, J2 <-> J4 (3P) EUR 0.16. Motor and vibrator cables only if the
-   motors come without plugs (4P EUR 0.20, 2P EUR 0.15). Check the wire order: a "same direction" cable keeps pin 1
-   to pin 1. Buy as packs of 10 from one seller: one shipping charge, one tariff line.
+3b. BATTERY: 3-WIRE LIPO WITH ITS OWN NTC (version 2; the kit still ships without it, MARKETING.txt)
+   Needed: 3.7 V LiPo with protection board, 10 k NTC (B 3435 as the BQ24072's TS input expects; B 3950 reads a few
+   degrees off), 2.0 mm (PH) 3-pin plug wired 1 GND, 2 BAT, 3 NTC; the size the battery tray takes (503450 /
+   503550, 5 x 34 x 50 mm, 1000-1200 mAh). A 2-wire cell does not charge (TS open): the kit instructions must say so.
+   AliExpress, real, 2026-11-17:
+     Battery-lucky Store 604050 1500 mAh, with NTC, 3-pin plug (pitch not stated)   EUR 8.19 one, EUR 53.69 / 20 =
+       EUR 2.68 each, free shipping, 12707 in stock (1005006173948444); 6 x 40 x 50 mm: thicker and wider than the
+       tray's cell
+     POWER Battery Factory 803450 1500 mAh, 1.25 mm 3-pin plug, NTC not stated      EUR 6.03 one, EUR 19.49 / 8
+       (1005008347608135); 8 mm thick
+   At 100 the usual route is a cell maker on Alibaba with the plug and wire order made to order (estimate
+   EUR 1.5-2.5 a cell); cells ship as dangerous goods (UN3480/3481), so for kits that ship without a cell the
+   instructions name the exact cell (link a listing whose plug and wire order match JB1).
+
+4. CABLES (AliExpress, real 2026-11-17, 1.25 mm "JST 1.25" double head, 10 cm, packs of 10, Shop1102726681,
+   item 1005006098890606, shipping EUR 2.22 per order)
+     2P EUR 0.88 / 10    3P EUR 1.12 / 10    4P EUR 1.44 / 10    6P EUR 2.24 / 10    (15/20/30 cm also listed)
+   Per kit: controller J1 <-> sensor J3 (6P) EUR 0.22, J2 <-> J4 (3P) EUR 0.11 = EUR 0.33. Motor and vibrator cables
+   only if the motors come without plugs (4P EUR 0.14, 2P EUR 0.09). Check the wire order of a sample: pin 1 must go to
+   pin 1. One seller, packs of 10: one shipping charge, one tariff line.
+   (2.0 mm female-female cables, for comparison: Locheuk Connector Store, 20 cm, 2P EUR 1.46 / 10 ... 6P EUR 2.84 / 10.)
 
 5. SMALL PARTS (estimates, not looked up yet)
-   Screws M3/M4/M5, 2 x 625 bearing, magnet ~EUR 1.0; NTC MF55 103F3435 (C394026) ~EUR 0.1; bags, box, printed card
+   Screws M3/M4/M5, 2 x 625 bearing, magnet ~EUR 1.0; bags, box, printed card
    ~EUR 0.8.
 
 6. PACKING AND CHECKING IN LATVIA (estimate)
@@ -76,7 +90,7 @@ vibration motor (both with plugs), the cables, the screws, bearings, magnet and 
    Assembled board (JLCPCB + DHL)            ~9.0   (real quote; SMD headers -0.1)
    Stepper with PH lead                       5-8   (real listing prices + shipping estimate)
    Vibration motor with PH lead            0.5-1.5
-   Cables (6P + 3P)                           0.5   (real)
+   Cables (6P + 3P, 1.25 mm)                  0.35  (real)
    Small parts + packaging                   ~1.9   (estimate)
    Import duty / handling                    ~0.5
    Packing and checking in LV               0-2.0   (own time = 0)
