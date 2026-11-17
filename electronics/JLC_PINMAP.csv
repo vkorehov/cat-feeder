@@ -1,6 +1,4 @@
 lcsc,ee_pad,our_pad,reason
-C2286,1,2,KT-0603R: EasyEDA pad 1 is the anode; our footprint pad 1 is the cathode
-C2286,2,1,KT-0603R: EasyEDA pad 2 is the cathode; our footprint pad 2 is the anode
 C131280,1,2,IR26-21C/L110/CT: EasyEDA pad 1 is the cathode; our footprint pad 2 is the cathode (pad 1 = anode, as the sheet symbol)
 C131280,2,1,IR26-21C/L110/CT: EasyEDA pad 2 is the anode; our footprint pad 1 is the anode
 C965860,1,2,XL-1606SURC: EasyEDA pad 1 is the cathode; our footprint pad 2 is the cathode (pad 1 = anode, as the sheet symbol)

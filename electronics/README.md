@@ -158,10 +158,12 @@ dots (the 3D model's leads ran past them). Repaired, 34 pads in 8 libraries: DRV
 capacitors (0.5 x 0.54). The pin check compares positions only: run this check too after generating a footprint.
 The board needs Tools > Update From PCB Libraries for these eight, a rule check, and new fabrication outputs.
 
-## JLCPCB order files (2026-11-16)
+## JLCPCB order files (version 2, 2026-11-18)
 
 Upload: `catfeeder_fab.zip` (Gerbers and drill files as Altium wrote them, outline from the ODB++ profile),
-`BOM_ASSEMBLY.csv` (34 part numbers), `PickPlace_catfeeder.csv` (63 placements, all on top). Rebuild after every export:
+`BOM_ASSEMBLY.csv` (41 part numbers), `PickPlace_catfeeder.csv` (79 placements, all on top; verify_jlc_cpl: 79 ok, 0 fail).
+No through-hole parts: the only plated holes are the 215 vias (0.3) and the USB-C's 4 shell slots (0.8; C165948 is
+placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuild after every export:
 
     S=~/.claude/skills/find-cheapest-part/scripts
     python3 $S/refresh_pnp.py --sheets "*.SchDoc" "Project Outputs for catfeeder/Pick Place for catfeeder.csv"
@@ -176,6 +178,6 @@ Version 1: hand-soldered (not in the files): the JST headers, IR LEDs D2 D3 D5 D
 fitted. On the bottom side only D10, J3, J4 and the PR1 pads: assembly is top side only.
 Version 2 (sheets since 2026-11-17): every part is surface-mount and placed by JLCPCB, all on the top layer once J3 / J4
 move there; only PR1 (bare programming pads) and CT1 (not fitted) stay out. No hand soldering, no JT.
-Rotation corrections (`JLC_ROTATION.csv`): Q5, Q6, U2 +180 (SOT-23 of LEAKCAM.PcbLib against EasyEDA's). D1's pads are
-numbered the other way round than EasyEDA's (`JLC_PINMAP.csv`), its rotation is right as exported.
+Rotation corrections (`JLC_ROTATION.csv`): Q5, Q6, U2 +180 (SOT-23 of LEAKCAM.PcbLib against EasyEDA's). D1, D10 and
+D2 D3 D5 D6 have their pads numbered the other way round than EasyEDA's (`JLC_PINMAP.csv`); their rotation is right as exported.
 R22 is 510k C11616 (fee-free) since 2026-11-16: the 511k part had a 10,000 minimum; 3V3_SLEEP stays 3.30 V.
