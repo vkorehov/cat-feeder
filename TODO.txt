@@ -27,12 +27,11 @@ Board layout in Altium (user)
 - One-sided assembly: DONE in the layout of 2026-11-17 (only PR1, bare pads, on the bottom).
 - MH3: clear (done). MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5)
   on the top side would sit on them; fine if the heads are on the bottom side, else move the holes or the headers.
-- Review 2026-11-17 findings: L3 (TPS63802 inductor) pads joined by 0.15 / 0.25 mm tracks: widen to the pad width or a
-  small pour; JB1.2 BAT leaves on one 0.5 mm track (1.46 A at +10 C; the stepper's both-windings push is 2.2-2.7 A):
-  widen to >= 1 mm where there is room; six BAT vias with no BAT copper on the bottom (40.8, 63.1 / 37.8, 62.5-63.8):
-  remove the unused ones.
-- Attach the 8 STEP models (electronics/README.md table) to the version 2 libraries in Altium, then Update From PCB
-  Libraries.
+- Review 2026-11-18: L3 pads on pours (done); BAT has a bottom region + top fill, so its vias are used. Open: the
+  JB1.2 -> U1 BAT path width incl. pours (needs an ODB++ export to measure; >= 1 mm wanted for the 2.2-2.7 A push).
+- 3D models attached to the 8 version 2 libraries (done 2026-11-18).
+- Export ODB++ again (catfeeder.tgz is version 1) for the pour check and verify_jlc_cpl; regenerate the JLCPCB BOM/CPL.
+- catfeeder.PrjPcb lists CAMtastic12.Cam / CAMtastic13.Cam, not in the repo: remove from the project or commit them.
 - Panel: mouse bites between the controller and the two sensor boards (broken apart by hand in Riga).
 - Then a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
 
