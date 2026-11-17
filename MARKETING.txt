@@ -1,0 +1,143 @@
+CAT FEEDER AS A DIY PRODUCT: COST AND MARKET NOTES
+Status 2026-11-16. Prices in USD, before EU VAT and import duty.
+
+1. ASSEMBLED BOARD, REAL JLCPCB QUOTES (2026-11-16)
+   Quoted in the JLCPCB account with the order files from electronics/ (catfeeder_fab.zip; BOM and CPL that
+   include the through-hole parts for hand soldering). Standard PCBA, top side, one board per piece (not panelized),
+   JLCPCB adds 5 mm edge rails (71 x 75 mm), OSP finish, 2 layers, 1.6 mm.
+   Not placed in either quote: Y3 (crystal, flagged by JLCPCB, ~$0.11) and the bottom-side parts D10, J3, J4.
+
+                                      100 boards        1000 boards
+   PCB (boards + rails)                    49.30             407.75
+   Setup fee                               25.75              25.75
+   Stencil                                  8.27               8.27
+   Components                             631.79 (39)      3630.18 (38, see note)
+   Feeders loading fee                     51.15              49.60
+   SMT assembly                            39.16             216.66
+   Hand-soldering setup                     3.61               3.61
+   Manual (through-hole) assembly          54.83             383.95
+   Single board assembly surcharge          -                187.99
+   Packaging                                0.66               2.10
+   JLCPCB total                           864.52            4915.86
+   Shipping weight                       9.14 kg           90.14 kg
+
+   Note, 1000 boards: JLCPCB had too little stock of U11, the Ai-M62-CBS (BL616) module C41368035, so the
+   1000 quote left it out. It is the most expensive part: $2.08 per board at 100. Adding about $2.0 per board:
+
+                                      100 boards        1000 boards
+   JLCPCB total incl. module              864.52           ~6,900
+   Per board                               $8.65            ~$6.9
+   + Y3 and bottom parts                  ~$0.2            ~$0.2
+   + DHL shipping (estimate)        ~$80-120 total     ~$800-1000 total (JLCPCB estimate for the bare boards
+                                                         alone at 1000: $295 for 18.7 kg)
+   Assembled board, landed            ~$9.6-10          ~$7.8
+
+   For comparison: the 2-board prototype order cost about $55 per board.
+
+   Panelized data point (real quote, 4 x 3 panel 254 x 195 mm, 15 panels = 180 boards):
+     PCB $75.50, setup $25.75, stencil $8.27, components $743.57 (38, module missing again), feeders $49.60,
+     SMT $55.99, hand-soldering setup $3.61, manual assembly $98.39, packaging $0.71: total $1061.39, 8.01 kg.
+     With the module (~$374): ~$1435 = ~$8.0 per board. Panels cut SMT from $0.39 to $0.31 per board, drop the
+     single board surcharge, and weigh less (8.0 kg for 180 boards against 9.1 kg for 100 single boards).
+   JLCPCB stock of the module was between 100 and 180 on 2026-11-16: above ~100 boards it must be bought ahead.
+
+   Approximate 1000 panelized, module included: ~$6,500 total, ~$6.5 per board before shipping (single-board
+   quote minus the surcharge and part of the SMT cost, plus the module).
+
+   Components per board: $6.32 at 100, ~$5.7 at 1000 (incl. module). The five parts that barely get cheaper:
+     Ai-M62-CBS module U11      2.08 (100)   n/a at JLCPCB stock (1000)
+     DRV8833PWPR U4             1.09          1.00
+     BQ24072RGTR U1             0.65          0.57
+     TPS63802DLAR U5            0.58          0.54
+     buzzer BZ1                 0.31          0.23
+   Fixed costs per order (setup, stencil, feeder loading) are ~$85: $0.85 per board at 100, nothing at 1000.
+
+   At 1000: panelize (JLCPCB offers a 4 x 3 panel). That removes the single board surcharge ($188) and cuts SMT
+   and rail cost; not quoted yet. Order the module in advance (JLCPCB global sourcing or consigned stock).
+
+2. EVERYTHING ELSE PER FEEDER (estimates, China prices at 100 units)
+   Stepper motor 16HS2405                    5-7
+   Vibration motor                           ~1.5
+   JST PH cables, ~7 pre-crimped             ~1.2
+   Screws M3/M4/M5, 2 x 625 bearings,
+   magnet, NTC                               ~1.5
+   LiPo cell 1000 mAh                        ~3 (better left out of a kit, see 4)
+   Box, bags, printed card                   ~1
+   Bulk freight to Latvia                    ~2
+   Subtotal                                  ~15-17
+   Printed parts: ~170 g ABS (~$3 material) but ~27 h of printing per feeder. 100 feeders = ~2,700 printer
+   hours. Better to sell the STL files and let buyers print. Injection moulds (~$10-20k for 6-8 parts) only pay
+   from ~1000 units. HT DN50 pipe: cheaper from a local hardware store than shipped.
+
+3. KIT COST, ROUGHLY
+   100 kits:   board ~$10 + rest ~$15-17   = ~$25-27 per kit, without printed parts, before VAT
+   1000 kits:  board ~$8  + rest ~$12-14   = ~$20-22 per kit
+
+4. EU RULES FOR SELLING IT
+   DECIDED 2026-11-16: certified radio module + our own Declaration of Conformity, no paid lab testing for the
+   first batch (the usual way for small makers). To do:
+   - module certificate FOUND: docs/compliance/Ai-M62_series_CE-RED_CTB231213041REX-ZS.pdf, a RED
+     "Verification of Conformity" by Shenzhen CTB Testing Technology, 2023-12-19, names Ai-M62-CBS among 23
+     models. Covers EN IEC 62368-1:2020 (report CTB231213055RSX), EN IEC 62311:2020 + EN 50665:2017
+     (CTB231213040RHX), EN 301 489-1 V2.2.3 + draft EN 301 489-17 V3.2.5 (CTB231213041REX),
+     EN 300 328 V2.2.2 (CTB231213042RFX / CTB231213043RFX). Source:
+     https://docs.ai-thinker.com/en/certificate/#ai_m62 (series CE-RED link). It is a test lab's statement,
+     not a notified-body certificate: fine as evidence for our own DoC;
+   - ask Ai-Thinker for those five test reports (not published, only the certificate is) for the technical file;
+   - since 2025-08-01 RED also has cybersecurity requirements for internet-connected radio products
+     (Delegated Regulation 2022/30, standard EN 18031-1, plus -2 for personal data). The module certificate
+     (2023) does not cover them and cannot: they concern our firmware (no default passwords, secure updates,
+     protected credentials). Self-assessment against EN 18031 is possible, but some options in the standard
+     (e.g. letting the user skip setting a password) remove that and need a notified body: design the
+     firmware to avoid them;
+   - write the DoC: RED 2014/53/EU, citing the module's reports plus EN 62368-1 (safety), EN 301 489-1/-17 (EMC)
+     and EN 62479 (RF exposure) for the whole device; RoHS;
+   - technical file: schematic, BOM, module documents, risk assessment, manual with safety notes;
+   - CE mark plus our name and address on the board or box (we are the EU manufacturer, no EU representative
+     needed); GPSR details on every listing (Amazon and eBay remove listings without them);
+   - WEEE registration in Latvia and wherever a marketplace asks for it (e.g. Amazon DE/FR);
+   - optional later: EMC pre-scan (~EUR 1-2k) once volume justifies it.
+   Background:
+   No hobby exemption: a Wi-Fi/BLE product sold to consumers, also as a kit, needs CE under the Radio Equipment
+   Directive (excluded only: evaluation kits for professionals used solely in R&D facilities). The certified module
+   lets us reuse its radio test reports; we still need EMC and safety for the whole product, a Declaration of
+   Conformity and the CE mark. Self-declaration with harmonised standards needs no notified body: about EUR 0-2k
+   (optional EMC pre-scan).
+   Also: WEEE registration, GPSR (product safety info, EU contact), and battery registration only if a cell is
+   shipped. Shipping LiPo cells also brings dangerous-goods rules: a kit without the cell avoids both; the buyer
+   adds a standard 503550 cell.
+
+5. PRICE AND CHANNELS
+   DECIDED 2026-11-16: the kit ships without the battery and without printed parts (STL download). ESPHome
+   support to be investigated (BL616 has none today).
+   Kit (assembled board, motor, cables, screws, STL download): ~EUR 59-79.
+   Fully printed feeder: ~EUR 119-149.
+   Ready-made feeders sell for EUR 30-80, so the kit sells on what they lack: fits standard HT pipe and any hopper,
+   fill sensors, Wi-Fi/BLE, open firmware.
+   Where: Tindie, Crowd Supply or Kickstarter (tests demand before building 100), Etsy, Printables/Thingiverse for
+   reach, maker and pet forums.
+   Weak spot: Home Assistant users expect ESP32 + ESPHome; BL616 has no ESPHome. Plan a firmware that speaks MQTT /
+   Home Assistant discovery directly. Matter on BL616 not checked yet; if it works it is a strong selling point.
+
+6. SAME BOARD, MORE PRODUCTS (ideas)
+   The board = Wi-Fi/BLE, LiPo + USB-C charging, DRV8833 (one stepper or two DC motors, ~1.5 A per channel),
+   IR beam sensors, NTC input, buzzer, vibration motor output. Good for things that move a few times a day on
+   battery; not for continuous heavy loads.
+   Best fits (same board, new firmware + mechanics):
+   - chicken coop door: open/close by time or sunrise, beam sensors confirm the end positions, solar on USB input;
+     commercial ones EUR 100-200; likely the best second product;
+   - aquarium / pond fish feeder: the feeder auger scaled down, food level by IR;
+   - plant watering / small hydroponics: pump or valve on the driver, reservoir level by IR, NTC temperature;
+   - motorized roller blind (light blinds only, driver current);
+   - treat dispenser / training feeder (buzzer cue), an add-on to the cat feeder.
+   Niches: mailbox notifier, bird feeder seed level, pill reminder carousel (sold as a reminder, never as a medical
+   device), camera slider / time-lapse turntable, telescope focuser (needs ASCOM/INDI), beehive entrance counter.
+   Strategy: one PCB and one BOM, a firmware profile + printed parts per product (keeps the 1000-board price);
+   also sell the board alone as a battery Wi-Fi motor + sensor controller (needs ESPHome to sell well).
+   Order: cat feeder, then coop door, then fish feeder.
+
+7. OPEN
+   - Y3: JLCPCB flags C32346 though LCSC has stock; check before a real order.
+   - D10, J3, J4 sit on the bottom: top-side assembly does not place them (two-sided order or hand soldering).
+   - Quote the 1000 run panelized, with the module included.
+   - Real shipping prices (JLCPCB shows them only at checkout).
