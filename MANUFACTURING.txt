@@ -26,8 +26,12 @@ vibration motor (both with plugs), the cables, the screws, bearings and magnet. 
      Also gone: the film NTC (C394026, ~EUR 0.1) and soldering it by hand in Latvia.
    The 1.25 mm parts are 3.6 mm high and narrower than the THT headers: they fit under the board on the 5.7 mm posts
    as they are. Only JB1 (2.0 mm, 5.6 mm high) needs room: decided with the layout (TODO.txt).
-   The rest of the THT joints (16 per board: IR LEDs D2 D3 D5 D6, phototransistors Q1-Q4, plus the red LED D10) are
-   the next step to SMD: then no hand soldering at JLCPCB at all (-$0.21 a board and -$3.61 an order).
+   - the last THT parts are SMD too (sheets done 2026-11-17): IR emitters D2 D3 D5 D6 Everlight IR26-21C/L110/CT
+     (C131280, $0.038, was IR204C-A-L $0.041), phototransistors Q1-Q4 PT26-21C/TR8 (C73930, $0.070, was PT204-6B
+     $0.037), red LED D10 reverse-mount XL-3216SURC-FB (C3646938, $0.010, shines through a hole in the board).
+     Parts +$0.10 a board ($0.44 against ~$0.34), the remaining hand soldering (18 joints ~$0.24 + $3.61 setup an
+     order) goes: about -$0.17 a board. With the headers: no hand soldering at JLCPCB at all, about -$0.37 a board,
+     ~-$37 per 100, plus no NTC to solder in Latvia. (One more Extended part type than before: +$3 an order.)
    J3 / J4 on the sensor boards go to the top layer, so every SMD part is on one side: one-sided assembly (a second
    assembled side costs ~$34 an order).
 

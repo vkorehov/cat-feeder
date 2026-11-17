@@ -32,6 +32,15 @@ Project libraries
     the seat blocks for the 3.6 mm bodies, clear of the LED column (x 0) and the M3 holes (+-7.25, +-7.0), mouths at a
     free board edge.
   Check the cell's plug against JB1: pad 1 = GND, pad 2 = BAT, pad 3 = NTC (as on the sheet).
+- All parts surface-mount (version 2, 2026-11-17, sheets done): IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280),
+  phototransistors Q1-Q4 PT26-21C/TR8 (C73930), D10 reverse-mount red XL-3216SURC-FB (C3646938); THT libraries removed.
+  In Altium: Update PCB; D10 on the TOP layer with a board cut-out ~2.0 x 1.8 mm between its pads (it shines through to
+  the tray notch side); emitters / receivers centred on the old LED positions (0, +-3.5 / +-10.5 on the sensor board).
+  Mechanics: the sensor boards now lie flat on their seat (no LED leads in the wall holes, no flange channel); the
+  3.2 mm wall holes become apertures in front of the 1206 domes. Test the light budget and cross-talk on a printed
+  seat before ordering (20 deg emitter, 4 beams 7 mm apart).
+  Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1 only (electronics/README.md); run verify_jlc_cpl.py with
+  JLC_PINMAP.csv (IR26 and XL-3216 have pads 1 / 2 renumbered: pad 1 = anode).
 - Battery with its own NTC (version 2, 2026-11-17): 3-wire LiPo, 10 k NTC (B 3435, as BQ24072's TS expects),
   PH 2.0 3-pin plug wired GND / BAT / NTC = JB1 pins 1-3. Without an NTC (a 2-wire cell) TS floats and U1 does not
   charge: say so in the kit's instructions, or add a 10 k from TS to GND as a fit-on-demand part.
