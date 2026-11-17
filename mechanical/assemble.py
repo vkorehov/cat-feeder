@@ -15,7 +15,7 @@ ASM = globals().get("ASM", "feeder")
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
          "axle_spacer", "axle_spacer"]
-FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug", "ntc"]   # finished product: Hall sensor on the controller board, fill sensor boards
+FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug"]   # finished product: Hall sensor on the controller board, fill sensor boards
 PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
@@ -66,10 +66,10 @@ PLACE.update({
     "battery-1": (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T, -BAT_L / 2)),   # flat on the tray, above the board
     "battery_clip-1": (SAME, (0, -MID_H + TRAY_Y + TRAY_T + BAT_T + 0.2, 0)),          # screwed over the cell
     # fill sensors: the emitter board (IR LEDs D2 D3 D5 D6, J4) on the +Z seat, the receiver board (Q1-Q4, J3) on the -Z seat
-    "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (10.0, 12.84, 0)),
-    "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (10.0, 39.52, 0)),
+    # board centres in Altium: version 2 boards 22.47 wide (x -0.5 .. 21.97), 25.68 high (2026-11-17)
+    "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (10.735, 12.84, 0)),
+    "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (10.735, 39.52, 0)),
     "usb_plug-1": (PLUG_IN, (PCB_X0 + USB_X, -MID_H + USB_Y, PCB_W / 2 + 0.3)),   # LEAKCAM's USB-C plug in the board's receptacle, pushed in from +Z
-    "ntc-1": (SAME, (NTC_X, -MID_H + PCB_TOP_Y - PCB_T - 0.4, NTC_Z)),   # film NTC: legs in JT, film over the tray's edge, under the cell
 } if ASM == "feeder" else {
     "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
     "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),
