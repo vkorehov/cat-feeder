@@ -17,15 +17,13 @@ Parts to add to the controller board
 
 Project libraries
 - PT204-6B and IR204C-A-L libraries: in catfeeder.PrjPcb since 2026-11-15 (done).
-- Wire-to-board headers SURFACE-MOUNT since 2026-11-17 (version 2; no hand soldering at JLCPCB), all from XUNPU:
-  JB1 battery WAFER-PH2.0-3PWB (C3029441, 2.0 mm: cell current above 1 A; 1 GND, 2 BAT, 3 TS = cell NTC, JT removed); JB2 vibration motor, J1 / J2, J3 / J4,
-  J5 stepper WAFER-MX1.25-2/3/4/6PWB (C3029359 / C3029360 / C3029361 / C3029363, 1.25 mm, 1 A, "JST 1.25" =
-  PicoBlade cables). Libraries in electronics/, in catfeeder.PrjPcb; THT libraries removed. In Altium: Design >
-  Update PCB (footprints swap), then place:
-  - 1.25 mm parts are 3.6 high, 5.25 deep, width pins x 1.25 + 5 (2P 7.5, 3P 8.75, 4P 10.0, 6P 12.5): lower and
-    narrower than the THT ones, so the row along the edge and the 0.9 mm to the deck stay as they are;
-  - JB1 (2.0 mm, 3 pins) is 5.6 high and 10.0 wide: on the bottom layer (faces up) under the tray (5 mm limit there) or on the
-    top layer with 0.1 mm to the deck: posts +0.6 mm or the tray up, decide with the layout;
+- Wire-to-board headers SURFACE-MOUNT since 2026-11-17 (version 2; no hand soldering at JLCPCB): all seven 1.25 mm
+  XUNPU WAFER-MX1.25-2/3/4/6PWB (C3029359 / C3029360 / C3029361 / C3029363, "JST 1.25" = PicoBlade cables, 1 A per
+  pin), one family, all or nothing: JB1 battery 3-pin (GND / BAT / NTC, JT removed), JB2 vibration motor, J1 / J2,
+  J3 / J4, J5 stepper. Libraries in electronics/, in catfeeder.PrjPcb; THT and 2.0 mm libraries removed. In Altium:
+  Design > Update PCB (footprints swap), then place:
+  - 3.6 high, 5.25 deep, width pins x 1.25 + 5 (2P 7.5, 3P 8.75, 4P 10.0, 6P 12.5): lower and narrower than the THT
+    headers, so the row along the edge and the 0.9 mm to the deck stay as they are (no post change);
   - mouths flush with the board edge, tabs soldered (they take the plug force);
   - J3 / J4 (sensor boards) to the TOP layer (user 2026-11-17): then every SMD part is on top, one-sided SMT only (a
     second assembled side is ~$34 an order). The top is the LED side, facing the seat block on the chamber: pockets in
@@ -42,7 +40,7 @@ Project libraries
   Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1 only (electronics/README.md); run verify_jlc_cpl.py with
   JLC_PINMAP.csv (IR26 and XL-3216 have pads 1 / 2 renumbered: pad 1 = anode).
 - Battery with its own NTC (version 2, 2026-11-17): 3-wire LiPo, 10 k NTC (B 3435, as BQ24072's TS expects),
-  PH 2.0 3-pin plug wired GND / BAT / NTC = JB1 pins 1-3. Without an NTC (a 2-wire cell) TS floats and U1 does not
+  1.25 mm 3-pin plug wired GND / BAT / NTC = JB1 pins 1-3. Without an NTC (a 2-wire cell) TS floats and U1 does not
   charge: say so in the kit's instructions, or add a 10 k from TS to GND as a fit-on-demand part.
   In Altium: Update PCB removes JT; route TS from U1.1 to JB1.3.
 - Home Hall switch: DRV5032FADBZR, JLCPCB C140921 (Extended), library electronics/DRV5032FA.SchLib (in catfeeder.PrjPcb),

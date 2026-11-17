@@ -9,23 +9,23 @@ vibration motor (both with plugs), the cables, the screws, bearings and magnet. 
    included), see MARKETING.txt section 1. Per board $8.65; with Y3 and bottom parts ~$0.2 and DHL ~$1: ~$9.9.
 
    Changes made 2026-11-17 (sheets and libraries done; the board layout still has to follow in Altium):
-   - all wire-to-board headers surface-mount, from XUNPU: JB1 battery 2.0 mm 3-pin (cell current above 1 A), the
-     other six 1.25 mm ("JST 1.25" = Molex PicoBlade compatible, 1 A per pin);
+   - all seven wire-to-board headers surface-mount, XUNPU 1.25 mm ("JST 1.25" = Molex PicoBlade compatible, 1 A per
+     pin), one family on the board (all or nothing); the battery's 1.1-1.4 A for seconds is above the rating, accepted;
    - JB1 has 3 pins: GND, BAT, NTC of a 3-wire cell; the separate NTC header JT and the film NTC are gone.
    Effect, from the quote's own unit prices and LCSC prices at 100:
                                         THT JST (quoted)           SMD XUNPU (new)
-     JB1 battery                        C173752 2P $0.0318         C3029441 PH2.0 3P $0.0671
+     JB1 battery                        C173752 2P $0.0318         C3029360 1.25 3P  $0.0468
      JB2 vibration motor                C173752 2P $0.0318         C3029359 1.25 2P  $0.0389
      J2, J4 (3P)                        C157929 $0.0329 x2         C3029360 1.25 3P  $0.0468 x2
      J5 stepper (4P)                    C157926 $0.0591            C3029361 1.25 4P  $0.0534
      J1, J3 (6P)                        C157920 $0.0581 x2         C3029363 1.25 6P  $0.0655 x2
-     Parts per board                    $0.30                      $0.38          (+$0.08)
+     Parts per board                    $0.30                      $0.36          (+$0.06)
      Hand soldering per board           26 of 42 joints: ~$0.34    0              (-$0.34)
      SMT placement (~40 pads more)      -                          ~$0.06         (+$0.06)
-     Net                                                                          about -$0.20 per board, -$20 per 100
+     Net                                                                          about -$0.22 per board, -$22 per 100
      Also gone: the film NTC (C394026, ~EUR 0.1) and soldering it by hand in Latvia.
    The 1.25 mm parts are 3.6 mm high and narrower than the THT headers: they fit under the board on the 5.7 mm posts
-   as they are. Only JB1 (2.0 mm, 5.6 mm high) needs room: decided with the layout (TODO.txt).
+   as they are (no change to the printed parts for the headers).
    - the last THT parts are SMD too (sheets done 2026-11-17): IR emitters D2 D3 D5 D6 Everlight IR26-21C/L110/CT
      (C131280, $0.038, was IR204C-A-L $0.041), phototransistors Q1-Q4 PT26-21C/TR8 (C73930, $0.070, was PT204-6B
      $0.037), red LED D10 reverse-mount XL-3216SURC-FB (C3646938, $0.010, shines through a hole in the board).
@@ -44,7 +44,7 @@ vibration motor (both with plugs), the cables, the screws, bearings and magnet. 
      (not fitting: Waillynice 25 mm body, 6 mm shaft, EUR 3.68; Shengyang 39BYGH28 0.8 A, EUR 2.30)
    AliExpress single pieces for comparison: XHGMAK OK39STH20-0404AC EUR 12.39 + 6.71 shipping; "39BYGH20" EUR 15.99 +
    9.59: Alibaba at 100 is 3-4x cheaper.
-   Ask the supplier for the lead made to order: 150 mm (measure in the assembly), PH 2.0 4-pin housing, wire order
+   Ask the supplier for the lead made to order: 150 mm (measure in the assembly), 1.25 mm (PicoBlade) 4-pin housing, wire order
    A+ A- B+ B- = J5 pin 1-4. Usually free or ~EUR 0.1-0.3 at 100. Then no separate motor cable is needed.
    Ask for winding resistance and holding torque in writing and a sample of 2 first.
    Estimate per motor landed: EUR 3.5-5.5 + shipping ~EUR 1.5-2.5 (12 kg express; one listing quotes EUR 59.87 for 10
@@ -56,19 +56,23 @@ vibration motor (both with plugs), the cables, the screws, bearings and magnet. 
      Shantou Jiali JL-A1027 10 x 2.7 coin                              EUR 0.24-0.37  MOQ 5
      Yichang Flourishing 1027 coin with JST 1.25 plug                   EUR 0.60/pair  MOQ 100 (wrong plug family)
    A 10 mm coin shakes much less than the 29 mm disc: before changing the type, test whether it still frees stuck food.
-   Ask for the present motor (or a 20-30 mm flat ERM) with a 100 mm lead and a PH 2.0 2-pin housing.
+   Ask for the present motor (or a 20-30 mm flat ERM) with a 100 mm lead and a 1.25 mm (PicoBlade) 2-pin housing.
+   Found with a 1.25 mm plug already (Alibaba, real 2026-11-17): Yichang Flourishing 1027 coin, 3 V, 13000 rpm, JST 1.25,
+   EUR 0.60 a pair, MOQ 100 pairs; Shenzhen Xinhailong 1020 coin, 1.25 terminal, EUR 0.19-0.39, MOQ 100.
    Estimate landed: EUR 0.5-1.5.
 
 3b. BATTERY: 3-WIRE LIPO WITH ITS OWN NTC (version 2; the kit still ships without it, MARKETING.txt)
    Needed: 3.7 V LiPo with protection board, 10 k NTC (B 3435 as the BQ24072's TS input expects; B 3950 reads a few
-   degrees off), 2.0 mm (PH) 3-pin plug wired 1 GND, 2 BAT, 3 NTC; the size the battery tray takes (503450 /
+   degrees off), 1.25 mm 3-pin plug wired 1 GND, 2 BAT, 3 NTC; the size the battery tray takes (503450 /
    503550, 5 x 34 x 50 mm, 1000-1200 mAh). A 2-wire cell does not charge (TS open): the kit instructions must say so.
    AliExpress, real, 2026-11-17:
-     Battery-lucky Store 604050 1500 mAh, with NTC, 3-pin plug (pitch not stated)   EUR 8.19 one, EUR 53.69 / 20 =
+     Battery-lucky Store 604050 1500 mAh, NTC 10 k B3435, plug "1.25-3P ultra-thin"   EUR 8.19 one, EUR 53.69 / 20 =
        EUR 2.68 each, free shipping, 12707 in stock (1005006173948444); 6 x 40 x 50 mm: thicker and wider than the
        tray's cell
      POWER Battery Factory 803450 1500 mAh, 1.25 mm 3-pin plug, NTC not stated      EUR 6.03 one, EUR 19.49 / 8
-       (1005008347608135); 8 mm thick
+       (1005008347608135); 8 mm thick; the seller ships 1.25 mm 3-pin by default and makes custom plugs
+     ISUNOO 803450 1800 mAh, 1.25 mm 3-pin plug, NTC not stated                     EUR 4.69 one (1005012277739629)
+   Only the Battery-lucky cell states the NTC; ask the other two what the third wire is before buying.
    At 100 the usual route is a cell maker on Alibaba with the plug and wire order made to order (estimate
    EUR 1.5-2.5 a cell); cells ship as dangerous goods (UN3480/3481), so for kits that ship without a cell the
    instructions name the exact cell (link a listing whose plug and wire order match JB1).
