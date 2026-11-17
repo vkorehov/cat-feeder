@@ -1,5 +1,5 @@
 CAT FEEDER: MANUFACTURING AT 100 KITS, AND WHAT MAKES IT CHEAPER
-Status 2026-11-17. The kit is packed and checked in Latvia (Riga). It holds the assembled board, the stepper and the
+Status 2026-11-17, for VERSION 2 (version 1, THT headers, prints and is built as it is). The kit is packed and checked in Latvia (Riga). It holds the assembled board, the stepper and the
 vibration motor (both with plugs), the cables, the screws, bearings, magnet and NTC. No battery and no printed parts
 (STL download), as decided in MARKETING.txt. Prices are before VAT. Rate used: 1 EUR = 1.10 USD.
 "Real" = read from a quote or a shop page on that date. "Estimate" = not looked up yet.

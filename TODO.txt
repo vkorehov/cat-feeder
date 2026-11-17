@@ -24,7 +24,8 @@ Project libraries
     the row JB2 / J2 / J5 / J1 along the edge (6.9 ... 47.0 now) needs ~6 mm more: 6.9 ... ~53, still inside the
     ground plane (54) but check MH4 at 51.0 and the 7 x 7 post area;
   - 5.6 mm high (THT 4.8): under the board (top layer, faces down) only 0.1 mm stays to the deck on the 5.7 mm posts:
-    posts +0.6 mm (6.3) in mid_lower, or the headers on the other layer (see MANUFACTURING.txt);
+    posts +0.6 mm (6.3) in mid_lower, or the headers on the other layer (see MANUFACTURING.txt). This is version 2:
+    the version 1 printed parts (printing 2026-11-17) and the THT board stay as they are;
   - mouth flush with the board edge, tabs soldered (they take the plug force).
   Check the cell's plug polarity against JB1 pad 1 = BAT, pad 2 = GND.
 - Home Hall switch: DRV5032FADBZR, JLCPCB C140921 (Extended), library electronics/DRV5032FA.SchLib (in catfeeder.PrjPcb),
