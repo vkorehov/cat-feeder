@@ -5,3 +5,5 @@ C131280,1,2,IR26-21C/L110/CT: EasyEDA pad 1 is the cathode; our footprint pad 2 
 C131280,2,1,IR26-21C/L110/CT: EasyEDA pad 2 is the anode; our footprint pad 1 is the anode
 C965860,1,2,XL-1606SURC: EasyEDA pad 1 is the cathode; our footprint pad 2 is the cathode (pad 1 = anode, as the sheet symbol)
 C965860,2,1,XL-1606SURC: EasyEDA pad 2 is the anode; our footprint pad 1 is the anode
+C965862,1,2,XL-1606UYC: EasyEDA pad 1 is the cathode; our footprint pad 2 is the cathode (pad 1 = anode, as the sheet symbol)
+C965862,2,1,XL-1606UYC: EasyEDA pad 2 is the anode; our footprint pad 1 is the anode

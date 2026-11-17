@@ -9,6 +9,7 @@ Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
   - fill level optics: IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280), phototransistors Q1-Q4 PT26-21C/TR8
     (C73930), switched by Q5 AO3400A;
   - D10 red SIDE-VIEW XL-1606SURC (C965860), top layer at the board edge beside the USB-C, shining sideways.
+  - D1 charging LED yellow SIDE-VIEW XL-1606UYC (C965862, on while charging, hardware); red D10 = faults only.
 - Drawn and reviewed: charger BQ24072 + TPS63802, boost MT3608 9.4 V for the stepper (R19 100 k / R20 6.8 k), DRV8833,
   Hall DRV5032FA (U2 + C4), vibration motor switch (Q6, D7, C5), beeper SMD9018, USB ESD diodes D4 / D9, BL616 module.
 - PR1 programming pads stay (first firmware by hand in Riga, decided 2026-11-17); CT1 not fitted.
@@ -20,17 +21,24 @@ Board layout in Altium (user)
 - Headers 5.6 high, 7.59 deep, width pins x 2 + 4 (2P 8, 3P 10, 4P 12, 6P 16): mouths flush with the board edge, tabs
   soldered; check the row along the edge against the posts and the USB-C (the bodies are wider than the THT ones).
 - Route TS from U1.1 to JB1.3.
-- D10: top layer at the board edge beside the USB-C, lens (long side) flush with the edge; no cut-out.
-- Sensor boards: J3 / J4 to the TOP layer; emitters / receivers centred on the old LED positions (0, +-3.5 / +-10.5).
-- One-sided assembly: the controller board is mounted top layer DOWN and JB1 (battery header) and U2 + C4 (Hall) sit on
-  the BOTTOM layer. Either move them to the top (JB1's plug then enters from the deck side; U2 senses the magnet through
-  the 1.6 mm board: check DRV5032FA's threshold at the larger distance) or accept two-sided assembly (~$34 an order).
-  DECIDE before the new JLCPCB quote.
-- MH3 (27.1, 28.4) sits on the charger group: move the group, ~3.5 mm round the hole clear for the M3 head.
+- D10 and D1: top layer at the board edge beside the USB-C, lenses (long side) flush with the edge; no cut-out. D1's
+  land pattern differs from D10's (pads 0.6 x 0.8 at +-0.75).
+- Sensor boards: DONE (user 2026-11-17): 22.47 x 25.68, J3 / J4 on the top layer.
+- One-sided assembly: DONE in the layout of 2026-11-17 (only PR1, bare pads, on the bottom).
+- MH3: clear (done). MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5)
+  on the top side would sit on them; fine if the heads are on the bottom side, else move the holes or the headers.
+- Review 2026-11-17 findings: L3 (TPS63802 inductor) pads joined by 0.15 / 0.25 mm tracks: widen to the pad width or a
+  small pour; JB1.2 BAT leaves on one 0.5 mm track (1.46 A at +10 C; the stepper's both-windings push is 2.2-2.7 A):
+  widen to >= 1 mm where there is room; six BAT vias with no BAT copper on the bottom (40.8, 63.1 / 37.8, 62.5-63.8):
+  remove the unused ones.
+- Attach the 8 STEP models (electronics/README.md table) to the version 2 libraries in Altium, then Update From PCB
+  Libraries.
 - Panel: mouse bites between the controller and the two sensor boards (broken apart by hand in Riga).
 - Then a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
 
 Mechanics, version 2 (SolidWorks)
+- Sensor boards now 22.47 x 25.68 (was 21.0; LED column 0.27 right of the centre, holes 1 mm right): sensor seats and
+  sensor_board model; controller board MH4 2 mm nearer the middle (57.0, 49.0): its post moves.
 - Board posts in mid_lower +0.6 mm (the SMD PH headers are 5.6 high, the THT ones were 4.8 with 0.9 mm to the deck).
 - Vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
   sample first: weight sweep, current at 3.7 V).
@@ -53,4 +61,4 @@ Firmware notes (from the circuit)
   ~7.6 N.cm) only as a short push or on USB: the charger's battery path trips above ~2 A.
 - VMOT_EN (IO29) switches the MT3608 and the driver's nSLEEP together; asleep the FB divider draws ~31 uA from the cell.
 - Pin map (netlist 2026-11-17): HALL_IN IO11, VMOT_EN IO29 (100 k to GND), VIBRATOR_ON IO30, BUZZ GPIO22,
-  RED_LED GPIO21 (D10 via R26 100 R).
+  RED_LED GPIO21 (D10 via R26 100 R). Red D10 shows faults ONLY; charging is the yellow D1 (charger CHG pin, no firmware).
