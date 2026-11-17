@@ -36,6 +36,20 @@ Board layout in Altium (user)
 - Then a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
 
 Mechanics, version 2 (SolidWorks)
+- DONE 2026-11-18: feeder.SLDASM has the version 2 boards (pcb_real, sensor_emitter, sensor_receiver cut from the Altium STEP
+  of 2026-11-18; sensor centre x 10.735); NTC part removed. Interference: only touches (< 0.15 mm3): sensor boards on
+  their seats at z +-28.3..28.7, J2's corner on board post 0 (mid_lower).
+- OPEN, decided 2026-11-18: magnet moves over U2 (U2 now 15.0 along, 0.95 off centre; the magnet was at 10.0 on the
+  centre line). Needs an arm of >= 28.8 (now 26): it then runs 1.6 mm into the battery tray (same height). Tray and
+  battery cannot move out (0.7 mm to the antenna edge). Options: thin magnet finger under the tray (smaller magnet,
+  e.g. 5 x 2), or rework the battery place (604050 is 40 along the board: it clashes with the arm anyway).
+- OPEN, decided 2026-11-18: J2 and JB1 stay at the board's inner end, plugs fitted before the board is screwed down.
+  JB1 (z -1.4..8.6) faces the coupling bar's sweep (radius 8.5, 1.5 mm from the board end): a PH plug does not fit
+  there. J2's far half (beyond z -8.5) has room. Check with a plug block in the assembly.
+- OPEN: chamber wall holes for the SMD optics (3.2 mm holes were for 3 mm LEDs; domes now 1.9 high on the board face),
+  pockets in the seats for J3 / J4 (5.6 high, on the LED side now); board posts +0.6 for the 5.6 mm headers;
+  CONNECTORS, USB_X (12.69), MH4 (49.0), D1 / D10 side window, the old red LED notch in build_feeder.py.
+- 3D models sitting too low (fix in Altium): PT26 (Q1-Q4) z -1.17..0.68, should start at 0; D10 z -0.31..0.30.
 - Sensor boards now 22.47 x 25.68 (was 21.0; LED column 0.27 right of the centre, holes 1 mm right): sensor seats and
   sensor_board model; controller board MH4 2 mm nearer the middle (57.0, 49.0): its post moves.
 - Board posts in mid_lower +0.6 mm (the SMD PH headers are 5.6 high, the THT ones were 4.8 with 0.9 mm to the deck).
