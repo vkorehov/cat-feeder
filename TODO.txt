@@ -39,6 +39,8 @@ Project libraries
   seat before ordering (20 deg emitter, 4 beams 7 mm apart).
   Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1 only (electronics/README.md); run verify_jlc_cpl.py with
   JLC_PINMAP.csv (IR26 and XL-3216 have pads 1 / 2 renumbered: pad 1 = anode).
+- Version 2 mechanics: battery tray and clip for the decided cell 604050 (6 x 40 x 50, was 5 x 34 x 50); vibrator
+  mount for a 130-size cylinder motor (20 mm dia, eccentric weight) instead of the 29 mm disc ring.
 - Battery with its own NTC (version 2, 2026-11-17): 3-wire LiPo, 10 k NTC (B 3435, as BQ24072's TS expects),
   1.25 mm 3-pin plug wired GND / BAT / NTC = JB1 pins 1-3. Without an NTC (a 2-wire cell) TS floats and U1 does not
   charge: say so in the kit's instructions, or add a 10 k from TS to GND as a fit-on-demand part.

@@ -51,17 +51,25 @@ vibration motor (both with plugs), the cables, the screws, bearings and magnet. 
    motors) + duty 2.7 % = EUR 5-8.
 
 3. VIBRATION MOTOR
-   The current one is a 29 x 6.3 mm disc. Coin/ERM motors with leads and a plug are a standard factory option:
-     Leader Micro (Huizhou), 10 x 3.0 coin with custom PCB / leads     EUR 0.32-0.40  MOQ 100
-     Shantou Jiali JL-A1027 10 x 2.7 coin                              EUR 0.24-0.37  MOQ 5
-     Yichang Flourishing 1027 coin with JST 1.25 plug                   EUR 0.60/pair  MOQ 100 (wrong plug family)
-   A 10 mm coin shakes much less than the 29 mm disc: before changing the type, test whether it still frees stuck food.
-   Ask for the present motor (or a 20-30 mm flat ERM) with a 100 mm lead and a 1.25 mm (PicoBlade) 2-pin housing.
-   Found with a 1.25 mm plug already (Alibaba, real 2026-11-17): Yichang Flourishing 1027 coin, 3 V, 13000 rpm, JST 1.25,
-   EUR 0.60 a pair, MOQ 100 pairs; Shenzhen Xinhailong 1020 coin, 1.25 terminal, EUR 0.19-0.39, MOQ 100.
-   Estimate landed: EUR 0.5-1.5.
+   The current one is a 29 x 6.3 mm disc (measured). 10 mm phone coin motors are too weak to shake the food (user
+   2026-11-17); no 25-30 mm flat disc was found for sale. Strong small vibrators are cylinder motors with an eccentric
+   weight. Real listings 2026-11-17:
+     130 size (20 mm dia, ~25 mm long + weight), 3-6 V:
+       Zhejiang Shengyi, "Mini 130 Strong Vibration 20mm", Alibaba     EUR 0.09-0.11  MOQ 10
+         https://www.alibaba.com/product-detail/DC-3V-3-7V-4-2V_1601947644076.html
+       Shantou Jiali 130, eccentric weight, OEM, Alibaba                EUR 0.60-0.92  MOQ 10
+         https://www.alibaba.com/product-detail/130-DC-Vibration-Motor-3V-6V_1601926317463.html
+       Shenzhen Keshuo 130, brass weight, Alibaba                       EUR 0.87-1.15  MOQ 500
+         https://www.alibaba.com/product-detail/130-DC-Vibration-Motor-3V-3_1601751522772.html
+       AliExpress single pieces: https://www.aliexpress.com/item/1005012978010430.html (EUR 0.61)
+   Ask for leads with a 1.25 mm (PicoBlade) 2-pin plug, ~100 mm. Version 2 mechanics: the ring on mid_lower becomes a
+   clamp / cradle for a 20 mm cylinder with room for the turning weight; current ~0.1-0.3 A at 3.7 V (Q6 AO3400A
+   and D7 are fine), measure the real draw on a sample.
 
 3b. BATTERY: 3-WIRE LIPO WITH ITS OWN NTC (version 2; the kit still ships without it, MARKETING.txt)
+   DECIDED 2026-11-17: Battery-lucky 604050 1500 mAh, NTC 10 k B3435, 1.25 mm 3-pin plug,
+   https://www.aliexpress.com/item/1005006173948444.html (EUR 2.68 each in 20s). 6 x 40 x 50 mm: the battery tray
+   (made for 5 x 34 x 50) grows in version 2; check the plug's wire order against JB1 (1 GND, 2 BAT, 3 NTC).
    Needed: 3.7 V LiPo with protection board, 10 k NTC (B 3435 as the BQ24072's TS input expects; B 3950 reads a few
    degrees off), 1.25 mm 3-pin plug wired 1 GND, 2 BAT, 3 NTC; the size the battery tray takes (503450 /
    503550, 5 x 34 x 50 mm, 1000-1200 mAh). A 2-wire cell does not charge (TS open): the kit instructions must say so.
