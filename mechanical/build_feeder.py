@@ -100,7 +100,8 @@ PCB_POST_CUT = {0: ((None, None), (None, -11.95)),      # J2 beside it (across -
                 3: ((46.1, None), (None, None))}        # J1's plug (along to 45.43, out of the -Z edge)
 USB_X, USB_W, USB_H, USB_DEPTH = 14.69, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre along, width,
                                                # shell height, depth; on the long edge at +Z as mounted
-USB_MID = 1.2                                  # mid-mount receptacle: its middle 1.2 below the board's top-layer face (STEP: -0.85 .. 3.25)
+USB_MID = 1.6                                  # the receptacle's middle below the board's top-layer face (shell 0 .. 3.25; its pegs go 0.85 into the board).
+                                               # Its STEP model's opening is only ~4.3 deep: the plug's last 2.3 mm show as a 24 mm3 interference (model only)
 USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
                                                # overmold width, thickness, length with the cable's start; its tip is 6.6 long
 SIDE_LEDS = (20.78, 24.85)                     # D1 (yellow, charging) and D10 (red, fault): side-view at the +Z edge, along from .. to
