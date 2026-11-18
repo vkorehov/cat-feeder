@@ -30,9 +30,11 @@ U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bu
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
 boards on the left are broken out after assembly (snapped at the V-groove and the mouse bites). 2 layers.
-The fab zip is a 70 x 75 panel with V-grooves only, no mouse bites (as JLCPCB delivered version 1; build_fab_zip.py
-  --vcut / --notch / --rails, 2026-11-18): grooves at x 23.6 (controller board / sensor strip, rail to rail), y 0 and
-  y 65 (the 5 mm rails, x -5 .. 65, below and above), each marked V-CUT on the outline layer; a 2 mm milled slot between
+The fab zip is a 70 x 75.11 panel with V-grooves only, no mouse bites (as JLCPCB delivered version 1; build_fab_zip.py
+  --vcut / --notch / --rails / --grow-bottom, 2026-11-18): grooves at x 23.6 (controller board / sensor strip, rail to
+  rail), y -0.11 and y 65 (the 5 mm rails, x -5 .. 65, below and above), each marked V-CUT on the outline layer. The lower
+  groove sits 0.11 below the boards' edge, the least that keeps all copper >= 0.4 from it (the bottom GND pour starts at
+  y 0.30): the controller board and the emitter board come out 0.11 longer at that edge; a 2 mm milled slot between
   the two sensor boards (y 25.68 .. 27.68) and the strip above the receiver milled away (y 53.36 .. 65), both marked
   CNC; three 2.0 tooling holes (3.85 from the rails' ends) and three 1.0 fiducials (2.0 mask openings) in the rails'
   middle. The sensor boards come out 24.1 wide (x -0.5 .. 23.6, the groove). The PcbDoc holds only the 61 x 65 board
@@ -169,8 +171,8 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --vcut x=23.6:-5:70 --vcut y=0:-5:65 --vcut y=65:-5:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,65 \
-        --rails 5,0,-5,65
+        --vcut x=23.6:-5.11:70 --vcut y=-0.11:-5:65 --vcut y=65:-5:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,65 \
+        --rails 5,0,-5,65 --grow-bottom 0.11
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
 fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.

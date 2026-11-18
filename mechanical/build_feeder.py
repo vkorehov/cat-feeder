@@ -126,7 +126,7 @@ SENS_HOLE_D = 2.2                              # aperture in front of each dome
 SENS_RELIEF = SENS_LED[1] + 0.3                # seat face recessed this far where the board carries parts
 SENS_PCB_W, SENS_PCB_T = 24.1, 1.6             # sensor board: width (along X), thickness; its height follows the decks
 SENS_PCB_X = (-11.235, 12.865)                 # its edges from the reference x 10.735 (Altium -0.5 and 23.6, the V-groove)
-SENS_PCB_GAP = 0.6                             # board's ends to the two decks
+SENS_PCB_GAP = 0.6                             # board's ends to the two decks (the emitter's upper end 0.49: its 0.11 panel strip below the groove)
 # board screws (from the board's centre, Altium orientation, the same on both boards): (7.515, 7.0), (-6.985, -7.0). In each
 # middle part (both alike): the +Z side's screw at X 7.515, the -Z side's at X -6.985, 7.0 from the parting face
 SENS_SCREW_X, SENS_SCREW_Y = (7.515, -6.985), 7.0

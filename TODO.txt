@@ -27,12 +27,12 @@ Board layout in Altium (user)
 - MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5) on the top side would
   sit on them. In the assembly both heads are on the bottom-layer side (controller board mounted top layer down,
   sensor boards screwed from the back): fine as long as that stays.
-- DONE 2026-11-18: panel in the fab zip (electronics/README.md): V-grooves only (x 23.6, rails at y 0 / 65), slot
-  between the sensor boards (receiver moved up 1 mm by the user), 70 x 75 with tooling holes and fiducials.
+- DONE 2026-11-18: panel in the fab zip (electronics/README.md): V-grooves only (x 23.6, rails at y -0.11 / 65), slot
+  between the sensor boards (receiver moved up 1 mm by the user), 70 x 75.11 with tooling holes and fiducials.
 - OPEN (user, Altium), copper to the V-grooves (JLCPCB minimum 0.4, 1.0 recommended, 2.0 beside connectors):
   - x 23.6: R16 / R17 pads (BAT_SENSE) 0.395: move them ~0.6 mm right;
-  - y 0: the controller board's bottom-layer GND pour starts at y 0.30: pour clearance to the board edge >= 0.4 (1.0);
-    JB1 / J2 mounting pads at 0.40, D6's pad on the emitter at 0.44 (the minimum, not the recommended 1.0). J4's mounting pads are 0.15 mm and J1 / J5 / JB2's 0.18 mm from the milled outer edges
+  - lower groove: moved to y -0.11 (the boards get a 0.11 strip), so the bottom GND pour is 0.41 from it, JB1 / J2's
+    mounting pads 0.51, D6 0.55: above the minimum, not the recommended 1.0. J4's mounting pads are 0.15 mm and J1 / J5 / JB2's 0.18 mm from the milled outer edges
   (JLCPCB: copper >= 0.2 from routed edges); unchanged from before the panel, the fab may trim or ask.
 - Order: "Panel by Customer", remark "V-cuts at x 23.6, y 0, y 65 marked V-CUT on the outline layer; areas marked CNC milled".
   The emitter's 0.5 mm corner chamfer at the panel origin is square in the panel outline.
