@@ -1,9 +1,25 @@
 CAT FEEDER AS A DIY PRODUCT: COST AND MARKET NOTES
-Status 2026-11-16. Prices in USD, before EU VAT and import duty.
+Status 2026-11-18. Prices in USD, before EU VAT and import duty.
 
-1. ASSEMBLED BOARD, REAL JLCPCB QUOTES (2026-11-16, VERSION 1)
+1. ASSEMBLED BOARD, REAL JLCPCB QUOTES
+
+   VERSION 2, 2 panels (user's quote in the JLCPCB account, 2026-11-18, catfeeder_fab.zip 2e82f3b: the 70 x 75.11
+   panel with V-grooves, one controller board + two sensor boards per panel, every part SMT top side, 41 part numbers):
+     PCB (2 panels, special offer)            4.00
+     Setup fee                               25.75
+     Stencil                                  8.27
+     Panel / large size                       0.00
+     Components (41 items, 2 sets)           24.44
+     Feeders loading fee                     63.55
+     SMT assembly                             2.38
+     Packaging                                0.50
+     JLCPCB total                           128.89   ($64.45 per set before shipping), 556.5 g
+     Build time: PCB 24 h, assembly 3-4 days (2-3 days +$49.63). No hand soldering, no single board surcharge.
+   Fixed part per order: setup + stencil + feeders = $97.57. Quotes for 100 and 1000: below once run.
+
+VERSION 1 QUOTES (2026-11-16)
    Quoted in the JLCPCB account with the version 1 order files (THT headers, optics and D10 hand-soldered). Version 2
-   is all SMT on the top layer, no hand soldering (MANUFACTURING.txt 1.1: about -$22 per 100); its quote is open.
+   is all SMT on the top layer, no hand soldering (MANUFACTURING.txt 1.1: about -$22 per 100); its quotes are above.
    Standard PCBA, top side, one board per piece (not panelized), JLCPCB adds 5 mm edge rails (71 x 75 mm), OSP
    finish, 2 layers, 1.6 mm.
    Not placed in either quote: Y3 (crystal, flagged by JLCPCB, ~$0.11) and the version 1 bottom-side D10, J3, J4.
