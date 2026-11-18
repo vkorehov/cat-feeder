@@ -32,8 +32,10 @@ Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wi
 boards on the left are broken out after assembly (snapped at the V-groove). 2 layers.
 The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18; build_fab_zip.py --vcut / --notch /
   --grow-bottom; production uses the customer panel below, which adds the rails): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
-  two milled slots one router width wide (2 mm), marked CNC: between the two sensor boards (y 25.68 .. 27.68) and above
-  the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
+  two routed slots one router width wide (2 mm), non-plated slots in the slot drill file (not outline cuts: JLCPCB's
+  viewer ignores holes inside the outline, 2026-11-18), rounded ends left as routed (the sensor boards keep a corner
+  lump up to 1 x 1 mm at each closed end; the seats allow for it): between the two sensor boards (y 25.68 .. 27.68)
+  and above the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
   0.11 strip of plain board under the bottom edge keeps the bottom GND pour (y 0.30) >= 0.4 from the edge JLCPCB cuts:
   the controller board and the emitter board come out 0.11 longer there. The sensor boards come out 24.1 wide
   (x -0.5 .. 23.6, the groove). Alone the unit is under JLCPCB's 70 x 70 V-cut minimum (the script warns): for a few
@@ -181,9 +183,9 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --vcut x=23.6:-0.11:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --grow-bottom 0.11
+        --vcut x=23.6:-0.11:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --grow-bottom 0.11
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
-        --vcut x=23.6 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
+        --vcut x=23.6 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
         --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
