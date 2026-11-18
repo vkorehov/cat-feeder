@@ -33,8 +33,9 @@ boards on the left are broken out after assembly (snapped at the V-groove). 2 la
 The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18; build_fab_zip.py --vcut / --notch /
   --grow-bottom; production uses the customer panel below, which adds the rails): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
   two routed slots one router width wide (2 mm), non-plated slots in the slot drill file (not outline cuts: JLCPCB's
-  viewer ignores holes inside the outline, 2026-11-18), rounded ends left as routed (the sensor boards keep a corner
-  lump up to 1 x 1 mm at each closed end; the seats allow for it): between the two sensor boards (y 25.68 .. 27.68)
+  viewer ignores holes inside the outline, 2026-11-18), rounded ends left as routed, each closed end 0.5 mm short of
+  the V-cut it meets (no holes in the V-cut area): the two sensor boards stay joined there by a 0.5 mm bridge, snapped
+  by hand after the groove, and keep a lump up to 1.5 mm long at those corners (the seats allow for it): between the two sensor boards (y 25.68 .. 27.68)
   and above the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
   0.11 strip of plain board under the bottom edge keeps the bottom GND pour (y 0.30) >= 0.4 from the edge JLCPCB cuts:
   the controller board and the emitter board come out 0.11 longer there. The sensor boards come out 24.1 wide
