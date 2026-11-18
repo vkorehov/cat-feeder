@@ -28,7 +28,8 @@ Board layout in Altium (user)
   sit on them. In the assembly both heads are on the bottom-layer side (controller board mounted top layer down,
   sensor boards screwed from the back): fine as long as that stays.
 - DONE 2026-11-18: fab zip (electronics/README.md): one 61 x 65.11 unit, V-groove at x 23.6, 2 mm slots between the
-  sensor boards and above the receiver (receiver moved up 1 mm by the user), no own rails: JLCPCB's 3 x 3 panelization.
+  sensor boards and above the receiver (receiver moved up 1 mm by the user); production: our own 3 x 3 customer panel
+  with rails (catfeeder_panel_fab.zip + *_panel.csv), JLCPCB's panelizer drops the inner groove.
 - OPEN (user, Altium), copper to the V-grooves (JLCPCB minimum 0.4, 1.0 recommended, 2.0 beside connectors):
   - x 23.6: R16 / R17 pads (BAT_SENSE) 0.395: move them ~0.6 mm right;
   - lower groove: moved to y -0.11 (the boards get a 0.11 strip), so the bottom GND pour is 0.41 from it, JB1 / J2's

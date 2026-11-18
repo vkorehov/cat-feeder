@@ -30,16 +30,25 @@ U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bu
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
 boards on the left are broken out after assembly (snapped at the V-groove). 2 layers.
-The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18, user: JLCPCB's suggested 3 x 3 panelization adds
-  the rails, tooling holes and fiducials, and the V-grooves between the copies; build_fab_zip.py --vcut / --notch /
-  --grow-bottom): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
+The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18; build_fab_zip.py --vcut / --notch /
+  --grow-bottom; production uses the customer panel below, which adds the rails): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
   two milled slots one router width wide (2 mm), marked CNC: between the two sensor boards (y 25.68 .. 27.68) and above
   the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
   0.11 strip of plain board under the bottom edge keeps the bottom GND pour (y 0.30) >= 0.4 from the edge JLCPCB cuts:
   the controller board and the emitter board come out 0.11 longer there. The sensor boards come out 24.1 wide
-  (x -0.5 .. 23.6, the groove). Alone the unit is under JLCPCB's 70 x 70 V-cut minimum (the script warns): order it with
-  their panelization. The PcbDoc holds only the 61 x 65 board area; the strip, groove and slots are made by the script
+  (x -0.5 .. 23.6, the groove). Alone the unit is under JLCPCB's 70 x 70 V-cut minimum (the script warns): for a few
+  boards ask JLCPCB for edge rails, for production order the customer panel. The PcbDoc holds only the 61 x 65 board area; the strip, groove and slots are made by the script
   on every build.
+Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv,
+  BOM_ASSEMBLY.csv) and a customer panel for production, ordered as "Panel by Customer" (JLCPCB's own panelizer only
+  V-cuts between the copies and drops the groove at x 23.6): catfeeder_panel_fab.zip, 183 x 205.33 mm, 3 x 3 copies of
+  the unit at 61 x 65.11 pitch, V-cuts edge to edge at x 23.6 / 84.6 / 145.6 (the inner grooves), x 60.5 / 121.5
+  and y 65 / 130.11 (between the copies), y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling
+  holes and three 1.0 fiducials); the slots stay 2 mm. Copper is >= 0.41 from every copy edge. Its placement files
+  PickPlace_catfeeder_panel.csv and BOM_ASSEMBLY_panel.csv hold every part once per copy, designators D_1 .. D_9
+  (copies left to right, bottom row first). Every layer and drill file is the unit's, shifted per copy (checked
+  2026-11-18: all 8 layers and both drill files equal the unit's plus the offsets; extra only the fiducials and
+  tooling holes).
 `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
 - the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 49.0 since 2026-11-17,
@@ -173,6 +182,9 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
         --vcut x=23.6:-0.11:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --grow-bottom 0.11
+    python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
+        --vcut x=23.6 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
+        --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
 fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
