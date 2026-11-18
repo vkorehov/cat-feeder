@@ -30,20 +30,23 @@ U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bu
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
 boards on the left are broken out after assembly (snapped at the V-groove). 2 layers.
-The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18; build_fab_zip.py --vcut / --notch /
-  --grow-bottom; production uses the customer panel below, which adds the rails): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
-  two routed slots one router width wide (2 mm), non-plated slots in the slot drill file (not outline cuts: JLCPCB's
-  viewer ignores holes inside the outline, 2026-11-18), rounded ends left as routed, each closed end 0.5 mm short of
-  the V-cut it meets (no holes in the V-cut area): the two sensor boards stay joined there by a 0.5 mm bridge, snapped
-  by hand after the groove, and keep a lump up to 1.5 mm long at those corners (the seats allow for it): between the two sensor boards (y 25.68 .. 27.68)
-  and above the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
-  0.11 strip of plain board under the bottom edge keeps the bottom GND pour (y 0.30) >= 0.4 from the edge JLCPCB cuts:
-  the controller board and the emitter board come out 0.11 longer there. The sensor boards come out 24.1 wide
-  (x -0.5 .. 23.6, the groove). Alone the unit is under JLCPCB's 70 x 70 V-cut minimum (the script warns): for a few
-  boards ask JLCPCB for edge rails, for production order the customer panel. The PcbDoc holds only the 61 x 65 board area; the strip, groove and slots are made by the script
-  on every build.
+The fab zip is one 61 x 65.11 unit, no rails and no V-cut (JLCPCB V-cuts only a "Panel by Customer" order, user
+  2026-11-18), the cheapest
+  order (2026-11-18: 100 single units $8.85 per set against $10.01 for the 3 x 3 panel at 90 sets); build_fab_zip.py
+  --perf / --notch --nc-slots / --grow-bottom:
+  - sensor strip / controller board: a break line ("cheese") of 38 non-plated 1.0 holes, 0.5 of board between them,
+    centred on x 23.4 (0.2 into the sensor strip: the sensor side has no copper within 1.3 of x 23.6, the controller
+    board copper from 0.65); the controller board keeps up to 0.2 + the webs' stubs at that edge, the sensor boards
+    the other halves of the holes (a scalloped edge);
+  - between the two sensor boards (y 25.68 .. 27.68) and above the receiver (y 53.36 .. 55.36): 2 mm non-plated routed
+    slots in the slot drill file (not outline holes: JLCPCB's viewer ignores holes inside the outline), from the
+    strip's left edge to 0.2 past x 23.6, rounded ends; no holes of the break line within 0.25 of a slot;
+  - a 0.11 strip of plain board under the bottom edge (the bottom GND pour, y 0.30, then 0.41 from the edge): the
+    controller board and the emitter board come out 0.11 longer there.
+  The sensor boards come out 24.1 wide minus the scallops. The PcbDoc holds only the 61 x 65 board area; holes, slots
+  and strip are made by the script on every build. Picture: docs/single-unit.png.
 Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv,
-  BOM_ASSEMBLY.csv) and a customer panel for production, ordered as "Panel by Customer" (JLCPCB's own panelizer only
+  BOM_ASSEMBLY.csv; the one to order) and a customer panel, dearer at 90-100 sets (re-quote at 1000), ordered as "Panel by Customer" (JLCPCB's own panelizer only
   V-cuts between the copies and drops the groove at x 23.6): catfeeder_panel_fab.zip, 183 x 205.33 mm, 3 x 3 copies of
   the unit at 61 x 65.11 pitch, V-cuts edge to edge at x 23.6 / 84.6 / 145.6 (the inner grooves), x 60.5 / 121.5
   and y 65 / 130.11 (between the copies), y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling
@@ -184,7 +187,7 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --vcut x=23.6:-0.11:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --grow-bottom 0.11
+        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-vcut-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
         --vcut x=23.6 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
         --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
