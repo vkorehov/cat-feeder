@@ -32,8 +32,8 @@ Status 2026-11-18. Prices in USD, before EU VAT and import duty.
      Build time: PCB 3-4 days, assembly 3-4 days.
    1000 panels: not quoted yet.
 
-   VERSION 2, 3 x 3 customer panel (user's quote, 2026-11-18, catfeeder_panel_fab.zip, "Panel by Customer"; quantity
-   taken as 11 panels = 99 sets, from the user's reading that it is dearer than 100 single units):
+   VERSION 2, 3 x 3 customer panel (user's quote, 2026-11-18, catfeeder_panel_fab.zip, "Panel by Customer"; 10 panels
+   = 90 sets):
      PCB (engineering 4.00, panel 8.12, board 38.20, confirm production file 1.05)   51.37
      Setup fee                               25.75
      Stencil                                  8.27
@@ -42,9 +42,10 @@ Status 2026-11-18. Prices in USD, before EU VAT and import duty.
      Feeders loading fee                     63.55
      SMT assembly                            44.79
      Packaging                                0.62
-     JLCPCB total                           900.97   ($9.10 per set at 99 sets), 5.10 kg; PCB 24 h, assembly 3-4 days
-   Board, components and SMT come out cheaper than 100 single units; the two panel fees ($59.62) eat it. At about 100
-   sets the single unit is the cheaper order; the panel is worth re-quoting at 1000 sets, where those fees spread.
+     JLCPCB total                           900.97   ($10.01 per set at 90 sets), 5.10 kg; PCB 24 h, assembly 3-4 days
+   Against 100 single units ($8.85 per set): components $7.28 vs $6.81 per set, SMT $0.50 vs $0.50, board $0.42 vs
+   $0.45, plus the two panel fees ($59.62, $0.66 per set). At about 100 sets the single unit is the cheaper order; the
+   panel is worth re-quoting at 1000 sets, where the fixed fees spread.
 
 VERSION 1 QUOTES (2026-11-16)
    Quoted in the JLCPCB account with the version 1 order files (THT headers, optics and D10 hand-soldered). Version 2
