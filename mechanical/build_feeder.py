@@ -99,12 +99,13 @@ PCB_POST_CUT = {0: ((None, None), (None, -11.95)),      # J2 beside it (across -
                 2: ((26.0, None), (None, None)),        # the side LEDs D1 / D10 (along 20.8 .. 24.9, light out of the +Z edge)
                 3: ((46.1, None), (None, None))}        # J1's plug (along to 45.43, out of the -Z edge)
 USB_X, USB_W, USB_H, USB_DEPTH = 14.69, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre along, width,
-                                               # height under the board, depth; on the long edge at +Z as mounted
+                                               # shell height, depth; on the long edge at +Z as mounted
+USB_MID = 1.2                                  # mid-mount receptacle: its middle 1.2 below the board's top-layer face (STEP: -0.85 .. 3.25)
 USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
                                                # overmold width, thickness, length with the cable's start; its tip is 6.6 long
 SIDE_LEDS = (20.78, 24.85)                     # D1 (yellow, charging) and D10 (red, fault): side-view at the +Z edge, along from .. to
 PCB_POST, PCB_POST_H = 7.0, 6.7                # square posts under the holes: the headers (6.01) hang under the board, 0.69 over the deck
-PCB_PARTS_H = 0.8                              # the tray's underside above the board's (bare) upper face (the USB-C plug passes under the tray)
+PCB_PARTS_H = 1.2                              # the tray's underside above the board's (bare) upper face (the USB-C plug passes under the tray)
 BAT_L, BAT_W, BAT_T = 50.0, 40.0, 6.0          # Li-ion pouch cell 604050 (decided 2026-11-17): 50 across the board, 40 along it, 6.0 thick
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
 TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
@@ -276,7 +277,7 @@ def _cut(i, r):
 
 
 PCB_POSTS = [_cut(i, r) for i, r in enumerate([sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])])]
-USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
+USB_Y = DECK_T + PCB_POST_H - USB_MID            # the receptacle's middle above the bed
 PCB_TOP_Y = DECK_T + PCB_POST_H + PCB_T          # the board's upper face (its Altium bottom layer) above the bed
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
@@ -365,7 +366,7 @@ checks = {
     "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
     "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
     "USB-C plug's overmold over the deck": (USB_Y - USB_PLUG[1] / 2) - DECK_T,
-    "USB-C plug's overmold under the stop arm": (MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2),
+    "USB-C plug's overmold under the stop arm (or beyond its sweep)": max((MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2), math.hypot(max(0.0, PCB_X0 + USB_X - USB_PLUG[0] / 2 - PIVOT_X), PCB_W / 2) - ARM_L),
     "USB-C plug to the tray post beside it": (TRAY_POST_X0 - PCB_POST / 2) - (PCB_X0 + USB_X + USB_PLUG[0] / 2),
     "USB-C plug to the battery tray above it": TRAY_Y - (USB_Y + USB_PLUG[1] / 2) if PCB_X0 + USB_X + USB_PLUG[0] / 2 > TRAY[0] else 9.9,
     "headers (6.01 high) over the deck": PCB_POST_H - CONN_H,
