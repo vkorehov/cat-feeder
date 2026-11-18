@@ -3,7 +3,7 @@
 Dry-food doser for a cat on a 50 mm plumbing pipe: the pipe is the hopper, rotating printed gear
 discs cut one serving off the column and drop it. Driven by one NEMA 16 stepper through printed gears.
 
-Status 2026-11-14: first CAD pass, nothing printed. Models are built in SolidWorks from the scripts
+Status 2026-11-18: version 1 parts printed; version 2 (SMD boards, assembled by JLCPCB) in CAD. Models are built in SolidWorks from the scripts
 in `mechanical/` (run through the solidworks-mcp `run_python` tool on the PC, files in
 `C:\hw\cat-feeder\mechanical`).
 
@@ -30,14 +30,13 @@ motor works both: swing -95 deg = upper open (chamber fills), middle = both clos
 | Force on a granule | ~0.06 N.m x 7.5 = 0.45 N.m at the disc -> ~12 N at the pipe axis (36 mm from the pivot) |
 | Discs | 2 mm thick (too thin for a granule to ride in the opening), 50 mm opening with a 45 deg bevel that leaves a 0.6 mm cutting edge on the face where the granules are sheared, square hole for the shaft; they stick out of the frame |
 | Axle | M5 x 65 bolt through the square shaft, a printed spacer (dia 12 x 4, `axle_spacer`) each end between the shaft and the bearing, turning in two 625 bearings (5 x 16 x 5) in the caps; lock nut on the end |
-| Home sensor | magnet dia 5 x 5 in the stop arm, 20 mm from the axis, passes 3.8 mm over a Hall sensor on the controller board at rest (both discs closed); the other positions by step count |
+| Home sensor | magnet dia 5 x 5 in the stop arm, 16.51 mm from the axis, over the Hall sensor U2 (DRV5032, top layer, so under the board, 6.51 from its inner end on the centre line) at rest (both discs closed), about 3.2 mm from the sensor element through the board; the other positions by step count |
 | End stops | the stop arm meets a rib of the frame at each end of the swing |
-| Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 5.7 mm posts on the lower part beyond the pivot, its inner end under the stop arm. **Mounted with its Altium top layer down** (2026-11-15): the top-layer parts (BL616 module, USB-C, charger) hang between the board and the deck, up to 5 mm high; the bottom layer faces up. Bottom layer: Hall sensor on the centre line 10 mm from the inner end; parts under the arm's sweep (first 16 mm) up to 1.5 mm high, elsewhere up to 5 mm (battery connector), under the battery tray. As on LEAKCAM (gerbers): ground plane 54 mm long, the last 11 mm beyond it is the 2.4 GHz antenna, free beyond the deck and the cell. M3 holes 3.5 from the long edges: two at the inner end (3.5), one on the BL616's edge 28.4 from the inner end, one on the other edge 51.0 from the inner end (as routed 2026-11-15, was 47.0); seen from above the pattern is the mirror image of the Altium top view. Posts 7 x 7 under the holes (keep the top layer clear there); two are shortened beside a header (to 6.6 from the inner end beside JB2, from 26.0 beside JB1). Five angled JST PH headers hang under the board, 4.8 high, 0.9 over the deck, mouths at the long edges: JB1 (battery) on the USB-C's edge at 19.5-25.5, and on the other edge JB2 (vibration motor) 6.9-12.9, J2 15.0-22.9, J5 (stepper) 23.0-33.0, J1 33.0-47.0 (`docs/controller-board-posts-top.png`). USB-C on the top layer at the BL616's long edge, 12.56 from the inner end: a plug (LEAKCAM's model, 13.1 x 6.7) goes in from the side over the deck, between the board post and the tray post, with the feeder assembled (`docs/controller-board-usb-top.png`, `docs/controller-board-usb-plug.png`); no interference in the assembly with the plug in. The outer board screw and the two outer tray screws are only 1.2 mm inside the ground plane's antenna edge since the outer hole moved to 51.0 (5 mm before): steel screws that close to the antenna can detune it. JB2's pins come through under the stop arm's sweep, where parts may be 1.5 mm high: cut them flush after soldering |
-| Battery | Li-ion pouch 50 x 35 x 5.5 (1000 mAh) flat above the board's outer part, turned across it, on the printed `battery_tray` (three posts beside the board where no header's plug comes out: one after JB1 on the USB-C's edge, one each side at the outer end; countersunk M3 x 10), held by the `battery_clip` bar screwed over it (2 x M3 x 10): the ground over the board, clear of the arm and 0.7 mm short of the antenna zone |
-| Fill level | four IR beams across the chamber through the pipe axis, 7 mm apart: 20, 40, 60, 80 % of the serving. 3 mm emitters (IR204C-A-L) on one side, 3 mm phototransistors (PT204-6B) on the other, each four on a small board 21 x 25.7 x 1.6 (the same board design both sides) standing between the two decks on a seat block of the middle parts; their bodies sit in 3.2 mm holes through the chamber wall, tips 0.3 mm short of the bore. Each board: two M3 x 6 on a diagonal, one into each middle part (2.6 pilots, 1 mm of wall left to the bore) (`docs/fill-sensors-iso.png`, `docs/fill-sensors-top.png`, `docs/fill-sensors-board.png`) |
-| Cell thermistor | version 2: the cell's own NTC (3-wire cell on JB1, JT removed, electronics/README.md). Version 1: film NTC Shiheng MF55 103F3435 (10 k, B 3435, LCSC C394026), as on LEAKCAM: legs soldered into JT on the board's upper side, 13.89 from the inner end and 15.55 off the centre line (Altium: 57.6, 13.89 from the board origin, as routed 2026-11-15), 2.7 mm before the tray's inner edge; the film stands 4 mm, is bent towards the tray, bridges those 2.7 mm and lies in a 0.7 deep channel of the tray, under the cell, which presses on it. Assembly order: board with the NTC soldered in, tray over it (the film stands in front of the tray's edge), film folded into the channel, cell, clip. 0.56 mm clear of the stop arm's sweep; no interference in the assembly (`docs/ntc-top.png`, `docs/ntc-side.png` show the earlier place) |
+| Controller board | stepper driver + BLE microcontroller + Hall sensor on one PCB of the LEAKCAM main board's size, 64.9 x 36.9 x 1.6, on four 6.7 mm posts on the lower part beyond the pivot, its inner end under the stop arm. **Mounted with its Altium top layer down** (2026-11-15): version 2 has every part on the top layer, so all of them hang between the board and the deck (the PH headers 5.5-6.0 high, 0.7 over the deck) and the upper face is bare; the arm passes 1.1 mm over it. As on LEAKCAM: ground plane 54 mm long, the last 11 mm beyond it is the 2.4 GHz antenna, free beyond the deck and the cell. M3 holes 3.5 from the long edges: two at the inner end (3.5), one on the BL616's edge 28.4 from the inner end, one on the other edge 49.0 from the inner end (Altium 57.0 x 49.0); seen from above the pattern is the mirror image of the Altium top view. Posts 7 x 7 under the holes, trimmed beside the headers and the side LEDs. Headers (XUNPU WAFER-PH2.0, from the inner end): JB1 (battery) and J2 (sensors) at 0.8-8.3, mouths towards the pivot; on the edge away from the USB-C JB2 (vibration motor) 8.6-16.5, J5 (stepper) 17.1-29.1, J1 (sensors) 29.4-45.4. USB-C at the BL616's long edge, 14.69 from the inner end: a plug (LEAKCAM's model, 13.1 x 6.7) goes in from the side over the deck and under the battery tray. Side-view LEDs D1 (yellow, charging) and D10 (red, fault) at the same edge, 20.8-24.9 from the inner end, light out of the board's edge. The outer board screw and the two outer tray screws are 1.2 mm or more inside the ground plane's antenna edge: steel screws that close to the antenna can detune it |
+| Battery | Li-ion pouch 604050 (6 x 40 x 50, 3-wire with its own 10 k NTC on JB1) flat above the board's outer part, turned across it, on the printed `battery_tray` (three posts beside the board where no header's plug comes out: one after the side LEDs on the USB-C's edge, one each side at the outer end; countersunk M3 x 10), held by the `battery_clip` bar screwed over it (2 x M3 x 10): over the board, clear of the arm (stop arm 21 long) and 0.7 mm short of the antenna zone |
+| Fill level | four IR beams across the chamber through the pipe axis, 7 mm apart: 20, 40, 60, 80 % of the serving. Version 2: SMD 1206 emitters IR26-21C on `sensor_emitter` (+Z side), phototransistors PT26-21C on `sensor_receiver` (-Z side), each four in a column on a board 22.47 x 25.68 x 1.6 standing between the two decks, parts' side towards the pipe, its face 30.4 mm from the pipe axis. The light passes through 2.2 mm apertures in the chamber wall in front of the domes. The board rests on a raised pad round each screw; the rest of the seat is 2.2 mm back under its parts; its header (J4 / J3, 6.0 high) sits in a pocket of the wall, 1 mm of wall left to the bore, mouth open to the side (J4 towards -X, J3 towards +X). Each board: two M3 x 6, one into each middle part (2.6 pilots, 1 mm of wall left to the bore) |
+| Cell thermistor | the cell's own NTC on JB1 pin 3 (3-wire cell); version 1 had a film NTC on JT, removed |
 | Vibration motor | dia 29 x 6.3, in a ring on the lower part right beside the board, partly under the battery tray (press in, glue or tape); one 6 mm gap in the ring for the wires, towards the board |
-| Prototype | until the controller board exists: the KY-024 Hall board (35 x 15, M3 hole 8.5 from the pin header edge) on the printed `hall_stand`, one M3 x 12 through board and stand into the deck, sensor at the same spot under the magnet; the battery tray stays off, the board's trimmer is in its place (`feeder_prototype.SLDASM`, `docs/prototype-inside.png`) |
 | Printer | CR-10: 196 x 300 clear of the bed clips; largest part dia 138 |
 
 Printed parts, each flat on the bed, no supports:
@@ -48,12 +47,11 @@ Printed parts, each flat on the bed, no supports:
 | `disc_plain` | 1 | upper gate disc, 2 mm, no teeth (dia 128), turned by the shaft |
 | `coupling` | 1 | square shaft 12 x 12 joining the discs + stop arm with the magnet bore (printed lying) |
 | `pinion` | 1 | on the motor shaft, M3 set screw (file a small flat on the round shaft) |
-| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor, two fill sensor seats with two beam holes |
-| `mid_upper` | 1 | chamber ring (upper half), stop ribs, back flange with two wall screw holes, two fill sensor seats with two beam holes; used turned over. No shelf under the disc's opening any more (2 mm discs) |
+| `mid_lower` | 1 | chamber ring (lower half), motor tab, stop ribs, back flange with two wall screw holes, tongue with the posts for the controller board and the battery tray, ring for the vibration motor, two fill sensor seats with their pads, header pockets and beam apertures |
+| `mid_upper` | 1 | chamber ring (upper half), stop ribs, back flange with two wall screw holes, two fill sensor seats with their pads, J3's pocket and beam apertures; used turned over. No shelf under the disc's opening any more (2 mm discs) |
 | `cap` | 2 | printed 50 mm pipe end (23 long, chamfered) that a plumbing fitting's socket slides over + bearing pocket |
 | `battery_tray` | 1 | plate with two end blocks carrying the cell above the board |
 | `battery_clip` | 1 | bar over the cell, screwed onto the tray's blocks |
-| `hall_stand` | 1 | prototype only: stand for the KY-024 Hall board |
 | `axle_spacer` | 2 | on the axle bolt between the shaft's ends and the bearings |
 | `spacer` | 4 | on the two M4 bolts behind the pipe, as thick as the disc slot (2.6) |
 
@@ -74,20 +72,21 @@ Fill sensor boards on the chamber, upper parts hidden:
 
 Bought: 2 bearings 625, M5 x 65 + lock nut, 2 x M3 x 25 countersunk tying the two middle parts together beside the
 chamber (heads flush in the upper part's deck, thread cut into the lower part), 2 x M4 x 55 + nuts, 4 x M3 x 8 countersunk for the stepper,
-4 x M3 x 8 for the controller board, 4 x M3 x 6 for the two fill sensor boards, 3 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion
-(prototype: M3 x 12 for the Hall board). The second motor and two bearings stay spare.
+4 x M3 x 8 for the controller board, 4 x M3 x 6 for the two fill sensor boards, 3 x M3 x 10 countersunk for the battery tray, 2 x M3 x 10 for the battery clip, M3 set screw for the pinion.
+The second motor and two bearings stay spare.
 
-## Printing (sliced 2026-11-14)
+## Printing
 
-Printed: gear disc, pinion, plain disc, one cap (2026-11-15); second cap, coupling, battery clip, 4 spacers, 2 axle
+Version 1 (sliced 2026-11-14), history. Printed: gear disc, pinion, plain disc, one cap (2026-11-15); second cap, coupling, battery clip, 4 spacers, 2 axle
 spacers as `cat_feeder_p5_cap_coupling_spacers_clip_abs.gcode` (4 h 31 min, 25.2 g, started 2026-11-16 07:46).
 `mid_lower`, `mid_upper`, `battery_tray` as `cat_feeder_mid_lower_mid_upper_tray_abs.gcode` (finished OK
-2026-11-17 20:15, OctoPrint history). All version 1 printed parts done; `hall_stand` (prototype only) not printed. Their STLs were exported again on 2026-11-16 after the check
+2026-11-17 20:15, OctoPrint history). All version 1 printed parts done. Their STLs were exported again on 2026-11-16 after the check
 against the real boards (Altium STEP): `mid_lower` got walls round the motor (a U up to the parting face, the sides guide
 the motor's mesh slide with 0.4 each side) and a low rib tying the motor tab to the deck; both middle parts' sensor seats
 end at the flange channel (the boards' connector pins come through on the LED side), `mid_upper` has a notch for J3's top
-pin; `battery_tray` has the notch for the red LED D10 (bent over and lying in it, lens beyond the tray's end). Plates 1,
-3 and 4 below are out of date.
+pin; `battery_tray` has the notch for the red LED D10 (bent over and lying in it, lens beyond the tray's end). Version 2
+(2026-11-18) changes `mid_lower`, `mid_upper`, `coupling`, `battery_tray` and `battery_clip`: new STLs and slices needed;
+the plates below are version 1.
 
 CR-10, ABS (`ABS CR-10` + `0.20mm ABS parts @CR-10` as saved, supports off, brim 5 mm), every part on its bed face
 as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in
@@ -95,7 +94,7 @@ as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-
 
 | Plate | Parts | Time | ABS |
 |---|---|---|---|
-| `cat_feeder_p1_lower_bracket_shaft_pinion_stand_abs.gcode` | `mid_lower`, `coupling`, `pinion`, `hall_stand` | 8 h 54 min | 49.3 g |
+| `cat_feeder_p1_lower_bracket_shaft_pinion_stand_abs.gcode` | `mid_lower`, `coupling`, `pinion` (and the dropped prototype stand) | 8 h 54 min | 49.3 g |
 | `cat_feeder_p2_gear_disc_spacers_abs.gcode` | `disc`, 4 x `spacer`, 2 x `axle_spacer` | 3 h 36 min | 24.8 g |
 | `cat_feeder_p3_plain_disc_upper_bracket_abs.gcode` | `disc_plain`, `mid_upper` | 7 h 11 min | 44.2 g |
 | `cat_feeder_p4_caps_battery_tray_clip_abs.gcode` | 2 x `cap`, `battery_tray`, `battery_clip` | 7 h 22 min | 42.2 g |
@@ -106,9 +105,8 @@ The two gears are also sliced alone, to print first and try the mesh: `cat_feede
 `docs/sliced-pinion.png`) and `cat_feeder_gear_disc_abs.gcode` (3 h 13 min, 23.0 g, `docs/sliced-gear-disc.png`). The gear disc's brim sits on its teeth: trim it clean. A changed part means a new STL
 (SolidWorks, saved from the part with nothing selected) and a new slice of its plate.
 
-Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 75 mm apart (moved out so the screwdriver passes the fill sensor boards),
+Wall mounting: four screws through 4.5 mm holes in the back flanges (two per middle part, 78 mm apart in version 2 (75 in version 1): the screwdriver passes the fill sensor boards' screw heads),
 between the discs; the screwdriver goes in from the front, past the chamber; the lower part's holes sit 3.3 mm
 higher in their flange so the screwdriver passes over the vibration motor). The pipes clear the wall by 11 mm.
 
-Not done yet: nothing printed or tested; the controller board itself (schematic, layout, firmware, schedule); a guard if the
-cat plays with the open discs.
+Not done yet: version 2 boards ordered and tested; firmware and schedule; a guard if the cat plays with the open discs.
