@@ -19,7 +19,7 @@ Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
 Board layout in Altium (user)
 - DONE 2026-11-18: Update PCB (header, optics and D10 footprints, JT gone); headers' mouths at the board edges; TS
   routed U1.1 -> JB1.3; D1 / D10 side-view at the board edge beside the USB-C (Altium x 25); U2 on the top layer at
-  (42.03, 6.51); MH4 (57.0, 49.0); sensor boards 22.47 x 25.68, J3 / J4 on the top layer; every part on the top layer
+  (42.03, 6.51); MH4 (57.0, 49.0); sensor boards 25.68 high, J3 / J4 on the top layer; every part on the top layer
   (only PR1, bare pads, on the bottom); 3D models attached to the 8 version 2 libraries, buried bodies lifted
   (pcblib_body_raise.py). Order files: 79 placements, 41 part numbers, verify_jlc_cpl 79 ok, 0 fail.
 - Review 2026-11-18 (ODB++ export a2ffd3c): L3 / U5 switch pins on their pours; BAT path JB1.2 -> top pour -> 3 vias ->
@@ -27,10 +27,13 @@ Board layout in Altium (user)
 - MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5) on the top side would
   sit on them. In the assembly both heads are on the bottom-layer side (controller board mounted top layer down,
   sensor boards screwed from the back): fine as long as that stays.
-- OPEN: panel separation. Main board / sensor strip: V-groove at x 23.6 (JLCPCB: groove straight edge to edge, copper
-  >= 0.4 mm from it, 1.0 recommended): the TS, BAT_SENSE and BAT tracks at 0.19-0.32 mm from x 23.6 must move; a
-  V-cut panel must be >= 70 x 70 (now 61 x 65). Sensor boards apart: milled slot (>= 1.0, 1.6 recommended; now 1.0)
-  with mouse-bite tabs (>= 5 holes of 0.6, tab >= 5 mm).
+- DONE 2026-11-18: panel in the fab zip (electronics/README.md): V-groove x 23.6, slot between the sensor boards
+  (receiver moved up 1 mm by the user), rails 70 x 79 with mouse-bite tabs, tooling holes, fiducials.
+- OPEN (user, Altium): R16 / R17 pads (BAT_SENSE) 0.395 mm from the V-groove: JLCPCB minimum 0.4, 1.0 recommended:
+  move them ~0.6 mm right. J4's mounting pads are 0.15 mm and J1 / J5 / JB2's 0.18 mm from the milled outer edges
+  (JLCPCB: copper >= 0.2 from routed edges); unchanged from before the panel, the fab may trim or ask.
+- Order: "Panel by Customer", remark "V-cut at x 23.6 marked V-CUT on the outline layer; areas marked CNC milled".
+  The emitter's 0.5 mm corner chamfer at the panel origin is square in the panel outline.
 - OPEN: catfeeder.PrjPcb lists CAMtastic1..23.Cam; none is in the repo (*.Cam is gitignored): remove the entries in
   Altium (project panel, Remove from Project).
 - OPEN: a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).

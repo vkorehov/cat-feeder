@@ -114,7 +114,7 @@ CLIP_T = 2.5                                   # battery clip: a bar over the ce
 TRAY_POST_GAP = 0.5                            # tray posts beside the board's edges
 
 # --- fill level sensors: four IR beams across the chamber (along Z, through the pipe axis). Version 2 (2026-11-18): SMD
-# 1206 optics on two boards 22.47 x 25.68 standing on the chamber's two sides, their parts' side towards the pipe: emitters
+# 1206 optics on two boards 24.1 x 25.68 (broken off the panel at its V-groove, Altium x -0.5 .. 23.6) standing on the chamber's two sides, their parts' side towards the pipe: emitters
 # IR26-21C (D2 D3 D5 D6) on sensor_emitter (+Z), phototransistors PT26-21C (Q1-Q4) on sensor_receiver (-Z), each a column
 # 0.265 off the board's centre, domes 1.9 high. The light passes through small apertures in the chamber wall. Each board is
 # screwed to both middle parts (one M3 x 6 each); its header (J4 / J3, 6.0 high, on the parts' side) sits in a pocket.
@@ -124,7 +124,8 @@ SENS_LED_X = 0.265                             # the optics' column (both boards
 SENS_LED = (1.6, 1.9)                          # optics body across, height off the board
 SENS_HOLE_D = 2.2                              # aperture in front of each dome
 SENS_RELIEF = SENS_LED[1] + 0.3                # seat face recessed this far where the board carries parts
-SENS_PCB_W, SENS_PCB_T = 22.47, 1.6            # sensor board: width (along X), thickness; its height follows the decks
+SENS_PCB_W, SENS_PCB_T = 24.1, 1.6             # sensor board: width (along X), thickness; its height follows the decks
+SENS_PCB_X = (-11.235, 12.865)                 # its edges from the reference x 10.735 (Altium -0.5 and 23.6, the V-groove)
 SENS_PCB_GAP = 0.6                             # board's ends to the two decks
 # board screws (from the board's centre, Altium orientation, the same on both boards): (7.515, 7.0), (-6.985, -7.0). In each
 # middle part (both alike): the +Z side's screw at X 7.515, the -Z side's at X -6.985, 7.0 from the parting face
@@ -410,8 +411,8 @@ checks = {
     "screw pilot depth for an M3 x 6 through the board": min(SENS_SEAT_Z - z0 for z0 in SENS_PILOT_Z0) - (6.0 - SENS_PCB_T) + 0.6,
     "decks under the seat blocks and pads": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for x0, z0, x1, z1 in SENS_BLOCKS + SENS_PADS for x in (x0, x1) for z in (z0, z1)) + 0.6,
     "seat blocks to the tie screw blocks": TIE_BLOCK[0] - max(b[2] for b in SENS_BLOCKS),
-    "sensor boards to the tie screw blocks": TIE_BLOCK[0] - SENS_PCB_W / 2 - abs(SENS_LED_X - 0.0) - 0.6 + 0.6,
-    "sensor board's screw holes to its edges": min(SENS_PCB_W / 2 - abs(x - SENS_LED_X + 0.265 - 0.265) for x in SENS_SCREW_X) - 1.6 - 1.0 + 0.6,
+    "sensor boards to the tie screw blocks": TIE_BLOCK[0] - max(abs(v) for v in SENS_PCB_X),
+    "sensor board's screw holes to its edges": min(min(x - SENS_PCB_X[0], SENS_PCB_X[1] - x) for x in SENS_SCREW_X) - 1.6 - 1.0 + 0.6,
     "screw pads under the board's parts (pad top below the parting face)": min(min(v) for v in SENS_PAD_TOP.values()) - (DECK_T + 2 * PILOT_D),
     "wall screws' screwdriver (dia 7) past the sensor boards' screw heads": (WALL_HOLE_Z - 3.5) - (SENS_SEAT_Z + SENS_PCB_T + SENS_SCREW_HEAD),
     "sensor hole to the deck (lowest beam)": (MID_H - SENS_Y[1] - SENS_HOLE_D / 2) - DECK_T + 0.6,
@@ -687,10 +688,10 @@ elif PART == "controller_board":   # bare controller board for Altium, its TOP l
     finish("controller_board", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T}", OUT_BOARDS, True)
 
 elif PART == "sensor_board":  # bare fill sensor board (both are alike), Altium orientation, parts' side up: outline, M3 holes
-    hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2
-    boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
+    hh = SENS_PCB_H / 2                              # origin: the reference x 10.735 and the board's middle (Altium)
+    boss("Board", 0, SENS_PCB_T, rects=[(SENS_PCB_X[0], -hh, SENS_PCB_X[1], hh)])
     cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X[0], -SENS_SCREW_Y, 3.2), (SENS_SCREW_X[1], SENS_SCREW_Y, 3.2)])
-    finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
+    finish("sensor_board", f"X {SENS_PCB_X[0]}..{SENS_PCB_X[1]} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
     boss("Plate", 0, TRAY_T, rects=[TRAY_PLATE])

@@ -15,9 +15,9 @@ every part SMT on the top layer, assembled by JLCPCB.
 | `PT26-21C.SchLib`, `.PcbLib` | EasyEDA data of C73930; symbol: the drawing of PT204-6B (C5133) | fill level phototransistors Q1-Q4, since 2026-11-17 (version 2) Everlight PT26-21C/TR8, 1206 with a dome lens, 940 nm, NPN, $0.070, Extended, in place of the version 1 THT PT204-6B: pad 1 = emitter, pad 2 = collector (as EasyEDA and the sheet). Pads 1.0 x 1.8 at +-1.52. They look straight out of the board through the 2.2 mm apertures of the sensor seats. In `catfeeder.PrjPcb` |
 | `IR26-21C.SchLib`, `.PcbLib` | footprint: EasyEDA data of C131280 with pads 1 and 2 renumbered (pad 1 = anode; `JLC_PINMAP.csv`); symbol: the drawing of IR204C-A-L (C98863) | fill level IR emitters D2 D3 D5 D6, since 2026-11-17 (version 2) Everlight IR26-21C/L110/CT, 1206 with a dome lens, 940 nm, 20 deg, 4.25 mW/sr at 20 mA, 65 mA max, $0.038, Extended, in place of the version 1 THT IR204C-A-L (100 R from 3V3_SLEEP still gives ~20 mA). Same family and package as the phototransistors. Pads 1.0 x 1.6 at +-1.4. Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
 | `WAFER-PH2.0-2PWB`, `-3PWB`, `-4PWB`, `-6PWB` `.SchLib` + `.PcbLib` | footprints: EasyEDA data of C3029440, C3029441, C3029442, C3029444; symbols: the drawings of the straight B*B headers (C131337, C131339, C131342) and of S4B-PH-K-S (C157926) | ALL seven wire-to-board headers (version 2): 2.0 mm side-entry SURFACE-MOUNT (XUNPU, mate with JST PHR housings, the most common plug on steppers, cells and motors; back from 1.25 mm on 2026-11-17, user: 2.0 mm is more standard). One family on the board, all or nothing (user): JB1 battery 3-pin (1 GND, 2 BAT, 3 TS = the cell's own 10 k NTC; JT removed, TS = U1.1 + JB1.3 by two net labels), JB2 vibration motor, J1 / J2 controller board, J3 / J4 sensor boards, J5 stepper. Drawing `datasheets/XUNPU_WAFER-PH2.0-xPWB_C3029442.pdf`: body 5.6 high (THT was 4.8), 7.59 deep, width = pins x 2 + 4 mm (2P 8.0, 3P 10.0, 4P 12.0, 6P 16.0); signal pads 1.0 x 3.5 at the back, two mounting tabs 1.5 x 3.5 (pads numbered after the signal pins, no net) at the mouth side; pin 1 on the left seen from above with the mouth towards the viewer (as JST). Silkscreen removed. Extended parts (no fee-free PH header). JB2 keeps the LEAKCAM CON2P symbol; JB1 is that CON2P drawing with a third pin added (do not Update Parts From Libraries on JB1). In `catfeeder.PrjPcb` and on the board |
-| `DRV5032FA.SchLib` | symbol from the EasyEDA data of C140921 (`easyeda/C140921.json`), footprint FP-SOT23-MFG of `LEAKCAM.PcbLib` | home Hall switch TI DRV5032FADBZR (Extended; JLCPCB has no fee-free Hall sensor): SOT-23, pins 1 VCC, 2 OUT, 3 GND; 1.65-5.5 V, 1.6 uA, samples at 20 Hz, omnipolar, push-pull output, low while the magnet is over it (operates at 4.8 mT at most). Circuit: VCC to 3V3_SLEEP with 100 nF, OUT to IO29, no pull-up. In `catfeeder.PrjPcb` |
+| `DRV5032FA.SchLib` | symbol from the EasyEDA data of C140921 (`easyeda/C140921.json`), footprint FP-SOT23-MFG of `LEAKCAM.PcbLib` | home Hall switch TI DRV5032FADBZR (Extended; JLCPCB has no fee-free Hall sensor): SOT-23, pins 1 VCC, 2 OUT, 3 GND; 1.65-5.5 V, 1.6 uA, samples at 20 Hz, omnipolar, push-pull output, low while the magnet is over it (operates at 4.8 mT at most). Circuit: VCC to 3V3_SLEEP with 100 nF, OUT to IO11 (net HALL_IN, U11 pin 15), no pull-up. In `catfeeder.PrjPcb` |
 | `1N5819WS.SchLib`, `1N5819WS.PcbLib` | EasyEDA data of C191023 (`easyeda/C191023.json`) | Schottky 40 V 1 A, SOD-323, Basic part: flyback diode across the vibration motor. Pin 1 = cathode (K), pin 2 = anode (A); pads 1.0 x 0.7 at +-1.17. In `catfeeder.PrjPcb` |
-| `SMD9018.SchLib`, `SMD9018.PcbLib` | EasyEDA data of C49246958 (`easyeda/C49246958.json`) | beeper: passive SMD piezo buzzer XHXDZ SMD9018, 9 x 9 x 1.8 mm, 4 kHz, 65 dB at 3 V (listing), Extended (JLCPCB has no fee-free buzzer). Two pads 1.6 x 3.8 at +-4.0. Driven straight from a module pin: pin 1 to IO11, pin 2 to GND, tone = square wave about 4 kHz. In `catfeeder.PrjPcb` |
+| `SMD9018.SchLib`, `SMD9018.PcbLib` | EasyEDA data of C49246958 (`easyeda/C49246958.json`) | beeper: passive SMD piezo buzzer XHXDZ SMD9018, 9 x 9 x 1.8 mm, 4 kHz, 65 dB at 3 V (listing), Extended (JLCPCB has no fee-free buzzer). Two pads 1.6 x 3.8 at +-4.0. Driven straight from a module pin: pin 1 to GPIO22 (net BUZZ, U11 pin 38), pin 2 to GND, tone = square wave about 4 kHz. In `catfeeder.PrjPcb` |
 | `DRV8833PWPR.SchLib`, `DRV8833PWPR.PcbLib` | EasyEDA data of C50506 (`easyeda/C50506.json`) | stepper driver TI DRV8833PWPR, dual H-bridge, 2.7-10.8 V, 1.5 A, HTSSOP-16 with thermal pad (pad 17 = GND; EasyEDA's four thermal vias are left out: add vias in the layout), Extended (JLCPCB has no fee-free motor driver). External parts: 10 uF on VM, 2.2 uF VINT to GND, 10 nF VCP to VM; AISEN and BISEN to GND; nSLEEP low = sleep (about 2 uA). In `catfeeder.PrjPcb` |
 | `MT3608.SchLib`, `MT3608.PcbLib` | EasyEDA data of C84817 (`easyeda/C84817.json`) | boost converter for the stepper's supply, SOT-23-6: pins 1 SW, 2 GND, 3 FB (0.6 V), 4 EN, 5 IN, 6 NC; 2-24 V in, 1.2 MHz, 4 A switch. Extended (the only fee-free boost chips, TPS61040 and MC34063, are too weak). In `catfeeder.PrjPcb` |
 | `APH0630T100M.SchLib`, `APH0630T100M.PcbLib` | EasyEDA data of C5349698 (`easyeda/C5349698.json`) | boost inductor 10 uH, 4.5 A, 68 mOhm, moulded 7 x 6.6 x 3 mm, Extended (no fee-free power inductor found). In `catfeeder.PrjPcb` |
@@ -29,7 +29,14 @@ every part SMT on the top layer, assembled by JLCPCB.
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
-boards on the left are broken out after delivery (panel separation still open: `../TODO.txt`). 2 layers.
+boards on the left are broken out after assembly (snapped at the V-groove and the mouse bites). 2 layers.
+The fab zip is a 70 x 79 panel (build_fab_zip.py --vcut / --notch / --rails, 2026-11-18): a V-groove at x 23.6 between
+  the controller board and the sensor strip (from rail to rail, marked V-CUT on the outline layer), a 2 mm milled slot
+  between the two sensor boards (y 25.68 .. 27.68) and the strip above the receiver milled away (y 53.36 .. 65), both
+  marked CNC; 5 mm rails above and below (2 mm milled gaps, x -5 .. 65) held by tabs with 5 mouse bites of 0.6 (bottom:
+  x 4, 17 on the emitter, 35, 55 on the controller board; top: x 30, 55), three 2.0 tooling holes and three 1.0
+  fiducials (2.0 mask openings) on the rails, 3.85 from the edges. The sensor boards come out 24.1 wide (x -0.5 .. 23.6,
+  the groove). The PcbDoc still holds only the 61 x 65 board area; the panel is made by the script on every build.
 `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
 - the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 49.0 since 2026-11-17,
@@ -39,13 +46,15 @@ boards on the left are broken out after delivery (panel separation still open: `
 - the via fence along the antenna's ground edge (`--fence`): GND vias on one line at y 53.6 (0.4 mm inside the pour's
   edge at y 54.0), 1.5 mm apart: x 25.9 ... 36.4 left of the antenna feed (none at 30.4: the 3V3_SLEEP track is there)
   and x 39.0 ... 58.5 right of it. 1.5 mm is about 1/40 of the 2.4 GHz wavelength in the board;
-- the two fill sensor boards in the left strip, each 22.47 x 25.68 (x -0.5 ..
-  21.97; laid out by hand in version 2, `--sensors` made the version 1 ones), 1 mm cutting gap between them: emitters
-  D2 D3 D5 D6 on the lower one (y 0..25.68), phototransistors Q1..Q4 on the upper one (y 26.68..52.36), in one column
+- the two fill sensor boards in the left strip, each 24.1 x 25.68 (x -0.5 .. 23.6 = the V-groove; their parts end at
+  x 21.97; laid out by hand in version 2, `--sensors` made the version 1 ones), 2 mm gap between them (since 2026-11-18): emitters
+  D2 D3 D5 D6 on the lower one (y 0..25.68), phototransistors Q1..Q4 on the upper one (y 27.68..53.36), in one column
   at x 11.0 (0.27 right of the centre), 7 mm apart, top layer; M3 holes MH5 (18.25, 19.84), MH6 (3.75, 5.84),
-  MH7 (18.25, 46.52), MH8 (3.75, 32.52); headers J4 / J3 on the parts' side. The long line between the strip and the
-  controller board is on the controller board's edge, x 23.6. Q1 / LEVEL0 (and D2) are at the upper end in Altium =
-  the lower end in the feeder.
+  MH7 (18.25, 47.52), MH8 (3.75, 33.52); headers J4 / J3 on the parts' side. The long line between the strip and the
+  controller board is on the controller board's edge, x 23.6. In the feeder the emitter board
+  stands with Altium y pointing down, the receiver board with Altium y pointing up (both headers in the lower half): D2
+  (Altium top) gives the lowest beam, Q1 (J3 pin 1, LEVEL0, Altium top) sees the highest; the four emitters are
+  switched together (common cathode net through Q5), so each phototransistor reads the beam at its own height.
 
 Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from the long edges; along the board from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),
@@ -64,7 +73,7 @@ Board models for Altium (`board-models/`, SLDPRT and STEP, bare boards: Design >
 
 | File | Board |
 |---|---|
-| `sensor_board` | fill sensor board 22.47 x 25.68 x 1.6, outline and its two M3 holes only (version 2, 2026-11-18). From its centre, seen from the parts' side: holes dia 3.2 at (7.515, 7.0) and (-6.985, -7.0); optics column 0.265 right of the centre, beams at +-3.5 and +-10.5. The board must not be longer: 0.6 mm to each deck |
+| `sensor_board` | fill sensor board 24.1 x 25.68 x 1.6 (Altium x -0.5 .. 23.6), outline and its two M3 holes only (version 2, 2026-11-18). From its centre, seen from the parts' side: holes dia 3.2 at (7.515, 7.0) and (-6.985, -7.0); optics column 0.265 right of the centre, beams at +-3.5 and +-10.5. The board must not be longer: 0.6 mm to each deck |
 | `controller_board` | controller board 64.9 x 36.9 x 1.6 with its four M3 holes (positions above; version 2, 2026-11-18) |
 
 Silkscreen of the generated footprints (`tools/pcblib_silk.py`, 2026-11-15): removed from the JST headers
@@ -159,7 +168,9 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
         --skip PR1,ANT1,CT1
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
-    python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder
+    python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
+        --vcut x=23.6:-7:72 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,65 \
+        --rails 5,2,-5,65 --tabs-bottom 4,17,35,55 --tabs-top 30,55
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
 fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
