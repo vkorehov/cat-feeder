@@ -16,7 +16,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
     soldering: about -$22 per 100. Y3 placed: +$11.
     -> ~$853 + DHL ~$80-120 (estimate; JLCPCB shows it at checkout) = ~$935-975 = EUR 850-887.
     Programming pads PR1 stay (2026-11-17): first firmware by hand in Riga, fast enough at 100.
-    To do before ordering: a fresh quote (the panel with V-groove, slots and rails is in the fab zip); BL616 module stock (100-180 on 11-16).
+    To do before ordering: a fresh quote (the fab zip is one unit with the V-groove and slots, no rails: order with JLCPCB's 3 x 3 panelization); BL616 module stock (100-180 on 11-16).
 
 1.2 Vibration motor: Shenzhen Zhongda Motor (ZDDC), 24 mm dia x 12.5 mm can, eccentric weight, leads fitted
     https://www.alibaba.com/product-detail/Eccentric-Wheel-Micro-Vibrator-Motor-3V_1601234602796.html
@@ -101,7 +101,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
    The stepper is the biggest unknown; the hardware (EUR 3) is the next lever.
 
 5. HAND WORK IN RIGA, PER KIT (minimum)
-   1. Break the two sensor boards out of the panel (snap the rails and the sensor strip off at the V-grooves): ~0.5 min.
+   1. Break the two sensor boards out of the panel (JLCPCB's rails off, then the sensor strip off the controller board at the V-groove, the waste strip off the receiver): ~0.5 min.
    2. First firmware over the PR1 pads, then the USB self-test: ~2 min (a pogo-pin jig cuts it to ~1 min).
    3. Hardware into one bag (count or weigh per kind from the bulk packs): ~2 min.
    4. Box: boards, stepper, vibration motor, 2 cables, bag, card: ~1.5 min.

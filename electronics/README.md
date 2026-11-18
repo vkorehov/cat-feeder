@@ -29,16 +29,17 @@ every part SMT on the top layer, assembled by JLCPCB.
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
-boards on the left are broken out after assembly (snapped at the V-groove and the mouse bites). 2 layers.
-The fab zip is a 70 x 75.11 panel with V-grooves only, no mouse bites (as JLCPCB delivered version 1; build_fab_zip.py
-  --vcut / --notch / --rails / --grow-bottom, 2026-11-18): grooves at x 23.6 (controller board / sensor strip, rail to
-  rail), y -0.11 and y 65 (the 5 mm rails, x -5 .. 65, below and above), each marked V-CUT on the outline layer. The lower
-  groove sits 0.11 below the boards' edge, the least that keeps all copper >= 0.4 from it (the bottom GND pour starts at
-  y 0.30): the controller board and the emitter board come out 0.11 longer at that edge; a 2 mm milled slot between
-  the two sensor boards (y 25.68 .. 27.68) and the strip above the receiver milled away (y 53.36 .. 65), both marked
-  CNC; three 2.0 tooling holes (3.85 from the rails' ends) and three 1.0 fiducials (2.0 mask openings) in the rails'
-  middle. The sensor boards come out 24.1 wide (x -0.5 .. 23.6, the groove). The PcbDoc holds only the 61 x 65 board
-  area; the panel is made by the script on every build.
+boards on the left are broken out after assembly (snapped at the V-groove). 2 layers.
+The fab zip is one 61 x 65.11 unit without rails of its own (2026-11-18, user: JLCPCB's suggested 3 x 3 panelization adds
+  the rails, tooling holes and fiducials, and the V-grooves between the copies; build_fab_zip.py --vcut / --notch /
+  --grow-bottom): one V-groove at x 23.6 (controller board / sensor strip, edge to edge), marked V-CUT on the outline layer;
+  two milled slots one router width wide (2 mm), marked CNC: between the two sensor boards (y 25.68 .. 27.68) and above
+  the receiver (y 53.36 .. 55.36), so the strip up to y 65 stays as waste on the groove instead of an open window. A
+  0.11 strip of plain board under the bottom edge keeps the bottom GND pour (y 0.30) >= 0.4 from the edge JLCPCB cuts:
+  the controller board and the emitter board come out 0.11 longer there. The sensor boards come out 24.1 wide
+  (x -0.5 .. 23.6, the groove). Alone the unit is under JLCPCB's 70 x 70 V-cut minimum (the script warns): order it with
+  their panelization. The PcbDoc holds only the 61 x 65 board area; the strip, groove and slots are made by the script
+  on every build.
 `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
 - the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 49.0 since 2026-11-17,
@@ -171,8 +172,7 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --vcut x=23.6:-5.11:70 --vcut y=-0.11:-5:65 --vcut y=65:-5:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,65 \
-        --rails 5,0,-5,65 --grow-bottom 0.11
+        --vcut x=23.6:-0.11:65 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --grow-bottom 0.11
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
 fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
