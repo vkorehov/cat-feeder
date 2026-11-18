@@ -3,7 +3,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, controller_board, sensor_board, battery_tray, battery_clip, battery, bearing, pipe. PART = None only computes and prints the numbers.
 
 The controller board and the two fill sensor boards come from Altium's STEP export (pcb_real, sensor_emitter,
 sensor_receiver .SLDPRT, see assemble.py). Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
@@ -51,7 +51,7 @@ AXLE_HOLE_D = AXLE_SPACER_D + 1.0              # hole in the cap it turns in
 TIE_X, TIE_Z, TIE_BLOCK, TIE_DEPTH = 18.5, 23.0, (14.5, 19.0, 23.5, 27.0), 10.0
 BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
 BAR_FIT = 0.2                                  # each side, in the discs' square holes
-ARM_L, ARM_T = 26.0, 8.0                       # stop arm on the coupling: tip radius, thickness along the shaft
+ARM_L, ARM_T = 21.0, 8.0                       # stop arm on the coupling: tip radius (clear of the 604050 cell's tray), thickness along the shaft
 ARM_Y0 = -ARM_T / 2                            # arm's lower face from the chamber's middle: it passes over the controller board
 STOP_RIB_T = 5.0                               # stop ribs in the middle halves, +-HOLE_ANGLE from the rest position
 MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
@@ -67,80 +67,71 @@ VIB_WIRE_W, VIB_WIRE_ANGLE = 6.0, 135.0        # one gap in the ring for the wir
 # --- home sensor: magnet in the stop arm, passing over a Hall sensor on the controller board at the rest position
 # (both discs closed); the other positions by step count
 MAG_D, MAG_T, MAG_FIT = 5.0, 5.0, 0.2          # round neodymium magnet, dia 5 x 5 (measured)
-MAG_R = 20.0                                   # magnet from the pivot axis, along the arm
+MAG_R = 16.51                                  # magnet from the pivot axis, along the arm: over U2 (version 2 board, 6.51 from its inner end)
 PILOT_D = 2.6                                  # M3 screw cutting its own thread
-# Prototype only (no controller board yet): a KY-024 Hall board (49E + LM393) on a printed stand, screwed into the
-# deck where the cell lies later, with its sensor at the same spot under the magnet.
-HALL_L, HALL_W, HALL_T = 35.0, 15.0, 1.6       # KY-024 board, 35 x 15 (measured)
-HALL_HOLE_FROM_END, HALL_HOLE_D = 8.5, 3.0     # its M3 hole: on the centre line, 8.5 from the pin header edge (measured)
-HALL_SENSOR_AHEAD = 4.0                        # sensor body's middle beyond the board's fork end (leads can be bent)
-HALL_GAP = 1.75                                # arm's face to the sensor's top
-STAND_BASE_T = 2.0                             # the stand's base plate
 
 # --- controller board (stepper driver + BLE microcontroller + Hall sensor on one PCB) and battery, on the lower part
 # beyond the pivot. The board is on four low posts, its inner end under the stop arm. The battery lies flat above
-# the board's outer part (turned across it) on a printed tray on four posts beside the board, clear of the arm's
-# The board is mounted with its Altium TOP layer facing DOWN (user, 2026-11-15): seen from above it is the mirror image of
-# the Altium top view, its top-layer parts hang between the board and the deck, the bottom layer (battery connector,
-# Hall sensor) faces up.
-# sweep and of the antenna. The board has the LEAKCAM main board's size (the ground length that suits its 2.4 GHz
-# antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
+# the board's outer part (turned across it) on a printed tray on posts beside the board, clear of the arm's sweep and of
+# the antenna. The board is mounted with its Altium TOP layer facing DOWN (user, 2026-11-15): seen from above it is the
+# mirror image of the Altium top view. Version 2 (2026-11-18) has every part on the top layer, so all of them hang between
+# the board and the deck and its upper face is bare. The board has the LEAKCAM main board's size (the ground length that
+# suits its 2.4 GHz antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
+# Local board coordinates below: along = Altium y (from the inner end), across = 42.05 - Altium x (from the centre line;
+# +Z = the USB-C's edge). Read from the version 2 board (Altium STEP and ODB++ 2026-11-18).
 PCB_L, PCB_W, PCB_T = 64.9, 36.9, 1.6          # X x Z: LEAKCAM main board as made
-ANT_L = 11.0                                   # antenna end (+X) beyond the ground plane: LEAKCAM gerbers, ground 54.0 of the 65.0 board
-ANT_FEED_Z, BL616_X, BL616_Z = 5.2, 45.1, 8.8    # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end (mirrored: top layer down)
-PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
-PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the long edges
+ANT_L = 11.0                                   # antenna end (+X) beyond the ground plane: ground 54.0 of the 65.0 board
+BL616_X, BL616_Z = 45.28, 8.27                 # BL616 module (U11) centre, along / across
+PCB_SENSOR_X = 6.51                            # Hall sensor U2 (DRV5032, top layer: under the board) on the centre line, from the inner end
+PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the inner end
 GND_INSET = 1.2                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
-                                               # (was 5.0 until the routed board of 2026-11-15 put the outer hole 51.0 from the inner end)
-# the four holes, from the inner end / the centre line. The one beside the antenna feed and the BL616 is moved to the
-# middle of that edge (marked by the user in the assembly, 2026-11-14); the other one sits GND_INSET inside the ground
-PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (51.0, -14.95)]    # as mounted, top layer down; the last one
-                                               # = MH4 as routed 2026-11-15 (Altium 57.0, 51.0; was 47.0)
-# the JST PH angled headers under the board (Altium top layer), read from the routed board 2026-11-15: name, along the board
-# from .. to (= Altium y), across it from .. to (= 42.05 - Altium x; the mouth is at the larger |z|). 4.8 high.
-CONN_H = 4.8
-CONNECTORS = [("JB1", 19.5, 25.5, 10.65, 18.25), ("JB2", 6.92, 12.92, -17.81, -10.21), ("J2", 15.01, 22.91, -17.76, -10.16),
-              ("J5", 23.0, 33.0, -17.75, -10.15), ("J1", 33.0, 47.0, -17.70, -10.05)]
-PCB_POST_CUT = {0: (None, 6.6), 2: (26.0, None)}     # board posts shortened along the board beside a header (JB2, JB1): hole index -> from, to
-USB_X, USB_W, USB_H, USB_DEPTH = 12.56, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre from the inner end
-                                               # (Altium, 2026-11-15), on the long edge at +Z as mounted; its width, height, depth
+# the four holes (Altium 57.0 / 27.1 x 3.5, 27.1 x 28.4, 57.0 x 49.0), along / across, as mounted
+PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (49.0, -14.95)]
+# the PH 2.0 SMD headers (XUNPU WAFER-PH2.0-xPWB) under the board: name, along from .. to, across from .. to, the side their
+# mouth faces (-X: the board's inner end, towards the pivot; -Z: the long edge away from the USB-C). Bodies from the STEP.
+CONN_H = 6.01                                  # tallest of them below the board (J1, on its 0.4 standoff); the others 5.5 .. 5.8
+CONNECTORS = [("JB1", 0.75, 8.34, 1.55, 11.55, "-X"), ("J2", 0.75, 8.34, -11.45, -1.45, "-X"),
+              ("JB2", 8.56, 16.46, -18.12, -9.62, "-Z"), ("J5", 17.06, 29.06, -18.27, -9.77, "-Z"), ("J1", 29.43, 45.43, -18.55, -10.05, "-Z")]
+PLUG_OUT = 3.0                                 # a mated PH plug's housing beyond the header's mouth (ASSUMED; the wires bend away after it)
+# board posts trimmed beside the headers: hole index -> (along from, to), (across from, to); None keeps the square's edge
+PCB_POST_CUT = {0: ((None, None), (None, -11.95)),      # J2 beside it (across -11.45)
+                1: ((None, None), (12.05, None)),       # JB1 beside it (across 11.55)
+                2: ((26.0, None), (None, None)),        # the side LEDs D1 / D10 (along 20.8 .. 24.9, light out of the +Z edge)
+                3: ((46.1, None), (None, None))}        # J1's plug (along to 45.43, out of the -Z edge)
+USB_X, USB_W, USB_H, USB_DEPTH = 14.69, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre along, width,
+                                               # height under the board, depth; on the long edge at +Z as mounted
 USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
                                                # overmold width, thickness, length with the cable's start; its tip is 6.6 long
-PCB_UNDER = CONN_H                             # tallest part below the board, in the board's model (the headers; USB-C 3.2, BL616 module 2.4)
-PCB_POST, PCB_POST_H = 7.0, 5.7                # square posts under the holes: the top-layer parts hang under the board, and a USB-C plug's overmold clears the deck
-PCB_PARTS_H = 5.0                              # room for the bottom-layer parts (battery connector) on the board under the tray
-BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
-# cell's thermistor, as on LEAKCAM (mechanical/ntc/build_ntc.py): film NTC Shiheng MF55 103F3435 (10k 1 %, B 3435, LCSC C394026):
-# polyimide film 5.0 max wide, 0.7 max thick, 25 long overall, legs bare for 5 (0.5 x 0.15), chip 2.5 from the tip. Its legs are
-# soldered into JT on the board's upper side just before the tray's inner edge; the film stands up in front of that edge, is
-# bent over it and lies in a channel of the tray under the cell (the cell, 35 along the board here, presses on it).
-NTC_FILM_W, NTC_FILM_T, NTC_FILM_L = 5.0, 0.7, 20.0
-NTC_LEG_W, NTC_LEG_T, NTC_LEG_PITCH = 0.5, 0.15, 1.6     # legs bent to JT's 1.6 pitch
-NTC_FILM_Y0 = 4.0                              # film starts above the board: the legs' 5 less ~1 through the board
-NTC_SIDE = 0.55                                # film's face from the legs' line (as on LEAKCAM)
-NTC_Z = -15.55                                 # across the board: JT as routed 2026-11-15 (Altium 57.6, 13.89), near the edge away from the USB-C
-NTC_X_LOCAL = 13.89                            # JT from the board's inner end (the film stands about 2 mm before the tray's inner edge and bridges that)
-NTC_CHANNEL_FIT = 0.3                          # channel in the tray: wider than the film each side
+SIDE_LEDS = (20.78, 24.85)                     # D1 (yellow, charging) and D10 (red, fault): side-view at the +Z edge, along from .. to
+PCB_POST, PCB_POST_H = 7.0, 6.7                # square posts under the holes: the headers (6.01) hang under the board, 0.69 over the deck
+PCB_PARTS_H = 0.8                              # the tray's underside above the board's (bare) upper face (the USB-C plug passes under the tray)
+BAT_L, BAT_W, BAT_T = 50.0, 40.0, 6.0          # Li-ion pouch cell 604050 (decided 2026-11-17): 50 across the board, 40 along it, 6.0 thick
 TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
 TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
 CLIP_T = 2.5                                   # battery clip: a bar over the cell, two M3 x 10 into the blocks
 TRAY_POST_GAP = 0.5                            # tray posts beside the board's edges
 
-# --- fill level sensors: four IR beams across the chamber (along Z, through the pipe axis), 3 mm emitters (IR204C-A-L)
-# on a small board on one side, 3 mm phototransistors (PT204-6B) on the same board design on the other side. Each
-# board is screwed to both middle parts (one M3 x 6 each), its parts' noses in holes through the chamber wall.
+# --- fill level sensors: four IR beams across the chamber (along Z, through the pipe axis). Version 2 (2026-11-18): SMD
+# 1206 optics on two boards 22.47 x 25.68 standing on the chamber's two sides, their parts' side towards the pipe: emitters
+# IR26-21C (D2 D3 D5 D6) on sensor_emitter (+Z), phototransistors PT26-21C (Q1-Q4) on sensor_receiver (-Z), each a column
+# 0.265 off the board's centre, domes 1.9 high. The light passes through small apertures in the chamber wall. Each board is
+# screwed to both middle parts (one M3 x 6 each); its header (J4 / J3, 6.0 high, on the parts' side) sits in a pocket.
+# Coordinates in the assembly: X across the boards (as the plan), Y up from the chamber's middle, Z towards a board.
 SENS_Y = (3.5, 10.5)                           # beams above and below the chamber's middle: 20, 40, 60, 80 % of the serving
-SENS_HOLE_D = 3.2                              # hole for a 3 mm LED body (printer + 0.2)
-LED_NOSE, LED_FLANGE_T, LED_FLANGE_D = 4.2, 1.0, 4.0   # 3 mm LED: body beyond its flange, the flange (PT204-6B / IR204 drawings)
-LED_RECESS = 0.3                               # the nose's tip stays this far inside the wall: granules do not catch on it
-SENS_PCB_W, SENS_PCB_T = 21.0, 1.6             # sensor board: width (along X), thickness; its height follows the decks
+SENS_LED_X = 0.265                             # the optics' column (both boards)
+SENS_LED = (1.6, 1.9)                          # optics body across, height off the board
+SENS_HOLE_D = 2.2                              # aperture in front of each dome
+SENS_RELIEF = SENS_LED[1] + 0.3                # seat face recessed this far where the board carries parts
+SENS_PCB_W, SENS_PCB_T = 22.47, 1.6            # sensor board: width (along X), thickness; its height follows the decks
 SENS_PCB_GAP = 0.6                             # board's ends to the two decks
-SENS_SCREW_X, SENS_SCREW_Y = 7.25, 7.0         # board's two screws: diagonal, one into each middle part
-SENS_CHANNEL_W = LED_FLANGE_D + 0.6            # channel in the seat for the LEDs' flanges
-SENS_BLOCK_X = (-SENS_CHANNEL_W / 2, 10.5)     # seat block on the +Z side (the -Z side's is turned half round the pipe axis); it ends
-                                               # at the flange channel: the boards' connector pins (J4 / J3, soldered on the LED side,
-                                               # 1.8 mm out at 4.0 from the centre) cut into the old end at -4.0 (real boards, 2026-11-16)
+# board screws (from the board's centre, Altium orientation, the same on both boards): (7.515, 7.0), (-6.985, -7.0). In each
+# middle part (both alike): the +Z side's screw at X 7.515, the -Z side's at X -6.985, 7.0 from the parting face
+SENS_SCREW_X, SENS_SCREW_Y = (7.515, -6.985), 7.0
+SENS_PAD = 3.0                                 # the seat's raised pad round each screw, half width: the board rests on it
 SENS_SCREW_HEAD = 2.5                          # pan head M3 on the board's back
+# the headers in the assembly frame: X from .. to, Y from .. to, side (+1 emitter, -1 receiver); J4 opens to -X, J3 to +X
+SENS_HEADERS = [("J4", -10.735, -3.145, -12.01, -2.01, 1), ("J3", 2.865, 11.365, -12.16, 3.84, -1)]
+SENS_HEADER_H, SENS_HEADER_FIT = 6.01, 0.3
 
 # --- housing plates
 DECK_T, WALL_T = 4.0, 2.4
@@ -149,7 +140,7 @@ RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
 MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
 BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
 BLOCK = 10.0                                   # square blocks and spacers round them
-WALL_HOLE_D, WALL_HOLE_Z = 4.5, 37.5           # wall screws: two per middle part, through the back flange (along X); their screwdriver passes the fill sensor boards
+WALL_HOLE_D, WALL_HOLE_Z = 4.5, 39.0           # wall screws: two per middle part, through the back flange (along X); their screwdriver passes the fill sensor boards' screw heads
 WALL_HOLE_Y_LOWER = 14.0                       # lower part's holes above its bed: high, so the screwdriver passes over the vibrator
 FLANGE_T, FLANGE_Z = 3.0, 42.0                 # back flange against the wall: thickness, half width
 HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
@@ -231,30 +222,46 @@ MOTOR_GAP = 0.4
 MOTOR_RIB_T = mh - MOTOR_BODY / 2 - MOTOR_GAP                                   # 2.1
 MOTOR_TAB_END = -PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ - MOTOR_GAP - MOTOR_RIB_T  # the tab 1 mm longer than before, for the end wall
 CHAMBER_OD = PIPE_ID + 6.0
-SENS_SEAT_Z = PIPE_ID / 2 + LED_RECESS + LED_NOSE + LED_FLANGE_T              # boards' front face (the LEDs sit on the board), from the pipe axis
-SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                                             # seat blocks start inside the chamber wall, clear of the bore
-SENS_CHANNEL_Z0 = SENS_SEAT_Z - LED_FLANGE_T - 0.2
-SENS_PILOT_Z0 = math.sqrt((PIPE_ID / 2) ** 2 - (SENS_SCREW_X - PILOT_D / 2) ** 2) + 1.0    # pilot's end: 1 mm of wall left to the bore
-SENS_PCB_H = 2 * (MID_H - DECK_T - SENS_PCB_GAP)                              # between the two decks
-SENS_BLOCKS = [(SENS_BLOCK_X[0], SENS_BLOCK_Z0, SENS_BLOCK_X[1], SENS_SEAT_Z), (-SENS_BLOCK_X[1], -SENS_SEAT_Z, -SENS_BLOCK_X[0], -SENS_BLOCK_Z0)]
-SENS_CHANNELS = [(-SENS_CHANNEL_W / 2, SENS_CHANNEL_Z0, SENS_CHANNEL_W / 2, SENS_SEAT_Z + 1.0), (-SENS_CHANNEL_W / 2, -SENS_SEAT_Z - 1.0, SENS_CHANNEL_W / 2, -SENS_CHANNEL_Z0)]
+def _bore_z(x): return math.sqrt((PIPE_ID / 2) ** 2 - x ** 2)
+SENS_POCKETS = [(n, x0 - SENS_HEADER_FIT, x1 + SENS_HEADER_FIT, y0 - SENS_HEADER_FIT, y1 + SENS_HEADER_FIT, side) for n, x0, x1, y0, y1, side in SENS_HEADERS]
+# boards' front face (their parts' side) from the pipe axis: the header pockets keep 1.0 of wall to the bore
+SENS_SEAT_Z = max(_bore_z(min(abs(x0), abs(x1))) for n, x0, x1, y0, y1, side in SENS_POCKETS) + 1.05 + SENS_HEADER_H + SENS_HEADER_FIT
+SENS_FACE_Z = SENS_SEAT_Z - SENS_RELIEF          # the seat blocks' face, under the parts; only the pads round the screws reach the board
+SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                # seat blocks start inside the chamber wall, clear of the bore
+SENS_PILOT_Z0 = [_bore_z(abs(x) - PILOT_D / 2) + 1.0 for x in SENS_SCREW_X]     # pilots' ends: 1 mm of wall left to the bore
+SENS_PCB_H = 2 * (MID_H - DECK_T - SENS_PCB_GAP)                                # between the two decks
+# seat block each side, in the part (both middle parts alike): from the optics' column past the screw's pad
+SENS_BLOCKS = [(-2.0, SENS_BLOCK_Z0, SENS_SCREW_X[0] + SENS_PAD, SENS_FACE_Z), (SENS_SCREW_X[1] - SENS_PAD, -SENS_FACE_Z, 2.0, -SENS_BLOCK_Z0)]
+SENS_PADS = [(SENS_SCREW_X[0] - SENS_PAD, SENS_FACE_Z, SENS_SCREW_X[0] + SENS_PAD, SENS_SEAT_Z),
+             (SENS_SCREW_X[1] - SENS_PAD, -SENS_SEAT_Z, SENS_SCREW_X[1] + SENS_PAD, -SENS_FACE_Z)]
+# header pockets in each part's frame (part Y = MID_H + assembly Y in the lower part, MID_H - assembly Y in the upper one, which is
+# also turned half round X: its +Z is the assembly's -Z), open at the parting face: (name, y0, y1, plan rect)
+def _pockets(lower):
+    out = []
+    for n, x0, x1, y0, y1, side in SENS_POCKETS:
+        zs = side if lower else -side
+        ya, yb = (MID_H + y0, MID_H + min(y1, 0.0)) if lower else (MID_H - y1, MID_H - max(y0, 0.0))
+        if yb - ya > 0.01:
+            out.append((n, ya, MID_H, (x0, min(zs * (SENS_SEAT_Z - SENS_HEADER_H - SENS_HEADER_FIT), zs * (SENS_SEAT_Z + 1.0)), x1,
+                                       max(zs * (SENS_SEAT_Z - SENS_HEADER_H - SENS_HEADER_FIT), zs * (SENS_SEAT_Z + 1.0)))))
+    return out
+SENS_POCKETS_LOWER, SENS_POCKETS_UPPER = _pockets(True), _pockets(False)
+# the screw pads stop below anything on the board near the parting face: R15 on the emitter (assembly Y -0.4) and J3's pocket
+# where it reaches into the upper part's +Z side
+SENS_PAD_TOP = {True: (MID_H - 1.0, MID_H - 1.0), False: (min([y0 for n, y0, y1, r in SENS_POCKETS_UPPER if r[1] > 0] + [MID_H - 1.0]) - 0.3, MID_H - 1.0)}
 BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
-back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
-HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # prototype board's fork end; it runs out along +X
-HALL_HOLE_X = HALL_X0 + HALL_L - HALL_HOLE_FROM_END
-HALL_SEAT_Y = MID_H + ARM_Y0 - HALL_GAP - 0.75 - HALL_T        # board's underside above the bed (sensor 1.5 thick, in the board's plane)
-HALL_PADS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
+back = [(32, 31.5), (BACK + 6, 31.5), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
 PCB_X0 = PIVOT_X + MAG_R - PCB_SENSOR_X         # board's inner end: its sensor under the magnet at rest
 PCB_HOLES = [(PCB_X0 + dx, dz) for dx, dz in PCB_HOLES_LOCAL]
-BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 35 along the board, 50 across
+BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 40 along the board, 50 across, 0.7 before the antenna edge
 TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
 TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
-# tray posts beside the board's long edges, where no header's plug comes out (routed board 2026-11-15): three. On the USB-C's
-# side (+Z) one right after the battery header JB1, joined to the middle board post; at the outer end one each side in line with
-# the outer board hole. The edge away from the USB-C is taken by JB2, J2, J5, J1 from 7 to 47: no inner post there.
-TRAY_POST_X0 = PCB_X0 + PCB_POST_CUT[2][0] + PCB_POST / 2
-TRAY_POSTS = [(TRAY_POST_X0, TRAY_POST_Z), (PCB_HOLES[3][0], TRAY_POST_Z), (PCB_HOLES[3][0], -TRAY_POST_Z)]
-TRAY_PLATE = (TRAY[0], TRAY[1], max(TRAY[2], PCB_HOLES[3][0] + 3.2 + 1.2), TRAY[3])      # plate run out round the outer screw heads
+# tray posts beside the board's long edges, where no header's plug comes out: three. On the USB-C's side (+Z) one after the
+# side LEDs, joined to the middle board post; at the outer end one each side, just beyond J1's plug (-Z).
+TRAY_POST_X0 = PCB_X0 + PCB_POST_CUT[2][0][0] + PCB_POST / 2
+TRAY_POST_X1 = PCB_X0 + PCB_POST_CUT[3][0][0] + PCB_POST / 2
+TRAY_POSTS = [(TRAY_POST_X0, TRAY_POST_Z), (TRAY_POST_X1, TRAY_POST_Z), (TRAY_POST_X1, -TRAY_POST_Z)]
+TRAY_PLATE = (TRAY[0], TRAY[1], max(TRAY[2], TRAY_POST_X1 + 3.2 + 1.2), TRAY[3])      # plate run out round the outer screw heads
 # board posts: square under each hole; the middle and the outer one run out to the tray posts' line beside the board (no slit
 # between a board post and a tray post)
 def _post_to_tray(hole):
@@ -264,26 +271,16 @@ def _post_to_tray(hole):
 
 
 def _cut(i, r):
-    a, b = PCB_POST_CUT.get(i, (None, None))
-    return (r[0] if a is None else PCB_X0 + a, r[1], r[2] if b is None else PCB_X0 + b, r[3])
+    (a, b), (c, d) = PCB_POST_CUT.get(i, ((None, None), (None, None)))
+    return (r[0] if a is None else PCB_X0 + a, r[1] if c is None else c, r[2] if b is None else PCB_X0 + b, r[3] if d is None else d)
 
 
 PCB_POSTS = [_cut(i, r) for i, r in enumerate([sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])])]
 USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
 PCB_TOP_Y = DECK_T + PCB_POST_H + PCB_T          # the board's upper face (its Altium bottom layer) above the bed
-NTC_X = PCB_X0 + NTC_X_LOCAL                     # JT's centre (plan X); in Altium (top view): x = centre - NTC_Z, y = NTC_X_LOCAL
 TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
-NTC_FLOOR = TRAY_Y + TRAY_T - NTC_FILM_T - (DECK_T + PCB_POST_H + PCB_T)   # channel floor above the board's upper face
-NTC_UP = NTC_FLOOR + NTC_FILM_T - NTC_FILM_Y0                              # film standing
-NTC_IN = NTC_FILM_L - NTC_UP                                              # film lying in the channel, under the cell
-NTC_CHANNEL = (TRAY[0], NTC_Z - NTC_FILM_W / 2 - NTC_CHANNEL_FIT, None, NTC_Z + NTC_FILM_W / 2 + NTC_CHANNEL_FIT)
 TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
                 BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
-# red LED D10 (3 mm, feeding failure; Altium 44.23, 51.0 on the board's upper side, under the tray): its leads stand up through a
-# notch in the tray's outer end and are bent over like the NTC, the LED lying in the notch (axis 1.9 under the plate's top face,
-# so the cell's end stays flat on the plate), lens out beyond the tray's edge (user, 2026-11-16)
-RED_LED = (PCB_X0 + 51.0, 42.05 - 44.23)
-RED_LED_NOTCH = (RED_LED[0] - 1.0, RED_LED[1] - (LED_FLANGE_D + 0.6) / 2, TRAY_PLATE[2] + 1.0, RED_LED[1] + (LED_FLANGE_D + 0.6) / 2)
 _ex, _ez = -13 - (PINION_X - mh), -28 - (-PINION_Z + mh); _el = math.hypot(_ex, _ez)
 _nx, _nz = -_ez / _el, _ex / _el                                                 # the inner edge's normal into the deck (towards the chamber)
 if _nx * (-(PINION_X - mh)) + _nz * (PINION_Z - mh) < 0: _nx, _nz = -_nx, -_nz
@@ -367,35 +364,17 @@ checks = {
     "tray's posts clear of the arm's sweep": min(math.hypot(x - PCB_POST / 2 - PIVOT_X, abs(z) - PCB_POST / 2) for x, z in TRAY_POSTS) - ARM_L,
     "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
     "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
-    "arm over the board (bottom-layer parts up to 1.5 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.5),
     "USB-C plug's overmold over the deck": (USB_Y - USB_PLUG[1] / 2) - DECK_T,
     "USB-C plug's overmold under the stop arm": (MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2),
     "USB-C plug to the tray post beside it": (TRAY_POST_X0 - PCB_POST / 2) - (PCB_X0 + USB_X + USB_PLUG[0] / 2),
     "USB-C plug to the battery tray above it": TRAY_Y - (USB_Y + USB_PLUG[1] / 2) if PCB_X0 + USB_X + USB_PLUG[0] / 2 > TRAY[0] else 9.9,
-    "NTC film and legs clear of the stop arm's sweep": math.hypot(NTC_X - NTC_LEG_T / 2 - PIVOT_X, abs(NTC_Z) - NTC_FILM_W / 2) - ARM_L,
-    "NTC film standing (bend to bend)": NTC_UP,
-    "NTC chip (2.5 from the tip) under the cell": (NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN - 2.5) - BAT_X0,
-    "tray plate left under the NTC channel": TRAY_T - NTC_FILM_T - 1.8 + 0.6,
-    "NTC channel to the tray's screw heads (dia 6.4)": (TRAY_POST_Z - 3.2) - (abs(NTC_Z) + NTC_FILM_W / 2 + NTC_CHANNEL_FIT),
-    "NTC legs on the board (from its inner end, inside its width)": min(NTC_X_LOCAL - 2.0, PCB_W / 2 - abs(NTC_Z) - 2.0),
-    "NTC film in front of the tray's inner edge": TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T) + 0.6,
-    "NTC film's free span to the tray's edge, must be under 4": 4.0 - (TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T)) + 0.6,
-    "headers (4.8 high) over the deck": PCB_POST_H - CONN_H,
-    "headers clear of the board's posts (under the board)": min(max(PCB_X0 + a - r[2], r[0] - PCB_X0 - b, min(za, zb) - r[3], r[1] - max(za, zb)) for n, a, b, za, zb in CONNECTORS for r in PCB_POSTS) + 0.6 - 0.3,
-    "headers' plugs clear of the tray's posts (along the edge)": min(max(a - (x - PCB_X0 + PCB_POST / 2), (x - PCB_X0 - PCB_POST / 2) - b) for n, a, b, za, zb in CONNECTORS for x, z in TRAY_POSTS if z * (za + zb) > 0) + 0.6 - 0.3,
-    "battery header's plug beside the USB-C plug": CONNECTORS[0][1] - (USB_X + USB_PLUG[0] / 2) + 0.6 - 0.3,
-    "shortened board posts round their pilots": min(PCB_POST_CUT[0][1] - PCB_HOLES_LOCAL[0][0], PCB_HOLES_LOCAL[2][0] - PCB_POST_CUT[2][0]) - PILOT_D / 2 - 1.0 + 0.6,
+    "headers (6.01 high) over the deck": PCB_POST_H - CONN_H,
     "tray plate round its outer screw heads": TRAY_PLATE[2] - PCB_HOLES[3][0] - 3.2 - 1.0 + 0.6,
     "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
     "magnet to the sensor (under the board since 2026-11-15, its element 0.5 below it), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H - 0.5)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
     "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
     "tray's countersunk heads (1.8) in the plate": TRAY_T - 1.8,
-    "prototype Hall board's stand on the deck": margin(DECK_LOWER, HALL_PADS[0][2], HALL_W / 2),
-    "prototype Hall board's stand clear of the board's posts": min(max(HALL_PADS[1][0] - x1, x0 - HALL_PADS[0][2], abs((z0 + z1) / 2) - (z1 - z0) / 2 - HALL_W / 2) for x0, z0, x1, z1 in PCB_POSTS),
-    "prototype Hall board's stand between the tray's posts": TRAY_POST_Z - PCB_POST / 2 - HALL_W / 2,
-    "prototype Hall board's trimmer (10 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (HALL_SEAT_Y + HALL_T + 10),
-    "prototype Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
     "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
     "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
     "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
@@ -416,24 +395,36 @@ checks = {
     "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
     "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
     "chamber wall beyond the stop rib root": CHAMBER_OD / 2 - math.hypot(*stop_rib(1)[3]),
+    "arm over the board's bare upper face": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T),
+    "headers clear of the board's posts (under the board)": min(max(PCB_X0 + a - r[2], r[0] - PCB_X0 - b, min(za, zb) - r[3], r[1] - max(za, zb)) for n, a, b, za, zb, m in CONNECTORS for r in PCB_POSTS) + 0.6 - 0.3,
+    "-Z headers' plugs clear of the posts beside the board (along the edge)": min(max(a - (r[2] - PCB_X0), (r[0] - PCB_X0) - b) for n, a, b, za, zb, m in CONNECTORS if m == "-Z" for r in PCB_POSTS + [sq(x, z, PCB_POST) for x, z in TRAY_POSTS] if r[1] < -PCB_W / 2) + 0.6 - 0.3,
+    "shortened board posts round their pilots": min(min(PCB_POSTS[i][2] - PCB_HOLES[i][0], PCB_HOLES[i][0] - PCB_POSTS[i][0], PCB_POSTS[i][3] - PCB_HOLES[i][1], PCB_HOLES[i][1] - PCB_POSTS[i][1]) for i in range(4)) - PILOT_D / 2 - 1.0 + 0.6,
+    "side LEDs' light (out of the +Z edge) clear of the posts": min(max(r[0] - PCB_X0 - SIDE_LEDS[1], PCB_X0 + SIDE_LEDS[0] - r[2]) for r in PCB_POSTS + [sq(x, z, PCB_POST) for x, z in TRAY_POSTS] if r[3] > PCB_W / 2) + 0.6 - 0.5,
+    "sensor apertures through the wall (length, for the light only)": SENS_FACE_Z - PIPE_ID / 2,
+    "seat block clear of the bore": min(math.hypot(x, SENS_BLOCK_Z0) for b in SENS_BLOCKS for x in (b[0], b[2]) if b[0] * b[2] < 0 or True) - PIPE_ID / 2 + 0.6,
+    "header pockets' wall to the bore": min(SENS_SEAT_Z - SENS_HEADER_H - SENS_HEADER_FIT - _bore_z(min(abs(x0), abs(x1))) for n, x0, x1, y0, y1, side in SENS_POCKETS) - 1.0 + 0.6,
+    "header pockets beside the lower part's seat blocks (the upper part's J3 notch cuts into its block on purpose)": min(max(b[0] - r[2], r[0] - b[2]) for n, y0, y1, r in SENS_POCKETS_LOWER for b in SENS_BLOCKS if b[1] * r[1] > 0) + 0.6 - 0.3,
+    "seat block round its screw pilot": min(min(b[2] - x, x - b[0]) for b, x in zip(SENS_BLOCKS, SENS_SCREW_X)) - PILOT_D / 2 - 1.0 + 0.6,
+    "screw pilot depth for an M3 x 6 through the board": min(SENS_SEAT_Z - z0 for z0 in SENS_PILOT_Z0) - (6.0 - SENS_PCB_T) + 0.6,
+    "decks under the seat blocks and pads": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for x0, z0, x1, z1 in SENS_BLOCKS + SENS_PADS for x in (x0, x1) for z in (z0, z1)) + 0.6,
+    "seat blocks to the tie screw blocks": TIE_BLOCK[0] - max(b[2] for b in SENS_BLOCKS),
+    "sensor boards to the tie screw blocks": TIE_BLOCK[0] - SENS_PCB_W / 2 - abs(SENS_LED_X - 0.0) - 0.6 + 0.6,
+    "sensor board's screw holes to its edges": min(SENS_PCB_W / 2 - abs(x - SENS_LED_X + 0.265 - 0.265) for x in SENS_SCREW_X) - 1.6 - 1.0 + 0.6,
+    "screw pads under the board's parts (pad top below the parting face)": min(min(v) for v in SENS_PAD_TOP.values()) - (DECK_T + 2 * PILOT_D),
+    "wall screws' screwdriver (dia 7) past the sensor boards' screw heads": (WALL_HOLE_Z - 3.5) - (SENS_SEAT_Z + SENS_PCB_T + SENS_SCREW_HEAD),
     "sensor hole to the deck (lowest beam)": (MID_H - SENS_Y[1] - SENS_HOLE_D / 2) - DECK_T + 0.6,
     "sensor hole to the parting face (inner beam)": SENS_Y[0] - SENS_HOLE_D / 2,
     "sensor holes apart": SENS_Y[1] - SENS_Y[0] - SENS_HOLE_D,
-    "sensor hole long enough for the LED's nose": (SENS_CHANNEL_Z0 - PIPE_ID / 2) - LED_NOSE + 0.6,
-    "wall left under the flange channel": SENS_CHANNEL_Z0 - PIPE_ID / 2,
-    "seat block clear of the bore": min(math.hypot(x, SENS_BLOCK_Z0) for x in (0, SENS_BLOCK_X[0])) - PIPE_ID / 2 + 0.6,
-    "seat block's far end run into the chamber wall": math.sqrt((CHAMBER_OD / 2) ** 2 - SENS_BLOCK_X[1] ** 2) - SENS_BLOCK_Z0 + 0.6,
-    "seat block round its screw pilot": min(SENS_BLOCK_X[1] - SENS_SCREW_X, SENS_SCREW_X - SENS_CHANNEL_W / 2) - PILOT_D / 2 - 1.0 + 0.6,
-    "screw pilot depth for an M3 x 6 through the board": (SENS_SEAT_Z - SENS_PILOT_Z0) - (6.0 - SENS_PCB_T) + 0.6,
-    "decks under the seat blocks": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for x0, z0, x1, z1 in SENS_BLOCKS for x in (x0, x1) for z in (z0, z1)) + 0.6,
-    "seat blocks to the tie screw blocks": TIE_BLOCK[0] - SENS_BLOCK_X[1],
-    "sensor board's pads (dia 1.65) to its ends": SENS_PCB_H / 2 - SENS_Y[1] - 0.83,
-    "sensor board's screw holes to its edges": min(SENS_PCB_W / 2 - SENS_SCREW_X, SENS_PCB_H / 2 - SENS_SCREW_Y) - 1.6 - 1.0 + 0.6,
-    "sensor board's screw heads (dia 6) to the LED pads": math.hypot(SENS_SCREW_X - 1.27, SENS_SCREW_Y - SENS_Y[0]) - 3.0 - 0.83,
-    "wall screws' screwdriver (dia 7) past the sensor boards' screw heads": (WALL_HOLE_Z - 3.5) - (SENS_SEAT_Z + SENS_PCB_T + SENS_SCREW_HEAD),
 }
 for k, v in checks.items():
     print(f"{k:66s} {v:7.2f}")
+# not asserted, reported (decided 2026-11-18: JB1 / J2 stay at the inner end, plugged before the board goes in): a mated plug's
+# housing (PLUG_OUT beyond the mouth, ASSUMED) against the coupling's swept circle round the pivot
+for n, a, b, za, zb, m in CONNECTORS:
+    if m == "-X":
+        zn = min(abs(za), abs(zb)) if za * zb > 0 else 0.0
+        x_sweep = PIVOT_X + math.sqrt(max(0.0, (BAR / math.sqrt(2)) ** 2 - zn ** 2))
+        print(f"NOTE {n} plug end at X {PCB_X0 + a - PLUG_OUT:.2f}, coupling sweep reaches X {x_sweep:.2f} at |z| {zn:.2f}: gap {PCB_X0 + a - PLUG_OUT - x_sweep:.2f}")
     assert k in ("chamber height", "middle half height", "ratio") or v >= 0.6, k
 print(f"pinion at X {PINION_X:.2f} Z {-PINION_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
 
@@ -592,23 +583,22 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
     # fill sensors: the same on both parts (the upper one is used turned half round X, so its +Z side is the -Z side in use)
     boss("Sensor board seats", DECK_T, MID_H, rects=SENS_BLOCKS)
-    cut("LED flange channels", DECK_T, MID_H, rects=SENS_CHANNELS)
-    model.ClearSelection2(True)                 # beam holes along Z through both walls, from the Front Plane (sketch x = X, y = Y)
+    for (x0, z0, x1, z1), top in zip(SENS_PADS, SENS_PAD_TOP[lower]):          # the board rests on these; the rest of the seat face is
+        boss(f"Sensor board screw pad {'+' if z0 > 0 else '-'}Z", DECK_T, top, rects=[(x0, z0, x1, z1)])   # under its parts
+    model.ClearSelection2(True)                 # apertures along Z through both walls, from the Front Plane (sketch x = X, y = Y)
     assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
     for y in SENS_Y:
-        sm.CreateCircleByRadius(0, (MID_H - y) * M, 0, SENS_HOLE_D / 2 * M)
+        sm.CreateCircleByRadius(SENS_LED_X * M, (MID_H - y) * M, 0, SENS_HOLE_D / 2 * M)
     sm.InsertSketch(True)
     f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
                        False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
-    assert f is not None, "sensor holes"
-    f.Name = "Sensor holes 3.2"
-    for side, sx in ((1, SENS_SCREW_X), (-1, -SENS_SCREW_X)):       # the boards' screw pilots: blind, from the seat face inwards
-        blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, SENS_PILOT_Z0, SENS_SEAT_Z,
-                [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
-    if not lower:   # the receiver board's J3 (6 pins at X 4.0, soldered on the LED side, 1.8 out) crosses the parting face: its top
-                    # pin (0.5 above it) needs a notch in this part's seat (its +Z block is the -Z one in use), run into the flange channel
-        cut("J3 top pin notch", MID_H - 1.5, MID_H, rects=[(SENS_CHANNEL_W / 2, SENS_SEAT_Z - 2.2, 5.5, SENS_SEAT_Z + 0.5)])
+    assert f is not None, "sensor apertures"
+    f.Name = f"Sensor apertures {SENS_HOLE_D}"
+    for side, sx, z0 in ((1, SENS_SCREW_X[0], SENS_PILOT_Z0[0]), (-1, SENS_SCREW_X[1], SENS_PILOT_Z0[1])):   # blind, from the pad inwards
+        blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, z0, SENS_SEAT_Z, [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
+    for n, y0, y1, r in (SENS_POCKETS_LOWER if lower else SENS_POCKETS_UPPER):     # the boards' headers (J4 emitter, J3 receiver)
+        cut(f"{n} pocket", y0, y1, rects=[r])
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
@@ -626,7 +616,6 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H, polys=[gap])
         boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H, rects=PCB_POSTS)
         cut("Controller board screw pilots M3", 0, DECK_T + PCB_POST_H, circles=[(x, z, PILOT_D) for x, z in PCB_HOLES])
-        cut("Prototype Hall stand screw pilot M3", 0, DECK_T, circles=[(HALL_HOLE_X, 0, PILOT_D)])
         boss("Battery tray posts", DECK_T, TRAY_Y, rects=[sq(x, z, PCB_POST) for x, z in TRAY_POSTS])
         cut("Battery tray screw pilots M3", DECK_T, TRAY_Y, circles=[(x, z, PILOT_D) for x, z in TRAY_POSTS])
     model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
@@ -690,28 +679,15 @@ elif PART == "magnet":
     boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
     finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
 
-elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the board's upper face (bed = the legs' ends under the board)
-    y0 = PCB_T + 0.4                            # legs through the board and 0.4 beyond
-    legs = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_LEG_T / 2, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
-    bends = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_SIDE + 0.1, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
-    boss("Legs", 0, y0 + NTC_FILM_Y0 + 0.5, rects=legs)
-    boss("Leg bend to the film", y0 + NTC_FILM_Y0, y0 + NTC_FILM_Y0 + 0.5, rects=bends)
-    boss("Film standing in front of the tray", y0 + NTC_FILM_Y0, y0 + NTC_FLOOR + NTC_FILM_T,
-         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T, NTC_FILM_W / 2)])
-    boss("Film in the tray's channel, under the cell", y0 + NTC_FLOOR, y0 + NTC_FLOOR + NTC_FILM_T,
-         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T + NTC_IN, NTC_FILM_W / 2)])
-    finish("ntc", f"X {-NTC_LEG_T / 2}..{NTC_SIDE + NTC_FILM_T + NTC_IN:.2f} Z +-{NTC_FILM_W / 2} Y 0..{y0 + NTC_FLOOR + NTC_FILM_T:.2f}")
-
 elif PART == "controller_board":   # bare controller board for Altium, its TOP layer up (the mirror image of the board as mounted): outline and M3 holes
     boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
     cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, -z, PCB_HOLE_D) for x, z in PCB_HOLES])
     finish("controller_board", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T}", OUT_BOARDS, True)
 
-elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 holes, the LEDs' lead holes (2.54 apart, along X); LED side up
+elif PART == "sensor_board":  # bare fill sensor board (both are alike), Altium orientation, parts' side up: outline, M3 holes
     hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2
     boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
-    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
-    cut("LED lead holes", 0, SENS_PCB_T, circles=[(sx * 1.27, sy * y, 1.0) for y in SENS_Y for sy in (-1, 1) for sx in (-1, 1)])
+    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X[0], -SENS_SCREW_Y, 3.2), (SENS_SCREW_X[1], SENS_SCREW_Y, 3.2)])
     finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
@@ -720,9 +696,6 @@ elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, 
     cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
     cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
     cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
-    x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
-    cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
-    cut("Red LED notch (D10 bent over, lying in it)", 0, TRAY_T, rects=[RED_LED_NOTCH])
     finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
 
 elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
@@ -733,18 +706,3 @@ elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two b
 elif PART == "battery":       # Li-ion pouch cell, corner at X 0, Z 0
     boss("Cell", 0, BAT_T, rects=[(0, 0, BAT_W, BAT_L)])
     finish("battery", f"X 0..{BAT_W} Z 0..{BAT_L} Y 0..{BAT_T}")
-
-elif PART == "hall_board":    # KY-024 (prototype): board at Y 0..HALL_T, fork end at X 0, sensor ahead of it, trimmer on top
-    boss("Board", 0, HALL_T, rects=[(0, -HALL_W / 2, HALL_L, HALL_W / 2)])
-    boss("Sensor 49E on its leads", 0.05, 1.55, rects=[(-HALL_SENSOR_AHEAD - 1.5, -2, 0.5, 2)])
-    boss("Trimmer", HALL_T, HALL_T + 10, rects=[(10, -5, 20, 5)])
-    cut("Mounting hole", 0, HALL_T, circles=[(HALL_L - HALL_HOLE_FROM_END, 0, HALL_HOLE_D)])
-    finish("hall_board", f"X {-HALL_SENSOR_AHEAD - 1.5}..{HALL_L} Z +-{HALL_W / 2} Y 0..{HALL_T + 10}")
-
-elif PART == "hall_stand":    # prototype: carries the KY-024 at the magnet's height; one M3 x 16 through board and stand into the deck
-    x0 = HALL_PADS[1][0]      # plan X of the stand's front; part axes: X from there, Z as the plan
-    h = HALL_SEAT_Y - DECK_T
-    boss("Base", 0, STAND_BASE_T, rects=[(0, -HALL_W / 2, HALL_PADS[0][2] - x0, HALL_W / 2)])
-    boss("Pads under the board", STAND_BASE_T, h, rects=[(a - x0, b, c - x0, d) for a, b, c, d in HALL_PADS])
-    cut("Screw hole M3", 0, h, circles=[(HALL_HOLE_X - x0, 0, 3.4)])
-    finish("hall_stand", f"X 0..{HALL_PADS[0][2] - x0} Z +-{HALL_W / 2} Y 0..{h:.2f}")

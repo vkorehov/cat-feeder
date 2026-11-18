@@ -162,7 +162,7 @@ The board needs Tools > Update From PCB Libraries for these eight, a rule check,
 
 Upload: `catfeeder_fab.zip` (Gerbers and drill files as Altium wrote them, outline from the ODB++ profile),
 `BOM_ASSEMBLY.csv` (41 part numbers), `PickPlace_catfeeder.csv` (79 placements, all on top; verify_jlc_cpl: 79 ok, 0 fail).
-No through-hole parts: the only plated holes are the 215 vias (0.3) and the USB-C's 4 shell slots (0.8; C165948 is
+No through-hole parts: the only plated holes are the 221 vias (0.3) and the USB-C's 4 shell slots (0.8; C165948 is
 placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuild after every export:
 
     S=~/.claude/skills/find-cheapest-part/scripts

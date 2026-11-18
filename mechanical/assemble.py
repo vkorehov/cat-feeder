@@ -1,7 +1,6 @@
-"""Place the parts of mechanical/feeder.SLDASM (finished product) or, with ASM = "feeder_prototype" set before
-exec, mechanical/feeder_prototype.SLDASM (rest position: both discs closed). Run on the SolidWorks PC
-through solidworks-mcp: first the new_assembly tool with PARTS below (in this order; the prototype has PROTO
-in place of FINAL) saved under that name, then run_python with this file.
+"""Place the parts of mechanical/feeder.SLDASM (rest position: both discs closed). Run on the SolidWorks PC
+through solidworks-mcp: first the new_assembly tool with PARTS + FINAL below (in this order) saved under that
+name, then run_python with this file.
 
 World axes: pipe axis = Y (up), middle of the dosing chamber at Y 0; disc pivot at X PIVOT_X.
 Parts are modelled as printed (bed face at Y 0), so the upper ones are used as built or turned
@@ -11,12 +10,11 @@ PART = None
 exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ---------------------------------------------------------------- SolidWorks helpers")[0]
      .replace('print(f"{k:66s} {v:7.2f}")', 'pass'))
 
-ASM = globals().get("ASM", "feeder")
+ASM = "feeder"
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
          "axle_spacer", "axle_spacer"]
-FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug"]   # finished product: Hall sensor on the controller board, fill sensor boards
-PROTO = ["hall_board", "hall_stand"]            # prototype: KY-024 Hall board on its stand, no controller board there
+FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug"]   # Hall sensor on the controller board, fill sensor boards
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
 PLUG_IN = [-1, 0, 0, 0, 1, 0, 0, 0, -1]        # USB-C plug (its tip along its +Z) turned to point at -Z
@@ -70,9 +68,6 @@ PLACE.update({
     "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (10.735, 12.84, 0)),
     "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (10.735, 39.52, 0)),
     "usb_plug-1": (PLUG_IN, (PCB_X0 + USB_X, -MID_H + USB_Y, PCB_W / 2 + 0.3)),   # LEAKCAM's USB-C plug in the board's receptacle, pushed in from +Z
-} if ASM == "feeder" else {
-    "hall_board-1": (SAME, (HALL_X0, -MID_H + HALL_SEAT_Y, 0)),  # sensor under the magnet at rest
-    "hall_stand-1": (SAME, (HALL_PADS[1][0], -MID_H + DECK_T, 0)),
 })
 model = sw.ActivateDoc3(ASM + ".SLDASM", False, 0, byref_int())      # another document may be the active one
 comps = {c.Name2: c for c in model.GetComponents(True)}
