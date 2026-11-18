@@ -15,7 +15,22 @@ Status 2026-11-18. Prices in USD, before EU VAT and import duty.
      Packaging                                0.50
      JLCPCB total                           128.89   ($64.45 per set before shipping), 556.5 g
      Build time: PCB 24 h, assembly 3-4 days (2-3 days +$49.63). No hand soldering, no single board surcharge.
-   Fixed part per order: setup + stencil + feeders = $97.57. Quotes for 100 and 1000: below once run.
+   Fixed part per order: setup + stencil + feeders = $97.57.
+
+   VERSION 2, 100 panels (user's quote in the JLCPCB account, 2026-11-18, same files; single panels, JLCPCB's own
+   3 x 3 panelization not taken; quantity 100 read from the per-panel components and SMT lines):
+     PCB (engineering 8.00, film 1.70, board 44.90, confirm production file 1.05)    55.65
+     Setup fee                               25.75
+     Stencil                                  8.27
+     Panel / large size                       0.00
+     Components (41 items, 100 sets)        681.16   ($6.81 per set)
+     Feeders loading fee                     63.55
+     SMT assembly                            49.65
+     Confirm parts placement                  0.00
+     Packaging                                0.68
+     JLCPCB total                           884.71   ($8.85 per set before shipping), 6.11 kg
+     Build time: PCB 3-4 days, assembly 3-4 days.
+   1000 panels: not quoted yet.
 
 VERSION 1 QUOTES (2026-11-16)
    Quoted in the JLCPCB account with the version 1 order files (THT headers, optics and D10 hand-soldered). Version 2
