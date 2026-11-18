@@ -19,19 +19,14 @@ on one line at Y, at the given X positions (mm from the board origin); vias left
 --drop-empty-pour NET: remove the polygon pours of that net that hold no poured copper (an outline left behind with
 nothing to connect: invisible in Altium); pours with copper stop the run.
 
---sensors: lay out the two fill sensor boards (mechanical/build_feeder.py: sensor_board, 21.0 x 25.68) in the panel's
-left strip, one above the other with a 1 mm cutting gap, their left edge on the panel's edge: emitters D2 D3 D5 D6 on
-the lower board, phototransistors Q1..Q4 on the upper one, each in one column on the board's centre line, 7 mm apart,
-leads along x, all on the top layer (= the LED side) turned the same way (pad 1 left); two 3.2 mm unplated holes per
-board (MH5..MH8) on a diagonal; cut lines on the top overlay round the two boards, and the panel's long line between
-the strip and the controller board is put on the controller board's edge (36.9 from the panel's right edge). Q1 / LEVEL0 (and D2) are at the Altium-top end, which is
-the lower end in the feeder. Each part's primitives are rewritten from a part of the same footprint that lies unturned
-on the top layer (D3, Q3).
+--sensors: version 1 only (one run, 2026-11-15): laid out the two 21.0 x 25.68 THT sensor boards in the panel's left
+strip and added MH5..MH8; running it again would add four more holes. The version 2 sensor boards (22.47 x 25.68) were
+placed by hand in Altium (electronics/README.md).
 
 Holes: four free pads MH1..MH4, multi-layer, round 3.2 mm with a 3.2 mm unplated hole (no copper ring), no net.
 The board file is a panel: the controller board (36.9 wide) is its right part, the LED boards on the left are cut
 off later. So the holes are placed from the panel's RIGHT edge and its bottom edge (the board's inner end):
-3.5 mm from each long edge; from the inner end 3.5 (both edges), 28.4 (left edge, the BL616's side), 47.0 (right edge)
+3.5 mm from each long edge; from the inner end 3.5 (both edges), 28.4 (left edge, the BL616's side), 49.0 (right edge)
 - the positions of mechanical/build_feeder.py (PCB_HOLES_LOCAL).
 
 Stack: Dielectric 1 (the core) 1.5 mm, Dk 4.5; copper (35 um) and solder masks stay. Written into every copy of
@@ -46,7 +41,7 @@ from cfb_rewrite import rewrite
 
 U = 10000 / 0.0254                              # internal units per mm
 BOARD_W, EDGE = 36.9, 3.5                       # controller board's width; holes from its long edges
-HOLES_Y = [(0, 3.5), (1, 3.5), (0, 28.4), (1, 47.0)]      # (0 left / 1 right edge, from the inner end)
+HOLES_Y = [(0, 3.5), (1, 3.5), (0, 28.4), (1, 49.0)]      # (0 left / 1 right edge, from the inner end)
 HOLE_D = 3.2
 CORE_MM, CORE_MIL, CORE_DK = "1.5mm", "59.0551mil", "4.500"
 
@@ -226,7 +221,7 @@ def move(o, rep, des, x, y):
     print(f"{des}: moved by ({d[0]:.3f}, {d[1]:.3f}) mm to ({x}, {y}); {moved}")
 
 
-SENS_W, SENS_H, SENS_GAP = 21.0, 25.68, 1.0     # sensor board (build_feeder.py SENS_PCB_W, SENS_PCB_H); cutting gap between the two
+SENS_W, SENS_H, SENS_GAP = 21.0, 25.68, 1.0     # version 1 sensor board (version 2: 22.47 x 25.68, by hand); cutting gap between the two
 SENS_LED_Y = (10.5, 3.5, -3.5, -10.5)           # beams from the board's middle, first = LEVEL0 = lowest in the feeder
 SENS_SCREWS = ((7.25, 7.0), (-7.25, -7.0))      # seen from the LED side (top layer)
 SENS_PARTS = (("D3", ("D2", "D3", "D5", "D6")), ("Q3", ("Q1", "Q2", "Q3", "Q4")))      # (reference part, parts bottom board / top board)

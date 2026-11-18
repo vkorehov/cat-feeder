@@ -1,4 +1,4 @@
-"""Make an Altium symbol library and footprint library for one simple through-hole part from its
+"""Make an Altium symbol library and footprint library for one simple part (surface-mount or through-hole) from its
 EasyEDA data, on Linux without Altium.
 
     easyeda_to_altium.py EASYEDA.json TEMPLATE.SCHLIB TEMPLATE.PcbLib OUT_BASENAME DESIGNATOR_PREFIX [NAME [SYMBOL.json]]
@@ -6,9 +6,9 @@ EasyEDA data, on Linux without Altium.
 
 --footprint: symbol library only, for a surface-mount part whose footprint is already in a project library (DRV5032FA
 on FP-SOT23-MFG of LEAKCAM.PcbLib); its pin names are shown.
-NAME: the part's name in both libraries when EasyEDA's title is not wanted (S3B-PH-K-S for "S3B-PH-K-S-(LF)(SN)").
-SYMBOL.json: EasyEDA data of another part whose symbol drawing is used instead (the angled S*B-PH-K-S headers keep the
-straight B*B-PH-K-S symbols, already placed and wired in the sheets).
+NAME: the part's name in both libraries when EasyEDA's title is not wanted (IR26-21C for C131280 "IR26-21C/L110/CT").
+SYMBOL.json: EasyEDA data of another part whose symbol drawing is used instead (the SMD WAFER-PH2.0-xPWB headers, e.g.
+C3029442 WAFER-PH2.0-4PWB, keep the straight B*B-PH-K-S symbols, already placed and wired in the sheets).
 
 EASYEDA.json: https://lceda.cn/api/products/<C number>/components?version=6.4.19.5 (kept in electronics/easyeda/).
 The two templates are existing libraries (LEAKCAM.SCHLIB / LEAKCAM.PcbLib): their file-level streams are copied,
@@ -16,7 +16,7 @@ and one 2-pin symbol (CON2P) and one through-hole pad (footprint CON_2P), one ov
 serve as record templates. Writes OUT_BASENAME.SchLib and OUT_BASENAME.PcbLib, each holding the one part.
 
 The symbol's Comment and the footprint's Description are "<part> <LCSC number>", the symbol's Description the LCSC number.
-Handles what the PT204-6B, the IR204C-A-L and the JST PH headers need: symbol pins, polylines, polygons, rectangles,
+Handles what the generated parts need (IR26-21C, PT26-21C, XL-1606 LEDs, WAFER-PH2.0 headers): symbol pins, polylines, polygons, rectangles,
 ellipses, filled paths, arcs; footprint surface-mount rectangular or oval pads (1N5819WS, SMD9018, DRV8833), round or square
 through-hole pads, top overlay tracks, arcs, circles, outlined rectangles and filled rectangles (drawn as one track). Anything else in the EasyEDA data stops the run (no silent skipping), except the footprint's
 texts, solid regions (also silk ones that are not rectangles), 3D outline, hole circle and the vias in a thermal pad,

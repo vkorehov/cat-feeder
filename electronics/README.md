@@ -1,19 +1,20 @@
 # catfeeder controller board (Altium)
 
-Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). Not opened in Altium yet.
+Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). Version 2 (2026-11-17/18):
+every part SMT on the top layer, assembled by JLCPCB.
 
 | File | From | State |
 |---|---|---|
-| `catfeeder.PrjPcb` | LEAKCAM.PrjPcb | the five documents below only; output settings kept |
-| `POWER.SchDoc` | POWER.SchDoc | cut by `tools/prune_sch.py`: charger U1 with USB-C, battery and NTC connectors, 3V3_SLEEP regulator U5 |
-| `WIFI.SchDoc` | WIFI.SchDoc | cut the same way: BL616 module U11, antenna ANT1 + CT1, 32 kHz crystal, decoupling, EN/BOOT/PGOOD resistors, 2 mm programming header PR1 with its ESD array D4 |
-| `catfeeder.PcbDoc` | MIFA.PcbDoc | **unchanged copy** (rules, outline 36.9 x 64.9, antenna, feed, ground plane): the other parts still have to be removed in Altium |
+| `catfeeder.PrjPcb` | LEAKCAM.PrjPcb | the seven sheets (POWER, WIFI, BUZZ, HALL, LEVEL, STEP, VIBRATOR), the board and the libraries below; output settings kept |
+| `POWER.SchDoc` | POWER.SchDoc | cut by `tools/prune_sch.py`: charger U1 with USB-C, battery connector JB1 (pin 3 TS = the cell's own NTC), 3V3_SLEEP regulator U5 |
+| `WIFI.SchDoc` | WIFI.SchDoc | cut the same way: BL616 module U11, antenna ANT1 + CT1 (not fitted), 32 kHz crystal, decoupling, EN/BOOT/PGOOD resistors, programming pads PR1 (bare pads, not placed) |
+| `catfeeder.PcbDoc` | MIFA.PcbDoc | rules, outline 36.9 x 64.9, antenna, feed, ground plane kept; version 2 layout: 79 SMT placements, all on the top layer |
 | `LEAKCAM.SCHLIB`, `LEAKCAM.PcbLib` | same | unchanged copies |
-| `XL-1606SURC.SchLib`, `.PcbLib` | footprint: EasyEDA data of C965860 with pads 1 and 2 renumbered (pad 1 = anode, as the sheet symbol; `JLC_PINMAP.csv`); symbol: the drawing of 204-10SURD (C99771) | D10, the feeding-failure LED, version 2 (2026-11-17): a SIDE-VIEW (right-angle) red LED, XINGLIGHT XL-1606SURC, 625 nm, 260 mcd at 20 mA, $0.013, Extended, 208k in stock; in place of the THT 3 mm 204-10SURD (version 1) and of the reverse-mount XL-3216SURC-FB that needed a board cut-out. 1.7 x 0.6 mm, 1.1 high; the lens is on one long side, the light goes out parallel to the board: place it on the top layer at the board edge BESIDE THE USB-C, lens flush with the edge, shining out where the USB plug goes in. Drawing `datasheets/XINGLIGHT_XL-1606SURC_C965860.pdf` p. 7 (pin 1 cathode, pin 2 anode; recommended pads 0.77 x 0.95, 0.86 apart). Pads 0.8 x 0.7 at +-0.85 (EasyEDA). Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
-| `XL-1606UYC.SchLib`, `.PcbLib` | footprint: EasyEDA data of C965862 with pads 1 and 2 renumbered (pad 1 = anode; `JLC_PINMAP.csv`); symbol: pins 1 A, 2 K as XL-1606SURC | D1, the CHARGING LED, version 2 (2026-11-17): side-view YELLOW XINGLIGHT XL-1606UYC, 590 nm, 80-210 mcd at 20 mA, Vf 1.8-2.4 V, ~$0.018, Extended, 50k in stock; on until the charger finishes (BQ24072 CHG). Red D10 is for faults only. Same 1.7 x 0.6 x 1.1 body as D10 but its own land pattern: pads 0.6 x 0.8 at +-0.75 (EasyEDA). Place it beside D10 at the board edge, lens flush. Through R12 1.5 k from VBAT about 1.3-1.6 mA. Drawing `datasheets/XINGLIGHT_XL-1606UYC_C965862.pdf`. Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
-| `PT26-21C.SchLib`, `.PcbLib` | EasyEDA data of C73930; symbol: the drawing of PT204-6B (C5133) | fill level phototransistors Q1-Q4, since 2026-11-17 (version 2) Everlight PT26-21C/TR8, 1206 with a dome lens, 940 nm, NPN, $0.070, Extended, in place of the THT PT204-6B: pad 1 = emitter, pad 2 = collector (as EasyEDA and the sheet). Pads 1.0 x 1.8 at +-1.52. They look straight out of the board through the wall holes (no lead into the hole any more): the sensor seats change. In `catfeeder.PrjPcb` |
-| `IR26-21C.SchLib`, `.PcbLib` | footprint: EasyEDA data of C131280 with pads 1 and 2 renumbered (pad 1 = anode; `JLC_PINMAP.csv`); symbol: the drawing of IR204C-A-L (C98863) | fill level IR emitters D2 D3 D5 D6, since 2026-11-17 (version 2) Everlight IR26-21C/L110/CT, 1206 with a dome lens, 940 nm, 20 deg, 4.25 mW/sr at 20 mA, 65 mA max, $0.038, Extended, in place of the THT IR204C-A-L (100 R from 3V3_SLEEP still gives ~20 mA). Same family and package as the phototransistors. Pads 1.0 x 1.6 at +-1.4. Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
-| `WAFER-PH2.0-2PWB`, `-3PWB`, `-4PWB`, `-6PWB` `.SchLib` + `.PcbLib` | footprints: EasyEDA data of C3029440, C3029441, C3029442, C3029444; symbols: the drawings of the straight B*B headers (C131337, C131339, C131342) and of S4B-PH-K-S (C157926) | ALL seven wire-to-board headers (version 2): 2.0 mm side-entry SURFACE-MOUNT (XUNPU, mate with JST PHR housings, the most common plug on steppers, cells and motors; back from 1.25 mm on 2026-11-17, user: 2.0 mm is more standard). One family on the board, all or nothing (user): JB1 battery 3-pin (1 GND, 2 BAT, 3 TS = the cell's own 10 k NTC; JT removed, TS = U1.1 + JB1.3 by two net labels), JB2 vibration motor, J1 / J2 controller board, J3 / J4 sensor boards, J5 stepper. Drawing `datasheets/XUNPU_WAFER-PH2.0-xPWB_C3029442.pdf`: body 5.6 high (THT was 4.8), 7.59 deep, width = pins x 2 + 4 mm (2P 8.0, 3P 10.0, 4P 12.0, 6P 16.0); signal pads 1.0 x 3.5 at the back, two mounting tabs 1.5 x 3.5 (pads numbered after the signal pins, no net) at the mouth side; pin 1 on the left seen from above with the mouth towards the viewer (as JST). Silkscreen removed. Extended parts (no fee-free PH header). JB2 keeps the LEAKCAM CON2P symbol; JB1 is that CON2P drawing with a third pin added (do not Update Parts From Libraries on JB1). In `catfeeder.PrjPcb`; the board still has the THT footprints until Update PCB |
+| `XL-1606SURC.SchLib`, `.PcbLib` | footprint: EasyEDA data of C965860 with pads 1 and 2 renumbered (pad 1 = anode, as the sheet symbol; `JLC_PINMAP.csv`); symbol: the drawing of 204-10SURD (C99771) | D10, the feeding-failure LED, version 2 (2026-11-17): a SIDE-VIEW (right-angle) red LED, XINGLIGHT XL-1606SURC, 625 nm, 260 mcd at 20 mA, $0.013, Extended, 208k in stock; replaces the version 1 THT 3 mm 204-10SURD. 1.7 x 0.6 mm, 1.1 high; the lens is on one long side, the light goes out parallel to the board: on the top layer at the board edge beside the USB-C (Altium x 25), lens flush with the edge, shining out where the USB plug goes in. Drawing `datasheets/XINGLIGHT_XL-1606SURC_C965860.pdf` p. 7 (pin 1 cathode, pin 2 anode; recommended pads 0.77 x 0.95, 0.86 apart). Pads 0.8 x 0.7 at +-0.85 (EasyEDA). Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
+| `XL-1606UYC.SchLib`, `.PcbLib` | footprint: EasyEDA data of C965862 with pads 1 and 2 renumbered (pad 1 = anode; `JLC_PINMAP.csv`); symbol: pins 1 A, 2 K as XL-1606SURC | D1, the CHARGING LED, version 2 (2026-11-17): side-view YELLOW XINGLIGHT XL-1606UYC, 590 nm, 80-210 mcd at 20 mA, Vf 1.8-2.4 V, ~$0.018, Extended, 50k in stock; on until the charger finishes (BQ24072 CHG). Red D10 is for faults only. Same 1.7 x 0.6 x 1.1 body as D10 but its own land pattern: pads 0.6 x 0.8 at +-0.75 (EasyEDA). Beside D10 at the board edge (Altium x 25), lens flush. Through R12 1.5 k from VBAT about 1.3-1.6 mA. Drawing `datasheets/XINGLIGHT_XL-1606UYC_C965862.pdf`. Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
+| `PT26-21C.SchLib`, `.PcbLib` | EasyEDA data of C73930; symbol: the drawing of PT204-6B (C5133) | fill level phototransistors Q1-Q4, since 2026-11-17 (version 2) Everlight PT26-21C/TR8, 1206 with a dome lens, 940 nm, NPN, $0.070, Extended, in place of the version 1 THT PT204-6B: pad 1 = emitter, pad 2 = collector (as EasyEDA and the sheet). Pads 1.0 x 1.8 at +-1.52. They look straight out of the board through the 2.2 mm apertures of the sensor seats. In `catfeeder.PrjPcb` |
+| `IR26-21C.SchLib`, `.PcbLib` | footprint: EasyEDA data of C131280 with pads 1 and 2 renumbered (pad 1 = anode; `JLC_PINMAP.csv`); symbol: the drawing of IR204C-A-L (C98863) | fill level IR emitters D2 D3 D5 D6, since 2026-11-17 (version 2) Everlight IR26-21C/L110/CT, 1206 with a dome lens, 940 nm, 20 deg, 4.25 mW/sr at 20 mA, 65 mA max, $0.038, Extended, in place of the version 1 THT IR204C-A-L (100 R from 3V3_SLEEP still gives ~20 mA). Same family and package as the phototransistors. Pads 1.0 x 1.6 at +-1.4. Silkscreen cut back 0.15 mm. In `catfeeder.PrjPcb` |
+| `WAFER-PH2.0-2PWB`, `-3PWB`, `-4PWB`, `-6PWB` `.SchLib` + `.PcbLib` | footprints: EasyEDA data of C3029440, C3029441, C3029442, C3029444; symbols: the drawings of the straight B*B headers (C131337, C131339, C131342) and of S4B-PH-K-S (C157926) | ALL seven wire-to-board headers (version 2): 2.0 mm side-entry SURFACE-MOUNT (XUNPU, mate with JST PHR housings, the most common plug on steppers, cells and motors; back from 1.25 mm on 2026-11-17, user: 2.0 mm is more standard). One family on the board, all or nothing (user): JB1 battery 3-pin (1 GND, 2 BAT, 3 TS = the cell's own 10 k NTC; JT removed, TS = U1.1 + JB1.3 by two net labels), JB2 vibration motor, J1 / J2 controller board, J3 / J4 sensor boards, J5 stepper. Drawing `datasheets/XUNPU_WAFER-PH2.0-xPWB_C3029442.pdf`: body 5.6 high (THT was 4.8), 7.59 deep, width = pins x 2 + 4 mm (2P 8.0, 3P 10.0, 4P 12.0, 6P 16.0); signal pads 1.0 x 3.5 at the back, two mounting tabs 1.5 x 3.5 (pads numbered after the signal pins, no net) at the mouth side; pin 1 on the left seen from above with the mouth towards the viewer (as JST). Silkscreen removed. Extended parts (no fee-free PH header). JB2 keeps the LEAKCAM CON2P symbol; JB1 is that CON2P drawing with a third pin added (do not Update Parts From Libraries on JB1). In `catfeeder.PrjPcb` and on the board |
 | `DRV5032FA.SchLib` | symbol from the EasyEDA data of C140921 (`easyeda/C140921.json`), footprint FP-SOT23-MFG of `LEAKCAM.PcbLib` | home Hall switch TI DRV5032FADBZR (Extended; JLCPCB has no fee-free Hall sensor): SOT-23, pins 1 VCC, 2 OUT, 3 GND; 1.65-5.5 V, 1.6 uA, samples at 20 Hz, omnipolar, push-pull output, low while the magnet is over it (operates at 4.8 mT at most). Circuit: VCC to 3V3_SLEEP with 100 nF, OUT to IO29, no pull-up. In `catfeeder.PrjPcb` |
 | `1N5819WS.SchLib`, `1N5819WS.PcbLib` | EasyEDA data of C191023 (`easyeda/C191023.json`) | Schottky 40 V 1 A, SOD-323, Basic part: flyback diode across the vibration motor. Pin 1 = cathode (K), pin 2 = anode (A); pads 1.0 x 0.7 at +-1.17. In `catfeeder.PrjPcb` |
 | `SMD9018.SchLib`, `SMD9018.PcbLib` | EasyEDA data of C49246958 (`easyeda/C49246958.json`) | beeper: passive SMD piezo buzzer XHXDZ SMD9018, 9 x 9 x 1.8 mm, 4 kHz, 65 dB at 3 V (listing), Extended (JLCPCB has no fee-free buzzer). Two pads 1.6 x 3.8 at +-4.0. Driven straight from a module pin: pin 1 to IO11, pin 2 to GND, tone = square wave about 4 kHz. In `catfeeder.PrjPcb` |
@@ -27,39 +28,35 @@ Started 2026-11-15 from the LEAKCAM main board (k230d-hw/LEAKCAM, fab 11a6a38). 
 
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
-Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two LED
-boards on the left are cut off by hand after delivery. 2 layers. `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
+Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
+boards on the left are broken out after delivery (panel separation still open: `../TODO.txt`). 2 layers.
+`tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
 - the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
-  from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 moved by the user 2026-11-17,
-  was 51.0 in the file). MH3 is clear of parts since the version 2 layout;
+  from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 49.0 since 2026-11-17,
+  was 47.0 / 51.0). MH3 is clear of parts since the version 2 layout;
 - the stack as JLCPCB's standard 2-layer 1.6 mm: copper 35 um each side, core 1.5 mm, Dk 4.5 (was 59 mil, Dk 4.3).
 - all vias 0.45 mm pad / 0.3 mm hole (`--vias 0.45 0.3`);
 - the via fence along the antenna's ground edge (`--fence`): GND vias on one line at y 53.6 (0.4 mm inside the pour's
   edge at y 54.0), 1.5 mm apart: x 25.9 ... 36.4 left of the antenna feed (none at 30.4: the 3V3_SLEEP track is there)
   and x 39.0 ... 58.5 right of it. 1.5 mm is about 1/40 of the 2.4 GHz wavelength in the board;
-- the two fill sensor boards (`--sensors`, picture `../docs/sensor-boards-panel.png`) in the left strip, each 21.0 x 25.68
-  (version 2, user 2026-11-17: 22.47 x 25.68, cut line at x 21.97, parts and holes 1 mm to the right: LEDs at x 11.5 from
-  the left edge = 0.27 right of the centre, holes MH5/MH7 at 18.25, MH6/MH8 at 3.75; J3 / J4 on the top layer),
-  left edge on the panel's edge, 1 mm cutting gap between them: emitters D2 D3 D5 D6 on the lower one (y 0..25.68),
-  phototransistors Q1..Q4 on the upper one (y 26.68..52.36), in one column at x 10.0, 7 mm apart, top layer, pad 1
-  left; holes MH5 (17.25, 19.84), MH6 (2.75, 5.84), MH7 (17.25, 46.52), MH8 (2.75, 32.52); cut lines on the top
-  overlay at x 20.5 and y 25.68, 26.68, 52.36; the long line between the strip and the controller board moved from
-  x 24.0 to the controller board's edge, x 23.6. Q1 / LEVEL0 (and D2) are at the upper end in Altium = the lower end
-  in the feeder. No wire pads on the sensor boards yet (not in the schematic).
+- the two fill sensor boards in the left strip, each 22.47 x 25.68 (x -0.5 ..
+  21.97; laid out by hand in version 2, `--sensors` made the version 1 ones), 1 mm cutting gap between them: emitters
+  D2 D3 D5 D6 on the lower one (y 0..25.68), phototransistors Q1..Q4 on the upper one (y 26.68..52.36), in one column
+  at x 11.0 (0.27 right of the centre), 7 mm apart, top layer; M3 holes MH5 (18.25, 19.84), MH6 (3.75, 5.84),
+  MH7 (18.25, 46.52), MH8 (3.75, 32.52); headers J4 / J3 on the parts' side. The long line between the strip and the
+  controller board is on the controller board's edge, x 23.6. Q1 / LEVEL0 (and D2) are at the upper end in Altium =
+  the lower end in the feeder.
 
 Mounting holes (M3, dia 3.2), as in `mechanical/build_feeder.py`: 3.5 mm in from the long edges; along the board from
 the end opposite the antenna: 3.5 and 3.5 (both edges), 28.4 (the edge nearer the antenna feed and the BL616),
 49.0 (the other edge; 47.0 before version 2). All at least 5 mm inside the ground plane's antenna edge (54.0).
 
 Chamber fill: measured optically (light through the dosing chamber), decided 2026-11-15; no microphone.
-Parts on the board: PT204-6B (C5133) and IR204C-A-L (C98863), libraries above. On the bench: the 3 mm pair (`docs/photos/20261115_082226.jpg`, hand-labelled 940 nm TX / RX, no maker or part number).
-Measured 2026-11-15: the black receiver is a phototransistor, short leg collector, long leg emitter; with 4.7 k to
-2.4 V the collector sits at 2.3 V dark and 40 mV lit (saturated, distance not noted). Closest known part, used as
-its stand-in datasheet: Everlight PT204-6B (3 mm, black, 940 nm, long lead emitter; Vceo 30 V, Ic 20 mA max,
-0.7-5.07 mA at 1 mW/cm2 and 5 V, Vce(sat) 0.4 V max, dark current 100 nA max, 15 us), LCSC C5133.
+Parts: IR26-21C emitters and PT26-21C phototransistors (libraries above). Version 1: THT 3 mm pair on the bench
+(`docs/photos/20261115_082226.jpg`), 2.3 V dark / 40 mV lit with 4.7 k to 2.4 V (2026-11-15).
 Circuit per level: 3V3 - 10 k - collector + BL616 ADC pin, emitter to GND; beam free = low, blocked = high.
-Four levels: 4 ADC pins + 1 pin switching the four emitters. Not measured yet: the signal at 50 mm, the emitter's
-forward voltage. The 5 mm Chanzon kit (`docs/photos/20261115_082312.jpg`) is the spare option.
+Four levels: 4 ADC pins + 1 pin switching the four emitters. Not measured yet: the signal across the chamber (light
+budget test on a printed seat, `../TODO.txt`).
 Place: two identical sensor boards on the chamber (root README, `mechanical/build_feeder.py`), one with the four
 emitters, one with the four phototransistors. BL616 pins: 4 ADC inputs + 1 output switching the emitters, not assigned yet.
 
@@ -67,11 +64,11 @@ Board models for Altium (`board-models/`, SLDPRT and STEP, bare boards: Design >
 
 | File | Board |
 |---|---|
-| `sensor_board` | fill sensor board 21.0 x 25.68 x 1.6. From its centre, seen from the LED side: M3 holes dia 3.2 at (7.25, 7.0) and (-7.25, -7.0); LEDs at (0, +-3.5) and (0, +-10.5), their leads 2.54 apart along X (holes dia 1.0 in the model). The board must not be longer: 0.6 mm to each deck |
-| `controller_board` | controller board 64.9 x 36.9 x 1.6 with its four M3 holes (positions above) |
+| `sensor_board` | fill sensor board 22.47 x 25.68 x 1.6, outline and its two M3 holes only (version 2, 2026-11-18). From its centre, seen from the parts' side: holes dia 3.2 at (7.515, 7.0) and (-6.985, -7.0); optics column 0.265 right of the centre, beams at +-3.5 and +-10.5. The board must not be longer: 0.6 mm to each deck |
+| `controller_board` | controller board 64.9 x 36.9 x 1.6 with its four M3 holes (positions above; version 2, 2026-11-18) |
 
 Silkscreen of the generated footprints (`tools/pcblib_silk.py`, 2026-11-15): removed from the JST headers
-(`WAFER-PH2.0-2/3/4/6PWB`, `--none`); cut back from the pads on `IR204C-A-L`, `PT204-6B`, `SS34`, `H5VUD5BB` (`--gap 0.15`)
+(`WAFER-PH2.0-2/3/4/6PWB`, `--none`); cut back from the pads on `IR26-21C`, `XL-1606SURC`, `XL-1606UYC`, `SS34`, `H5VUD5BB` (`--gap 0.15`)
 and `1N5819WS` (`--gap 0.12`, the cathode bar stays). The board takes them with Tools > Update From PCB Libraries.
 
 ## Pin check (2026-11-15)
@@ -80,7 +77,7 @@ and `1N5819WS` (`--gap 0.12`, the cathode bar stays). The board takes them with 
 the libraries pad by pad (position, not only the net) and reports a part that only fits as a mirror image. Run it
 after every board change: on 2026-11-15 U1, U5 and USBC1 were mirror images (X or Y pressed while dragging in Altium;
 use Space to turn and L to change side), which a net comparison and Altium's rule check do not see. The LEAKCAM board
-passes it (269 parts), this board passes since e50bff9 (81 parts).
+passes it (269 parts), this board passes (82 parts, version 2, 2026-11-18).
 
 Library footprints and sheet pins against the datasheets, pin by pin (all match):
 
@@ -96,12 +93,12 @@ Library footprints and sheet pins against the datasheets, pin by pin (all match)
 | USBC1 | USB Type-C receptacle order, seen from above with the mouth towards the viewer | left to right GND, VBUS, SBU2, CC1, D-, D+, D-, D+, SBU1, CC2, VBUS, GND |
 | D7 1N5819WS, D8 SS34 | pad 1 = cathode (bar) | D7 cathode on VBAT, D8 cathode on VMOT |
 | D1 XL-1606UYC, D10 XL-1606SURC | pad 1 = anode (footprints renumbered, `JLC_PINMAP.csv`) | D1 cathode on U1 CHG, anode through R12 to VBAT |
-| D2 D3 D5 D6 IR204C-A-L | Everlight drawing (`datasheets/`) | pad 1 anode = the long lead, pad 2 cathode = the flat side |
-| Q1-Q4 PT204-6B | Everlight drawing (`datasheets/`) | pad 1 emitter = the LONG lead (to GND), pad 2 collector = the short lead and the flat side: the other way round than an LED's habit |
+| D2 D3 D5 D6 IR26-21C | EasyEDA C131280, pads 1 and 2 renumbered (`JLC_PINMAP.csv`) | pad 1 anode, pad 2 cathode |
+| Q1-Q4 PT26-21C | EasyEDA C73930 | pad 1 emitter (to GND), pad 2 collector |
 | BZ1 SMD9018 | XHXDZ-9018 drawing (`datasheets/`) | piezo, no polarity, lands 8.4 mm apart inside |
 | XUNPU WAFER-PH2.0-2/3/4/6PWB | XUNPU drawing (`datasheets/`), JST PH convention | seen from above with the opening towards the viewer, circuit 1 is on the left |
 
-Not settled by a datasheet: the battery plug's polarity on JB1 (pin 1 GND, pin 2 BAT) against the cell that is bought, and
+Not settled by a datasheet: the battery plug's wire order on JB1 (pin 1 GND, 2 BAT, 3 NTC) against the cell that is bought, and
 the motor's wire order on J5 (1-2 one winding, 3-4 the other).
 
 ## Antenna model for CST Studio
@@ -131,22 +128,12 @@ pad 2 and pads 1 / 3; `simplified_s11.png`, 2026-11-16): S11 below -18 dB over t
 
 On the board 12 footprints of `LEAKCAM.PcbLib` carry a STEP model; the generated footprints get theirs from EasyEDA in
 `models/<footprint>.step` (LFS), attached in Altium by hand (footprint editor: Place > 3D Body, embed the STEP file).
-Every new footprint library gets its STEP in the same step. Version 2 libraries still to attach (2026-11-17), model
-centre from the footprint origin (mm), z, turn about Z:
-
-| Library | X | Y | Z | turn |
-|---|---|---|---|---|
-| IR26-21C | 0 | 0 | 0 | 180 |
-| PT26-21C | 0 | 0 | -1.50 (EasyEDA's value: check the body sits on the board) | 0 |
-| WAFER-PH2.0-2PWB | 0 | -0.12 | 0 | 0 |
-| WAFER-PH2.0-3PWB | 0 | -0.24 | 0 | 180 |
-| WAFER-PH2.0-4PWB | 0 | -0.19 | 0 | 0 |
-| WAFER-PH2.0-6PWB | 0 | -0.10 | 0 | 0 |
-| XL-1606SURC | 0 | +0.20 | 0 | 0 |
-| XL-1606UYC | 0 | +0.21 | 0 | 0 |
-Embedding them from Linux was tried and reverted: the libraries read back consistently here, but after Update From PCB
+Every new footprint library gets its STEP in the same step. The 8 version 2 libraries (IR26-21C, PT26-21C,
+WAFER-PH2.0-2/3/4/6PWB, XL-1606SURC, XL-1606UYC) have theirs since 2026-11-18; buried bodies lifted onto the board
+surface by `tools/pcblib_body_raise.py` (2026-11-18).
+Embedding models from Linux was tried and reverted: the libraries read back consistently here, but after Update From PCB
 Libraries the PCB editor crashed (Altium's embedded-model record and its checksum are not understood well enough).
-PR1 and ANT1 are bare pads and need no model (JT is gone in version 2: the cell brings its NTC).
+PR1 and ANT1 are bare pads and need no model.
 
 ## Pad sizes of the generated footprints (2026-11-16)
 
@@ -156,7 +143,7 @@ A pad record holds x size, y size per layer (top, middle, bottom); `easyeda_to_a
 dots (the 3D model's leads ran past them). Repaired, 34 pads in 8 libraries: DRV8833PWPR (0.35 x 1.3), MT3608
 (0.532 x 1.072), APH0630T100M (2.15 x 3.32), SMD9018 (1.6 x 3.8), 1N5819WS (1.0 x 0.7), H5VUD5BB (0.6 x 0.4), both 0402
 capacitors (0.5 x 0.54). The pin check compares positions only: run this check too after generating a footprint.
-The board needs Tools > Update From PCB Libraries for these eight, a rule check, and new fabrication outputs.
+After a repair: Tools > Update From PCB Libraries, a rule check and new fabrication outputs.
 
 ## JLCPCB order files (version 2, 2026-11-18)
 
@@ -169,15 +156,13 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 $S/refresh_pnp.py --sheets "*.SchDoc" "Project Outputs for catfeeder/Pick Place for catfeeder.csv"
     python3 $S/jlc_assembly_files.py "Project Outputs for catfeeder/Pick Place for catfeeder.csv" --rot JLC_ROTATION.csv \
         --pnp PickPlace_catfeeder.csv --bom BOM_ASSEMBLY.csv --sheets "*.SchDoc" --odb "Project Outputs for catfeeder/catfeeder.tgz" \
-        --skip PR1,ANT1,CT1          # version 1 (THT parts): --skip J1,J2,J3,J4,J5,JB1,JB2,JT,D2,D3,D5,D6,Q1,Q2,Q3,Q4,D10,PR1,ANT1,CT1
+        --skip PR1,ANT1,CT1
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder
 
-Version 1: hand-soldered (not in the files): the JST headers, IR LEDs D2 D3 D5 D6, phototransistors Q1-Q4, red LED D10; CT1 is not
-fitted. On the bottom side only D10, J3, J4 and the PR1 pads: assembly is top side only.
-Version 2 (sheets since 2026-11-17): every part is surface-mount and placed by JLCPCB, all on the top layer once J3 / J4
-move there; only PR1 (bare programming pads) and CT1 (not fitted) stay out. No hand soldering, no JT.
+Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
+fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
 Rotation corrections (`JLC_ROTATION.csv`): Q5, Q6, U2 +180 (SOT-23 of LEAKCAM.PcbLib against EasyEDA's). D1, D10 and
 D2 D3 D5 D6 have their pads numbered the other way round than EasyEDA's (`JLC_PINMAP.csv`); their rotation is right as exported.
 R22 is 510k C11616 (fee-free) since 2026-11-16: the 511k part had a 10,000 minimum; 3V3_SLEEP stays 3.30 V.

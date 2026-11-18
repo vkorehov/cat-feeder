@@ -1,5 +1,5 @@
 cat-feeder to-do
-Version 1 (THT board, prints of 2026-11-15/17) is built as it is. Everything below is VERSION 2. Status 2026-11-17.
+Version 1 (THT board, prints of 2026-11-15/17) is built as it is. Everything below is VERSION 2. Status 2026-11-18.
 
 Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
 - All parts surface-mount, one assembly order at JLCPCB, no hand soldering:
@@ -17,49 +17,43 @@ Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
   have pads 1 / 2 renumbered: pad 1 = anode).
 
 Board layout in Altium (user)
-- Design > Update PCB: the header, optics and D10 footprints swap; JT goes.
-- Headers 5.6 high, 7.59 deep, width pins x 2 + 4 (2P 8, 3P 10, 4P 12, 6P 16): mouths flush with the board edge, tabs
-  soldered; check the row along the edge against the posts and the USB-C (the bodies are wider than the THT ones).
-- Route TS from U1.1 to JB1.3.
-- D10 and D1: top layer at the board edge beside the USB-C, lenses (long side) flush with the edge; no cut-out. D1's
-  land pattern differs from D10's (pads 0.6 x 0.8 at +-0.75).
-- Sensor boards: DONE (user 2026-11-17): 22.47 x 25.68, J3 / J4 on the top layer.
-- One-sided assembly: DONE in the layout of 2026-11-17 (only PR1, bare pads, on the bottom).
-- MH3: clear (done). MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5)
-  on the top side would sit on them; fine if the heads are on the bottom side, else move the holes or the headers.
+- DONE 2026-11-18: Update PCB (header, optics and D10 footprints, JT gone); headers' mouths at the board edges; TS
+  routed U1.1 -> JB1.3; D1 / D10 side-view at the board edge beside the USB-C (Altium x 25); U2 on the top layer at
+  (42.03, 6.51); MH4 (57.0, 49.0); sensor boards 22.47 x 25.68, J3 / J4 on the top layer; every part on the top layer
+  (only PR1, bare pads, on the bottom); 3D models attached to the 8 version 2 libraries, buried bodies lifted
+  (pcblib_body_raise.py). Order files: 79 placements, 41 part numbers, verify_jlc_cpl 79 ok, 0 fail.
 - Review 2026-11-18 (ODB++ export a2ffd3c): L3 / U5 switch pins on their pours; BAT path JB1.2 -> top pour -> 3 vias ->
   bottom pour -> 3 vias -> 1.0 mm track -> U1.2/3: 2.4 A at +10 C, 3.3 A at +20 C, enough for the 2.2-2.7 A push. Done.
-- 3D models attached to the 8 version 2 libraries (done 2026-11-18).
-- Next: verify_jlc_cpl on the new export, then regenerate the JLCPCB BOM/CPL and quote.
-- catfeeder.PrjPcb lists CAMtastic1..14.Cam; only CAMtastic1.Cam is in the repo: remove the 13 missing ones from the project.
-- Panel: mouse bites between the controller and the two sensor boards (broken apart by hand in Riga).
-- Then a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
+- MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5) on the top side would
+  sit on them. In the assembly both heads are on the bottom-layer side (controller board mounted top layer down,
+  sensor boards screwed from the back): fine as long as that stays.
+- OPEN: panel separation. Main board / sensor strip: V-groove at x 23.6 (JLCPCB: groove straight edge to edge, copper
+  >= 0.4 mm from it, 1.0 recommended): the TS, BAT_SENSE and BAT tracks at 0.19-0.32 mm from x 23.6 must move; a
+  V-cut panel must be >= 70 x 70 (now 61 x 65). Sensor boards apart: milled slot (>= 1.0, 1.6 recommended; now 1.0)
+  with mouse-bite tabs (>= 5 holes of 0.6, tab >= 5 mm).
+- OPEN: catfeeder.PrjPcb lists CAMtastic1..23.Cam; none is in the repo (*.Cam is gitignored): remove the entries in
+  Altium (project panel, Remove from Project).
+- OPEN: a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
 
 Mechanics, version 2 (SolidWorks)
-- DONE 2026-11-18: feeder.SLDASM has the version 2 boards (pcb_real, sensor_emitter, sensor_receiver cut from the Altium STEP
-  of 2026-11-18; sensor centre x 10.735); NTC part removed. Interference: only touches (< 0.15 mm3): sensor boards on
-  their seats at z +-28.3..28.7, J2's corner on board post 0 (mid_lower).
-- OPEN, decided 2026-11-18: magnet moves over U2 (U2 now 15.0 along, 0.95 off centre; the magnet was at 10.0 on the
-  centre line). Needs an arm of >= 28.8 (now 26): it then runs 1.6 mm into the battery tray (same height). Tray and
-  battery cannot move out (0.7 mm to the antenna edge). Options: thin magnet finger under the tray (smaller magnet,
-  e.g. 5 x 2), or rework the battery place (604050 is 40 along the board: it clashes with the arm anyway).
-- OPEN, decided 2026-11-18: J2 and JB1 stay at the board's inner end, plugs fitted before the board is screwed down.
-  JB1 (z -1.4..8.6) faces the coupling bar's sweep (radius 8.5, 1.5 mm from the board end): a PH plug does not fit
-  there. J2's far half (beyond z -8.5) has room. Check with a plug block in the assembly.
-- OPEN: chamber wall holes for the SMD optics (3.2 mm holes were for 3 mm LEDs; domes now 1.9 high on the board face),
-  pockets in the seats for J3 / J4 (5.6 high, on the LED side now); board posts +0.6 for the 5.6 mm headers;
-  CONNECTORS, USB_X (12.69), MH4 (49.0), D1 / D10 side window, the old red LED notch in build_feeder.py.
-- 3D models sitting too low (fix in Altium): PT26 (Q1-Q4) z -1.17..0.68, should start at 0; D10 z -0.31..0.30.
-- Sensor boards now 22.47 x 25.68 (was 21.0; LED column 0.27 right of the centre, holes 1 mm right): sensor seats and
-  sensor_board model; controller board MH4 2 mm nearer the middle (57.0, 49.0): its post moves.
-- Board posts in mid_lower +0.6 mm (the SMD PH headers are 5.6 high, the THT ones were 4.8 with 0.9 mm to the deck).
-- Vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
+- DONE 2026-11-18 (5b0f27b): printed parts and feeder.SLDASM are version 2, boards cut from the Altium STEP of
+  2026-11-18 (board-models/ controller_board and sensor_board regenerated; the 21.0 sensor board model gone). Magnet over
+  U2, 16.51 from the axis, arm 21; sensor seats with 2.2 mm apertures in front of the 1206 domes and pockets for the
+  J3 / J4 bodies; board posts 6.7 for the SMD headers; MH4 post at 49.0; USB_X 14.69; old red LED notch removed;
+  battery tray and clip for the 604050 (6 x 40 x 50); wall screws 78 apart.
+  Interference: none apart from the USB-C plug tip in the receptacle model's shallow opening (model only) and a
+  0.004 mm3 touch.
+- OPEN: JB1 / J2 at the board's inner end, mouths towards the pivot, face the coupling bar's sweep. With a PH plug
+  sticking out 3.0 mm beyond the header mouth (ASSUMED) the plug end is 0.6 mm inside the bar's swept circle for both
+  JB1 and J2: a real plug does not fit. Fix in Altium (turn them to open to the long edges) or confirm the real plug
+  length.
+- OPEN: J3 (receiver, opens towards +X) points at the lower part's -Z tie screw block (X 14.5..23.5, |Z| 19..27): with
+  the same 3.0 mm plug the plug end is 0.13 mm short of the block, and the cable cannot leave straight. Check with a
+  real plug; fixes: J3 turned to open towards -X in Altium, or the tie screws moved (user-placed, 2026-11-14).
+- OPEN: vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
   sample first: weight sweep, current at 3.7 V).
-- Battery tray and clip for the chosen cell (604050 = 6 x 40 x 50 if a PH 2.0 version is found; was 5 x 34 x 50).
-- Sensor seats for the SMD optics: boards lie flat on the seat, the 3.2 mm wall holes become apertures in front of the
-  1206 domes, pockets for the J3 / J4 bodies (5.6 high) clear of the LED column and the M3 holes. Test light budget and
-  cross-talk on a printed seat before ordering (20 deg emitters, 4 beams 7 mm apart).
-- New STLs and slices after these changes.
+- OPEN: light budget and cross-talk test on a printed seat before ordering (20 deg emitters, 4 beams 7 mm apart).
+- OPEN: new STLs and slices; re-render the docs images that still show version 1 boards.
 
 Sourcing, open (MANUFACTURING.txt has the decided items and prices)
 - Stepper: choose a supplier, 2 samples; lead with a PH 2.0 4-pin plug, A+ A- B+ B- = J5 pin 1-4, winding ~25-30 Ohm.

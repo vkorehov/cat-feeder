@@ -16,7 +16,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
     soldering: about -$22 per 100. Y3 placed: +$11.
     -> ~$853 + DHL ~$80-120 (estimate; JLCPCB shows it at checkout) = ~$935-975 = EUR 850-887.
     Programming pads PR1 stay (2026-11-17): first firmware by hand in Riga, fast enough at 100.
-    To do before ordering: board layout in Altium (user), then a fresh quote; BL616 module stock (100-180 on 11-16).
+    To do before ordering: panel separation (TODO.txt), then a fresh quote; BL616 module stock (100-180 on 11-16).
 
 1.2 Vibration motor: Shenzhen Zhongda Motor (ZDDC), 24 mm dia x 12.5 mm can, eccentric weight, leads fitted
     https://www.alibaba.com/product-detail/Eccentric-Wheel-Micro-Vibrator-Motor-3V_1601234602796.html
@@ -32,7 +32,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
     1.25 mm 3-pin plug. NO LONGER FITS since JB1 went back to 2.0 mm (2026-11-17): find the same cell with a PH 2.0
     3-pin plug (ask this seller first; most cell makers fit PH 2.0 to order)
     https://www.aliexpress.com/item/1005006173948444.html  (EUR 8.19 one, EUR 2.68 each in 20s, free shipping)
-    6 x 40 x 50 mm: the battery tray grows in version 2. Check its wire order: JB1 pin 1 GND, 2 BAT, 3 NTC.
+    6 x 40 x 50 mm: the version 2 battery tray takes it. Check its wire order: JB1 pin 1 GND, 2 BAT, 3 NTC.
     A 2-wire cell does not charge (TS open): the instructions say so.
 
 2. PROPOSED: CHEAPEST REAL LISTINGS (my picks, waiting for your OK)
