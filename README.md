@@ -81,7 +81,8 @@ chamber (heads flush in the upper part's deck, thread cut into the lower part), 
 
 Printed: gear disc, pinion, plain disc, one cap (2026-11-15); second cap, coupling, battery clip, 4 spacers, 2 axle
 spacers as `cat_feeder_p5_cap_coupling_spacers_clip_abs.gcode` (4 h 31 min, 25.2 g, started 2026-11-16 07:46).
-`mid_lower` printed too (user, 2026-11-18). Still to print: `mid_upper`, `battery_tray`. Their STLs were exported again on 2026-11-16 after the check
+`mid_lower`, `mid_upper`, `battery_tray` as `cat_feeder_mid_lower_mid_upper_tray_abs.gcode` (finished OK
+2026-11-17 20:15, OctoPrint history). All version 1 printed parts done; `hall_stand` (prototype only) not printed. Their STLs were exported again on 2026-11-16 after the check
 against the real boards (Altium STEP): `mid_lower` got walls round the motor (a U up to the parting face, the sides guide
 the motor's mesh slide with 0.4 each side) and a low rib tying the motor tab to the deck; both middle parts' sensor seats
 end at the flange channel (the boards' connector pins come through on the LED side), `mid_upper` has a notch for J3's top
