@@ -1,5 +1,6 @@
 cat-feeder to-do
-Version 1 (THT board, prints of 2026-11-15/17) is built as it is. Everything below is VERSION 2. Status 2026-11-18.
+Version 1 (THT board, prints of 2026-11-15/17) is built as it is: assembled 2026-11-19, seems OK so far (user), waiting
+for the PCBs. Everything below is VERSION 2. Status 2026-11-19.
 
 Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
 - All parts surface-mount, one assembly order at JLCPCB, no hand soldering:
@@ -35,7 +36,8 @@ Board layout in Altium (user)
   side) from x 23.6, 0.35 from the nearest break-line hole (JLCPCB: >= 0.2 from drilled / routed edges).
 - OPEN: catfeeder.PrjPcb lists CAMtastic1..23.Cam; none is in the repo (*.Cam is gitignored): remove the entries in
   Altium (project panel, Remove from Project).
-- OPEN: a fresh JLCPCB quote (the 2026-11-16 quote is for version 1).
+- DONE 2026-11-18: version 2 JLCPCB quotes (2 units, 100 single units, 3 x 3 customer panel) in MARKETING.txt;
+  1000 still open there.
 
 Mechanics, version 2 (SolidWorks)
 - DONE 2026-11-18 (5b0f27b): printed parts and feeder.SLDASM are version 2, boards cut from the Altium STEP of
