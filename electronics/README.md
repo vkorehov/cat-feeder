@@ -33,24 +33,28 @@ boards on the left are broken out after assembly (snapped at the V-groove). 2 la
 The fab zip is one 61 x 65.11 unit, no rails and no V-cut (JLCPCB V-cuts only a "Panel by Customer" order, user
   2026-11-18), the cheapest
   order (2026-11-18: 100 single units $8.85 per set against $10.01 for the 3 x 3 panel at 90 sets); build_fab_zip.py
-  --perf / --notch --nc-slots / --grow-bottom:
-  - sensor strip / controller board: a break line ("cheese") of 38 non-plated 1.0 holes, 0.5 of board between them,
+  --perf / --notch --cheese / --grow-bottom:
+  - sensor strip / controller board: a break line ("cheese") of non-plated 1.0 holes, 0.5 of board between them,
     centred on x 23.4 (0.2 into the sensor strip: the sensor side has no copper within 1.3 of x 23.6, the controller
     board copper from 0.65); the controller board keeps up to 0.2 + the webs' stubs at that edge, the sensor boards
     the other halves of the holes (a scalloped edge);
-  - between the two sensor boards (y 25.68 .. 27.68) and above the receiver (y 53.36 .. 55.36): 2 mm non-plated routed
-    slots in the slot drill file (not outline holes: JLCPCB's viewer ignores holes inside the outline), from the
-    strip's left edge to 0.2 past x 23.6, rounded ends; no holes of the break line within 0.25 of a slot;
+  - between the two sensor boards (y 25.68 .. 27.68) and above the receiver (y 53.36 .. 55.36): a row of 16
+    non-plated 1.0 holes each along the gap's middle (y 26.68, 54.36; since 2026-11-20, user: holes, not routed
+    slots, the break line's drill, hole to hole kept), 0.5 of board at the strip's left edge, webs 0.53; each row
+    ends in a hole shared with the break line (x 23.4), and the break line is spaced from those two holes (42 holes,
+    webs 0.52 .. 0.61). OPEN (user will change the PCB): the 1.0 holes leave 0.5 of the 2 mm gap on each board, so
+    the emitter's upper end and both receiver ends come out 0.5 longer (1.0 at the webs) than the 0.6 left to the
+    decks (mechanical/build_feeder.py SENS_PCB_GAP) allows: the user brings the boards closer in the PcbDoc;
   - a 0.11 strip of plain board under the bottom edge (the bottom GND pour, y 0.30, then 0.41 from the edge): the
     controller board and the emitter board come out 0.11 longer there.
-  The sensor boards come out 24.1 wide minus the scallops. The PcbDoc holds only the 61 x 65 board area; holes, slots
+  The sensor boards come out 24.1 wide minus the scallops. The PcbDoc holds only the 61 x 65 board area; the holes
   and strip are made by the script on every build. Picture: docs/single-unit.png.
 Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv,
   BOM_ASSEMBLY.csv; the one to order) and a customer panel, dearer at 90-100 sets (re-quote at 1000), ordered as "Panel by Customer" (JLCPCB's own panelizer only
   V-cuts between the copies and drops the groove at x 23.6): catfeeder_panel_fab.zip, 183 x 205.33 mm, 3 x 3 copies of
   the unit at 61 x 65.11 pitch. Since 2026-11-20 no V-groove inside a copy (user: no V-grooves): each copy has the
-  single unit's break line of 38 holes at x 23.4 (+ 61 per column) and its two 2 mm slots, which run 0.2 past the
-  hole line and stop 0.5 short of the copy edge they start from. Still V-cut: x 60.5 / 121.5 and y 65 / 130.11
+  single unit's break line at x 23.4 (+ 61 per column) and its two rows of 1.0 holes, which leave 0.5 of board at the
+  copy edge they start from (the V-cut between copies) and end in the shared hole on the break line. Still V-cut: x 60.5 / 121.5 and y 65 / 130.11
   (between the copies) and y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling holes and
   three 1.0 fiducials); open whether these become hole lines too (copies abut, so that needs gaps). Copper is
   >= 0.41 from every copy edge. Its placement files
@@ -190,9 +194,9 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-perf-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
+        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --cheese 1.0,0.5 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-perf-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
+        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --cheese 1.0,0.5 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
         --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not

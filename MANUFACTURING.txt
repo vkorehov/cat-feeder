@@ -101,7 +101,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
    The stepper is the biggest unknown; the hardware (EUR 3) is the next lever.
 
 5. HAND WORK IN RIGA, PER KIT (minimum)
-   1. Break the two sensor boards out of the panel (the sensor strip off the controller board at the line of holes, the two sensor boards apart at the slot ends, the waste strip off the receiver): ~0.5 min.
+   1. Break the two sensor boards out of the panel (the sensor strip off the controller board at the line of holes, the two sensor boards apart at the rows of holes, the waste strip off the receiver): ~0.5 min.
    2. First firmware over the PR1 pads, then the USB self-test: ~2 min (a pogo-pin jig cuts it to ~1 min).
    3. Hardware into one bag (count or weigh per kind from the bulk packs): ~2 min.
    4. Box: boards, stepper, vibration motor, 2 cables, bag, card: ~1.5 min.
