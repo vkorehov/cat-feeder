@@ -55,7 +55,7 @@ Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, 
   single unit's break line at x 23.4 (+ 61 per column) and its two rows of 1.0 holes, which leave 0.5 of board at the
   copy edge they start from (the V-cut between copies) and end in the shared hole on the break line. Still V-cut: x 60.5 / 121.5 and y 65 / 130.11
   (between the copies) and y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling holes and
-  three 1.0 fiducials); open whether these become hole lines too (copies abut, so that needs gaps). Copper is
+  three 1.0 fiducials); these V-cuts stay (user 2026-11-20: JLCPCB does not charge for them on a customer panel). Copper is
   >= 0.41 from every copy edge. Its placement files
   PickPlace_catfeeder_panel.csv and BOM_ASSEMBLY_panel.csv hold every part once per copy, designators D_1 .. D_9
   (copies left to right, bottom row first). Every layer and drill file is the unit's, shifted per copy (checked
