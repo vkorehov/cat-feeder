@@ -36,10 +36,9 @@ Board layout in Altium (user)
   2026-11-20 its copies have the same hole line instead of the inner V-groove (V-cuts only between the copies).
   Copper measured on the 2026-11-18 export: >= 0.41 from every unit edge, >= 0.65 (controller board) / 1.3 (sensor
   side) from x 23.6, 0.35 from the nearest break-line hole (JLCPCB: >= 0.2 from drilled / routed edges).
-- OPEN (user, PCB change later): the rows of 1.0 holes in the 2 mm gaps leave 0.5 on each sensor board (1.0 at the
-  webs): the emitter's upper end and both receiver ends get longer than the 0.6 to the decks (SENS_PCB_GAP) allows.
-  User's plan: bring the sensor boards closer together in the PcbDoc (gap about 1 mm, the hole row's width), which
-  also lowers the strip; then rebuild the fab zips and the sensor boards' model.
+- DONE 2026-11-20: the user moved the receiver 1 mm down (1.0 gaps, the hole row's width) and every sensor part and
+  hole 0.5 to +x; fab zips, JLC placement (79 ok) and the assembly follow (sensor reference x 11.235, receiver 39.52;
+  screw holes and optics land on the seats as before, no printed part changes; interference as on 11-18).
 - OPEN: catfeeder.PrjPcb lists CAMtastic1..23.Cam; none is in the repo (*.Cam is gitignored): remove the entries in
   Altium (project panel, Remove from Project).
 - DONE 2026-11-18: version 2 JLCPCB quotes (2 units, 100 single units, 3 x 3 customer panel) in MARKETING.txt;

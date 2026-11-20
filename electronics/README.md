@@ -29,22 +29,21 @@ every part SMT on the top layer, assembled by JLCPCB.
 U1 is BQ24072RGTR, C140288, datasheet SLUS810K since 2026-11-15 (LEAKCAM bugs/bug-001: the T variant never charged).
 
 Board file `catfeeder.PcbDoc`: a panel 61 x 65 mm, the controller board (36.9 wide) is its right part, the two sensor
-boards on the left are broken out after assembly (snapped at the V-groove). 2 layers.
+boards on the left are broken out after assembly (snapped at the lines of 1.0 holes). 2 layers.
 The fab zip is one 61 x 65.11 unit, no rails and no V-cut (JLCPCB V-cuts only a "Panel by Customer" order, user
   2026-11-18), the cheapest
   order (2026-11-18: 100 single units $8.85 per set against $10.01 for the 3 x 3 panel at 90 sets); build_fab_zip.py
   --perf / --notch --cheese / --grow-bottom:
-  - sensor strip / controller board: a break line ("cheese") of non-plated 1.0 holes, 0.5 of board between them,
-    centred on x 23.4 (0.2 into the sensor strip: the sensor side has no copper within 1.3 of x 23.6, the controller
-    board copper from 0.65); the controller board keeps up to 0.2 + the webs' stubs at that edge, the sensor boards
-    the other halves of the holes (a scalloped edge);
-  - between the two sensor boards (y 25.68 .. 27.68) and above the receiver (y 53.36 .. 55.36): a row of 16
-    non-plated 1.0 holes each along the gap's middle (y 26.68, 54.36; since 2026-11-20, user: holes, not routed
-    slots, the break line's drill, hole to hole kept), 0.5 of board at the strip's left edge, webs 0.53; each row
-    ends in a hole shared with the break line (x 23.4), and the break line is spaced from those two holes (42 holes,
-    webs 0.52 .. 0.61). OPEN (user will change the PCB): the 1.0 holes leave 0.5 of the 2 mm gap on each board, so
-    the emitter's upper end and both receiver ends come out 0.5 longer (1.0 at the webs) than the 0.6 left to the
-    decks (mechanical/build_feeder.py SENS_PCB_GAP) allows: the user brings the boards closer in the PcbDoc;
+  - sensor strip / controller board: a break line ("cheese") of 40 non-plated 1.0 holes centred on x 23.4 (0.2
+    into the sensor strip), webs >= 0.5; every hole >= 0.25 from copper (worst 0.251, check_npth_copper.py): three
+    keep-outs where controller copper comes near the line (y 22.34 .. 23.47 GND pad, 32.40 .. 34.89 R16 / R17,
+    39.88 .. 42.02 BAT_SENSE / 3V3_SLEEP), so the webs there are 0.50 .. 1.49 instead of ~0.55; the controller board
+    keeps up to 0.2 + the webs' stubs at that edge, the sensor boards the other halves of the holes (scalloped);
+  - between the two sensor boards (a 1.0 gap since the 2026-11-20 export: emitter y 0 .. 25.68, receiver 26.68 ..
+    52.36) and on the receiver's top edge (waste above): a row of 16 non-plated 1.0 holes each, at y 26.18 and 52.86
+    (user 2026-11-20: holes, not routed slots, the break line's drill, hole to hole kept), 0.5 of board at the strip's
+    left edge, webs 0.53; each row ends in a hole shared with the break line (x 23.4). The holes fill the gap, so the
+    boards keep their outline apart from the webs' stubs (<= 0.5); copper >= 0.32 from these holes;
   - a 0.11 strip of plain board under the bottom edge (the bottom GND pour, y 0.30, then 0.41 from the edge): the
     controller board and the emitter board come out 0.11 longer there.
   The sensor boards come out 24.1 wide minus the scallops. The PcbDoc holds only the 61 x 65 board area; the holes
@@ -71,11 +70,12 @@ Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, 
 - the via fence along the antenna's ground edge (`--fence`): GND vias on one line at y 53.6 (0.4 mm inside the pour's
   edge at y 54.0), 1.5 mm apart: x 25.9 ... 36.4 left of the antenna feed (none at 30.4: the 3V3_SLEEP track is there)
   and x 39.0 ... 58.5 right of it. 1.5 mm is about 1/40 of the 2.4 GHz wavelength in the board;
-- the two fill sensor boards in the left strip, each 24.1 x 25.68 (x -0.5 .. 23.6 = the V-groove; their parts end at
-  x 21.97; laid out by hand in version 2, `--sensors` made the version 1 ones), 2 mm gap between them (since 2026-11-18): emitters
-  D2 D3 D5 D6 on the lower one (y 0..25.68), phototransistors Q1..Q4 on the upper one (y 27.68..53.36), in one column
-  at x 11.0 (0.27 right of the centre), 7 mm apart, top layer; M3 holes MH5 (18.25, 19.84), MH6 (3.75, 5.84),
-  MH7 (18.25, 47.52), MH8 (3.75, 33.52); headers J4 / J3 on the parts' side. The long line between the strip and the
+- the two fill sensor boards in the left strip, each 24.1 x 25.68 (x -0.5 .. 23.6 = the line of holes; laid out by
+  hand in version 2, `--sensors` made the version 1 ones), 1 mm gap between them (since 2026-11-20; 2 mm from
+  11-18): emitters D2 D3 D5 D6 on the lower one (y 0..25.68), phototransistors Q1..Q4 on the upper one (y
+  26.68..52.36), in one column at x 11.5, 7 mm apart, top layer; M3 holes (18.75, 19.84), (4.25, 5.84) on the emitter,
+  (4.25, 32.52), (18.75, 46.52) on the receiver (all sensor parts and holes moved 0.5 to +x on 2026-11-20); headers
+  J4 / J3 on the parts' side. The long line between the strip and the
   controller board is on the controller board's edge, x 23.6. In the feeder the emitter board
   stands with Altium y pointing down, the receiver board with Altium y pointing up (both headers in the lower half): D2
   (Altium top) gives the lowest beam, Q1 (J3 pin 1, LEVEL0, Altium top) sees the highest; the four emitters are
@@ -194,10 +194,16 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --cheese 1.0,0.5 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
+        --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \\
+        --perf x=23.4:-0.11:65,1.0,0.5,22.34:23.47,32.40:34.89,39.88:42.02
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --cheese 1.0,0.5 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
+        --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \\
+        --perf x=23.4:-0.11:65,1.0,0.5,22.34:23.47,32.40:34.89,39.88:42.02 --repeat 3,3 --rails 5,0,0,0 \
         --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
+    python3 $S/check_npth_copper.py "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip    # every 1.0 hole >= 0.2 from copper
+
+A new export that moves copper near x 23.4 needs new keep-outs (y ranges where a hole centre would come within 0.25 of
+copper); check_npth_copper.py fails when a hole is closer than 0.2.
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
 fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
