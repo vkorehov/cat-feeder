@@ -36,7 +36,7 @@ FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitti
 PLACE = {
     "mid_lower-1": (SAME, (0, -MID_H, 0)),                     # carries the motor, deck down
     "mid_upper-1": (FLIP, (0, MID_H, 0)),                      # deck up, its shelf under the upper disc's opening
-    "disc_plain-1": (SAME, (PIVOT_X, DISC_Y, 0)),              # upper, no teeth: opening at +Z
+    "disc_plain-1": (SAME, (PIVOT_X, DISC_Y, 0)),              # upper, no teeth: opening at +Z; flat face on the chamber, bevel up (visible)
     "disc-1": (FLIP, (PIVOT_X, -DISC_Y, 0)),                   # lower, the gear: opening at -Z
     "coupling-1": (LYING, (PIVOT_X, 0, -BAR / 2)),
     "cap-1": (SAME, (0, CAP_Y, 0)),

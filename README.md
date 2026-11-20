@@ -88,9 +88,41 @@ pin; `battery_tray` has the notch for the red LED D10 (bent over and lying in it
 (2026-11-18) changes `mid_lower`, `mid_upper`, `coupling`, `battery_tray` and `battery_clip`: new STLs and slices needed;
 the plates below are version 1.
 
-CR-10, ABS (`ABS CR-10` + `0.20mm ABS parts @CR-10` as saved, supports off, brim 5 mm), every part on its bed face
-as modelled, plates centred and clear of the bed clips. STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in
-`C:\Users\vlad\.orcaslicer-mcp\gcode\`.
+### Print settings (all parts)
+
+CR-10, ABS, the presets as saved (proven 2026-11-13, skill cr10-abs-printing), nothing overridden per part:
+
+| Setting | Value |
+|---|---|
+| Presets | printer `CR-10 Marlin 2 ABL 0.4`, filament `ABS CR-10`, process `0.20mm ABS parts @CR-10` |
+| Temperatures | nozzle 240 / 240 C; bed 100 C first layer, 95 C after; enclosure door closed; glue on the glass |
+| Layers | 0.2 mm, 3 walls, 20 % infill, monotonic top, no ironing |
+| Speeds | walls / top 20 mm/s, infill 30, first layer 20; max flow 7 mm3/s |
+| Fan | off for 3 layers, then 40-50 % every layer, overhangs 60 % |
+| Retraction | 0.8 mm, restart extra 0, z-hop 0.4 (Normal Lift), no wipe; scarf seam (outer walls), aligned |
+| Adhesion | brim outer only 5 mm, no raft, no supports |
+| Plate | centred on X150 Y150, clear of the bed clips |
+
+STLs: `C:\hw\prints\cat-feeder\` on the PC; G-code in `C:\Users\vlad\.orcaslicer-mcp\gcode\`. The STLs come out of
+SolidWorks Y-up (Orca shows a 2 mm disc standing on its edge): turn each part +90 deg about X in Orca, so the model's
+Y 0 face (the bed face) lies on the glass.
+
+### Print orientation
+
+Every part is modelled as printed (build_feeder.py): its Y 0 face on the glass. Which face then shows in the feeder:
+
+| Part | On the glass | Printed top | In use |
+|---|---|---|---|
+| `disc_plain` | flat face (cutting face) | the hole's 45 deg bevel | as printed: flat face on the chamber's rim, bevel up and visible. The visible face is the printer's top finish, not the glued side (user, 2026-11-20; the first print had the bevel on the glass) |
+| `disc` (gear) | flat cutting face | the hole's bevel | turned over: the bed face runs on the chamber's rim, the bevel faces down |
+| `mid_lower` | deck (a disc runs on it) | walls, posts, seats | as printed |
+| `mid_upper` | deck | walls, seats | turned over |
+| `coupling` | lying: one side of the square shaft and the stop arm (both 12 high) | the opposite side | shaft vertical through both discs, the M5 axle along it |
+| `pinion` | gear face | hub with the set screw | turned over: hub down, on the end of the motor shaft |
+| `cap` | plate | spigot (pipe end) with its lead-in chamfer, bearing block | the plate on the spacers, spigot into the fitting |
+| `spacer`, `axle_spacer` | one end | the other end | either way |
+| `battery_tray` | plate (countersinks on the top face) | cell blocks | as printed |
+| `battery_clip` | one face | the other face | either way |
 
 | Plate | Parts | Time | ABS |
 |---|---|---|---|

@@ -523,8 +523,9 @@ elif PART == "disc_plain":    # upper gate disc: not driven, so no teeth; same o
     boss("Disc", 0, DISC_T, circles=[(0, 0, d)])
     cut("Serving hole", 0, DISC_T, circles=[(HOLE_X, HOLE_Z, DISC_HOLE_D)])
     cut("Coupling hole", 0, DISC_T, rects=[sq(0, 0, BAR + 2 * BAR_FIT)])
-    # its top face runs against the pipe end's rim and cuts the column; the bevel is on the bed face
-    bevel("Cutting bevel", 0)
+    # flat face on the bed (it runs on the chamber's rim and cuts), the bevel on the top face: in use the bevel faces up
+    # towards the cap, so the visible side is the printer's top finish, not the glued bed face (user, 2026-11-20)
+    bevel("Cutting bevel", DISC_T)
     finish("disc_plain", f"X,Z +-{d / 2} Y 0..{DISC_T}")
 
 elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round 5 mm shaft
