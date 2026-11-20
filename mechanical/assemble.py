@@ -64,10 +64,11 @@ PLACE.update({
     "battery-1": (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T, -BAT_L / 2)),   # flat on the tray, above the board
     "battery_clip-1": (SAME, (0, -MID_H + TRAY_Y + TRAY_T + BAT_T + 0.2, 0)),          # screwed over the cell
     # fill sensors: the emitter board (IR LEDs D2 D3 D5 D6, J4) on the +Z seat, the receiver board (Q1-Q4, J3) on the -Z seat
-    # reference points in Altium (x 10.735 = the version 1 board centre, kept as the frame), version 2 boards x -0.5 .. 23.6 (the
-    # V-groove), 25.68 high; the receiver 2 mm above the emitter (2026-11-18)
-    "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (10.735, 12.84, 0)),
-    "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (10.735, 40.52, 0)),
+    # reference points in Altium: x 11.235 (the version 1 board centre 10.735 + 0.5: on 2026-11-20 every part and hole of
+    # both boards moved 0.5 to +x, the outline stayed, so the seats keep their places), y the board's middle; boards
+    # x -0.5 .. 23.6 (the break line), 25.68 high; the receiver 1 mm above the emitter (2026-11-20; 2 mm from 11-18)
+    "sensor_emitter-1": compose(SENS_P, (0, 0, SENS_SEAT_Z + SENS_PCB_T), A_EMIT, (11.235, 12.84, 0)),
+    "sensor_receiver-1": compose(SENS_N, (0, 0, -SENS_SEAT_Z - SENS_PCB_T), A_RECV, (11.235, 39.52, 0)),
     "usb_plug-1": (PLUG_IN, (PCB_X0 + USB_X, -MID_H + USB_Y, PCB_W / 2 + 0.3)),   # LEAKCAM's USB-C plug in the board's receptacle, pushed in from +Z
 })
 model = sw.ActivateDoc3(ASM + ".SLDASM", False, 0, byref_int())      # another document may be the active one
