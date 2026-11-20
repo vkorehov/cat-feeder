@@ -86,7 +86,8 @@ the motor's mesh slide with 0.4 each side) and a low rib tying the motor tab to 
 end at the flange channel (the boards' connector pins come through on the LED side), `mid_upper` has a notch for J3's top
 pin; `battery_tray` has the notch for the red LED D10 (bent over and lying in it, lens beyond the tray's end). Version 2
 (2026-11-18) changes `mid_lower`, `mid_upper`, `coupling`, `battery_tray` and `battery_clip`: new STLs and slices needed;
-the plates below are version 1.
+the plates below are version 1. Reprint 2026-11-20: `disc_plain` alone, flat face on the glass, bevel on top
+(`cat_feeder_plain_disc_abs_flipped.gcode`, 20.3 g, estimated 2 h 43 min, printed in 3 h 08 min, finished OK 11:53).
 
 ### Print settings (all parts)
 
