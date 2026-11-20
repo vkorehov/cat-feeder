@@ -238,6 +238,39 @@ SENS_PCB_H = 2 * (MID_H - DECK_T - SENS_PCB_GAP)                                
 SENS_BLOCKS = [(-2.0, SENS_BLOCK_Z0, SENS_SCREW_X[0] + SENS_PAD, SENS_FACE_Z), (SENS_SCREW_X[1] - SENS_PAD, -SENS_FACE_Z, 2.0, -SENS_BLOCK_Z0)]
 SENS_PADS = [(SENS_SCREW_X[0] - SENS_PAD, SENS_FACE_Z, SENS_SCREW_X[0] + SENS_PAD, SENS_SEAT_Z),
              (SENS_SCREW_X[1] - SENS_PAD, -SENS_SEAT_Z, SENS_SCREW_X[1] + SENS_PAD, -SENS_FACE_Z)]
+# dome strips (user 2026-11-20: "led dome should go inside the wall of chamber"): along each board's optics column the
+# seat face rises to 0.2 under the board, and every part there sits in its own pocket (0.2 round it, its height + 0.3
+# deep), so the optics' domes are inside the wall and the aperture runs on from the pocket's floor. Pockets closer than
+# 0.6 merge (D2 with R1 and R3: 0.97 apart). Parts in the column, from the boards' models (Altium x0, x1, y0, y1, height
+# off the board; 2026-11-20 export): optics IR26-21C / PT26-21C 1.6 x 3.2, 0402 resistors
+SENS_COLUMN_PARTS = {
+    1: [(10.69, 12.30, 0.73, 3.95, 1.90), (10.50, 11.50, 5.76, 6.26, 0.37), (10.69, 12.30, 7.73, 10.95, 1.90),
+        (10.50, 11.50, 12.76, 13.26, 0.37), (10.69, 12.30, 14.73, 17.95, 1.90), (11.50, 12.50, 19.26, 19.76, 0.37),
+        (11.50, 12.50, 20.26, 20.76, 0.37), (10.69, 12.30, 21.73, 24.95, 1.90)],             # emitter (assembly +Z)
+    -1: [(10.70, 12.30, 27.42, 30.62, 1.85), (10.61, 11.61, 32.26, 32.76, 0.37), (10.70, 12.30, 34.42, 37.62, 1.85),
+         (10.88, 11.88, 39.25, 39.75, 0.37), (10.70, 12.30, 41.42, 44.62, 1.85), (10.70, 12.30, 48.42, 51.62, 1.85)]}  # receiver (-Z)
+SENS_REF = {1: (11.235, 12.84, -1), -1: (11.235, 39.52, 1)}     # Altium reference x, y and the sign of assembly Y along Altium y
+SENS_STRIP_X = {1: (-1.735, 2.265), -1: (-1.735, 1.965)}       # strip across X; the receiver's ends 0.6 before J3's pocket
+SENS_STRIP_GAP = 0.2                            # strip face under the board
+def _dome_pockets(side):
+    """pockets in assembly coordinates: (X0, X1, Y0, Y1, depth from the board face), merged where closer than 0.6"""
+    rx, ry, sy = SENS_REF[side]; out = []
+    for x0, x1, y0, y1, h in SENS_COLUMN_PARTS[side]:
+        ya, yb = sorted((sy * (y0 - ry), sy * (y1 - ry)))
+        out.append([x0 - rx - 0.2, x1 - rx + 0.2, ya - 0.2, yb + 0.2, min(h + 0.3, SENS_RELIEF)])
+    out.sort(key=lambda p: p[2]); merged = []
+    for p in out:
+        if merged and p[2] - merged[-1][3] < 0.6:
+            m = merged[-1]; merged[-1] = [min(m[0], p[0]), max(m[1], p[1]), m[2], max(m[3], p[3]), max(m[4], p[4])]
+        else: merged.append(p)
+    return merged
+SENS_DOME_POCKETS = {s: _dome_pockets(s) for s in (1, -1)}
+def _in_part(lower, Y0, Y1):
+    """assembly Y range -> this middle part's Y range (None if not in it)"""
+    lim = MID_H - DECK_T
+    if lower: ya, yb = MID_H + max(Y0, -lim), MID_H + min(Y1, 0.0)
+    else: ya, yb = MID_H - min(Y1, lim), MID_H - max(Y0, 0.0)
+    return (ya, yb) if yb - ya > 0.01 else None
 # header pockets in each part's frame (part Y = MID_H + assembly Y in the lower part, MID_H - assembly Y in the upper one, which is
 # also turned half round X: its +Z is the assembly's -Z), open at the parting face: (name, y0, y1, plan rect)
 def _pockets(lower):
@@ -419,6 +452,9 @@ checks = {
     "sensor hole to the deck (lowest beam)": (MID_H - SENS_Y[1] - SENS_HOLE_D / 2) - DECK_T + 0.6,
     "sensor hole to the parting face (inner beam)": SENS_Y[0] - SENS_HOLE_D / 2,
     "sensor holes apart": SENS_Y[1] - SENS_Y[0] - SENS_HOLE_D,
+    "dome pockets to the strip's edges (min, both boards)": min(min(p[0] - SENS_STRIP_X[sd][0], SENS_STRIP_X[sd][1] - p[1]) for sd in (1, -1) for p in SENS_DOME_POCKETS[sd]),
+    "dome pockets apart (min, both boards)": min(b[2] - a[3] for sd in (1, -1) for a, b in zip(SENS_DOME_POCKETS[sd], SENS_DOME_POCKETS[sd][1:])),
+    "receiver's dome strip to J3's pocket": SENS_POCKETS[1][1] - SENS_STRIP_X[-1][1],
 }
 for k, v in checks.items():
     print(f"{k:66s} {v:7.2f}")
@@ -590,6 +626,16 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     boss("Sensor board seats", DECK_T, MID_H, rects=SENS_BLOCKS)
     for (x0, z0, x1, z1), top in zip(SENS_PADS, SENS_PAD_TOP[lower]):          # the board rests on these; the rest of the seat face is
         boss(f"Sensor board screw pad {'+' if z0 > 0 else '-'}Z", DECK_T, top, rects=[(x0, z0, x1, z1)])   # under its parts
+    for zs in (1, -1):                          # dome strips and pockets: part +Z is the emitter in the lower part, the receiver in the upper
+        side = zs if lower else -zs
+        x0, x1 = SENS_STRIP_X[side]
+        z0, z1 = sorted((zs * SENS_FACE_Z, zs * (SENS_SEAT_Z - SENS_STRIP_GAP)))
+        boss(f"Dome strip {'+' if zs > 0 else '-'}Z", DECK_T, MID_H, rects=[(x0, z0, x1, z1)])
+        for i, (px0, px1, Y0, Y1, dep) in enumerate(SENS_DOME_POCKETS[side]):
+            yy = _in_part(lower, Y0, Y1)
+            if yy:
+                c0, c1 = sorted((zs * (SENS_SEAT_Z - dep), zs * (SENS_SEAT_Z + 0.1)))
+                cut(f"Dome pocket {'+' if zs > 0 else '-'}Z {i + 1}", yy[0], yy[1], rects=[(px0, c0, px1, c1)])
     model.ClearSelection2(True)                 # apertures along Z through both walls, from the Front Plane (sketch x = X, y = Y)
     assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
     sm.InsertSketch(True)
