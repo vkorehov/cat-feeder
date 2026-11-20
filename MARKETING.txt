@@ -32,7 +32,7 @@ Status 2026-11-18. Prices in USD, before EU VAT and import duty.
      Build time: PCB 3-4 days, assembly 3-4 days.
    1000 panels: not quoted yet.
 
-   VERSION 2, 3 x 3 customer panel (user's quote, 2026-11-18, catfeeder_panel_fab.zip, "Panel by Customer"; 10 panels
+   VERSION 2, 3 x 3 customer panel (history: files removed 2026-11-20, dearer; user's quote, 2026-11-18, catfeeder_panel_fab.zip, "Panel by Customer"; 10 panels
    = 90 sets):
      PCB (engineering 4.00, panel 8.12, board 38.20, confirm production file 1.05)   51.37
      Setup fee                               25.75

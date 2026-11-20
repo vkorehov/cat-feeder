@@ -16,7 +16,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
     soldering: about -$22 per 100. Y3 placed: +$11.
     -> ~$853 + DHL ~$80-120 (estimate; JLCPCB shows it at checkout) = ~$935-975 = EUR 850-887.
     Programming pads PR1 stay (2026-11-17): first firmware by hand in Riga, fast enough at 100.
-    To do before ordering: a fresh quote (order the single unit catfeeder_fab.zip with PickPlace_catfeeder.csv and BOM_ASSEMBLY.csv: cheapest, break line of holes instead of a V-cut; the 3 x 3 customer panel catfeeder_panel_fab.zip + *_panel.csv was $10.01 vs $8.85 per set at ~100, re-quote it at 1000); BL616 module stock (100-180 on 11-16).
+    To do before ordering: a fresh quote (order the single unit catfeeder_fab.zip with PickPlace_catfeeder.csv and BOM_ASSEMBLY.csv: cheapest, holes instead of V-cuts; for larger quantities panelize it in JLCPCB's order page, our own 3 x 3 panel was $10.01 vs $8.85 per set at ~100 and is removed); BL616 module stock (100-180 on 11-16).
 
 1.2 Vibration motor: Shenzhen Zhongda Motor (ZDDC), 24 mm dia x 12.5 mm can, eccentric weight, leads fitted
     https://www.alibaba.com/product-detail/Eccentric-Wheel-Micro-Vibrator-Motor-3V_1601234602796.html

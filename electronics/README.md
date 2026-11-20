@@ -48,19 +48,10 @@ The fab zip is one 61 x 65.11 unit, no rails and no V-cut (JLCPCB V-cuts only a 
     controller board and the emitter board come out 0.11 longer there.
   The sensor boards come out 24.1 wide minus the scallops. The PcbDoc holds only the 61 x 65 board area; the holes
   and strip are made by the script on every build. Picture: docs/single-unit.png.
-Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv,
-  BOM_ASSEMBLY.csv; the one to order) and a customer panel, dearer at 90-100 sets (re-quote at 1000), ordered as "Panel by Customer" (JLCPCB's own panelizer only
-  V-cuts between the copies and drops the groove at x 23.6): catfeeder_panel_fab.zip, 183 x 205.33 mm, 3 x 3 copies of
-  the unit at 61 x 65.11 pitch. Since 2026-11-20 no V-groove inside a copy (user: no V-grooves): each copy has the
-  single unit's break line at x 23.4 (+ 61 per column) and its two rows of 1.0 holes, which leave 0.5 of board at the
-  copy edge they start from (the V-cut between copies) and end in the shared hole on the break line. Still V-cut: x 60.5 / 121.5 and y 65 / 130.11
-  (between the copies) and y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling holes and
-  three 1.0 fiducials); these V-cuts stay (user 2026-11-20: JLCPCB does not charge for them on a customer panel). Copper is
-  >= 0.41 from every copy edge. Its placement files
-  PickPlace_catfeeder_panel.csv and BOM_ASSEMBLY_panel.csv hold every part once per copy, designators D_1 .. D_9
-  (copies left to right, bottom row first). Every layer and drill file is the unit's, shifted per copy (checked
-  2026-11-18: all 8 layers and both drill files equal the unit's plus the offsets; extra only the fiducials and
-  tooling holes).
+One set of order files: the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv, BOM_ASSEMBLY.csv). For
+  larger orders panelize in JLCPCB's order page ("Panel by JLCPCB"): it V-cuts between the copies at no charge, and
+  every separation inside the unit is holes, so nothing is lost. Our own 3 x 3 customer panel (catfeeder_panel_fab.zip,
+  2026-11-18 .. 11-20) came out dearer ($10.01 against $8.85 per set at ~100, MARKETING.txt) and was removed.
 `tools/pcb_holes_stack.py` (2026-11-15) wrote into it:
 - the four mounting holes MH1-MH4 (free pads, dia 3.2, unplated), placed from the panel's right and bottom edges;
   from the board origin: (27.1, 3.5), (57.0, 3.5), (27.1, 28.4), (57.0, 49.0) mm (MH4 49.0 since 2026-11-17,
@@ -196,10 +187,6 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
         --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \\
         --perf x=23.4:-0.11:65,1.0,0.5,22.34:23.47,32.40:34.89,39.88:42.02
-    python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \\
-        --perf x=23.4:-0.11:65,1.0,0.5,22.34:23.47,32.40:34.89,39.88:42.02 --repeat 3,3 --rails 5,0,0,0 \
-        --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
     python3 $S/check_npth_copper.py "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip    # every 1.0 hole >= 0.2 from copper
 
 A new export that moves copper near x 23.4 needs new keep-outs (y ranges where a hole centre would come within 0.25 of
