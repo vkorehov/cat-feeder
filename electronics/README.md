@@ -48,9 +48,12 @@ The fab zip is one 61 x 65.11 unit, no rails and no V-cut (JLCPCB V-cuts only a 
 Two sets of order files (2026-11-18): the single unit above (catfeeder_fab.zip, PickPlace_catfeeder.csv,
   BOM_ASSEMBLY.csv; the one to order) and a customer panel, dearer at 90-100 sets (re-quote at 1000), ordered as "Panel by Customer" (JLCPCB's own panelizer only
   V-cuts between the copies and drops the groove at x 23.6): catfeeder_panel_fab.zip, 183 x 205.33 mm, 3 x 3 copies of
-  the unit at 61 x 65.11 pitch, V-cuts edge to edge at x 23.6 / 84.6 / 145.6 (the inner grooves), x 60.5 / 121.5
-  and y 65 / 130.11 (between the copies), y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling
-  holes and three 1.0 fiducials); the slots stay 2 mm. Copper is >= 0.41 from every copy edge. Its placement files
+  the unit at 61 x 65.11 pitch. Since 2026-11-20 no V-groove inside a copy (user: no V-grooves): each copy has the
+  single unit's break line of 38 holes at x 23.4 (+ 61 per column) and its two 2 mm slots, which run 0.2 past the
+  hole line and stop 0.5 short of the copy edge they start from. Still V-cut: x 60.5 / 121.5 and y 65 / 130.11
+  (between the copies) and y -0.11 / 195.22 (the 5 mm rails, below and above, with three 2.0 tooling holes and
+  three 1.0 fiducials); open whether these become hole lines too (copies abut, so that needs gaps). Copper is
+  >= 0.41 from every copy edge. Its placement files
   PickPlace_catfeeder_panel.csv and BOM_ASSEMBLY_panel.csv hold every part once per copy, designators D_1 .. D_9
   (copies left to right, bottom row first). Every layer and drill file is the unit's, shifted per copy (checked
   2026-11-18: all 8 layers and both drill files equal the unit's plus the offsets; extra only the fiducials and
@@ -187,9 +190,9 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-vcut-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
+        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-perf-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_panel_fab.zip --board catfeeder \
-        --vcut x=23.6 --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
+        --notch=-0.5,25.68,23.6,27.68 --notch=-0.5,53.36,23.6,55.36 --nc-slots 2.0 --slot-perf-clear -0.2 --perf x=23.4:-0.11:65,1.0,0.5 --grow-bottom 0.11 --repeat 3,3 --rails 5,0,0,0 \
         --panel-place PickPlace_catfeeder.csv,BOM_ASSEMBLY.csv
 
 Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
