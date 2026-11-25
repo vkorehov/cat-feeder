@@ -10,7 +10,7 @@ Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
   - fill level optics: IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280), phototransistors Q1-Q4 PT26-21C/TR8
     (C73930), switched by Q5 AO3400A;
   - D10 red SIDE-VIEW XL-1606SURC (C965860), top layer at the board edge beside the USB-C, shining sideways.
-  - D1 charging LED yellow SIDE-VIEW XL-1606UYC (C965862, on while charging, hardware); red D10 = faults only.
+  - D1 charging LED yellow SIDE-VIEW XL-1606UYC (C965862, on while charging, hardware); red D10 = firmware signals: blinking = out of granules, faults with a pattern of their own (user 2026-11-25, DESIGN.md 9.2).
 - Drawn and reviewed: charger BQ24072 + TPS63802, boost MT3608 9.4 V for the stepper (R19 100 k / R20 6.8 k), DRV8833,
   Hall DRV5032FA (U2 + C4), vibration motor switch (Q6, D7, C5), beeper SMD9018, USB ESD diodes D4 / D9, BL616 module.
 - PR1 programming pads stay (first firmware by hand in Riga, decided 2026-11-17); CT1 not fitted.
@@ -58,6 +58,41 @@ Mechanics, version 2 (SolidWorks)
 - OPEN: J3 (receiver, opens towards +X) points at the lower part's -Z tie screw block (X 14.5..23.5, |Z| 19..27): with
   the same 3.0 mm plug the plug end is 0.13 mm short of the block, and the cable cannot leave straight. Check with a
   real plug; fixes: J3 turned to open towards -X in Altium, or the tie screws moved (user-placed, 2026-11-14).
+- FOUND 2026-11-20 (bench, real cat food, 16HS2405 at 9.6 V, 100 steps/s ramped, tools/motor_bench.py feed): with the
+  pipe vertical the disc stalled on trapped granules even at 50 % open (254 steps); with the feeder tilted ~45 deg it
+  cut through at 200, 230, 254 and 280 steps (31-60 % open; user: the tilt cuts the chance of a trapped granule a lot)
+  but stalled fully open (396 steps = 95 deg); turning the stalled disc by hand then also needed far more torque: a
+  granule pinched between the closing edge and the bore, not a weak motor (design force ~12 N at the pipe axis does
+  not crush kibble). OPEN: mounting angle (~45 deg), opening limit, edge shape that pushes granules out of the pinch,
+  firmware back-off-and-retry; repeat with many cycles.
+- PRINTED 2026-11-21/22, all good (user): disc v4, base, twin gear + holder + spacer (gear re-printed with the spacer).
+  NEXT: assemble the 30 : 1 retrofit and test with cat food. The list as planned:
+- PRINTED 2026-11-23: the combined plate (holder v2 + outer spacer + thick pinion) clogged halfway on the old 30 W heater; only the
+  outer spacer came out good. 40 W heater fitted, retraction 0.6; holder v2 alone re-printed the same evening (catfeeder_v1g2_holder2_abs_r06.gcode,
+  3 h 13 min): perfect (user, 2026-11-24).
+- PRINTING 2026-11-24: pinion with unthinned teeth (0.19 play vs 0.38; PINION_THIN = 0), alone, teeth on the bed, no support
+  (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
+- DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
+  user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
+- NEXT: feed test with cat food at 184 steps/s.
+- DONE 2026-11-24: V1 boards soldered by hand (user) from docs/v1-soldering-top.png / -bottom.png (polarity checked against
+  the V1 schematic and the Everlight drawings). Motor mesh loosened a little by hand against the middle gear's chatter.
+- NEXT (2026-11-25): first programming through PR1, then the firmware with OTA re-flash, built like the LEAKCAM setup firmware.
+  Plus a Go server for the feeder (check-ins, OTA images, schedule), on the LEAKCAM server pattern.
+- NEXT PRINTS 2026-11-21 morning (V1 retrofit, second axle 30 : 1, mechanical/v1_gear2/, assembly feeder_v1_gear2.SLDASM,
+  interference clean but for the old USB-plug / tray touches; script build_feeder_v1.py incl. the user's back rib), ABS:
+  1. mid_lower (new base: motor moved 45 mm to the back wall, closed motor frame + axle block with a 625 pocket, back rib,
+     ears for the holder legs) - FIRST;
+  2. idler (12 + 48 teeth, 5 mm bore; 48 teeth on the bed);
+  3. idler_holder (trapezoid plate with a 625 pocket on four legs; plate on the bed);
+  4. idler_spacer (tube 8 x 7.3);
+  5. disc_plain with the user's own serving hole v4 (drawn 2026-11-20 in v1_gear2/hole_drawing.SLDPRT, reworked ending),
+     smoothed, turned 3 deg, solid circle R12.8 round the axle kept (user), outline hole_user_v4.json; flat face on the bed,
+     bevel up; G-code catfeeder_v1g2_disc_plain_v4hole_abs.gcode (2 h 49 min, 21 g). 1.1 mm clear of the bore when closed,
+     83 / 87 % open at 90 / 95 deg, closes last 14.6 mm from the axle (~121 N with 30 : 1; V1 ~18 N), the last 10 % over 25 deg.
+     (The studies and animations were deleted 2026-11-25, user: no use.)
+  Reused from V1: discs, cap, coupling, pinion (goes on the motor turned over), mid_upper, the rest. Hardware: M5 x 40
+  bolt, 2 washers, M5 lock nut, 2 x 625 bearings, 4 x M3 x 12 countersunk (holder legs).
 - OPEN: vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
   sample first: weight sweep, current at 3.7 V).
 - OPEN: light budget and cross-talk test on a printed seat before ordering (20 deg emitters, 4 beams 7 mm apart).
@@ -74,6 +109,14 @@ Sourcing, open (MANUFACTURING.txt has the decided items and prices)
 Firmware notes (from the circuit)
 - Stepper: one winding at a time as the normal mode (1.1-1.4 A from the cell, ~5 N.cm); both windings (2.2-2.7 A,
   ~7.6 N.cm) only as a short push or on USB: the charger's battery path trips above ~2 A.
+- Stepper speed (bench 2026-11-20, ACT 16HS2405L20 25 ohm / 22 mH at 9.6 V, TB6612 like the DRV8833 without current
+  regulation): 100 full steps/s (94 % of the 7.7 N.cm holding torque), trapezoid ramp from 20 steps/s at 300 steps/s^2
+  on every move (user: sounds good). Unramped starts stall; 200 steps/s audibly weaker; unloaded resonance ~300.
+  1500 steps per disc turn (7.5 : 1) -> ~15 s. Bench script tools/motor_bench.py.
+- SAFETY (user, 2026-11-20): with 30 : 1 and the new top-disc hole the force at the last pinch is ~114 N (both windings,
+  ~80 N one winding): enough to hurt a finger or a paw. The user limits it in firmware (stall detection: Hall not reached
+  in the expected steps -> stop, reverse a little, release; few retries, then red LED fault; no holding current when idle)
+  and tests it on a wooden stick before the feeder goes near the cat.
 - VMOT_EN (IO29) switches the MT3608 and the driver's nSLEEP together; asleep the FB divider draws ~31 uA from the cell.
 - Pin map (netlist 2026-11-17): HALL_IN IO11, VMOT_EN IO29 (100 k to GND), VIBRATOR_ON IO30, BUZZ GPIO22,
-  RED_LED GPIO21 (D10 via R26 100 R). Red D10 shows faults ONLY; charging is the yellow D1 (charger CHG pin, no firmware).
+  RED_LED GPIO21 (D10 via R26 100 R). Red D10: blinking = out of granules (user 2026-11-25), faults too (pattern open); charging is the yellow D1 (charger CHG pin, no firmware).
