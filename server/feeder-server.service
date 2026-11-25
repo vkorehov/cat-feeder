@@ -1,0 +1,15 @@
+[Unit]
+Description=Feeder server (presence, main firmware OTA)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/feeder-server
+ExecStart=/home/pi/feeder-server/feeder-server
+EnvironmentFile=-/home/pi/feeder-server/env
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
