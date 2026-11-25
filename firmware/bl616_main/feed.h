@@ -1,0 +1,25 @@
+/*
+ * One serving, the feeding cycle (feed.c; DESIGN.md 11, tests/test017).
+ */
+#ifndef FEEDER_FEED_H
+#define FEEDER_FEED_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+struct feed_result {
+    int servings;           /* 1 when the cycle dropped its serving */
+    int32_t fill_steps;     /* the upper disc's opening when the fill stopped */
+    int32_t empty_steps;    /* the lower disc's opening */
+    uint8_t fill_before;    /* the beams blocked after the close (bit n: LEVELn) */
+    uint8_t fill_after;     /* after the cycle (0: all free) */
+    uint32_t ms;
+};
+
+/* one serving with the vibration (vib false: test only); "ok" or the failure: "home", "empty", "nofood", "stall".
+ * Blocks for the cycle (~20 s) */
+const char *feed_one(bool vib, struct feed_result *r);
+/* a feeding running, or the vibration motor on (`vib`): no HBN sleep */
+bool feed_busy(void);
+
+#endif

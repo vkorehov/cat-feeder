@@ -1,0 +1,99 @@
+Cat feeder: security
+====================
+
+What an attacker could get or do, what protects it today, and what is still open. Modelled on LEAKCAM's SECURITY.txt
+(~/k230d-hw/LEAKCAM); keep this file current when a test, a design decision or a finding changes it. Findings name
+the test that found them.
+
+
+1. What is worth protecting
+---------------------------
+
+  - The Wi-Fi passphrase of the owner's network: stored on the BL616, sent from the phone over BLE or the USB cable,
+    or through the server (remote Wi-Fi change).
+  - The cat: the feeder runs a motor on the server's word (the check-in answer's "feed"). A forged answer could feed
+    too often or never; a silenced alarm hides a failed feeding or an empty hopper.
+  - The device itself: firmware that could be replaced over OTA.
+  - The server: a device that can post to it could fake feed reports (ok when it failed) or flood it.
+
+
+2. Setup: BLE and the USB cable (Wi-Fi credentials only)
+---------------------------------------------------------
+
+  What it does (DESIGN.md 3.4, 3.4a): the setup firmware advertises as its device ID; a phone pairs (BLE) or sends the
+  PIN over the cable, writes the SSID and the passphrase, the board checks them (join, DHCP, internet) and stores them.
+  Setup does nothing else.
+
+  Pairing PIN (from LEAKCAM, user 2026-11-01): LE Secure Connections passkey entry with a 6-digit PIN per board.
+    - Each board holds its own PIN, stored when its firmware is flashed (easyflash "pair_pin"; make flash runs
+      tools/provision_pin.py: the device ID = the BL616 chip ID from eFuse, read from the USB serial number; the PIN
+      derived on the flashing host and written through the console). No key or derivation is in the firmware image.
+      A board without a stored PIN does not advertise.
+    - Derivation: HMAC-SHA256 over "feeder-pin" + the 6 ID bytes under a 256-bit key, first 4 bytes mod 10^6. The key
+      is the feeder's own (.secrets/feeder_pairing_secret, outside git; FEEDER_PIN_KEY in the server's env file, mode 600),
+      not LEAKCAM's, and the "feeder-pin" label keeps feeder PINs apart from LEAKCAM's even under one key
+      (2026-11-25). The app holds no secret: it asks the server (GET /v1/devices/<id>/pin) right before it pairs.
+    - The provisioning characteristics need an authenticated link: Just Works is refused. A phone that has not
+      paired 10 s after connecting is dropped (ble_pairing.c AUTH_DEADLINE_MS).
+    - The cable (setup_port.c): every line but ID needs "PIN <6 digits>" first; 5 wrong PINs lock the port until
+      the next reset ("ERR LOCKED").
+    Remaining gaps: the PIN endpoint is open on the LAN (section 4); anyone with the key or the flashing host derives
+    every PIN; 6 digits only resist online guessing (no BLE lockout yet).
+  The link: P-256 ECDH, AES-CCM; LE Secure Connections must stay on (legacy pairing is crackable).
+  The shared SDK carries LEAKCAM's fixes, checked before every build (firmware/bl616_common/sdk_check.py): Secure
+  Connections compiled in, no BLE link key, Wi-Fi passphrase or session keys on the console. Rule: never print keys,
+  passphrases or tokens; tools print only lengths and CRCs.
+
+  Bonds: not kept on the board (as LEAKCAM); after a board reset the phone forgets the device before pairing again.
+
+
+3. Stored secrets on the board
+------------------------------
+
+  - wifi_ssid / wifi_psk, pair_pin, the TLS CA, device certificate and its private key (provision_tls.py): in
+    easyflash on the BL616's SPI flash, NOT encrypted. Anyone with the board open reads them (console pads, ISP,
+    or the flash chip). Accepted for now: physical access. Open: flash encryption + eFuse ISP/JTAG lock (section 6).
+  - Never printed: `provision` shows "stored"/"none" for the PIN and length + CRC for the TLS blobs.
+  - The app stores no Wi-Fi credentials (only each feeder's ID and name).
+
+
+4. Network and server
+---------------------
+
+  The server runs on the Pi (192.168.1.159), two ports (SOFTWARE.md "Server"):
+    - :8444 mTLS, the boards only (check-in /v1/poll, feed reports, crash records, OTA images). One CA
+      (tools/pki/feeder_pki.py, the feeder's own, not LEAKCAM's) for the server and every board; CN = the device ID,
+      and a board may only post under its own ID. The board pins the CA; it ignores certificate dates only on the
+      first check without a clock and takes the time from that verified answer's X-Time (from LEAKCAM). No plain
+      fallback. So feeding orders, Wi-Fi changes and OTA offers reach the board only from the real server.
+    - :8093 plain HTTP, the app, NO authentication, LAN only: device state, the pairing PIN, the feeding schedule,
+      feed-again, clear alarm, intervals, the remote Wi-Fi change (PUT .../wifi carries the passphrase in clear),
+      phone registration and push tokens. Anyone on the LAN can read a PIN, change the schedule, feed the cat,
+      clear an alarm or move a board onto another network. Must get app authentication (TLS + a per-phone
+      credential bound to the devices it set up) before the server leaves the LAN.
+  - The remote Wi-Fi passphrase rides inside the board's mTLS answer and is dropped at the server once delivered.
+  - Pushes (FCM): the server key will be a secret in the env file; a push carries no secret, only the alarm.
+  - The Wi-Fi check at setup fetches a public generate_204 over plain HTTP and sends nothing of the owner's.
+
+
+5. Firmware, debug and update
+-----------------------------
+
+  - The BL616 console (USB CDC): inside and outside the enclosure through USB-C 1, with motor, feed, provision and
+    isp commands. Anyone with the cable has it. Open: which commands stay in a release build.
+  - BL616 ISP boot: anyone with the board open flashes any firmware. Open: secure boot, eFuse locks.
+  - OTA (DESIGN.md 4): the setup firmware downloads the main image over mTLS from the server and checks its SHA-256
+    (from the same mTLS answer) before switching. That stops corruption and anyone but the server; a compromised
+    server can still ship any image. Open: signed images, checked against a key in the board.
+
+
+6. Open items (to decide)
+-------------------------
+
+  1. App authentication on :8093 (TLS + per-phone credential), before anything leaves the LAN (section 4).
+  2. Signed OTA images (section 5).
+  3. BL616 flash encryption; eFuse locks for ISP/JTAG.
+  4. Which console commands stay in release builds; whether the console stays on USB-C 1 at all.
+  5. BLE pairing: lockout after failed pairings; a pairing window after plug-in; an owner lock.
+  6. Feeding sanity on the board: a cap on feedings per day independent of the server, so a server bug or compromise
+     cannot empty the hopper.

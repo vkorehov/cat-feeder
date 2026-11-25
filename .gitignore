@@ -16,3 +16,7 @@ __pycache__/
 **/Project Outputs for */Status Report.Txt
 **/Project Outputs for */catfeeder.zip
 *.Cam
+# keys and certificates (feeder_pairing_secret, pki/ from tools/pki/feeder_pki.py): never in git (SOFTWARE.md)
+.secrets/
+# BL616 firmware builds (firmware/bl616_common/host.mk)
+firmware/*/build/

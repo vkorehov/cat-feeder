@@ -1,0 +1,9 @@
+# The feeder's BL616 (both firmwares, firmware/bl616_common/usb_console2.c: USB ffff:fee0, the serial number its device
+# ID): open to the bench user on every (re-)enumeration; port 0 (interface 00, the shell) named /dev/feeder-bl616
+# (tools/board.py), port 1 (interface 02, the setup lines, DESIGN.md 3.4a) /dev/feeder-setup. The BL616 ROM
+# (349b:6160, make flash) is the same on every BL616.
+#   sudo cp tools/99-feeder.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+SUBSYSTEM=="tty", ATTRS{idVendor}=="ffff", ATTRS{idProduct}=="fee0", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="ffff", ATTRS{idProduct}=="fee0", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="feeder-bl616"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="ffff", ATTRS{idProduct}=="fee0", ENV{ID_USB_INTERFACE_NUM}=="02", SYMLINK+="feeder-setup"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="349b", ATTRS{idProduct}=="6160", MODE="0666"
