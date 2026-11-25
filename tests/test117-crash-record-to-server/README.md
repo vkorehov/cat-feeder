@@ -1,0 +1,62 @@
+# test117: crash records reach the server at the first check-in
+
+Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test128, adapted to the feeder.
+
+A crash record (exception, watchdog hang, assert, stack overflow, malloc failure) is sent by the first firmware that reaches the server after it, with the build that wrote it (POST /v1/devices/<id>/crash over mTLS); the board clears it only once the server confirmed it. Nothing over BLE or USB.
+
+## Setup
+
+The product pair on the feeder board: the main firmware in slot 0 (published with `make publish` in firmware/bl616_main, written by the setup firmware's OTA), the setup firmware in slot 1 (`make flash` in firmware/bl616_setup through PR1), the pairing PIN and the mTLS identity stored (tools/provision_pin.py, tools/provision_tls.py); the bench network stored. The feeder server on the Pi (pi@192.168.1.159, `server/deploy.sh`: mTLS 8444, app 8093). USB-C 1 through the bench relay box (tools/test-runner/cable.py) to the bench PC: the BL616's only console, /dev/feeder-bl616 (tools/99-feeder.rules). The kept ELFs (~/.cache/feeder-elf, `make flash` / `make publish`) for tools/crash_decode.py.
+
+## Needs (build features and dependencies)
+
+crash_rec.c (`crash test|hang|clear`), api.c's crash upload in both firmwares; the server's crash routes; tools/crash_decode.py.
+
+## Steps
+
+0. No crash record before the run (harness.Run stops on one: not this test's). The check-in interval 5 s.
+1. `crash test` in the main firmware -> at the server within 30 s of the console's return (`presence now`), cleared on
+   the board, decoded (mepc in cmd_crash); no TCP connection left after the upload.
+2. `crash hang` -> the same, a watchdog hang.
+3. The server stopped at that check-in: kept (`presence` shows a missed check-in); sent within 30 s once it is back,
+   one copy.
+5. A crash, then the setup firmware before any check-in (server stopped across both): the setup firmware's check-in sends the main firmware's record, then the hand-over.
+7. Two crashes before a send: one record, count 2 (two starts only: the boot guard counts three).
+8. Restored in `finally`: the product interval, this phone the user, the main firmware; no crash record left on the
+   board (Run.finish checks: a record left = FAIL, run_tests.py decodes and clears it and stops the batch).
+
+## Pass
+
+Every crash reaches the server once, with its build, at the first contact; cleared only after the server confirmed it.
+
+## Result
+
+Not run on the feeder yet.
+
+## Metrics (skill feeder-test-metrics)
+
+| Metric | Value | Top / budget | Note |
+|---|---|---|---|
+| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
+| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
+| Test run time | **MISSING** | - | setup separately |
+| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
+| Crash -> record at the server | **MISSING** | one check-in (test115) | after the console was back |
+| Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
+| Voltage under load (min) | **MISSING** | - |  |
+| Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
+| Per day | n/a: not metered | - |  |
+| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | n/a: each step one crash and one reset (the heap starts fresh) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | **MISSING** | smallest code (rule) |  |
+| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
+
+## Boot time
+
+The BL616 resets of this test (a `reboot` or a slot switch): the console back, timed by the harness when the test reboots.
+
+## Battery energy
+
+n/a: on USB power at the bench.

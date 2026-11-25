@@ -1,0 +1,60 @@
+# test112: the setup firmware hands over to the main firmware on a USB plug, only after its check-in passed
+
+Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test127 (the USB handover to the full firmware), adapted to the feeder.
+
+The setup firmware asleep on the cell; USB-C 1 plugged (test101's wake) -> its check-in (join, address, the server's answer over mTLS); it switches only when that passed and slot 0 holds an intact main firmware. Every other outcome keeps the setup firmware, awake on USB and advertising, its reason in `switch_to_main`.
+
+## Setup
+
+The product pair on the feeder board: the main firmware in slot 0 (published with `make publish` in firmware/bl616_main, written by the setup firmware's OTA), the setup firmware in slot 1 (`make flash` in firmware/bl616_setup through PR1), the pairing PIN and the mTLS identity stored (tools/provision_pin.py, tools/provision_tls.py); the bench network stored. The feeder server on the Pi (pi@192.168.1.159, `server/deploy.sh`: mTLS 8444, app 8093). USB-C 1 through the bench relay box (tools/test-runner/cable.py) to the bench PC: the BL616's only console, /dev/feeder-bl616 (tools/99-feeder.rules). The bench phone on adb (tools/test-runner/phone.py, skill android-bench-phone), the debug app com.feeder.setup and its androidTest driver installed by `ready()` (android/: `./gradlew assembleDebug assembleDebugAndroidTest`). (the scans only). The runner stops the server for step 2.
+
+## Needs (build features and dependencies)
+
+Setup firmware: switch_to_main.c (the plug, the check-in, the switch, `switch_to_main [now]`), setup_sleep.c (PGOOD wake), ota.c's `main_ok`.
+
+## Steps
+
+1. Held in setup, USB-C 1 out (asleep, found by the phone's scan within 30 s), this phone a user again, USB-C 1 in:
+   the main firmware within 40 s; plug -> the main console timed.
+2. The same with the server stopped: `switch_to_main` says "check-in failed" within 30 s, the setup firmware stays,
+   awake and advertising (the phone's scan finds it); no TCP connection left (`mem` lwip lines).
+3. No user (410): `switch_to_main now` -> "410, no phone left: setup stays" within 30 s; no TCP left.
+4. No network stored: "no network stored: setup stays". Restored in `finally`: the bench network set again from
+   the app (under 15 s), this phone a user, the main firmware with the bench network.
+
+## Pass
+
+Only a passing check-in hands over (plug -> main within 40 s); every failure keeps the setup firmware awake and
+reachable, its reason named in `switch_to_main`; no TCP connection left after a check-in; the bench restored.
+
+## Result
+
+Not run on the feeder yet.
+
+## Metrics (skill feeder-test-metrics)
+
+| Metric | Value | Top / budget | Note |
+|---|---|---|---|
+| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
+| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
+| Test run time | **MISSING** | - | setup separately |
+| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
+| USB plug -> the main firmware's console | **MISSING** | 15 s a person waits (target 10 s) | wake, check-in, switch, the VM's USB attach |
+| Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
+| Voltage under load (min) | **MISSING** | - |  |
+| Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
+| Per day | n/a: not metered | - |  |
+| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | **MISSING** | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | **MISSING** | smallest code (rule) |  |
+| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
+
+## Boot time
+
+The BL616 resets of this test (a `reboot` or a slot switch): the console back, timed by the harness when the test reboots.
+
+## Battery energy
+
+n/a: on USB power at the bench.

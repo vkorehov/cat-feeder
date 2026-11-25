@@ -1,0 +1,70 @@
+# test119: presence lost brings BLE back
+
+Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
+
+The main firmware has no BLE. DESIGN.md 3.3 / 11 (user 2026-11-25): after **three** failed server contacts in a row (check-in or feeding report) it goes to the setup firmware, reason `lost` (LEAKCAM: at once), which advertises so a phone nearby can set the Wi-Fi; the setup firmware's next check-in that reaches the server switches it back by itself. A missing network saved without checking: the setup firmware's own check-in fails and it stays, advertising, until the phone sets the real one.
+
+## Setup
+
+The product pair on the feeder board: the main firmware in slot 0 (published with `make publish` in firmware/bl616_main, written by the setup firmware's OTA), the setup firmware in slot 1 (`make flash` in firmware/bl616_setup through PR1), the pairing PIN and the mTLS identity stored (tools/provision_pin.py, tools/provision_tls.py); the bench network stored. The feeder server on the Pi (pi@192.168.1.159, `server/deploy.sh`: mTLS 8444, app 8093). USB-C 1 through the bench relay box (tools/test-runner/cable.py) to the bench PC: the BL616's only console, /dev/feeder-bl616 (tools/99-feeder.rules). The bench phone on adb (tools/test-runner/phone.py, skill android-bench-phone), the debug app com.feeder.setup and its androidTest driver installed by `ready()` (android/: `./gradlew assembleDebug assembleDebugAndroidTest`). The runner stops and starts the server (`ssh pi@192.168.1.159 sudo systemctl stop|start feeder-server`) and sets the board's check-in to 5 s for the run.
+
+## Needs (build features and dependencies)
+
+Main firmware: the failed-contact count and the switch (`lost`), `presence [now]` (`missed <n> of 3`). Setup firmware: its check-in and the switch, `switch_to_main [now]`. App and server as test110.
+
+## Steps
+
+Every setup: app opened -> its result **under 15 s** (on the cell the user's one exception), op bound 30 s (45 s on the
+cell); Done -> the main firmware within 20 s.
+
+1. Set up from the app: the main firmware, `check-in every 5 s` within 30 s, present, silent to the phone (8 s scan).
+2. **The server stopped:** failed contact 1, 2 (each asked now: `presence now`) within 15 s each: still the main
+   firmware (`presence`: missed 1, 2 of 3), no TCP connection left after each; the 3rd: the setup firmware within
+   30 s, the phone finds it (10 s scan). **The server back:** the setup firmware's check-in asked now
+   (`switch_to_main now`) -> the main firmware within 20 s, present within 30 s; a check-in asked now ends and leaves no
+   TCP connection.
+3. **The network gone:** a missing one saved without checking: the setup firmware's check-in asked now fails within
+   30 s, it stays, no TCP left; the app sets the real network: the main firmware, present, no BLE (8 s scan).
+4. **`--battery`:** steps 2-3 with USB-C 1 out (no console: the phone's scan and the server; one check-in on the cell
+   seen by the server within 2 x 5 + 10 s; the failed contacts not counted; lost within 3 x (5 + 15) + 15 s; with the
+   server back the phone sets the network, the setup firmware's check-ins on the cell being rare).
+5. **End (also after a failure):** the server running, USB-C 1 in, the bench interval, this phone a user, the main
+   firmware with the bench network.
+
+## Pass
+
+Every check above: two failed contacts keep the main firmware, the third switches to setup; the phone finds the board at
+once; with the server back the board returns to the main firmware by itself (on USB); a present board has no BLE; no TCP
+connection left after any contact, failed or not; the bench restored.
+
+## Result
+
+Not run on the feeder yet.
+
+## Metrics (skill feeder-test-metrics)
+
+| Metric | Value | Top / budget | Note |
+|---|---|---|---|
+| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
+| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
+| Test run time | **MISSING** | - | setup separately |
+| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
+| Presence lost -> the setup firmware; back | **MISSING** | the 3rd failed contact + the switch | and set up again |
+| Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
+| Voltage under load (min) | **MISSING** | - |  |
+| Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
+| Per day | n/a: not metered | - |  |
+| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem` + lwip after each contact; the leak verdict n/a: every switch is a fresh boot (no heap carries over) |
+| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | **MISSING** | smallest code (rule) |  |
+| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
+
+## Boot time
+
+The BL616 resets of this test (a `reboot` or a slot switch): the console back, timed by the harness when the test reboots.
+
+## Battery energy
+
+n/a: on USB power at the bench.
