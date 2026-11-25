@@ -1,0 +1,284 @@
+Feeder app: user experience
+===========================
+
+What the user sees and does, screen by screen, and every message the app can show. The code is
+app/src/main/java/com/feeder/setup/MainActivity.kt; all text is in app/src/main/res/values/strings.xml (names in
+[brackets] below); the cable is UsbLink.kt, the schedule's logic Schedule.kt. The board side is
+firmware/bl616_setup/ble_pairing.h (BLE service), the setup firmware's USB setup port (DESIGN.md 3.4a) and
+firmware/bl616_common/wifi_check.c (the check); the server is server/ (SOFTWARE.md). Copied from LEAKCAM's setup app
+on 2026-11-25: the same flows and texts, "Feeder" for "LEAKCAM".
+
+  goal        put the home Wi-Fi name and password on a Feeder and know it works; see this phone's Feeders, set
+              their four feeding times, change their Wi-Fi, remove them; be alarmed when a feeding fails
+  who         the owner, once per board (again after a router change or a reset)
+  phones      Android 8.0 and later, Bluetooth LE (USB host for the cable setup); no account; the phone needs the
+              Feeder server
+              (http://192.168.1.159:8093 on the LAN) for the pairing code and the list
+
+
+Every screen is built the same way: the title with the three-lines menu (☰) left of it, the content (list, fields),
+the action row (one-line buttons, a rare action behind ⋮ at its end), then the status block: a spinner line saying
+what happens now (only while something runs) and the message (red background for a problem). Nothing that changes
+size sits above the action row, so the buttons never move.
+
+The ☰ menu switches screens: Feeders, Setup (with no boards yet: Setup alone; not while a setup is being sent).
+
+
+1. Feeders (the status screen)
+------------------------------
+
+The app opens here (a Feeder plugged into the phone opens Setup instead, section 2). The list is the server's
+(GET /v1/phones/<Android ID>/devices), read again every 10 s; the phone stores no list. An empty list opens the setup
+screen at once (section 2).
+
+  ☰ Feeders
+  +----------------------------------------------+   the alarm panel, only while the server has the picked
+  | Feeding failed — Feeder 7C3E8262B149         |   feeder's alarm open (its `alarm`, read with the list):
+  | The motor stalled. The feeding at 12:00.     |   [alarm_title], [alarm_panel_text] with the reason
+  | [ Feed again        ] [ All clear        ]   |   (section 7)
+  +----------------------------------------------+
+  (•) 7C3E8262B149 · HomeNet   [wifi] [battery]      one radio per Feeder set up from this phone: serial ·
+  ( ) 02AB12CD34EF · HomeNet   [battery]             network (red text: not online); the icons right after it
+  [ Change Wi-Fi     ] [ Schedule        ] [⋮]      the picked board's actions; ⋮: Delete
+  +----------------------------------------------+
+  | 7C3E8262B149: online, Wi-Fi "HomeNet" ·      |   status block: the picked board's presence line
+  | next check-in about 21:50 ·                  |
+  | next feeding 12:00                           |
+  +----------------------------------------------+
+  Waiting for the next check-in (about 21:50):        only when something waits: the server's pending list
+  1. Change Wi-Fi to "NewNet", asked 21:31
+
+Icons (no status sentences in the rows):
+  Wi-Fi     present at the server ([icon_wifi])
+  battery   once anything about it is known: outline filled to the charge, green on USB power, red at 15 % and
+            below, the outline alone when not measured yet; the tooltip (long press) [battery_tip] /
+            [battery_tip_charging] / [battery_tip_unknown] / [battery_tip_charging_unknown]
+
+The presence line, always with the next check-in ([mine_next], phone's time zone):
+  [mine_online] / [mine_offline] / [mine_offline_s] / [mine_never], then [mine_ssid] (or [mine_ssid_unknown]),
+  then "next check-in" [checkin_at] / [checkin_now] / [checkin_unknown], then the next feeding from the server's
+  `next_feed` ([mine_feed]: the time, [feed_tomorrow], or the date further out; [mine_no_feed] when it is 0: none
+  planned; nothing when the server's view has no `next_feed`). No server: [mine_unknown] per board.
+  The last action's answer ([done_note], [done_unchecked_note], [wifi_pending], [schedule_saved]) stands above it for
+  a minute.
+
+Notifications off: the status block adds [notify_off] and the link [notify_turn_on] (the app's notification settings)
+and turns red, until they are allowed.
+
+Pending list ([pending_title], [pending_item]): [pending_wifi], or [pending_wifi_sent] once the board has it.
+
+Delete (⋮): asks first ([delete_ask], Delete / Cancel), then DELETE /v1/devices/<id>/phones/<phone>: this phone is no
+longer a user; the board goes back to setup mode when no phone is left. The list is read again (the last one deleted:
+the setup screen). No server: [err_delete] (a toast), nothing changes.
+
+
+2. Feeder setup (new boards only)
+---------------------------------
+
+  ☰ Feeder setup
+  Connect your Feeder to Wi-Fi: plug it into the phone or      [intro]
+  bring it near.
+  1. Plug the Feeder into the phone, or bring it near         the steps: done ones green with a check mark,
+  2. Find it                                                  the current one blue and bold, later ones grey
+  3. Enter your Wi-Fi network
+  4. Pair, check and save
+  Wi-Fi name (SSID)
+  Wi-Fi password                  [ ] Show password
+  [ Pair, check and save                  ] [⋮]               ⋮ only after a check that may have failed only
+                                                              where the board is now: Save without checking
+  (•) 7C3E8262B149   [usb] [battery]                          the found board, right under the button: on the
+                                                              cable [usb] ([icon_usb]), else [bluetooth] [bars]
+  +----------------------------------------------+
+  | (spinner) Looking for Feeders nearby…         |           status block, at the very bottom
+  | what to do now                               |
+  +----------------------------------------------+
+
+It keeps looking by itself while the screen is open, no Find button: one continuous BLE scan for the service UUID, and
+the USB cable (asked every 2 s). Boards already set up from this phone are never listed. One setup at a time: one row;
+the cable's board comes first and always stays (USB > BLE); else the nearest new board, another one at least 6 dB
+stronger taking its place before a send. The row: the serial only, Bluetooth, signal as 1-4 bars
+(the dBm value on a long press: [signal_dbm]) and the battery from its advertisement; refreshed at most once a second
+and only when an icon changes. A board not heard for 45 s leaves the list. "Looking…" ([looking]) shows until a
+board is found.
+
+The cable (DESIGN.md 3.4a): the board's USB-C 1 is the BL616's own USB device ffff:fee0; the app opens its CDC port 1
+(the setup lines; port 0, the shell, is never opened). A plug opens the app by itself on this screen (the app is the
+device's default handler, so no permission dialog once "always" was ticked); on the Feeders screen a plug switches to
+Setup. The app asks `ID` once a second (10 tries) until the port answers
+`ID <id> <stored> <mV> <USB power> setup|main`; the board's row (serial, [usb], the battery from `ID`) is added and
+picked: [help_usb_wifi]. Unplugged: the row goes.
+
+Step 1-2  Plug it in or bring it near, find it                       [help_plug]
+  - First open: Android asks for Bluetooth access ("Nearby devices"; on Android 11 and older Location). Declined:
+    [err_permission] with an "Open settings" link ([open_settings]) to the app's page in Android's settings; back
+    from there the app goes on by itself once it is allowed.
+  - Bluetooth off: Android's "turn on Bluetooth" dialog and [err_bluetooth_off]. No Bluetooth at all:
+    [err_no_bluetooth]. The scan failing: [err_scan].
+  - Nothing found in 10 s: [help_none_found] (Android 11 and older: [help_none_found_location]); it goes on looking.
+  - A board found is picked at once: step 3, [help_wifi].
+
+Step 3  Enter your Wi-Fi network                                     [help_wifi]
+  - Checked on Pair, check and save: name 1-32 bytes [err_ssid], password empty or 8-63 characters [err_password];
+    no board picked [err_pick].
+
+Step 4  Pair, check and save
+  a. The pairing code from the server (GET /v1/devices/<id>/pin?phone=<phone>; this also makes the phone the board's
+     user). No server: [err_no_pin].
+  b. Connecting to <serial>                                          [help_connecting]
+     A failed connect is retried by itself: 3 connects on USB power, 5 on battery (its setup firmware sleeps between
+     adverts), then [err_disconnected].
+  c. Pairing (every time: the board keeps no pairings; the app removes the phone's old bond first and enters the
+     PIN itself, the user never types it)                            [help_pairing]
+     The phone would not remove its old bond: [err_unpair]. Pairing declined or failed: [err_pairing_refused].
+  d. Paired, sending                                                  [help_sending]
+  e. The board checks the network itself (commit 0x01), up to a minute:
+       joining the network                                            [help_check_join]
+       password accepted, getting an address                          [help_check_address]
+       checking the internet                                          [help_check_internet]
+  f. Done                                                             [help_done]
+     The app goes straight to the Feeders screen with the board picked and [done_note] in its status, and writes the
+     default schedule for it when the server holds none (section 6: GET, then
+     PUT when it answers 404 or without four valid times; in the background, 3 tries). Then the alarm's permissions,
+     one at a time: notifications (Android's dialog; refused: [err_notify_permission] with the Open settings link),
+     full-screen alerts (Android 14+, its settings page), Do Not Disturb access (its settings page).
+
+Over the cable, step 4 instead (no pairing, no Bluetooth needed)                 [help_usb_sending]
+  The PIN from the server as for BLE, then the lines `PIN <6 digits>`, `SSID <hex>`, `PSK <hex>` (none for an open
+  network), `COMMIT <1|2> <attempt>`, each answered OK; the board's `STATUS <state> <detail> <attempt>` lines carry the
+  same check as over BLE (steps e-f). A board on its main firmware (`ID ... main`, a set-up board new to this phone)
+  gets `PIN` and `SETUP` first: it switches to the setup firmware, the USB device goes and comes back, the app asks
+  `ID` again and goes on with the lines. Answers: `ERR PIN` [err_usb_pin], `ERR LOCKED` [err_usb_locked], another
+  [err_usb_refused] (with [what_ssid], [what_psk], [what_commit] or [what_setup]); the cable pulled: [err_usb_gone],
+  after the commit [err_usb_unconfirmed].
+
+Nothing is stored on the board unless the check passes, or the user chose Save without checking ([help_done_unchecked],
+then [done_unchecked_note]). A setup that failed (BLE or cable) takes back the phone's user entry the PIN fetch made (DELETE
+/v1/devices/<id>/phones/<phone>), so the board stays new for the retry.
+
+
+3. When the check fails
+-----------------------
+
+The board says which step failed. The app goes back to the step the user can fix and explains:
+
+  board result          message              step  Save without checking (⋮)
+  network not seen      [chk_not_found]       3     yes
+  wrong password        [chk_wrong_password]  3     no
+  router refused        [chk_join_failed]     4     no
+  no address (DHCP)     [chk_no_address]      4     yes
+  names do not resolve  [chk_no_dns]          4     yes
+  no internet           [chk_no_internet]     4     yes
+  login page / filter   [chk_captive]         3     yes
+  Feeder server silent  [chk_no_api]          4     yes
+  check not started     [chk_busy]            4     no
+  flash write failed    [chk_save_failed]     4     no
+  anything else         [chk_unknown]         4     no
+
+Save without checking stores the network unchecked (commit 0x02); it is offered only where the failure may be about
+where the board is at the moment. A wrong password is never stored this way.
+
+
+4. Connection problems during the send
+--------------------------------------
+
+  what happened                                        message
+  connection dropped or Bluetooth turned off after     [help_reconnecting] / [help_bluetooth_off_reconnect]:
+    the save was sent: the app never guesses             reconnects and reads the board's STATUS for this send
+                                                         (and asks the server whether the board checked in on the
+                                                         new network: that counts as Done); [err_not_sent] if the
+                                                         board never got it; [err_unconfirmed] if not known
+                                                         within 20 s
+  Bluetooth turned off before the save                 [err_bluetooth_off]
+  no answer for 60 s in any step                       [err_timeout] (restarted by every step the board reports)
+  not a Feeder in setup mode                           [err_no_service]
+  a write refused / could not be sent                  [err_refused] / [err_write] (with [what_ssid],
+                                                         [what_psk] or [what_commit])
+
+
+5. Change Wi-Fi (one of mine, through the server)
+-------------------------------------------------
+
+Opened from the Feeders screen's Change Wi-Fi for the picked board. No Bluetooth or cable: works anywhere the phone reaches the
+server. The intro, the steps and the list are hidden.
+
+  ☰ Change Wi-Fi
+  Wi-Fi name (SSID)        filled with the network the board checked in from (not secret)
+  ••••••••                 the password field's hint when the network is known: the stored password is never shown
+  [ Send                                   ]   (the ⋮ place kept empty: no rare action here)
+  [help_change]            "...switches at its next check-in (about 21:50)..."
+
+Send: [err_ssid] / [err_password] as in setup; the same network with an empty password: [err_password_retype]. Then
+PUT /v1/devices/<id>/wifi ({"ssid","psk"}), spinner [busy_sending] and [help_server_sending]. Taken: back to the Feeders
+screen with [wifi_pending] (its next check-in time from the server's answer) and the change in the pending list. The
+board tries the new network before it keeps it; if it cannot join it, it keeps its old one. Not taken: [err_wifi_server].
+
+
+6. Schedule (one of mine, through the server)
+---------------------------------------------
+
+Opened from the Feeders screen's Schedule for the picked board (DESIGN.md 9.1, 11). Exactly four feeding times a day
+in the phone's time zone, each with an on/off switch; nothing else (no servings, no days).
+
+  ☰ Feeding schedule
+  07:00                                            [on ]   each row: the time in the phone's format (a tap: the
+  12:00                                            [on ]   phone's time picker, 24 h or 12 h as the phone is set)
+  17:00                                            [off]   and the switch at its end; off: the time kept, greyed
+  22:00                                            [on ]
+  [ Save                                   ]               (the ⋮ place kept empty)
+  [schedule_help] Next feeding 12:00.
+
+- Opening: [schedule_loading] while GET /v1/devices/<id>/schedule runs (5 s each way); the rows and Save stay off
+  until it answers. 404 (none stored, or an answer without four valid times): the default 07:00, 12:00, 17:00,
+  22:00, all on, and [schedule_default]. No answer: [schedule_load_failed], asked again every 3 s by itself.
+- Read again every 10 s while the screen is open and nothing was changed here, so a change from another phone shows.
+- A time picked: the rows are put in the order of the day. The status: [schedule_help] (or [schedule_default]), then
+  [schedule_next] (the next "on" time from now: today's, else [feed_tomorrow]) or [schedule_none] when all four are
+  off (allowed: no feeding).
+- Two rows at the same time (on or off): Save off and [schedule_twice] (red) until one is changed.
+- Save: [busy_sending], PUT /v1/devices/<id>/schedule
+  {"times":[{"at":"07:00","on":true}, ... four],"zone":"<the phone's time zone, e.g. Europe/Riga>"}. 200: the
+  Feeders screen with [schedule_saved] (its next check-in) and the list read again (its next feeding). No answer:
+  [schedule_not_saved]; another answer: [schedule_refused]; the times stay as typed for another Save, never shown as
+  saved.
+
+
+7. The failed-feeding alarm and the offline / online notices (DESIGN.md 11, tests/test125, test127)
+-----------------------------------------------------------------------------------------------------
+
+The server's push (FCM; it needs the Firebase project's google-services.json in the build, none yet):
+
+  feed_failed {id, reason, at}   the alarm: a full-screen screen over the lock screen, dark red, [alarm_title], the
+                                 reason ([alarm_why_stall] / [alarm_why_home] / [alarm_why_empty] /
+                                 [alarm_why_battery] / [alarm_why_nofood] / [alarm_why_noreport], another
+                                 [alarm_why_other]) and the time, the button [alert_ack]. The emergency attention
+                                 signal on the alarm stream repeats until then, with vibration, through silent mode
+                                 and Do Not Disturb (channel [alarm_channel]). One per feeder: a second replaces it.
+  offline {id, since}            [offline_title] / [offline_text]: a normal high-priority notification (channel
+  online {id, since}             [presence_channel]), no alarm screen; online replaces offline ([online_title] /
+                                 [online_text]); a tap opens Feeders with that feeder picked.
+
+I see it stops the alarm and opens Feeders with that feeder picked; its alarm panel (section 1) shows while the server
+has the alarm open:
+  - Feed again: POST /v1/devices/<id>/feed-again, spinner [busy_sending], then [feed_again_within] ("feeds at its
+    next check-in (within 15 s)": the open alarm keeps the check-ins at 15 s) or [feed_again_at].
+  - All clear: POST /v1/devices/<id>/clear, then [all_clear_done]; the panel goes.
+  - No answer from the server: [err_alarm_action]; nothing is shown as done, the panel stays as the server has it.
+The panel goes by itself when the server closes the alarm (an OK feeding, All clear, another phone).
+
+
+8. Rules the text follows
+-------------------------
+
+- Say what to do next, not what went wrong inside. Name the physical thing.
+- One reason per failure; Save without checking only where it can help; numbers only as a trailing code.
+- Every status text on the Feeders screen names the next check-in, and the next feeding when the server gives it.
+- Everything the user reads is in strings.xml.
+
+
+9. Not covered by the app
+-------------------------
+
+- Choosing the network from a list: the user types the name (a Wi-Fi scan on the phone needs Location).
+- A notification for a failed Wi-Fi change: it shows only as the board keeping its old network.
+- A board's intervals and crash records: server routes (SOFTWARE.md) the app does not use.
+- Typing a PIN: it comes from the server and the app enters it itself.

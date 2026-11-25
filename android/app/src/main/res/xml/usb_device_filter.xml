@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the Feeder's USB device, the BL616 itself (DESIGN.md 3.4a, tools/99-feeder.rules): ffff:fee0 = 65535:65248, in the
+     setup and the main firmware alike -->
+<resources>
+    <usb-device vendor-id="65535" product-id="65248" />
+</resources>

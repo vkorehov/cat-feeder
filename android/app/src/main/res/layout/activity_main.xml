@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- the app's menu (the screens: Feeders, Setup) and the screen's name: "Feeders" on the status screen,
+             "Feeder setup" on the setup screen, "Change Wi-Fi" -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/nav_menu"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="-12dp"
+                android:background="@null"
+                android:contentDescription="@string/nav_menu"
+                android:src="@drawable/ic_menu" />
+
+            <TextView
+                android:id="@+id/screen_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/mine_title"
+                android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+        </LinearLayout>
+
+
+        <!-- the status screen: the Feeders set up from this phone, online or offline as the server sees them -->
+        <LinearLayout
+            android:id="@+id/status_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- the picked feeder's open failed-feeding alarm (DESIGN.md 11), as the server has it: what failed and when,
+                 Feed again / All clear; on top, gone when the server closes the alarm -->
+            <LinearLayout
+                android:id="@+id/alarm_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/alarm_card"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/alarm_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@android:style/TextAppearance.Material.Title"
+                    android:textColor="@color/alarm_text" />
+
+                <TextView
+                    android:id="@+id/alarm_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/alarm_text" />
+
+                <!-- full buttons, not a borderless bar: the alarm's two answers stand out -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    tools:ignore="ButtonStyle">
+
+                    <Button
+                        android:id="@+id/feed_again"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/feed_again" />
+
+                    <Button
+                        android:id="@+id/all_clear"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/all_clear" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/mine_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+
+            <!-- the picked board's actions: Change Wi-Fi (through the server, at its next check-in), Schedule (its four
+                 feeding times); the rare one (Delete) behind the three dots at the right -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/change_wifi"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/setup_change" />
+
+                <Button
+                    android:id="@+id/schedule"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/schedule" />
+
+                <ImageButton
+                    android:id="@+id/more"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@null"
+                    android:contentDescription="@string/more"
+                    android:src="@drawable/ic_more" />
+            </LinearLayout>
+
+            <!-- the status block under the action row (status_block.xml): a longer or shorter message never moves the
+                 buttons (user 2026-11-07: no jumps in the action area) -->
+            <include
+                android:id="@+id/main_status"
+                layout="@layout/status_block" />
+
+            <!-- what waits for the picked board's check-ins, from the server (user 2026-11-07): under everything, so it
+                 moves nothing when it comes and goes -->
+            <TextView
+                android:id="@+id/pending_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="4dp"
+                android:paddingHorizontal="12dp"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- setup: a new Feeder in four steps (it keeps looking over Bluetooth), or the Change Wi-Fi screen of one
+             of mine (only the network, sent through the server) -->
+        <LinearLayout
+            android:id="@+id/setup_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+        <TextView
+            android:id="@+id/intro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/intro" />
+
+        <!-- the steps; MainActivity marks the current one -->
+        <TextView
+            android:id="@+id/step1"
+            style="@style/Step"
+            android:text="@string/step1" />
+
+        <TextView
+            android:id="@+id/step2"
+            style="@style/Step"
+            android:text="@string/step2" />
+
+        <TextView
+            android:id="@+id/step3"
+            style="@style/Step"
+            android:text="@string/step3" />
+
+        <TextView
+            android:id="@+id/step4"
+            style="@style/Step"
+            android:text="@string/step4" />
+
+
+        <EditText
+            android:id="@+id/ssid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="@string/ssid"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1" />
+
+        <EditText
+            android:id="@+id/password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/password"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:maxLines="1" />
+
+        <CheckBox
+            android:id="@+id/show_password"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/show_password" />
+
+        <!-- the action row as on the status screen: Send, and its rare action behind the three dots (Save without
+             checking after a check that may have failed only because of where the Feeder is now); nothing here comes
+             and goes (user 2026-11-07: no jumps in the action area) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/send"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/send" />
+
+            <ImageButton
+                android:id="@+id/setup_more"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@null"
+                android:contentDescription="@string/more"
+                android:src="@drawable/ic_more"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+        <!-- the boards found: right under the button (user 2026-11-08), so a board found or gone moves nothing above
+             it (user 2026-11-07: no jumping buttons) -->
+        <RadioGroup
+            android:id="@+id/devices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <!-- the status block at the very bottom (user 2026-11-08: "device listed still under the status, why not below
+             the button"): the found boards right under the button, then what happens now and the message -->
+        <include
+            android:id="@+id/setup_status"
+            layout="@layout/status_block" />
+
+        </LinearLayout>
+
+        <!-- the Schedule screen of one of mine (DESIGN.md 9.1, 11; user 2026-11-25): exactly four feeding times, each a
+             row with the time (a tap: the phone's time picker) and an on/off switch at its end (off: the time kept,
+             greyed); then the action row (Save, the place of the three dots kept empty) and the status block -->
+        <LinearLayout
+            android:id="@+id/schedule_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/schedule_time_1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:maxLines="1"
+                    android:paddingVertical="10dp"
+                    android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+
+                <Switch
+                    android:id="@+id/schedule_on_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/schedule_time_2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:maxLines="1"
+                    android:paddingVertical="10dp"
+                    android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+
+                <Switch
+                    android:id="@+id/schedule_on_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/schedule_time_3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:maxLines="1"
+                    android:paddingVertical="10dp"
+                    android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+
+                <Switch
+                    android:id="@+id/schedule_on_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/schedule_time_4"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:maxLines="1"
+                    android:paddingVertical="10dp"
+                    android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+
+                <Switch
+                    android:id="@+id/schedule_on_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/schedule_save"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/schedule_save" />
+
+                <View
+                    android:layout_width="48dp"
+                    android:layout_height="48dp" />
+            </LinearLayout>
+
+            <include
+                android:id="@+id/schedule_status"
+                layout="@layout/status_block" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

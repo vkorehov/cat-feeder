@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Feeder</string>
+    <string name="intro">Connect your Feeder to Wi-Fi: plug it into the phone or bring it near.</string>
+
+    <!-- the four steps, shown as a list; the current one is highlighted -->
+    <string name="step1">1. Plug the Feeder into the phone, or bring it near</string>
+    <string name="step2">2. Find it</string>
+    <string name="step3">3. Enter your Wi-Fi network</string>
+    <string name="step4">4. Pair, check and save</string>
+
+    <string name="ssid">Wi-Fi name (SSID)</string>
+    <string name="password">Wi-Fi password</string>
+    <string name="show_password">Show password</string>
+    <string name="send">Pair, check and save</string>
+    <string name="save_anyway">Save without checking</string>
+    <string name="mine_title">Feeders</string>
+    <string name="setup_title">Feeder setup</string>
+    <string name="change_title">Change Wi-Fi</string>
+    <string name="send_change">Send</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_setup">Setup</string>
+    <string name="help_server_sending">Sending the new network for %1$s to the Feeder server…</string>
+    <string name="err_wifi_server">The Feeder server did not take the new network for %1$s. Check the phone\'s network, then try again.</string>
+    <string name="wifi_pending">%1$s takes \"%2$s\" at its next check-in (%3$s). If it cannot join it, it keeps its old network.</string>
+    <string name="setup_change">Change Wi-Fi</string>
+    <string name="delete">Delete</string>
+    <string name="delete_ask">Remove %1$s from this phone? With no phone left it goes back to setup mode.</string>
+    <string name="help_change">Enter the new Wi-Fi for %1$s. It switches at its next check-in (%2$s); if it cannot join the new network, it keeps its old one.</string>
+    <string name="hidden_password">••••••••</string>
+    <string name="err_password_retype">The Feeder keeps its password hidden (••••••••): type it to save this network again.</string>
+    <string name="mine_online">%1$s: online</string>
+    <string name="mine_offline">%1$s: offline, last seen %2$d min ago</string>
+    <string name="mine_offline_s">%1$s: offline, last seen %2$d s ago</string>
+    <string name="mine_never">%1$s: not seen yet</string>
+    <string name="mine_unknown">%1$s: status unknown (server not reached)</string>
+    <string name="mine_ssid">%1$s, Wi-Fi \"%2$s\"</string>
+    <string name="mine_next">%1$s · next check-in %2$s</string>
+    <string name="checkin_at">about %1$s</string>
+    <string name="checkin_now">any moment now</string>
+    <string name="checkin_unknown">not known yet</string>
+    <string name="mine_ssid_unknown">not reported yet</string>
+    <string name="icon_wifi">present at the server over Wi-Fi</string>
+    <string name="icon_bluetooth">in Bluetooth range</string>
+    <string name="icon_signal">signal strength (long press: dBm)</string>
+    <string name="icon_plug">on USB power</string>
+    <string name="icon_battery">on its battery</string>
+    <string name="battery_tip">Battery %1$d %%</string>
+    <string name="battery_tip_charging">Charging (USB power) · %1$d %% when last on battery</string>
+    <string name="battery_tip_unknown">Battery: not measured yet</string>
+    <string name="battery_tip_charging_unknown">Charging (USB power) · battery not measured yet</string>
+    <string name="signal_dbm">Signal %1$d dBm</string>
+    <string name="err_delete">%1$s was not deleted: the Feeder server did not answer. Try again with internet.</string>
+    <string name="more">more actions</string>
+    <string name="pending_title">Waiting for the next check-in (%1$s):</string>
+    <string name="pending_item">%1$d. %2$s, asked %3$s</string>
+    <string name="pending_wifi">Change Wi-Fi to \"%1$s\"</string>
+    <string name="pending_wifi_sent">Change Wi-Fi to \"%1$s\" (sent, its answer comes next)</string>
+    <string name="busy_sending">Sending…</string>
+    <string name="looking">Looking for Feeders nearby…</string>
+
+    <!-- what to do now, in the status block -->
+    <string name="help_plug">Plug the Feeder into the phone, or bring it near (on battery it can take up to 5 minutes).</string>
+    <string name="help_none_found">No Feeder found yet. Plug it in or bring it near (on battery up to 5 minutes).</string>
+    <string name="help_none_found_location">No Feeder found yet. Plug it in or bring it near, and turn Location on (needed for Bluetooth on this Android).</string>
+    <string name="help_wifi">Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.</string>
+    <string name="help_connecting">Connecting to %1$s…</string>
+    <string name="help_pairing">Your phone now asks to pair with %1$s: tap Pair. No PIN to type.</string>
+    <string name="help_sending">Paired. Sending the Wi-Fi settings…</string>
+    <string name="help_check_join">The Feeder is now joining \"%1$s\" to check it (up to a minute).</string>
+    <string name="help_check_address">Password accepted. Getting an address from the router…</string>
+    <string name="help_check_internet">Connected to the router. Checking that the internet can be reached…</string>
+    <string name="help_done">Done. %1$s joined \"%2$s\" and stored it. Another one? Plug it in or bring it near.</string>
+    <string name="help_done_unchecked">Saved without checking. %1$s stored \"%2$s\" and tries it at its next check-in.</string>
+    <string name="done_note">Done. %1$s joined \"%2$s\".</string>
+    <string name="done_unchecked_note">Saved without checking. %1$s stored \"%2$s\" and tries it at its next check-in.</string>
+
+    <!-- problems -->
+    <string name="err_no_bluetooth">This phone has no Bluetooth, which the setup needs.</string>
+    <string name="err_permission">Bluetooth access (Nearby devices) is needed to find the Feeder.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="err_bluetooth_off">Bluetooth is off. Turn it on, then tap again.</string>
+    <string name="err_scan">Scanning failed (error %1$d). Turn Bluetooth off and on: the app looks again by itself.</string>
+    <string name="err_pick">Pick your board in the list first.</string>
+    <string name="err_ssid">The Wi-Fi name must be 1 to 32 characters long.</string>
+    <string name="err_password">The Wi-Fi password must be 8 to 63 characters long, or empty for an open network.</string>
+    <string name="err_timeout">The Feeder did not answer. Keep it near and try again.</string>
+    <string name="err_disconnected">The Feeder disconnected (status %1$d). Keep it nearby, then try again.</string>
+    <string name="err_pairing_refused">Pairing did not go through. Try again (the phone needs internet for the pairing code).</string>
+    <string name="err_unpair">This phone keeps an old pairing with %1$s: in Bluetooth settings choose Forget on it, then try again.</string>
+    <!-- the Feeder's own check of the network (firmware/bl616_common/wifi_check_calc.h) -->
+    <string name="chk_not_found">The Feeder cannot see \"%1$s\". Check the name (case counts), 2.4 GHz and range.</string>
+    <string name="chk_wrong_password">The router refused the password for \"%1$s\" (code %2$d). Check it and try again.</string>
+    <string name="chk_join_failed">The router did not let the Feeder join (code %1$d). It may allow only known devices.</string>
+    <string name="chk_no_address">The router gave the Feeder no address (DHCP). Check the router and try again.</string>
+    <string name="chk_no_dns">The Feeder is on the network, but internet names do not resolve. Is the router connected to the internet?</string>
+    <string name="chk_no_internet">The Feeder is on the network, but it cannot reach the internet. Is the router connected to the internet?</string>
+    <string name="chk_captive">This network needs a login page (answer %1$d): the Feeder cannot use it.</string>
+    <string name="chk_no_api">The Feeder reaches the internet but not the Feeder service (answer %1$d). Try again later.</string>
+    <string name="chk_busy">The Feeder could not start the check. Try again.</string>
+    <string name="chk_save_failed">The Feeder could not store the settings. Try again; if it keeps failing, the board needs service.</string>
+    <string name="chk_unknown">The Feeder reported an unexpected result (%1$d). Try again.</string>
+    <string name="help_reconnecting">The connection to %1$s dropped. Reconnecting to see what it did with the network…</string>
+    <string name="help_bluetooth_off_reconnect">Bluetooth was turned off. Turn it back on: the app reconnects to %1$s to see what it did with the network.</string>
+    <string name="err_not_sent">The connection to %1$s dropped before it got the network. Nothing changed: try again.</string>
+    <string name="err_no_pin">No pairing code for %1$s: the Feeder server is not reachable. Check the phone\'s internet.</string>
+    <string name="err_unconfirmed">The connection to %1$s dropped: the app cannot tell whether the network was stored. Keep it near and send again.</string>
+    <string name="err_no_service">This device is not a Feeder ready for setup. Keep it nearby and scan again.</string>
+    <string name="err_refused">The Feeder refused the %1$s (error %2$d). Check it and try again.</string>
+    <string name="err_write">Could not send the %1$s. Try again.</string>
+    <string name="what_ssid">Wi-Fi name</string>
+    <string name="what_psk">Wi-Fi password</string>
+    <string name="what_commit">save command</string>
+    <string name="what_setup">switch to setup</string>
+
+    <!-- setup over the USB cable (DESIGN.md 3.4a: the most reliable channel first, USB > Bluetooth) -->
+    <string name="icon_usb">connected by USB cable</string>
+    <string name="help_usb_wifi">Enter the Wi-Fi network %1$s should use (2.4 GHz; empty password for an open one), then tap Pair, check and save.</string>
+    <string name="help_usb_sending">Sending the Wi-Fi settings to %1$s over the USB cable…</string>
+    <string name="err_usb_pin">%1$s did not accept its setup code from the server. Unplug the cable, plug it in again and retry.</string>
+    <string name="err_usb_locked">%1$s refused too many wrong setup codes. Unplug the cable and plug it in again, then retry.</string>
+    <string name="err_usb_refused">%1$s refused the %2$s over the USB cable (%3$s). Try again.</string>
+    <string name="err_usb_gone">The USB cable to %1$s was unplugged. Plug it in again and retry.</string>
+    <string name="err_usb_unconfirmed">The cable to %1$s was unplugged before it confirmed the network. Plug it in and send again.</string>
+
+    <!-- the Schedule screen (DESIGN.md 9.1, 11) and the next feeding on the Feeders screen -->
+    <string name="schedule">Schedule</string>
+    <string name="schedule_title">Feeding schedule</string>
+    <string name="schedule_save">Save</string>
+    <string name="schedule_row_desc">feeding %1$d</string>
+    <string name="schedule_loading">Loading the schedule…</string>
+    <string name="schedule_default">No schedule stored yet: these are the default times. Tap a time to change it, use the switch to turn it off, then Save.</string>
+    <string name="schedule_help">Tap a time to change it, use the switch to turn it off, then Save.</string>
+    <string name="schedule_next">Next feeding %1$s.</string>
+    <string name="schedule_none">No feeding planned: all four are off.</string>
+    <string name="schedule_twice">Two feedings at the same time (%1$s): change one of them to save.</string>
+    <string name="schedule_load_failed">No answer from the Feeder server. Trying again…</string>
+    <string name="schedule_not_saved">Not saved: the Feeder server is not reachable. Check the phone\'s network, then tap Save again.</string>
+    <string name="schedule_refused">Not saved: the Feeder server refused the schedule (answer %1$d).</string>
+    <string name="schedule_saved">Schedule saved. %1$s takes it at its next check-in (%2$s).</string>
+    <string name="mine_feed">%1$s · next feeding %2$s</string>
+    <string name="mine_no_feed">%1$s · no feeding planned</string>
+    <string name="feed_tomorrow">tomorrow %1$s</string>
+
+    <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->
+    <string name="alarm_channel">Feeding alarms</string>
+    <string name="alarm_channel_about">A feeding failed: full screen and alarm sound, also in silent mode</string>
+    <string name="alarm_title">Feeding failed — Feeder %1$s</string>
+    <string name="alarm_why_stall">The motor stalled.</string>
+    <string name="alarm_why_home">The disc did not get back to its home position.</string>
+    <string name="alarm_why_empty">Out of food.</string>
+    <string name="alarm_why_battery">The battery is too low to run the motor.</string>
+    <string name="alarm_why_nofood">Nothing dropped: the chamber did not empty.</string>
+    <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
+    <string name="alarm_why_other">The feeding failed (%1$s).</string>
+    <string name="alarm_panel_text">%1$s The feeding at %2$s.</string>
+    <string name="alert_ack">I see it</string>
+    <string name="feed_again">Feed again</string>
+    <string name="all_clear">All clear</string>
+    <string name="feed_again_within">%1$s feeds at its next check-in (within %2$d s).</string>
+    <string name="feed_again_at">%1$s feeds at its next check-in (%2$s).</string>
+    <string name="all_clear_done">All clear. %1$s is back to its normal check-ins (next %2$s).</string>
+    <string name="err_alarm_action">The Feeder server could not be reached. Check the phone\'s internet and try again.</string>
+    <string name="err_notify_permission">Feeding alarms need notifications.</string>
+    <string name="notify_off">Feeding alarms are off: notifications are not allowed.</string>
+    <string name="notify_turn_on">Turn on notifications</string>
+    <!-- a feeder silent past its check-in, or back (PushService.kt; server watch.go, tests/test127) -->
+    <string name="presence_channel">Feeder offline / online</string>
+    <string name="offline_title">Feeder %1$s is offline</string>
+    <string name="offline_text">It has not checked in since %1$s.</string>
+    <string name="online_title">Feeder %1$s is back online</string>
+    <string name="online_text">It checked in again at %1$s.</string>
+</resources>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the alarm sound is used by its name (FeedAlarm: android.resource://<pkg>/raw/feed_alarm), not by R.raw: kept -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/feed_alarm" />

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a second runner that instruments the test APK itself: its runs leave the app (com.feeder.setup) running, where
+     the main runner restarts it. Screen.kt (the screen dump for the test scripts) runs under it -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation
+        android:name="com.feeder.setup.SelfRunner"
+        android:label="Feeder screen dump"
+        android:targetPackage="com.feeder.setup.test" />
+</manifest>
