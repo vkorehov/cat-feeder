@@ -1,0 +1,927 @@
+"""VERSION 1 RETROFIT (2026-11-20): the version 1 parts as printed on 2026-11-15/17 (this script = build_feeder.py of
+befbd6b) with a second axle: a two-stage gear (idler) on two 625 bearings where the V1 pinion was, 30 : 1 instead of
+7.5 : 1 (bench test: the disc stalled on pinched granules). Only mid_lower is new, plus the parts idler and idler_spacer;
+the motor moves 45 mm towards the back wall and takes the V1 pinion turned over (hub towards the deck). Parts are
+saved to mechanical/v1_gear2; assembly feeder_v1_gear2.SLDASM (assemble.py here).
+
+    PART = "idler"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\v1_gear2\\build_feeder_v1.py").read())
+
+Build the cat feeder's printed parts in SolidWorks. Run on the SolidWorks PC through the
+solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
+
+    PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
+
+PART: idler, idler_spacer, idler_spacer_outer, idler_holder (V1 retrofit), disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+
+The controller board and the two fill sensor boards come from Altium's STEP export (pcb_real, sensor_emitter,
+sensor_receiver .SLDPRT, see assemble.py). Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
+(pipe axis at X 0, Z 0; disc pivot at X PIVOT_X, Z 0); assemble.py places them.
+All sizes in mm. See README.md for the design.
+"""
+import math
+
+M = 0.001
+MAG_SKETCH_SIGN = -1                           # Right Plane sketch x = -Z (found by building)
+OUT = globals().get("OUT_DIR", r"C:\hw\cat-feeder\mechanical\v1_gear2")
+OUT_BOARDS = r"C:\hw\cat-feeder\electronics\board-models"      # bare boards for Altium (board shape from a 3D body)
+
+# --- pipe and serving
+PIPE_OD, PIPE_WALL = 50.0, 1.8                 # HT (PP) DN50; confirm on the real pipe
+PIPE_ID = PIPE_OD - 2 * PIPE_WALL              # 46.4
+SERVING_ML = 60.0                              # 4 tablespoons (15 ml each)
+BORE_AREA = math.pi * (PIPE_ID / 2) ** 2
+CHAMBER_H = SERVING_ML * 1000 / BORE_AREA      # between the two discs' faces
+SPIGOT_L, SPIGOT_CHAMFER = 23.0, 1.0           # printed pipe end on each cap: a fitting's socket slides over it
+SHOULDER_OD = 55.0                             # the fitting's mouth stops on it, above the bearing
+# typical HT pipe piece with a push-fit socket (sizes typical, not measured on a real fitting)
+HT_SPIGOT_L, HT_SOCKET_L, HT_SOCKET_ID, HT_SOCKET_WALL = 100.0, 46.0, 50.8, 2.0
+HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       # seal ring groove bulge, from the socket's floor
+
+# --- gears (module 1.5, 20 deg): disc 90 teeth, pinion 12 -> 7.5 : 1
+MODULE, Z_DISC, Z_PINION, PA = 1.5, 90, 12, math.radians(20)
+FLANK_THIN, CENTRE_EXTRA = 0.1, 0.0            # clearance between the two gears: 0.2 between mating flanks (each flank 0.1 thinner), centres nominal
+PINION_THIN = 0.0                              # motor pinion unthinned (user 2026-11-22): 0.19 play at the pitch circle against the
+                                               # 48 teeth instead of 0.38 (the idler-disc pair's), for the play in the build (pinion's set screw on a 5.2 bore)
+MOTOR_ADJ = 1.0                                # the motor's holes are slots: +- this towards / away from the disc, set at mounting
+PLAIN_DISC_RIM = 3.0                           # upper disc (not driven, no teeth): rim beyond its opening
+DISC_T, RUN_CLEAR = 2.0, 0.3                   # disc thickness (thin: its opening cannot carry granules), gap to the plates each side
+EDGE_LAND = 0.6                                # cutting edge left at the opening's rim; the rest of the thickness is bevelled (45 deg)
+PINION_FACE = DISC_T + 2.0                     # pinion wider than the gear disc: mesh whatever the disc's play
+PIVOT_X = 36.0                                 # disc pivot from the pipe axis
+DISC_HOLE_D = 50.0                             # the disc's opening: the full 50 mm pipe circle
+HOLE_ANGLE = 95.0                              # disc hole away from the pipe when closed (deg round the pivot)
+PIVOT_D, BOLT_D = 5.4, 4.4                     # M5 axle bolt through the coupling, M4 through bolts
+BRG_OD, BRG_ID, BRG_W = 16.0, 5.0, 5.0         # the bearings: 625, 5 x 16 x 5 (measured)
+BRG_FIT = 0.2                                  # pocket diameter over the bearing (prints tight)
+AXLE_SPACER_L = 4.0                            # printed spacer between the coupling's end and each bearing, on the M5 axle bolt
+AXLE_SPACER_D = BRG_OD - 4.0                   # its outer diameter: clear of the bearing's outer ring
+AXLE_HOLE_D = AXLE_SPACER_D + 1.0              # hole in the cap it turns in
+# two more screws tie the two middle parts together beside the chamber, on the pivot side (marked by the user in
+# the assembly, 2026-11-14): countersunk M3 x 25 from the upper part's deck into the lower part
+TIE_X, TIE_Z, TIE_BLOCK, TIE_DEPTH = 18.5, 23.0, (14.5, 19.0, 23.5, 27.0), 10.0
+BAR = 12.0                                     # square coupling shaft joining the two discs (one motor drives both)
+BAR_FIT = 0.2                                  # each side, in the discs' square holes
+ARM_L, ARM_T = 26.0, 8.0                       # stop arm on the coupling: tip radius, thickness along the shaft
+ARM_Y0 = -ARM_T / 2                            # arm's lower face from the chamber's middle: it passes over the controller board
+STOP_RIB_T = 5.0                               # stop ribs in the middle halves, +-HOLE_ANGLE from the rest position
+MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
+# --- V1 retrofit: second axle (idler) where the V1 pinion was. Layers along the axis, s = distance outwards from the lower
+# deck's disc face (negative: into the deck and its block): disc 0.3..2.3; idler's 12 teeth 0.3..9.0 (mesh the disc;
+# they run straight into the 48, no ring between, user 2026-11-20), its 48 teeth 9.0..13.0; the V1 pinion on the motor
+# turned over: hub 0.3..8.5, teeth 8.5..12.5 (mesh the 48). The idler has a plain 5 mm bore on an M5 bolt that turns in
+# two 625 bearings in the supports (user 2026-11-20): one in a pocket of the block on the deck (s -12..-7), one in the
+# holder (a trapezoid plate on four legs screwed to the deck). Stack on the bolt: head + washer on the inner
+# bearing's inner ring, spacer tube (s -7..0.3) through the deck, idler, outer spacer (s 13..15, dia 9.6, through the
+# holder's 11 mm hole: the main wheel's axle spacer construction, user 2026-11-22), outer bearing in a pocket on the
+# holder's OUTER face (s 15..20, user 2026-11-22: the idler vibrated with the bearing on the inner face and the lock
+# nut on a 1 mm floor), lock nut outside on its inner ring.
+# Fixed centres (no slots): the motor's slots set the pinion's mesh. A 6 mm hole in the holder over the motor's shaft (user).
+Z_BIG = 48
+IDLER_S0, IDLER_BIG_S0, IDLER_S1 = 0.3, 9.0, 13.0
+IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 48
+IDLER_BORE = 5.2                               # on the M5 bolt (prints ~5.0)
+IDLER_SPACER_D = 8.0                           # tube: inner bearing's inner ring to the idler (not the outer ring, ID ~12.7)
+IDLER_BLOCK, IDLER_BLOCK_Y = 22.0, 12.0        # block on the deck (chamber side) with the inner bearing's pocket, its top above the bed
+BRG_HOLE = 11.0                                # hole under each bearing pocket: the tube / the lock nut (9.2 over corners) pass
+HOLDER_LEG, HOLDER_LEG_R, HOLDER_T, WASHER_T = 8.0, 44.0, 6.0, 1.0   # holder: square legs, +X legs' distance from the axis, plate
+
+# --- motor (build_motor.py)
+MOTOR_BODY, MOTOR_H, MOTOR_PILOT_D, MOTOR_SHAFT_L, MOTOR_PITCH = 39.2, 20.0, 22.0, 17.5, 30.7
+
+# --- vibration motor (shakes the granules loose): disc dia 29 x 6.3 (measured), in a ring on the lower deck
+VIB_D, VIB_H, VIB_FIT, VIB_WALL = 29.0, 6.3, 0.2, 1.6
+VIB_X, VIB_Z = 66.0, -42.8                     # right beside the controller board, partly under the battery tray, clear of the stepper
+VIB_WIRE_W, VIB_WIRE_ANGLE = 6.0, 135.0        # one gap in the ring for the wires: width, direction (deg from +X towards +Z): to the board
+
+# --- home sensor: magnet in the stop arm, passing over a Hall sensor on the controller board at the rest position
+# (both discs closed); the other positions by step count
+MAG_D, MAG_T, MAG_FIT = 5.0, 5.0, 0.2          # round neodymium magnet, dia 5 x 5 (measured)
+MAG_R = 20.0                                   # magnet from the pivot axis, along the arm
+PILOT_D = 2.6                                  # M3 screw cutting its own thread
+# Prototype only (no controller board yet): a KY-024 Hall board (49E + LM393) on a printed stand, screwed into the
+# deck where the cell lies later, with its sensor at the same spot under the magnet.
+HALL_L, HALL_W, HALL_T = 35.0, 15.0, 1.6       # KY-024 board, 35 x 15 (measured)
+HALL_HOLE_FROM_END, HALL_HOLE_D = 8.5, 3.0     # its M3 hole: on the centre line, 8.5 from the pin header edge (measured)
+HALL_SENSOR_AHEAD = 4.0                        # sensor body's middle beyond the board's fork end (leads can be bent)
+HALL_GAP = 1.75                                # arm's face to the sensor's top
+STAND_BASE_T = 2.0                             # the stand's base plate
+
+# --- controller board (stepper driver + BLE microcontroller + Hall sensor on one PCB) and battery, on the lower part
+# beyond the pivot. The board is on four low posts, its inner end under the stop arm. The battery lies flat above
+# the board's outer part (turned across it) on a printed tray on four posts beside the board, clear of the arm's
+# The board is mounted with its Altium TOP layer facing DOWN (user, 2026-11-15): seen from above it is the mirror image of
+# the Altium top view, its top-layer parts hang between the board and the deck, the bottom layer (battery connector,
+# Hall sensor) faces up.
+# sweep and of the antenna. The board has the LEAKCAM main board's size (the ground length that suits its 2.4 GHz
+# antenna); its antenna end hangs free beyond the deck, the cell and the upper disc.
+PCB_L, PCB_W, PCB_T = 64.9, 36.9, 1.6          # X x Z: LEAKCAM main board as made
+ANT_L = 11.0                                   # antenna end (+X) beyond the ground plane: LEAKCAM gerbers, ground 54.0 of the 65.0 board
+ANT_FEED_Z, BL616_X, BL616_Z = 5.2, 45.1, 8.8    # LEAKCAM: feed 12.8 from one long edge; BL616 module (U11) centre, from the inner end (mirrored: top layer down)
+PCB_SENSOR_X = 10.0                            # Hall sensor on the board's centre line, from its inner end
+PCB_HOLE_INSET, PCB_HOLE_D = 3.5, 3.2          # M3 holes, from the long edges
+GND_INSET = 1.2                                # screws (their holes' edges) at least this far inside the ground plane's antenna edge
+                                               # (was 5.0 until the routed board of 2026-11-15 put the outer hole 51.0 from the inner end)
+# the four holes, from the inner end / the centre line. The one beside the antenna feed and the BL616 is moved to the
+# middle of that edge (marked by the user in the assembly, 2026-11-14); the other one sits GND_INSET inside the ground
+PCB_HOLES_LOCAL = [(PCB_HOLE_INSET, -14.95), (PCB_HOLE_INSET, 14.95), (28.4, 14.95), (51.0, -14.95)]    # as mounted, top layer down; the last one
+                                               # = MH4 as routed 2026-11-15 (Altium 57.0, 51.0; was 47.0)
+# the JST PH angled headers under the board (Altium top layer), read from the routed board 2026-11-15: name, along the board
+# from .. to (= Altium y), across it from .. to (= 42.05 - Altium x; the mouth is at the larger |z|). 4.8 high.
+CONN_H = 4.8
+CONNECTORS = [("JB1", 19.5, 25.5, 10.65, 18.25), ("JB2", 6.92, 12.92, -17.81, -10.21), ("J2", 15.01, 22.91, -17.76, -10.16),
+              ("J5", 23.0, 33.0, -17.75, -10.15), ("J1", 33.0, 47.0, -17.70, -10.05)]
+PCB_POST_CUT = {0: (None, 6.6), 2: (26.0, None)}     # board posts shortened along the board beside a header (JB2, JB1): hole index -> from, to
+USB_X, USB_W, USB_H, USB_DEPTH = 12.56, 8.94, 3.2, 7.3   # USB-C receptacle (top layer, so under the board): centre from the inner end
+                                               # (Altium, 2026-11-15), on the long edge at +Z as mounted; its width, height, depth
+USB_PLUG = (13.1, 6.7, 41.5)                   # the USB-C plug of LEAKCAM (mechanical/usb/USB_Type-C_Plug.SLDPRT, copied as usb_plug.SLDPRT):
+                                               # overmold width, thickness, length with the cable's start; its tip is 6.6 long
+PCB_UNDER = CONN_H                             # tallest part below the board, in the board's model (the headers; USB-C 3.2, BL616 module 2.4)
+PCB_POST, PCB_POST_H = 7.0, 5.7                # square posts under the holes: the top-layer parts hang under the board, and a USB-C plug's overmold clears the deck
+PCB_PARTS_H = 5.0                              # room for the bottom-layer parts (battery connector) on the board under the tray
+BAT_L, BAT_W, BAT_T = 50.0, 35.0, 5.5          # Li-ion pouch cell 1000 mAh: 50 x 35 (measured), thickness ASSUMED
+# cell's thermistor, as on LEAKCAM (mechanical/ntc/build_ntc.py): film NTC Shiheng MF55 103F3435 (10k 1 %, B 3435, LCSC C394026):
+# polyimide film 5.0 max wide, 0.7 max thick, 25 long overall, legs bare for 5 (0.5 x 0.15), chip 2.5 from the tip. Its legs are
+# soldered into JT on the board's upper side just before the tray's inner edge; the film stands up in front of that edge, is
+# bent over it and lies in a channel of the tray under the cell (the cell, 35 along the board here, presses on it).
+NTC_FILM_W, NTC_FILM_T, NTC_FILM_L = 5.0, 0.7, 20.0
+NTC_LEG_W, NTC_LEG_T, NTC_LEG_PITCH = 0.5, 0.15, 1.6     # legs bent to JT's 1.6 pitch
+NTC_FILM_Y0 = 4.0                              # film starts above the board: the legs' 5 less ~1 through the board
+NTC_SIDE = 0.55                                # film's face from the legs' line (as on LEAKCAM)
+NTC_Z = -15.55                                 # across the board: JT as routed 2026-11-15 (Altium 57.6, 13.89), near the edge away from the USB-C
+NTC_X_LOCAL = 13.89                            # JT from the board's inner end (the film stands about 2 mm before the tray's inner edge and bridges that)
+NTC_CHANNEL_FIT = 0.3                          # channel in the tray: wider than the film each side
+TRAY_T, TRAY_EDGE = 3.0, 1.0                   # battery tray: plate (countersunk M3 heads under the cell), rim beyond the cell
+TRAY_BLOCK = (11.0, 5.5)                       # blocks at the cell's two ends, as high as the cell: length, thickness; the clip screws onto them
+CLIP_T = 2.5                                   # battery clip: a bar over the cell, two M3 x 10 into the blocks
+TRAY_POST_GAP = 0.5                            # tray posts beside the board's edges
+
+# --- fill level sensors: four IR beams across the chamber (along Z, through the pipe axis), 3 mm emitters (IR204C-A-L)
+# on a small board on one side, 3 mm phototransistors (PT204-6B) on the same board design on the other side. Each
+# board is screwed to both middle parts (one M3 x 6 each), its parts' noses in holes through the chamber wall.
+SENS_Y = (3.5, 10.5)                           # beams above and below the chamber's middle: 20, 40, 60, 80 % of the serving
+SENS_HOLE_D = 3.2                              # hole for a 3 mm LED body (printer + 0.2)
+LED_NOSE, LED_FLANGE_T, LED_FLANGE_D = 4.2, 1.0, 4.0   # 3 mm LED: body beyond its flange, the flange (PT204-6B / IR204 drawings)
+LED_RECESS = 0.3                               # the nose's tip stays this far inside the wall: granules do not catch on it
+SENS_PCB_W, SENS_PCB_T = 21.0, 1.6             # sensor board: width (along X), thickness; its height follows the decks
+SENS_PCB_GAP = 0.6                             # board's ends to the two decks
+SENS_SCREW_X, SENS_SCREW_Y = 7.25, 7.0         # board's two screws: diagonal, one into each middle part
+SENS_CHANNEL_W = LED_FLANGE_D + 0.6            # channel in the seat for the LEDs' flanges
+SENS_BLOCK_X = (-SENS_CHANNEL_W / 2, 10.5)     # seat block on the +Z side (the -Z side's is turned half round the pipe axis); it ends
+                                               # at the flange channel: the boards' connector pins (J4 / J3, soldered on the LED side,
+                                               # 1.8 mm out at 4.0 from the centre) cut into the old end at -4.0 (real boards, 2026-11-16)
+SENS_SCREW_HEAD = 2.5                          # pan head M3 on the board's back
+
+# --- housing plates
+DECK_T, WALL_T = 4.0, 2.4
+CAP_T = AXLE_SPACER_L - RUN_CLEAR               # cap plate: the axle spacer spans it and the gap, the shaft ends flush with the disc
+RING_T = DISC_T + 2 * RUN_CLEAR                # 6.6
+MID_H = (CHAMBER_H - 2 * RUN_CLEAR) / 2        # one middle half; the two make the chamber
+BACK_X, BACK_Z = -37.0, 22.0                   # two M4 bolts behind the pipe, just outside the discs
+BLOCK = 10.0                                   # square blocks and spacers round them
+WALL_HOLE_D, WALL_HOLE_Z = 4.5, 37.5           # wall screws: two per middle part, through the back flange (along X); their screwdriver passes the fill sensor boards
+WALL_HOLE_Y_LOWER = 14.0                       # lower part's holes above its bed: high, so the screwdriver passes over the vibrator
+FLANGE_T, FLANGE_Z = 3.0, 42.0                 # back flange against the wall: thickness, half width
+HUB_D, HUB_L, SHAFT_BORE, SETSCREW_D = 16.0, 8.2, 5.2, 2.6
+
+RP_DISC, RP_PIN = MODULE * Z_DISC / 2, MODULE * Z_PINION / 2
+CENTRE = RP_DISC + RP_PIN + CENTRE_EXTRA
+a = math.radians(MOTOR_ANGLE)
+PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
+IDLER_X, IDLER_Z = PINION_X, PINION_Z          # the idler takes the V1 pinion's place (meshes the disc)
+CENTRE2 = MODULE * (Z_BIG + Z_PINION) / 2      # idler to motor: 45
+PINION_X = IDLER_X - CENTRE2                   # the motor moved towards the back wall (-X), same Z
+HOLDER_S0 = IDLER_S1 + WASHER_T                # holder plate's face towards the deck (a washer between the idler and the bearing's inner ring)
+IDLER_SPACER_L = (IDLER_BLOCK_Y - BRG_W) + IDLER_S0     # from the inner bearing (s -7) to the idler (s 0.3)
+IDLER_OSPACER_D = BRG_HOLE - 1.4                # outer spacer (dia 9.6, 0.7 free all round): idler to the outer bearing's inner ring, through the holder's hole
+IDLER_OSPACER_L = HOLDER_S0 + HOLDER_T - BRG_W - IDLER_S1      # s 13..15
+PIN_S0 = RUN_CLEAR + HUB_L                     # pinion turned over: its teeth from here outwards
+BAR_L = 2 * (MID_H + RING_T + CAP_T - AXLE_SPACER_L)                        # bearing to bearing less the two spacers
+BAR_HOLE_D = BAR * math.sqrt(2) + 0.6                                       # round hole in the decks
+h = math.radians(HOLE_ANGLE)
+HOLE_X, HOLE_Z = -PIVOT_X * math.cos(h), PIVOT_X * math.sin(h)             # disc's own axes (pivot at 0, 0)
+
+
+def gear(z, gap_at=None, thin=FLANK_THIN):
+    """Outline of an involute spur gear, tooth centred at angle 0 (or a gap centred at gap_at deg); thin = flank thinning."""
+    rp = MODULE * z / 2
+    rb, ra, rf = rp * math.cos(PA), rp + MODULE, rp - 1.25 * MODULE
+    inv = lambda x: math.tan(x) - x
+    half = math.pi / (2 * z) - thin / rp
+    r0 = max(rb, rf)
+    rs = [r0 + (ra - r0) * i / 6 for i in range(7)]
+    th = [half + inv(PA) - inv(math.acos(min(1.0, rb / r))) for r in rs]
+    assert th[-1] * ra * 2 >= 0.6, "tooth tip thinner than 0.6"
+    pitch = 2 * math.pi / z
+    off = 0.0 if gap_at is None else math.radians(gap_at) + pitch / 2
+    pts = []
+    for k in range(z):
+        c = k * pitch + off
+        flank = ([(rf, th[0])] if rf < rb else []) + list(zip(rs, th))
+        for r, t in flank:
+            pts.append((r * math.cos(c - t), r * math.sin(c - t)))
+        for r, t in reversed(flank):
+            pts.append((r * math.cos(c + t), r * math.sin(c + t)))
+        pts.append((rf * math.cos(c + pitch / 2), rf * math.sin(c + pitch / 2)))    # root middle
+    return pts, rf, ra
+
+
+def stop_rib(side):
+    """Rib from the chamber wall that the stop arm meets, HOLE_ANGLE from the rest position (side +1 / -1 in Z)."""
+    t = math.radians(HOLE_ANGLE - 90)
+    u = (-math.sin(t), side * math.cos(t))              # the arm's direction at this stop
+    n = (-math.cos(t), -side * math.sin(t))             # from the arm's face towards the pipe
+    p = lambda s_, t_: (PIVOT_X + BAR / 2 * n[0] + s_ * u[0] + t_ * n[0], BAR / 2 * n[1] + s_ * u[1] + t_ * n[1])
+    return [p(9.5, 0), p(ARM_L, 0), p(ARM_L, STOP_RIB_T), p(9.5, STOP_RIB_T + 1.5)]
+
+
+def sq(x, z, s):
+    return (x - s / 2, z - s / 2, x + s / 2, z + s / 2)
+
+
+def slot_z(x, z, d, travel):
+    """Outline of a slot along Z: a hole of diameter d that can move +-travel."""
+    n = 12
+    top = [(x + d / 2 * math.cos(math.pi * i / n), z + travel + d / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    bottom = [(x - d / 2 * math.cos(math.pi * i / n), z - travel - d / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    return top + bottom
+
+
+def slot_x(x, z, d, travel):
+    """Outline of a slot along X: a hole of diameter d that can move +-travel."""
+    n = 12
+    right = [(x + travel + d / 2 * math.sin(math.pi * i / n), z + d / 2 * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    left = [(x - travel - d / 2 * math.sin(math.pi * i / n), z - d / 2 * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    return right + left
+
+
+def margin(poly, x, z):
+    """Distance from (x, z) to the nearest edge of the polygon (negative: outside)."""
+    d, inside, n = 1e9, False, len(poly)
+    for i in range(n):
+        (xa, za), (xb, zb) = poly[i], poly[(i + 1) % n]
+        t = max(0.0, min(1.0, ((x - xa) * (xb - xa) + (z - za) * (zb - za)) / ((xb - xa) ** 2 + (zb - za) ** 2)))
+        d = min(d, math.hypot(x - xa - t * (xb - xa), z - za - t * (zb - za)))
+        if (za > z) != (zb > z) and x < xa + (z - za) * (xb - xa) / (zb - za):
+            inside = not inside
+    return d if inside else -d
+
+
+# ---------------------------------------------------------------- outlines (plan X, Z)
+mh = MOTOR_BODY / 2 + 2.5
+# motor tab stiffening (user, 2026-11-16: the motor needs mechanical stability): a U of walls round the motor up to the parting
+# face (the two sides guide it while it slides +-MOTOR_ADJ for the mesh, 0.4 free each side; the far end wall), and a rib of the
+# same height along the tab's inner edge that ties it to the deck round the chamber (user: "fence of same height"); the rib ends
+# before the -Z wall screw's screwdriver line (dia 7 along X at Z -WALL_HOLE_Z), which must stay free
+MOTOR_GAP = 0.4
+MOTOR_RIB_T = mh - MOTOR_BODY / 2 - MOTOR_GAP                                   # 2.1
+MOTOR_TAB_END = -PINION_Z - MOTOR_BODY / 2 - MOTOR_ADJ - MOTOR_GAP - MOTOR_RIB_T  # the tab 1 mm longer than before, for the end wall
+CHAMBER_OD = PIPE_ID + 6.0
+SENS_SEAT_Z = PIPE_ID / 2 + LED_RECESS + LED_NOSE + LED_FLANGE_T              # boards' front face (the LEDs sit on the board), from the pipe axis
+SENS_BLOCK_Z0 = PIPE_ID / 2 + 0.3                                             # seat blocks start inside the chamber wall, clear of the bore
+SENS_CHANNEL_Z0 = SENS_SEAT_Z - LED_FLANGE_T - 0.2
+SENS_PILOT_Z0 = math.sqrt((PIPE_ID / 2) ** 2 - (SENS_SCREW_X - PILOT_D / 2) ** 2) + 1.0    # pilot's end: 1 mm of wall left to the bore
+SENS_PCB_H = 2 * (MID_H - DECK_T - SENS_PCB_GAP)                              # between the two decks
+SENS_BLOCKS = [(SENS_BLOCK_X[0], SENS_BLOCK_Z0, SENS_BLOCK_X[1], SENS_SEAT_Z), (-SENS_BLOCK_X[1], -SENS_SEAT_Z, -SENS_BLOCK_X[0], -SENS_BLOCK_Z0)]
+SENS_CHANNELS = [(-SENS_CHANNEL_W / 2, SENS_CHANNEL_Z0, SENS_CHANNEL_W / 2, SENS_SEAT_Z + 1.0), (-SENS_CHANNEL_W / 2, -SENS_SEAT_Z - 1.0, SENS_CHANNEL_W / 2, -SENS_CHANNEL_Z0)]
+BACK = BACK_X - BLOCK / 2                       # back face of all parts: against the wall
+back = [(32, 29), (BACK + 6, 30), (BACK + 6, FLANGE_Z), (BACK, FLANGE_Z), (BACK, -FLANGE_Z), (BACK + 6, -FLANGE_Z)]
+HALL_X0 = PIVOT_X + MAG_R + HALL_SENSOR_AHEAD   # prototype board's fork end; it runs out along +X
+HALL_HOLE_X = HALL_X0 + HALL_L - HALL_HOLE_FROM_END
+HALL_SEAT_Y = MID_H + ARM_Y0 - HALL_GAP - 0.75 - HALL_T        # board's underside above the bed (sensor 1.5 thick, in the board's plane)
+HALL_PADS = [(HALL_HOLE_X - 5, -HALL_W / 2, HALL_HOLE_X + 5, HALL_W / 2), (HALL_X0 + 1, -HALL_W / 2, HALL_X0 + 4, HALL_W / 2)]
+PCB_X0 = PIVOT_X + MAG_R - PCB_SENSOR_X         # board's inner end: its sensor under the magnet at rest
+PCB_HOLES = [(PCB_X0 + dx, dz) for dx, dz in PCB_HOLES_LOCAL]
+BAT_X0 = PCB_X0 + PCB_L - ANT_L - 0.7 - BAT_W                              # the cell: 35 along the board, 50 across
+TRAY = (BAT_X0 - TRAY_EDGE, -BAT_L / 2 - 0.3 - TRAY_BLOCK[1], BAT_X0 + BAT_W + TRAY_EDGE, BAT_L / 2 + 0.3 + TRAY_BLOCK[1])
+TRAY_POST_Z = PCB_W / 2 + TRAY_POST_GAP + PCB_POST / 2
+# tray posts beside the board's long edges, where no header's plug comes out (routed board 2026-11-15): three. On the USB-C's
+# side (+Z) one right after the battery header JB1, joined to the middle board post; at the outer end one each side in line with
+# the outer board hole. The edge away from the USB-C is taken by JB2, J2, J5, J1 from 7 to 47: no inner post there.
+TRAY_POST_X0 = PCB_X0 + PCB_POST_CUT[2][0] + PCB_POST / 2
+TRAY_POSTS = [(TRAY_POST_X0, TRAY_POST_Z), (PCB_HOLES[3][0], TRAY_POST_Z), (PCB_HOLES[3][0], -TRAY_POST_Z)]
+TRAY_PLATE = (TRAY[0], TRAY[1], max(TRAY[2], PCB_HOLES[3][0] + 3.2 + 1.2), TRAY[3])      # plate run out round the outer screw heads
+# board posts: square under each hole; the middle and the outer one run out to the tray posts' line beside the board (no slit
+# between a board post and a tray post)
+def _post_to_tray(hole):
+    side = math.copysign(1, hole[1])
+    za, zb = hole[1] - side * PCB_POST / 2, side * (TRAY_POST_Z - PCB_POST / 2)
+    return (hole[0] - PCB_POST / 2, min(za, zb), hole[0] + PCB_POST / 2, max(za, zb))
+
+
+def _cut(i, r):
+    a, b = PCB_POST_CUT.get(i, (None, None))
+    return (r[0] if a is None else PCB_X0 + a, r[1], r[2] if b is None else PCB_X0 + b, r[3])
+
+
+PCB_POSTS = [_cut(i, r) for i, r in enumerate([sq(*PCB_HOLES[0], PCB_POST), sq(*PCB_HOLES[1], PCB_POST), _post_to_tray(PCB_HOLES[2]), _post_to_tray(PCB_HOLES[3])])]
+USB_Y = DECK_T + PCB_POST_H - USB_H / 2          # the receptacle's middle above the bed
+PCB_TOP_Y = DECK_T + PCB_POST_H + PCB_T          # the board's upper face (its Altium bottom layer) above the bed
+NTC_X = PCB_X0 + NTC_X_LOCAL                     # JT's centre (plan X); in Altium (top view): x = centre - NTC_Z, y = NTC_X_LOCAL
+TRAY_Y = DECK_T + PCB_POST_H + PCB_T + PCB_PARTS_H                         # tray's underside above the bed
+NTC_FLOOR = TRAY_Y + TRAY_T - NTC_FILM_T - (DECK_T + PCB_POST_H + PCB_T)   # channel floor above the board's upper face
+NTC_UP = NTC_FLOOR + NTC_FILM_T - NTC_FILM_Y0                              # film standing
+NTC_IN = NTC_FILM_L - NTC_UP                                              # film lying in the channel, under the cell
+NTC_CHANNEL = (TRAY[0], NTC_Z - NTC_FILM_W / 2 - NTC_CHANNEL_FIT, None, NTC_Z + NTC_FILM_W / 2 + NTC_CHANNEL_FIT)
+TRAY_BLOCKS = [(BAT_X0 + BAT_W / 2 - TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) - (TRAY_BLOCK[1] if sz < 0 else 0),
+                BAT_X0 + BAT_W / 2 + TRAY_BLOCK[0] / 2, sz * (BAT_L / 2 + 0.3) + (TRAY_BLOCK[1] if sz > 0 else 0)) for sz in (-1, 1)]
+# red LED D10 (3 mm, feeding failure; Altium 44.23, 51.0 on the board's upper side, under the tray): its leads stand up through a
+# notch in the tray's outer end and are bent over like the NTC, the LED lying in the notch (axis 1.9 under the plate's top face,
+# so the cell's end stays flat on the plate), lens out beyond the tray's edge (user, 2026-11-16)
+RED_LED = (PCB_X0 + 51.0, 42.05 - 44.23)
+RED_LED_NOTCH = (RED_LED[0] - 1.0, RED_LED[1] - (LED_FLANGE_D + 0.6) / 2, TRAY_PLATE[2] + 1.0, RED_LED[1] + (LED_FLANGE_D + 0.6) / 2)
+# motor walls (V1 retrofit): the motor slides +-MOTOR_ADJ along X (towards the idler) to set the mesh; walls on its two Z sides
+# (0.4 free each side) and an end wall at -X; the -Z wall runs on to the idler's block
+MOTOR_END_X = PINION_X - MOTOR_BODY / 2 - MOTOR_ADJ - MOTOR_GAP - MOTOR_RIB_T
+_zi, _zo = -PINION_Z + MOTOR_BODY / 2 + MOTOR_GAP, -PINION_Z - MOTOR_BODY / 2 - MOTOR_GAP     # inner faces of the +Z / -Z walls
+_xr = PINION_X + MOTOR_BODY / 2
+# both side walls run on to the idler's block, which spans from one to the other: one closed frame (user, 2026-11-20:
+# the rib must not stop at the motor)
+MOTOR_RIBS = [(IDLER_X, _zi + MOTOR_RIB_T), (MOTOR_END_X, _zi + MOTOR_RIB_T), (MOTOR_END_X, _zo - MOTOR_RIB_T), (IDLER_X, _zo - MOTOR_RIB_T),
+              (IDLER_X, _zo), (MOTOR_END_X + MOTOR_RIB_T, _zo), (MOTOR_END_X + MOTOR_RIB_T, _zi), (IDLER_X, _zi)]
+MOTOR_TAB_END = _zo - MOTOR_RIB_T
+IDLER_BLOCK_RECT = (IDLER_X - IDLER_BLOCK / 2, MOTOR_TAB_END, IDLER_X + IDLER_BLOCK / 2, _zi + MOTOR_RIB_T)   # wall to wall
+# four legs (user 2026-11-20: two more beside the motor, the plate a trapezoid): two at the motor's back corners (its end
+# wall's line, beyond the disc's teeth on the +Z side, beyond the motor's -Z wall), two beyond the 48 teeth on the +X side;
+# the plate is the trapezoid over them (parallel sides along Z)
+HOLDER_C_X = MOTOR_END_X + HOLDER_LEG / 2 + 1.1          # leg inside the deck's -X edge
+HOLDER_A_X, HOLDER_A_DZ = IDLER_X + HOLDER_LEG_R, 13.5
+HOLDER_LEGS = [(HOLDER_C_X, -50.0), (HOLDER_C_X, -104.0), (HOLDER_A_X, -IDLER_Z - HOLDER_A_DZ), (HOLDER_A_X, -IDLER_Z + HOLDER_A_DZ)]
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    cr = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p_ in pts:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p_) <= 0: lo.pop()
+        lo.append(p_)
+    for p_ in reversed(pts):
+        while len(up) >= 2 and cr(up[-2], up[-1], p_) <= 0: up.pop()
+        up.append(p_)
+    return lo[:-1] + up[:-1]
+
+
+_hl = HOLDER_LEG / 2
+HOLDER_PLATE = _hull([(x + sx * _hl, z + sz * _hl) for x, z in HOLDER_LEGS for sx in (-1, 1) for sz in (-1, 1)] +
+                     [(IDLER_X + sx * 8, -IDLER_Z + sz * 8) for sx in (-1, 1) for sz in (-1, 1)])
+CLIP_HOLES = [(BAT_X0 + BAT_W / 2, sz * (BAT_L / 2 + 0.3 + TRAY_BLOCK[1] / 2)) for sz in (-1, 1)]
+TONGUE_X1, TONGUE_Z, TONGUE_Z_IN = PCB_X0 + PCB_L - ANT_L + 1.0, TRAY_POST_Z + PCB_POST / 2 + 1.0, PCB_W / 2 + 1.5
+VIB_RING_OD = VIB_D + VIB_FIT + 2 * VIB_WALL
+VIB_DECK = (VIB_X + VIB_RING_OD / 2 + 1.5, VIB_Z - VIB_RING_OD / 2 - 1.5)   # deck corner round the vibrator
+# lower middle part's deck: chamber ring + back flange + pivot + motor tab (-Z) + vibrator + tongue under the cell and the board
+_D = HOLDER_LEGS[1]
+BACK_RIB_T = 3.0
+BACK_RIB = [(BACK, -FLANGE_Z), (MOTOR_END_X, -FLANGE_Z), (MOTOR_END_X, _D[1] - 6), (MOTOR_END_X - BACK_RIB_T, _D[1] - 6),
+            (MOTOR_END_X - BACK_RIB_T, -FLANGE_Z - BACK_RIB_T), (BACK, -FLANGE_Z - BACK_RIB_T)]
+DECK_LOWER = back + [(MOTOR_END_X, -FLANGE_Z), (MOTOR_END_X, _D[1] - 6),           # V1 retrofit: deck run out under the moved motor,
+                     (_D[0] + 6, _D[1] - 6), (_D[0] + 6, MOTOR_TAB_END),            # an ear for the holder's -Z motor-side leg
+                     (HOLDER_A_X + 6, MOTOR_TAB_END), (HOLDER_A_X + 6, HOLDER_LEGS[3][1] + 6),      # out to the +X legs
+                     (VIB_DECK[0], HOLDER_LEGS[3][1] + 6), (VIB_DECK[0], -TONGUE_Z),     # motor tab's corner joined straight to the vibrator's (user's sketch, 2026-11-14)
+                     (TONGUE_X1, -TONGUE_Z), (TONGUE_X1, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z), (TRAY[0] - 0.5, TONGUE_Z_IN),
+                     (PCB_X0, TONGUE_Z_IN)]
+# upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot. The shelf under the
+# disc's opening is cut off along the user's sketch (2026-11-14): a 2 mm disc carries no granules in its opening
+DECK_UPPER = back + [(30.09, -42), (50, -20.67), (50, 14)]
+# cap's plate: socket + back bolts + pivot bolt
+BRG_BLOCK = (PIPE_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the shoulder
+SHOULDER_H = BRG_W + 2.5                        # shoulder top above the cap plate: the fitting's seal bulge clears the axle's lock nut
+CAP = [(BACK, -BACK_Z - BLOCK / 2), (BACK, BACK_Z + BLOCK / 2), (10, 33), (BRG_BLOCK[2], BRG_BLOCK[3]), (BRG_BLOCK[2], BRG_BLOCK[1]), (10, -33)]
+
+# ---------------------------------------------------------------- numbers and gap checks
+_, RF_DISC, RA_DISC = gear(Z_DISC)
+_, RF_PIN, RA_PIN = gear(Z_PINION)
+_, RF_BIG, RA_BIG = gear(Z_BIG)
+sweep = [(PIVOT_X - PIVOT_X * math.cos(math.radians(d)), -PIVOT_X * math.sin(math.radians(d))) for d in range(0, int(HOLE_ANGLE) + 1, 5)]
+checks = {
+    "chamber height": CHAMBER_H,
+    "middle half height": MID_H,
+    "ratio": Z_DISC / Z_PINION * Z_BIG / Z_PINION,
+    "motor shaft through the turned-over pinion (beyond its teeth)": (MOTOR_SHAFT_L - DECK_T) - (PIN_S0 + PINION_FACE) + 0.6,
+    "pinion's hub to the idler's 48 teeth (along the axis, 0.5 needed)": IDLER_BIG_S0 - PIN_S0 - 0.5 + 0.6,
+    "pinion teeth overlap the 48 teeth (of 4)": PIN_S0 + PINION_FACE - IDLER_BIG_S0,
+    "idler's 12 teeth cover the disc": IDLER_SMALL_S1 - (RUN_CLEAR + DISC_T),
+    "idler's 12 teeth root to the bore": RF_PIN - IDLER_BORE / 2,
+    "block round the inner bearing's pocket": (IDLER_BLOCK - BRG_OD - BRG_FIT) / 2,
+    "block and deck under the inner bearing": IDLER_BLOCK_Y - BRG_W,
+    "holder floor under the outer bearing (the outer spacer passes it)": HOLDER_T - BRG_W + 0.6 - 1.0 + 0.6,
+    "ledge under each bearing's outer ring (ID ~12.7)": (12.7 - BRG_HOLE) / 2 + 0.6 - 0.85 + 0.6,
+    "outer spacer in the holder's hole (radial)": (BRG_HOLE - IDLER_OSPACER_D) / 2,
+    "outer spacer on the bearing's inner ring only (outer ring ID ~12.7)": (12.7 - IDLER_OSPACER_D) / 2,
+    "holder's motor-shaft hole clear of the bearing pocket": math.hypot(IDLER_X - PINION_X, IDLER_Z - PINION_Z) - 3.0 - (BRG_OD + BRG_FIT) / 2,
+    "spacer tube in the deck's hole (radial)": (BRG_HOLE - IDLER_SPACER_D) / 2,
+    "holder plate round the bearing pocket": min(margin(HOLDER_PLATE, IDLER_X + (BRG_OD + BRG_FIT) / 2 * math.cos(t / 10), -IDLER_Z + (BRG_OD + BRG_FIT) / 2 * math.sin(t / 10)) for t in range(63)),
+    "spacer tube on the inner ring only (outer ring ID ~12.7)": (12.7 - IDLER_SPACER_D) / 2,
+    "idler's 12 teeth to the pinion's hub (same layer)": CENTRE2 - RA_PIN - HUB_D / 2,
+    "idler's 12 teeth to the pinion's teeth (s 8.5..9.0)": CENTRE2 - RA_PIN - RA_PIN,
+    "holder legs clear of the 48 teeth": HOLDER_LEG_R - HOLDER_LEG / 2 - RA_BIG,
+    "holder legs clear of the disc's teeth": min(math.hypot(x - PIVOT_X, z) - HOLDER_LEG / math.sqrt(2) for x, z in HOLDER_LEGS) - RA_DISC,
+    "holder legs clear of the motor pinion": min(math.hypot(x - PINION_X, z + PINION_Z) - HOLDER_LEG / math.sqrt(2) for x, z in HOLDER_LEGS) - RA_PIN,
+    "holder legs clear of the motor's screw heads (dia 6.4, slots +-1)": min(max(abs(x - (PINION_X + dx)) - MOTOR_ADJ, abs(z - (-PINION_Z + dz))) - _hl - 3.2
+                                                                       for x, z in HOLDER_LEGS for dx in (-MOTOR_PITCH / 2, MOTOR_PITCH / 2) for dz in (-MOTOR_PITCH / 2, MOTOR_PITCH / 2)),
+    "holder leg screw heads (dia 6.4) clear of the motor walls": min(min(abs(z - _zi - MOTOR_RIB_T / 2), abs(z - _zo + MOTOR_RIB_T / 2)) - MOTOR_RIB_T / 2 - 3.2
+                                                                     for x, z in HOLDER_LEGS if x < IDLER_X) + 0.6,
+    "holder leg screw heads (dia 6.4) clear of the vibrator ring": min(math.hypot(x - VIB_X, z - VIB_Z) for x, z in HOLDER_LEGS) - 3.2 - VIB_RING_OD / 2,
+    "holder legs clear of the cap's plate (plan)": -max(margin(CAP, x + sx * _hl, z + sz * _hl) for x, z in HOLDER_LEGS for sx in (-1, 1) for sz in (-1, 1)),
+    "holder plate clear of the outlet fitting's seal bulge": min(math.hypot(x, z) for x, z in HOLDER_PLATE) - HT_SEAL_OD / 2,
+    "lower deck round the holder legs": min(margin(DECK_LOWER, x + sx * _hl, z + sz * _hl) for x, z in HOLDER_LEGS for sx in (-1, 1) for sz in (-1, 1)),
+    "holder leg round its screw pilot": (HOLDER_LEG - PILOT_D) / 2 - 1.0 + 0.6,
+    "pinion's hub clear of the disc's teeth": math.hypot(PINION_X - PIVOT_X, PINION_Z) - HUB_D / 2 - RA_DISC,
+    "48 teeth clear of the cap's plate (plan)": -max(margin(CAP, IDLER_X + RA_BIG * math.cos(t / 20), -IDLER_Z + RA_BIG * math.sin(t / 20)) for t in range(126)) ,
+    "48 teeth clear of the outlet fitting's seal bulge": math.hypot(IDLER_X, IDLER_Z) - RA_BIG - HT_SEAL_OD / 2,
+    "48 teeth clear of the axle's lock nut (dia 9.2)": math.hypot(IDLER_X - PIVOT_X, IDLER_Z) - RA_BIG - 4.6,
+    "lower deck round the motor (at the slots' ends)": min(margin(DECK_LOWER, PINION_X + sx * (MOTOR_BODY / 2 + MOTOR_ADJ), -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
+    "motor (slid to the back) to the end wall (0.4 needed)": round((PINION_X - MOTOR_BODY / 2 - MOTOR_ADJ) - (MOTOR_END_X + MOTOR_RIB_T) - 0.4 + 0.6, 6),
+    "motor walls clear of the -Z wall screw's screwdriver (dia 7)": (-WALL_HOLE_Z - 3.5) - (_zi + MOTOR_RIB_T),
+    "motor walls clear of the stop arm's sweep": math.hypot(max(0, PIVOT_X - _xr), PINION_Z - MOTOR_BODY / 2 - MOTOR_GAP - MOTOR_RIB_T) - ARM_L,
+    "lower deck round the idler's block": min(margin(DECK_LOWER, x, z) for x in IDLER_BLOCK_RECT[0::2] for z in IDLER_BLOCK_RECT[1::2]) + 0.6,
+    "idler's block to the vibrator ring": math.hypot(max(0, VIB_X - IDLER_BLOCK_RECT[2]), max(0, IDLER_BLOCK_RECT[3] - VIB_Z)) - VIB_RING_OD / 2 - 0.0,
+    "disc seal round the pipe bore when closed": 2 * PIVOT_X * math.sin(h / 2) - (PIPE_ID + DISC_HOLE_D) / 2,
+    "disc hole (with its bevel) to tooth root": RF_DISC - (PIVOT_X + DISC_HOLE_D / 2) - (DISC_T - EDGE_LAND),
+    "disc seal on the bevelled face": 2 * PIVOT_X * math.sin(h / 2) - (PIPE_ID + DISC_HOLE_D) / 2 - (DISC_T - EDGE_LAND),
+    "disc hole (with its bevel) to coupling hole": PIVOT_X - DISC_HOLE_D / 2 - (DISC_T - EDGE_LAND) - (BAR / 2 + BAR_FIT) / math.cos(math.radians(HOLE_ANGLE - 90)),
+    "disc tips to the back bolt blocks": math.hypot(PIVOT_X - (BACK_X + BLOCK / 2), BACK_Z - BLOCK / 2) - RA_DISC,
+    "pinion root to shaft bore": RF_PIN - SHAFT_BORE / 2,
+    "lower deck round the chamber wall": min(margin(DECK_LOWER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "upper deck round the chamber wall": min(margin(DECK_UPPER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "tie screw block inside the chamber wall, clear of the bore": math.hypot(TIE_BLOCK[0], TIE_BLOCK[1]) - PIPE_ID / 2,
+    "tie screw block run into the stop rib": TIE_BLOCK[2] - min(x for x, z in stop_rib(1)),
+    "tie screw hole in its block": min(TIE_X - TIE_BLOCK[0], TIE_BLOCK[2] - TIE_X, TIE_Z - TIE_BLOCK[1], TIE_BLOCK[3] - TIE_Z) - 3.2 + 0.6,
+    "decks under the tie screw blocks": min(margin(d, x, sz * z) for d in (DECK_LOWER, DECK_UPPER) for sz in (1, -1) for x in TIE_BLOCK[0::2] for z in TIE_BLOCK[1::2]) + 0.6,
+    "tie screw blocks below the wall screws' screwdriver line": (WALL_HOLE_Z - 3.5) - TIE_BLOCK[3],
+    "axle spacer in the cap's hole": (AXLE_HOLE_D - AXLE_SPACER_D) / 2 + 0.1,
+    "decks round the coupling hole": min(margin(d, PIVOT_X, 0) for d in (DECK_LOWER, DECK_UPPER)) - BAR_HOLE_D / 2,
+    "decks under the stop ribs": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for sd in (1, -1) for x, z in stop_rib(sd)) + 0.6,
+    "motor screw head slots to the pilot slot": MOTOR_PITCH / 2 * math.sqrt(2) - 3.2 - (MOTOR_PILOT_D + 0.4) / 2,
+    "motor ribs to the motor body (each side, a free fit: 0.4 needed)": MOTOR_GAP - 0.4 + 0.6,
+    "motor (slid away) to the vibrator ring": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2 + MOTOR_ADJ))) - VIB_RING_OD / 2 + 0.4,
+    "lower deck round the vibrator ring": margin(DECK_LOWER, VIB_X, VIB_Z) - VIB_RING_OD / 2,
+    "vibrator ring to the stepper": math.hypot(max(0, (PINION_X - MOTOR_BODY / 2) - VIB_X, VIB_X - (PINION_X + MOTOR_BODY / 2)), max(0, VIB_Z - (-PINION_Z + MOTOR_BODY / 2))) - VIB_RING_OD / 2 + 0.4,
+    "vibrator ring to the tray's posts": (-TRAY_POST_Z - PCB_POST / 2) - (VIB_Z + VIB_RING_OD / 2),
+    "lower wall screw's screwdriver (dia 6) over the vibrator": (WALL_HOLE_Y_LOWER - 3.0) - (DECK_T + VIB_H),
+    "lower wall screw's screwdriver (dia 7) past the battery tray": (WALL_HOLE_Z - 3.5) - TRAY[3],
+    "lower wall screw hole to the flange's top edge": MID_H - WALL_HOLE_Y_LOWER - WALL_HOLE_D / 2 - 1.0 + 0.6,
+    "upper wall screw's screwdriver (dia 7) past the battery tray": (WALL_HOLE_Z - 3.5) - TRAY[3],
+    "clip screw pilot in its block": (TRAY_BLOCK[1] - PILOT_D) / 2 - 1.0 + 0.6,
+    "clip's screw heads (2.5) to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T + 0.2 + CLIP_T + 2.5),
+    "magnet bore to the arm's faces": (BAR - MAG_D - MAG_FIT) / 2,
+    "magnet bore to the arm's tip": ARM_L - MAG_R - (MAG_D + MAG_FIT) / 2,
+    "magnet bore to the shaft": MAG_R - (MAG_D + MAG_FIT) / 2 - BAR / 2,
+    "lower deck round the controller board's posts": min(margin(DECK_LOWER, x, z) for x0, z0, x1, z1 in PCB_POSTS for x in (x0, x1) for z in (z0, z1)) + 0.6,
+    "board's screw holes inside the ground plane's antenna edge": (PCB_L - ANT_L) - max(dx for dx, dz in PCB_HOLES_LOCAL) - PCB_HOLE_D / 2 - GND_INSET + 0.6,
+    "tray's screws inside the ground plane's antenna edge": (PCB_X0 + PCB_L - ANT_L) - max(x for x, z in TRAY_POSTS) - 1.7 - GND_INSET + 0.6,
+    "board's middle hole clear of the BL616 module (12 x 12)": (BL616_X - 6.0) - (PCB_HOLES_LOCAL[2][0] + PCB_HOLE_D / 2 + 1.5),
+    "lower deck round the tray's posts": min(margin(DECK_LOWER, x + sx * PCB_POST / 2, z + sz * PCB_POST / 2) for x, z in TRAY_POSTS for sx in (-1, 1) for sz in (-1, 1)) + 0.6,
+    "controller board's inner end to the coupling": PCB_X0 - PIVOT_X - BAR / math.sqrt(2),
+    "tray and battery clear of the arm's sweep": TRAY[0] - PIVOT_X - ARM_L,
+    "tray's posts clear of the arm's sweep": min(math.hypot(x - PCB_POST / 2 - PIVOT_X, abs(z) - PCB_POST / 2) for x, z in TRAY_POSTS) - ARM_L,
+    "battery clear of the antenna end": (PCB_X0 + PCB_L - ANT_L) - (BAT_X0 + BAT_W),
+    "antenna end beyond the deck": (PCB_X0 + PCB_L) - TONGUE_X1,
+    "arm over the board (bottom-layer parts up to 1.5 high under its sweep)": (MID_H + ARM_Y0) - (DECK_T + PCB_POST_H + PCB_T + 1.5),
+    "USB-C plug's overmold over the deck": (USB_Y - USB_PLUG[1] / 2) - DECK_T,
+    "USB-C plug's overmold under the stop arm": (MID_H + ARM_Y0) - (USB_Y + USB_PLUG[1] / 2),
+    "USB-C plug to the tray post beside it": (TRAY_POST_X0 - PCB_POST / 2) - (PCB_X0 + USB_X + USB_PLUG[0] / 2),
+    "USB-C plug to the battery tray above it": TRAY_Y - (USB_Y + USB_PLUG[1] / 2) if PCB_X0 + USB_X + USB_PLUG[0] / 2 > TRAY[0] else 9.9,
+    "NTC film and legs clear of the stop arm's sweep": math.hypot(NTC_X - NTC_LEG_T / 2 - PIVOT_X, abs(NTC_Z) - NTC_FILM_W / 2) - ARM_L,
+    "NTC film standing (bend to bend)": NTC_UP,
+    "NTC chip (2.5 from the tip) under the cell": (NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN - 2.5) - BAT_X0,
+    "tray plate left under the NTC channel": TRAY_T - NTC_FILM_T - 1.8 + 0.6,
+    "NTC channel to the tray's screw heads (dia 6.4)": (TRAY_POST_Z - 3.2) - (abs(NTC_Z) + NTC_FILM_W / 2 + NTC_CHANNEL_FIT),
+    "NTC legs on the board (from its inner end, inside its width)": min(NTC_X_LOCAL - 2.0, PCB_W / 2 - abs(NTC_Z) - 2.0),
+    "NTC film in front of the tray's inner edge": TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T) + 0.6,
+    "NTC film's free span to the tray's edge, must be under 4": 4.0 - (TRAY[0] - (NTC_X + NTC_SIDE + NTC_FILM_T)) + 0.6,
+    "headers (4.8 high) over the deck": PCB_POST_H - CONN_H,
+    "headers clear of the board's posts (under the board)": min(max(PCB_X0 + a - r[2], r[0] - PCB_X0 - b, min(za, zb) - r[3], r[1] - max(za, zb)) for n, a, b, za, zb in CONNECTORS for r in PCB_POSTS) + 0.6 - 0.3,
+    "headers' plugs clear of the tray's posts (along the edge)": min(max(a - (x - PCB_X0 + PCB_POST / 2), (x - PCB_X0 - PCB_POST / 2) - b) for n, a, b, za, zb in CONNECTORS for x, z in TRAY_POSTS if z * (za + zb) > 0) + 0.6 - 0.3,
+    "battery header's plug beside the USB-C plug": CONNECTORS[0][1] - (USB_X + USB_PLUG[0] / 2) + 0.6 - 0.3,
+    "shortened board posts round their pilots": min(PCB_POST_CUT[0][1] - PCB_HOLES_LOCAL[0][0], PCB_HOLES_LOCAL[2][0] - PCB_POST_CUT[2][0]) - PILOT_D / 2 - 1.0 + 0.6,
+    "tray plate round its outer screw heads": TRAY_PLATE[2] - PCB_HOLES[3][0] - 3.2 - 1.0 + 0.6,
+    "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
+    "magnet to the sensor (under the board since 2026-11-15, its element 0.5 below it), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H - 0.5)),
+    "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
+    "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
+    "tray's countersunk heads (1.8) in the plate": TRAY_T - 1.8,
+    "prototype Hall board's stand on the deck": margin(DECK_LOWER, HALL_PADS[0][2], HALL_W / 2),
+    "prototype Hall board's stand clear of the board's posts": min(max(HALL_PADS[1][0] - x1, x0 - HALL_PADS[0][2], abs((z0 + z1) / 2) - (z1 - z0) / 2 - HALL_W / 2) for x0, z0, x1, z1 in PCB_POSTS),
+    "prototype Hall board's stand between the tray's posts": TRAY_POST_Z - PCB_POST / 2 - HALL_W / 2,
+    "prototype Hall board's trimmer (10 high) to the upper disc": (2 * MID_H + RUN_CLEAR) - (HALL_SEAT_Y + HALL_T + 10),
+    "prototype Hall board's tall parts beyond the arm's sweep": (HALL_X0 + 8) - PIVOT_X - ARM_L,
+    "wall screw hole to the flange's edges": (MID_H - DECK_T - WALL_HOLE_D) / 2,
+    "wall screw hole to the flange's end": FLANGE_Z - WALL_HOLE_Z - WALL_HOLE_D / 2,
+    "wall screw head (dia 9) to the bolt block": WALL_HOLE_Z - 4.5 - (BACK_Z + BLOCK / 2),
+    "screwdriver line past the chamber wall": WALL_HOLE_Z - 4.5 - CHAMBER_OD / 2,
+    "cap round the shoulder": min(margin(CAP, SHOULDER_OD / 2 * math.cos(t / 10), SHOULDER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
+    "bearing pocket to the bore": PIVOT_X - (BRG_OD + BRG_FIT) / 2 - PIPE_ID / 2,
+    "axle nut (M5 lock nut, 9.2 over corners) to the fitting's socket": PIVOT_X - 4.6 - (HT_SOCKET_ID / 2 + HT_SOCKET_WALL),
+    "fitting's seal bulge above the axle lock nut (5 high + 3 of bolt)": (SHOULDER_H + HT_SOCKET_L - HT_SEAL_FROM - HT_SEAL_L - HT_SOCKET_WALL) - (BRG_W + 8.0) + 0.6,
+    "spigot wall": PIPE_WALL - 1.2 + 0.6,
+    "fitting socket on the spigot (radial)": (HT_SOCKET_ID - PIPE_OD) / 2 + 0.6,
+    "bearing ledge in the cap": (BRG_OD - AXLE_HOLE_D) / 2,
+    "coupling inside each disc (of its thickness)": BAR_L / 2 - (MID_H + RUN_CLEAR) - DISC_T + 0.6,
+    "coupling's end to the cap": (MID_H + RING_T) - BAR_L / 2 + 0.3,
+    "motor to the chamber wall": math.hypot(PINION_X - math.copysign(min(abs(PINION_X), MOTOR_BODY / 2), PINION_X), PINION_Z - MOTOR_BODY / 2) - CHAMBER_OD / 2,
+    "motor to the stop arm's sweep": math.hypot(max(0, abs(PINION_X - PIVOT_X) - MOTOR_BODY / 2), PINION_Z - MOTOR_BODY / 2) - ARM_L,
+    "motor top to the other half's deck": (2 * MID_H - DECK_T) - (DECK_T + MOTOR_H),
+    "coupling corner to chamber wall": PIVOT_X - CHAMBER_OD / 2 - BAR / math.sqrt(2),
+    "coupling corner to stop rib": math.hypot(BAR / 2, 9.5) - BAR / math.sqrt(2),
+    "stop rib root inside the chamber wall": math.hypot(*stop_rib(1)[3]) - PIPE_ID / 2,
+    "chamber wall beyond the stop rib root": CHAMBER_OD / 2 - math.hypot(*stop_rib(1)[3]),
+    "sensor hole to the deck (lowest beam)": (MID_H - SENS_Y[1] - SENS_HOLE_D / 2) - DECK_T + 0.6,
+    "sensor hole to the parting face (inner beam)": SENS_Y[0] - SENS_HOLE_D / 2,
+    "sensor holes apart": SENS_Y[1] - SENS_Y[0] - SENS_HOLE_D,
+    "sensor hole long enough for the LED's nose": (SENS_CHANNEL_Z0 - PIPE_ID / 2) - LED_NOSE + 0.6,
+    "wall left under the flange channel": SENS_CHANNEL_Z0 - PIPE_ID / 2,
+    "seat block clear of the bore": min(math.hypot(x, SENS_BLOCK_Z0) for x in (0, SENS_BLOCK_X[0])) - PIPE_ID / 2 + 0.6,
+    "seat block's far end run into the chamber wall": math.sqrt((CHAMBER_OD / 2) ** 2 - SENS_BLOCK_X[1] ** 2) - SENS_BLOCK_Z0 + 0.6,
+    "seat block round its screw pilot": min(SENS_BLOCK_X[1] - SENS_SCREW_X, SENS_SCREW_X - SENS_CHANNEL_W / 2) - PILOT_D / 2 - 1.0 + 0.6,
+    "screw pilot depth for an M3 x 6 through the board": (SENS_SEAT_Z - SENS_PILOT_Z0) - (6.0 - SENS_PCB_T) + 0.6,
+    "decks under the seat blocks": min(margin(d, x, z) for d in (DECK_LOWER, DECK_UPPER) for x0, z0, x1, z1 in SENS_BLOCKS for x in (x0, x1) for z in (z0, z1)) + 0.6,
+    "seat blocks to the tie screw blocks": TIE_BLOCK[0] - SENS_BLOCK_X[1],
+    "sensor board's pads (dia 1.65) to its ends": SENS_PCB_H / 2 - SENS_Y[1] - 0.83,
+    "sensor board's screw holes to its edges": min(SENS_PCB_W / 2 - SENS_SCREW_X, SENS_PCB_H / 2 - SENS_SCREW_Y) - 1.6 - 1.0 + 0.6,
+    "sensor board's screw heads (dia 6) to the LED pads": math.hypot(SENS_SCREW_X - 1.27, SENS_SCREW_Y - SENS_Y[0]) - 3.0 - 0.83,
+    "wall screws' screwdriver (dia 7) past the sensor boards' screw heads": (WALL_HOLE_Z - 3.5) - (SENS_SEAT_Z + SENS_PCB_T + SENS_SCREW_HEAD),
+}
+for k, v in checks.items():
+    print(f"{k:66s} {v:7.2f}")
+    assert k in ("chamber height", "middle half height", "ratio") or v >= 0.6, k
+print(f"motor/pinion at X {PINION_X:.2f} Z {-PINION_Z:.2f}, idler at X {IDLER_X:.2f} Z {-IDLER_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
+
+# ---------------------------------------------------------------- SolidWorks helpers
+if PART:
+    model = sw.NewDocument(sw.GetUserPreferenceStringValue(8), 0, 0, 0)
+    sm, fm, ext = model.SketchManager, model.FeatureManager, model.Extension
+    sm.AddToDB = True
+
+
+def sketch(rects=(), circles=(), polys=()):     # Top Plane: sketch (x, y) = model (X, -Z)
+    model.ClearSelection2(True)
+    assert ext.SelectByID2("Top Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for x0, z0, x1, z1 in rects:
+        sm.CreateCornerRectangle(x0 * M, -z0 * M, 0, x1 * M, -z1 * M, 0)
+    for x, z, d in circles:
+        sm.CreateCircleByRadius(x * M, -z * M, 0, d / 2 * M)
+    for pts in polys:
+        for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]):
+            sm.CreateLine(xa * M, -za * M, 0, xb * M, -zb * M, 0)
+    sm.InsertSketch(True)
+
+
+def boss(name, y0, y1, **kw):
+    sketch(**kw)
+    f = fm.FeatureExtrusion3(True, False, False, 0, 0, (y1 - y0) * M, 0, False, False, False, False, 0, 0,
+                             False, False, False, False, True, True, True, 3 if y0 else 0, y0 * M, False)
+    assert f is not None, name
+    f.Name = name
+
+
+def cut(name, y0, y1, **kw):                    # removes Y y0..y1
+    sketch(**kw)
+    f = fm.FeatureCut4(True, False, True, 0, 0, (y1 - y0) * M, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False,
+                       3 if y0 else 0, y0 * M, False, False)
+    assert f is not None, name
+    f.Name = name
+
+
+def blind_z(name, side, z0, z1, circles):    # horizontal blind holes: removes Z z0..z1 (side 1) or -z1..-z0 (side -1); circles (x, y, d)
+    model.ClearSelection2(True)                 # Front Plane sketch (x, y) = model (X, Y); start offset along Z (tried 2026-11-15)
+    assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for x, y, d in circles:
+        sm.CreateCircleByRadius(x * M, y * M, 0, d / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(True, False, side > 0, 0, 0, (z1 - z0) * M, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 3, z0 * M, side < 0, False)
+    assert f is not None, name
+    f.Name = name
+    zs = [v for face in get(f, "GetFaces") for v in (get(face, "GetBox")[2], get(face, "GetBox")[5])]
+    assert abs(min(zs) * 1000 - min(side * z0, side * z1)) < 0.01 and abs(max(zs) * 1000 - max(side * z0, side * z1)) < 0.01, (name, zs)
+
+
+def bevel(name, y):                             # 45 deg bevel of the serving hole's rim on the face at Y y, leaving EDGE_LAND
+    edge = None                                 # picked from the hole's own face (a point pick misses edges not in view)
+    for face in get(model.FeatureByName("Serving hole"), "GetFaces"):
+        for e in get(face, "GetEdges"):
+            if abs(e.GetClosestPointOn((HOLE_X + DISC_HOLE_D / 2) * M, y * M, HOLE_Z * M)[1] - y * M) < 1e-7:
+                edge = e
+    assert edge is not None, name
+    model.ClearSelection2(True)
+    assert edge.Select4(False, nothing()), name
+    f = fm.InsertFeatureChamfer(4, 1, (DISC_T - EDGE_LAND) * M, math.radians(45), 0, 0, 0, 0)
+    assert f is not None, name
+    f.Name = name
+
+
+def finish(name, expect, out=OUT, step=False):
+    sm.AddToDB = False
+    print(name, "box", [round(v * 1000, 2) for v in model.GetPartBox(True)], "expect", expect)
+    for suffix in (".SLDPRT", ".step") if step else (".SLDPRT",):
+        e, w = byref_int(), byref_int()
+        print("saved", suffix, ext.SaveAs(out + "\\" + name + suffix, 0, 1, nothing(), e, w), e.value)
+
+
+BACK_HOLES = [(BACK_X, z, BOLT_D) for z in (-BACK_Z, BACK_Z)]
+
+# ---------------------------------------------------------------- parts
+if PART == "disc":            # gate disc = 90-tooth gear; axes: pivot at 0, 0; the pipe is towards -X
+    pts, rf, ra = gear(Z_DISC)
+    boss("Gear disc", 0, DISC_T, polys=[pts])
+    cut("Serving hole", 0, DISC_T, circles=[(HOLE_X, HOLE_Z, DISC_HOLE_D)])
+    cut("Coupling hole", 0, DISC_T, rects=[sq(0, 0, BAR + 2 * BAR_FIT)])
+    # used turned over: its bed face runs against the chamber's rim and cuts; the bevel is on the other face
+    bevel("Cutting bevel", DISC_T)
+    finish("disc", f"X,Z +-{ra} Y 0..{DISC_T}")
+
+elif PART == "disc_plain":    # upper gate disc: not driven, so no teeth
+    # V1 retrofit (2026-11-20): the serving hole is the user's own shape v4 (drawn in hole_drawing.SLDPRT, smoothed, turned 3
+    # deg from the closed bore): its curved closing edge closes last ~14.5 mm from the axle
+    # (~121 N there with the 30 : 1 gear), the last 10 % of the area over ~25 deg of swing; 1.1 mm clear of the bore when
+    # closed (kibble, user OK), 83 / 87 % open at 90 / 95 deg. Closed spline through hole_user_v4.json (older picks:
+    # hole_user_v2.json, hole_user_v2_turned.json).
+    import json as _json
+    d = 2 * (PIVOT_X + DISC_HOLE_D / 2 + PLAIN_DISC_RIM)
+    boss("Disc", 0, DISC_T, circles=[(0, 0, d)])
+    pts = _json.load(open(OUT + "\\hole_user_v4.json"))["points_xz"]
+    model.ClearSelection2(True)
+    assert ext.SelectByID2("Top Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    flat = []
+    for x, z in pts + pts[:1]:
+        flat += [x * M, -z * M, 0.0]
+    import win32com.client as _w, pythoncom as _pc
+    assert sm.CreateSpline2(_w.VARIANT(_pc.VT_ARRAY | _pc.VT_R8, flat), False) is not None
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(True, False, True, 0, 0, DISC_T * M, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None, "serving hole"
+    f.Name = "Serving hole"
+    cut("Coupling hole", 0, DISC_T, rects=[sq(0, 0, BAR + 2 * BAR_FIT)])
+    # flat face on the bed, the bevel on the top face (visible in use; README, 2026-11-20): every edge of the hole there
+    model.ClearSelection2(True)
+    n = 0
+    for face in get(model.FeatureByName("Serving hole"), "GetFaces"):
+        for e in get(face, "GetEdges"):
+            cp = e.GetCurveParams2
+            if abs(cp[1] - DISC_T * M) < 1e-6 and abs(cp[4] - DISC_T * M) < 1e-6:
+                n += e.Select4(True, nothing())
+    assert n > 0, "no hole edges on the top face"
+    f = fm.InsertFeatureChamfer(4, 1, (DISC_T - EDGE_LAND) * M, math.radians(45), 0, 0, 0, 0)
+    assert f is not None, "bevel"
+    f.Name = "Cutting bevel"
+    finish("disc_plain", f"X,Z +-{d / 2} Y 0..{DISC_T}")
+
+elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round 5 mm shaft
+    pts, rf, ra = gear(Z_PINION, thin=PINION_THIN)       # a tooth towards the pivot: the disc has a gap there (motor at 90 deg)
+    boss("Gear", 0, PINION_FACE, polys=[pts])
+    boss("Hub", PINION_FACE, PINION_FACE + HUB_L, circles=[(0, 0, HUB_D)])
+    cut("Shaft bore", 0, PINION_FACE + HUB_L, circles=[(0, 0, SHAFT_BORE)])
+    model.ClearSelection2(True)                 # set screw: radial hole from the Front Plane (X, Y)
+    assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    sm.CreateCircleByRadius(0, (PINION_FACE + HUB_L - 2.9) * M, 0, SETSCREW_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(True, False, False, 0, 0, (HUB_D / 2 + 1) * M, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None
+    f.Name = "Set screw pilot M3"
+    finish("pinion", f"X,Z +-{ra} Y 0..{PINION_FACE + HUB_L}")
+
+elif PART == "coupling":      # square shaft through both discs + stop arm; printed lying, shaft along X, pivot axis at Y BAR/2, Z 0
+    boss("Shaft", 0, BAR, rects=[(-BAR_L / 2, -BAR / 2, BAR_L / 2, BAR / 2)])
+    boss("Stop arm", 0, BAR, rects=[(ARM_Y0, BAR / 2 - 0.5, ARM_Y0 + ARM_T, ARM_L)])       # shaft's X = up in use
+    model.ClearSelection2(True)                 # M5 pivot bolt bore along the shaft, from the Right Plane (Y, Z)
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    sm.CreateCircleByRadius(0, BAR / 2 * M, 0, PIVOT_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None
+    f.Name = "Pivot bolt bore M5"
+    model.ClearSelection2(True)                 # magnet bore through the arm, along the shaft
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    sm.CreateCircleByRadius(MAG_SKETCH_SIGN * MAG_R * M, BAR / 2 * M, 0, (MAG_D + MAG_FIT) / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None, "magnet bore"
+    f.Name = "Magnet bore"
+    finish("coupling", f"X +-{BAR_L / 2:.2f} Y 0..{BAR} Z {-BAR / 2}..{ARM_L}")
+
+elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it), walls up; the two make the chamber
+    lower = PART == "mid_lower"                 # lower: motor tab; upper (turned over in use): shelf under the disc's opening
+    boss("Deck", 0, DECK_T, polys=[DECK_LOWER if lower else DECK_UPPER])
+    boss("Chamber wall", DECK_T, MID_H, circles=[(0, 0, CHAMBER_OD), (0, 0, PIPE_ID)])
+    boss("Back bolt blocks", DECK_T, MID_H, rects=[sq(BACK_X, z, BLOCK) for z in (-BACK_Z, BACK_Z)])
+    boss("Back flange", DECK_T, MID_H, rects=[(BACK, -FLANGE_Z, BACK + FLANGE_T, FLANGE_Z)])
+    boss("Back web to the chamber", DECK_T, MID_H, rects=[(BACK, -3, -PIPE_ID / 2 - 1.5, 3)])
+    boss("Stop rib +Z", DECK_T, MID_H, polys=[stop_rib(1)])
+    boss("Stop rib -Z", DECK_T, MID_H, polys=[stop_rib(-1)])
+    boss("Tie screw blocks", DECK_T, MID_H, rects=[(TIE_BLOCK[0], min(sz * TIE_BLOCK[1], sz * TIE_BLOCK[3]), TIE_BLOCK[2], max(sz * TIE_BLOCK[1], sz * TIE_BLOCK[3])) for sz in (-1, 1)])
+    cut("Chamber bore", 0, DECK_T, circles=[(0, 0, PIPE_ID)])
+    cut("Coupling hole", 0, DECK_T, circles=[(PIVOT_X, 0, BAR_HOLE_D)])
+    if lower:                                   # the screws come from the upper part and cut their thread here
+        cut("Tie screw pilots M3", MID_H - TIE_DEPTH, MID_H, circles=[(TIE_X, sz * TIE_Z, PILOT_D) for sz in (-1, 1)])
+    else:
+        cut("Tie screw holes M3", 0, MID_H, circles=[(TIE_X, sz * TIE_Z, 3.4) for sz in (-1, 1)])
+        cut("Tie screw heads (countersunk M3)", 0, 1.8, circles=[(TIE_X, sz * TIE_Z, 6.4) for sz in (-1, 1)])
+    cut("Back bolt holes", 0, MID_H, circles=BACK_HOLES)
+    # fill sensors: the same on both parts (the upper one is used turned half round X, so its +Z side is the -Z side in use)
+    boss("Sensor board seats", DECK_T, MID_H, rects=SENS_BLOCKS)
+    cut("LED flange channels", DECK_T, MID_H, rects=SENS_CHANNELS)
+    model.ClearSelection2(True)                 # beam holes along Z through both walls, from the Front Plane (sketch x = X, y = Y)
+    assert ext.SelectByID2("Front Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for y in SENS_Y:
+        sm.CreateCircleByRadius(0, (MID_H - y) * M, 0, SENS_HOLE_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None, "sensor holes"
+    f.Name = "Sensor holes 3.2"
+    for side, sx in ((1, SENS_SCREW_X), (-1, -SENS_SCREW_X)):       # the boards' screw pilots: blind, from the seat face inwards
+        blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, SENS_PILOT_Z0, SENS_SEAT_Z,
+                [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
+    if not lower:   # the receiver board's J3 (6 pins at X 4.0, soldered on the LED side, 1.8 out) crosses the parting face: its top
+                    # pin (0.5 above it) needs a notch in this part's seat (its +Z block is the -Z one in use), run into the flange channel
+        cut("J3 top pin notch", MID_H - 1.5, MID_H, rects=[(SENS_CHANNEL_W / 2, SENS_SEAT_Z - 2.2, 5.5, SENS_SEAT_Z + 0.5)])
+    if lower:
+        p = MOTOR_PITCH / 2
+        screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
+        # slots: the motor slides +-MOTOR_ADJ towards the idler (X) to set the pinion's mesh with the 48 teeth
+        cut("Motor pilot slot", 0, DECK_T, polys=[slot_x(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4, MOTOR_ADJ)])
+        cut("Motor screw slots M3", 0, DECK_T, polys=[slot_x(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
+        cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_x(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
+        boss("Motor stiffening walls", DECK_T, MID_H, polys=[MOTOR_RIBS])
+        # back stiffening rib (user, by hand in SolidWorks 2026-11-20, taken over here): an L-shaped wall from the deck's
+        # underside to the parting face, from the back flange along the outside of the motor's end wall to the deck's -Z end
+        boss("Back stiffening rib", 0, MID_H, polys=[BACK_RIB])
+        # idler's M5 bolt: block under its head, slot +-MOTOR_ADJ towards the disc's pivot (Z) to set the 12 teeth's mesh
+        boss("Idler bolt block", DECK_T, IDLER_BLOCK_Y, rects=[IDLER_BLOCK_RECT])
+        cut("Inner bearing pocket (625)", IDLER_BLOCK_Y - BRG_W, IDLER_BLOCK_Y, circles=[(IDLER_X, -IDLER_Z, BRG_OD + BRG_FIT)])
+        cut("Hole under the bearing", 0, IDLER_BLOCK_Y - BRG_W, circles=[(IDLER_X, -IDLER_Z, BRG_HOLE)])
+        # the holder's two legs: countersunk M3 from the chamber side through the deck into the legs
+        cut("Holder screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in HOLDER_LEGS])
+        cut("Holder screw heads (countersunk M3)", DECK_T - 1.8, DECK_T, circles=[(x, z, 6.4) for x, z in HOLDER_LEGS])
+        boss("Vibrator ring", DECK_T, DECK_T + VIB_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
+        ca, sa = math.cos(math.radians(VIB_WIRE_ANGLE)), math.sin(math.radians(VIB_WIRE_ANGLE))
+        gap = [(VIB_X + r * ca - t * sa, VIB_Z + r * sa + t * ca)
+               for r, t in ((VIB_D / 2 - 1.5, -VIB_WIRE_W / 2), (VIB_RING_OD / 2 + 0.5, -VIB_WIRE_W / 2),
+                            (VIB_RING_OD / 2 + 0.5, VIB_WIRE_W / 2), (VIB_D / 2 - 1.5, VIB_WIRE_W / 2))]
+        cut("Vibrator wire gap", DECK_T, DECK_T + VIB_H, polys=[gap])
+        boss("Controller board posts", DECK_T, DECK_T + PCB_POST_H, rects=PCB_POSTS)
+        cut("Controller board screw pilots M3", 0, DECK_T + PCB_POST_H, circles=[(x, z, PILOT_D) for x, z in PCB_HOLES])
+        cut("Prototype Hall stand screw pilot M3", 0, DECK_T, circles=[(HALL_HOLE_X, 0, PILOT_D)])
+        boss("Battery tray posts", DECK_T, TRAY_Y, rects=[sq(x, z, PCB_POST) for x, z in TRAY_POSTS])
+        cut("Battery tray screw pilots M3", DECK_T, TRAY_Y, circles=[(x, z, PILOT_D) for x, z in TRAY_POSTS])
+    model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
+    assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
+    sm.InsertSketch(True)
+    for z in (-WALL_HOLE_Z, WALL_HOLE_Z):
+        sm.CreateCircleByRadius(z * M, (WALL_HOLE_Y_LOWER if lower else (DECK_T + MID_H) / 2) * M, 0, WALL_HOLE_D / 2 * M)
+    sm.InsertSketch(True)
+    f = fm.FeatureCut4(False, False, False, 1, 1, 0, 0, False, False, False, False, 0, 0,
+                       False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
+    assert f is not None
+    f.Name = "Wall screw holes"
+    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {HOLDER_LEGS[1][1] - 6 if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+
+elif PART == "idler":         # V1 retrofit: 48 + 12 teeth, plain 5 mm bore on the turning M5 bolt. As printed: the 48 teeth on
+                              # the bed (outer face), the 12 teeth on top (towards the deck in use)
+    L = IDLER_S1 - IDLER_S0
+    big = IDLER_S1 - IDLER_BIG_S0
+    pts, rf, ra = gear(Z_BIG)
+    boss("48 teeth", 0, big, polys=[pts])
+    pts12, _, _ = gear(Z_PINION)
+    boss("12 teeth", big, L, polys=[pts12])
+    cut("Bore 5", 0, L, circles=[(0, 0, IDLER_BORE)])
+    finish("idler", f"X,Z +-{ra} Y 0..{L:.2f}")
+
+elif PART == "idler_spacer":  # V1 retrofit: tube on the M5 bolt, inner bearing's inner ring to the idler (turns with them)
+    boss("Tube", 0, IDLER_SPACER_L, circles=[(0, 0, IDLER_SPACER_D), (0, 0, PIVOT_D)])
+    finish("idler_spacer", f"X,Z +-{IDLER_SPACER_D / 2} Y 0..{IDLER_SPACER_L}")
+
+elif PART == "idler_spacer_outer":   # V1 retrofit: idler to the outer bearing's inner ring through the holder (user 2026-11-22)
+    boss("Spacer", 0, IDLER_OSPACER_L, circles=[(0, 0, IDLER_OSPACER_D), (0, 0, PIVOT_D)])
+    finish("idler_spacer_outer", f"X,Z +-{IDLER_OSPACER_D / 2} Y 0..{IDLER_OSPACER_L}")
+
+elif PART == "idler_holder":  # V1 retrofit: bridge over the idler holding its bolt's outer end; plan coordinates as mid_lower.
+                              # As printed: the plate's outer face on the bed (bearing pocket open there), the legs up (towards the deck in use)
+    top = HOLDER_T + HOLDER_S0
+    boss("Plate", 0, HOLDER_T, polys=[HOLDER_PLATE])
+    boss("Legs", HOLDER_T, top, rects=[sq(x, z, HOLDER_LEG) for x, z in HOLDER_LEGS])
+    cut("Outer bearing pocket (625)", 0, BRG_W, circles=[(IDLER_X, -IDLER_Z, BRG_OD + BRG_FIT)])   # outer face (user 2026-11-22)
+    cut("Hole for the washer", BRG_W, HOLDER_T, circles=[(IDLER_X, -IDLER_Z, BRG_HOLE)])
+    cut("Hole over the motor shaft", 0, HOLDER_T, circles=[(PINION_X, -PINION_Z, 6.0)])     # user 2026-11-22
+    cut("Leg screw pilots M3", top - 10.0, top, circles=[(x, z, PILOT_D) for x, z in HOLDER_LEGS])
+    finish("idler_holder", f"Y 0..{top:.2f}")
+
+elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
+    boss("Spacer", 0, RING_T, rects=[sq(0, 0, BLOCK)])
+    cut("Bolt hole", 0, RING_T, circles=[(0, 0, BOLT_D)])
+    finish("spacer", f"X,Z +-{BLOCK / 2} Y 0..{RING_T}")
+
+elif PART == "axle_spacer":   # on the M5 axle bolt between the coupling's end and a bearing's inner ring
+    boss("Spacer", 0, AXLE_SPACER_L, circles=[(0, 0, AXLE_SPACER_D), (0, 0, PIVOT_D)])
+    finish("axle_spacer", f"X,Z +-{AXLE_SPACER_D / 2} Y 0..{AXLE_SPACER_L}")
+
+elif PART == "cap":           # printed 50 mm pipe end (spigot) on a small plate + bearing pocket
+    boss("Plate", 0, CAP_T, polys=[CAP])
+    top = CAP_T + SHOULDER_H + SPIGOT_L
+    boss("Shoulder", CAP_T, CAP_T + SHOULDER_H, circles=[(0, 0, SHOULDER_OD), (0, 0, PIPE_ID)])
+    boss("Spigot", CAP_T + SHOULDER_H, top, circles=[(0, 0, PIPE_OD), (0, 0, PIPE_ID)])
+    model.ClearSelection2(True)                 # lead-in for the fitting's seal ring
+    assert ext.SelectByID2("", "EDGE", PIPE_OD / 2 * M, top * M, 0, False, 0, nothing(), 0)
+    f = fm.InsertFeatureChamfer(4, 1, SPIGOT_CHAMFER * M, math.radians(60), 0, 0, 0, 0)
+    assert f is not None, "chamfer"
+    f.Name = "Spigot lead-in"
+    cut("Bore", 0, CAP_T, circles=[(0, 0, PIPE_ID)])
+    boss("Bearing block", CAP_T, CAP_T + BRG_W, rects=[BRG_BLOCK])
+    cut("Bearing pocket", CAP_T, CAP_T + BRG_W, circles=[(PIVOT_X, 0, BRG_OD + BRG_FIT)])
+    cut("Axle spacer hole", 0, CAP_T, circles=[(PIVOT_X, 0, AXLE_HOLE_D)])
+    cut("Back bolt holes", 0, CAP_T, circles=BACK_HOLES)
+    finish("cap", f"X {BACK}..{BRG_BLOCK[2]} Z +-33 Y 0..{top}")
+
+elif PART == "bearing":       # 625: 5 x 16 x 5
+    boss("Bearing 625", 0, BRG_W, circles=[(0, 0, BRG_OD), (0, 0, BRG_ID)])
+    finish("bearing_625", f"X,Z +-{BRG_OD / 2} Y 0..{BRG_W}")
+
+elif PART == "pipe":          # HT DN50 pipe piece: plain end at Y 0, push-fit socket with its seal groove at the other end
+    y1, y2 = HT_SPIGOT_L, HT_SPIGOT_L + HT_SOCKET_L
+    od = HT_SOCKET_ID + 2 * HT_SOCKET_WALL
+    boss("Pipe", 0, y1, circles=[(0, 0, PIPE_OD), (0, 0, PIPE_ID)])
+    boss("Socket floor", y1 - HT_SOCKET_WALL, y1, circles=[(0, 0, od), (0, 0, PIPE_ID)])
+    boss("Socket", y1, y2, circles=[(0, 0, od), (0, 0, HT_SOCKET_ID)])
+    boss("Seal groove bulge", y1 + HT_SEAL_FROM - HT_SOCKET_WALL, y1 + HT_SEAL_FROM + HT_SEAL_L + HT_SOCKET_WALL,
+         circles=[(0, 0, HT_SEAL_OD), (0, 0, HT_SOCKET_ID)])
+    cut("Seal groove", y1 + HT_SEAL_FROM, y1 + HT_SEAL_FROM + HT_SEAL_L, circles=[(0, 0, HT_SEAL_ID)])
+    finish("pipe_ht50", f"X,Z +-{HT_SEAL_OD / 2} Y 0..{y2}")
+
+elif PART == "vibrator":      # vibration motor, a plain disc
+    boss("Vibration motor", 0, VIB_H, circles=[(0, 0, VIB_D)])
+    finish("vibrator", f"X,Z +-{VIB_D / 2} Y 0..{VIB_H}")
+
+elif PART == "magnet":
+    boss("Magnet", 0, MAG_T, circles=[(0, 0, MAG_D)])
+    finish("magnet", f"X,Z +-{MAG_D / 2} Y 0..{MAG_T}")
+
+elif PART == "ntc":           # film NTC as fitted: origin at JT's centre on the board's upper face (bed = the legs' ends under the board)
+    y0 = PCB_T + 0.4                            # legs through the board and 0.4 beyond
+    legs = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_LEG_T / 2, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
+    bends = [(-NTC_LEG_T / 2, z - NTC_LEG_W / 2, NTC_SIDE + 0.1, z + NTC_LEG_W / 2) for z in (-NTC_LEG_PITCH / 2, NTC_LEG_PITCH / 2)]
+    boss("Legs", 0, y0 + NTC_FILM_Y0 + 0.5, rects=legs)
+    boss("Leg bend to the film", y0 + NTC_FILM_Y0, y0 + NTC_FILM_Y0 + 0.5, rects=bends)
+    boss("Film standing in front of the tray", y0 + NTC_FILM_Y0, y0 + NTC_FLOOR + NTC_FILM_T,
+         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T, NTC_FILM_W / 2)])
+    boss("Film in the tray's channel, under the cell", y0 + NTC_FLOOR, y0 + NTC_FLOOR + NTC_FILM_T,
+         rects=[(NTC_SIDE, -NTC_FILM_W / 2, NTC_SIDE + NTC_FILM_T + NTC_IN, NTC_FILM_W / 2)])
+    finish("ntc", f"X {-NTC_LEG_T / 2}..{NTC_SIDE + NTC_FILM_T + NTC_IN:.2f} Z +-{NTC_FILM_W / 2} Y 0..{y0 + NTC_FLOOR + NTC_FILM_T:.2f}")
+
+elif PART == "controller_board":   # bare controller board for Altium, its TOP layer up (the mirror image of the board as mounted): outline and M3 holes
+    boss("Board", 0, PCB_T, rects=[(0, -PCB_W / 2, PCB_L, PCB_W / 2)])
+    cut("Holes M3", 0, PCB_T, circles=[(x - PCB_X0, -z, PCB_HOLE_D) for x, z in PCB_HOLES])
+    finish("controller_board", f"X 0..{PCB_L} Z +-{PCB_W / 2} Y 0..{PCB_T}", OUT_BOARDS, True)
+
+elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 holes, the LEDs' lead holes (2.54 apart, along X); LED side up
+    hw, hh = SENS_PCB_W / 2, SENS_PCB_H / 2
+    boss("Board", 0, SENS_PCB_T, rects=[(-hw, -hh, hw, hh)])
+    cut("Holes M3", 0, SENS_PCB_T, circles=[(SENS_SCREW_X, -SENS_SCREW_Y, 3.2), (-SENS_SCREW_X, SENS_SCREW_Y, 3.2)])
+    cut("LED lead holes", 0, SENS_PCB_T, circles=[(sx * 1.27, sy * y, 1.0) for y in SENS_Y for sy in (-1, 1) for sx in (-1, 1)])
+    finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
+
+elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
+    boss("Plate", 0, TRAY_T, rects=[TRAY_PLATE])
+    boss("Blocks at the cell's ends", TRAY_T, TRAY_T + BAT_T + 0.2, rects=TRAY_BLOCKS)
+    cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
+    cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
+    cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
+    x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
+    cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
+    cut("Red LED notch (D10 bent over, lying in it)", 0, TRAY_T, rects=[RED_LED_NOTCH])
+    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
+
+elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
+    boss("Clip", 0, CLIP_T, rects=[(TRAY_BLOCKS[0][0], TRAY[1], TRAY_BLOCKS[0][2], TRAY[3])])
+    cut("Screw holes M3", 0, CLIP_T, circles=[(x, z, 3.4) for x, z in CLIP_HOLES])
+    finish("battery_clip", f"X {TRAY_BLOCKS[0][0]}..{TRAY_BLOCKS[0][2]} Z +-{TRAY[3]} Y 0..{CLIP_T}")
+
+elif PART == "battery":       # Li-ion pouch cell, corner at X 0, Z 0
+    boss("Cell", 0, BAT_T, rects=[(0, 0, BAT_W, BAT_L)])
+    finish("battery", f"X 0..{BAT_W} Z 0..{BAT_L} Y 0..{BAT_T}")
+
+elif PART == "hall_board":    # KY-024 (prototype): board at Y 0..HALL_T, fork end at X 0, sensor ahead of it, trimmer on top
+    boss("Board", 0, HALL_T, rects=[(0, -HALL_W / 2, HALL_L, HALL_W / 2)])
+    boss("Sensor 49E on its leads", 0.05, 1.55, rects=[(-HALL_SENSOR_AHEAD - 1.5, -2, 0.5, 2)])
+    boss("Trimmer", HALL_T, HALL_T + 10, rects=[(10, -5, 20, 5)])
+    cut("Mounting hole", 0, HALL_T, circles=[(HALL_L - HALL_HOLE_FROM_END, 0, HALL_HOLE_D)])
+    finish("hall_board", f"X {-HALL_SENSOR_AHEAD - 1.5}..{HALL_L} Z +-{HALL_W / 2} Y 0..{HALL_T + 10}")
+
+elif PART == "hall_stand":    # prototype: carries the KY-024 at the magnet's height; one M3 x 16 through board and stand into the deck
+    x0 = HALL_PADS[1][0]      # plan X of the stand's front; part axes: X from there, Z as the plan
+    h = HALL_SEAT_Y - DECK_T
+    boss("Base", 0, STAND_BASE_T, rects=[(0, -HALL_W / 2, HALL_PADS[0][2] - x0, HALL_W / 2)])
+    boss("Pads under the board", STAND_BASE_T, h, rects=[(a - x0, b, c - x0, d) for a, b, c, d in HALL_PADS])
+    cut("Screw hole M3", 0, h, circles=[(HALL_HOLE_X - x0, 0, 3.4)])
+    finish("hall_stand", f"X 0..{HALL_PADS[0][2] - x0} Z +-{HALL_W / 2} Y 0..{h:.2f}")
