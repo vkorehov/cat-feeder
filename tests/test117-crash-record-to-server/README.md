@@ -1,6 +1,6 @@
 # test117: crash records reach the server at the first check-in
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test128, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test128, adapted to the feeder.
 
 A crash record (exception, watchdog hang, assert, stack overflow, malloc failure) is sent by the first firmware that reaches the server after it, with the build that wrote it (POST /v1/devices/<id>/crash over mTLS); the board clears it only once the server confirmed it. Nothing over BLE or USB.
 
@@ -37,20 +37,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Crash -> record at the server | **MISSING** | one check-in (test115) | after the console was back |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.87 / 7.87 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.38 s, shell +4.12 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 124 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | median 0.6 s from the console back to the record at the server, sent at the first check-in (`presence now`); top: that one check-in (test115's scan + join + DHCP + mTLS) | skill feeder-test-metrics 3 | % of the top |
+| Crash -> record at the server | 0.1 / 0.6 / 0.6 s (min / median / max of 2) after the console was back (2026-11-26) | one check-in (test115) | after the console was back |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4193 mV (`bat`), VDD min 3338 mV over 6 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Temperature BL616 die (start / peak / end) | BL616 die 34.5 / 34.5 / 33.9 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
 | Memory BL616 (start / min / end), leak | n/a: each step one crash and one reset (the heap starts fresh) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

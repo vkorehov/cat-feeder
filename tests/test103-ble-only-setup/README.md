@@ -1,6 +1,6 @@
 # test103: the whole setup over BLE alone, no USB
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test116, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test116, adapted to the feeder.
 
 A Feeder set up from the app on its cell, USB-C 1 unplugged by the relay box: the setup firmware asleep in PDS, advertising every 2 s; the app finds it, pairs, sets the network; the main firmware checks in. On battery the board has no console (USB-C 1 carries it): the phone's scan and the server tell its state. LEAKCAM's "erased on battery" step becomes "no user left on battery" (the server's 410): a console command cannot reach the cell.
 
@@ -38,20 +38,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3: one advertising period | found after the unplug |
-| Setup on battery: unplug -> found -> Done | **MISSING** | found: one advertising period (2 s) | Done: the user's battery exception |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.86 / 7.86 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.39 s, shell +4.11 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 108 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | found 3.9 s after the unplug = 1.9 advertising periods of 2 s (top: one); setup on the cell 14.1 s against the 15 s user limit (the cell is its one exception) (2026-11-26) | skill feeder-test-metrics 3: one advertising period | found after the unplug |
+| Setup on battery: unplug -> found -> Done | found 3.9 s after the unplug, 8.6 s after the user left (410 -> setup); app opened -> Done 14.1, 10.2 s (2026-11-26) | found: one advertising period (2 s) | Done: the user's battery exception |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4190 mV (`bat`), VDD min 3336 mV over 2 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem` + lwip on USB; the leak verdict n/a: each switch is a fresh boot (no heap carries over), on battery no console |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 26.8 / 27.2 / 27.2 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244828 / min 215144 / 244804 B, blocks 65 -> 66, deleted 0; leak: n/a, 2 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-26) | no leak, no TCP left | BL616 `mem` + lwip on USB; the leak verdict n/a: each switch is a fresh boot (no heap carries over), on battery no console |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

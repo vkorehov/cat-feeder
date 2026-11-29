@@ -1,0 +1,127 @@
+21:02:09 test105-ble-loss-recovery: 0 metric rows MISSING: none
+21:02:33 phone: app 11.7 s
+21:02:42 CHECK pass baseline: Done, the network stored 8.2 s
+21:02:58 fault at 'Paired. Sending the Wi-Fi settings'
+21:03:03 phone: app 12.7 s
+21:03:03 timeline: 1.8 s 'Enter your 2.4 GHz Wi-Fi name and password, t'; 3.5 s 'Connecting to 7C3E8262BA4F…'; 5.1 s 'Your phone now asks to pair with 7C3E8262BA4F'; 7.3 s 'Bluetooth was turned off. Turn it back on: th'; 8.7 s 'Done. Joined "VK".\nLast check-in: 21:03\nLast ' | states []
+   app 21:02:54.262 fast timing (bench)
+   app 21:02:54.629 phone c5bfc029b81e6453
+   app 21:02:54.637 screen status
+   app 21:02:54.862 screen setup
+   app 21:02:54.902 step 2: Plug the Feeder into the phone, or bring it near (on battery it can take up to 5 minutes).
+   app 21:02:54.905 usb watch on
+   app 21:02:54.943 scan on
+   app 21:02:55.077 setup row 7C3E8262BA4F power plug bars 4 rssi -25
+   app 21:02:55.077 found 7C3E8262BA4F id 7C3E8262BA4F creds 1
+   app 21:02:55.110 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:02:55.119 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:02:56.666 scan off
+   app 21:02:56.691 step 4: Connecting to 7C3E8262BA4F…
+   app 21:02:57.837 pairing PIN entered by the app
+   app 21:02:58.253 step 4: Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to type.
+   app 21:02:59.848 step 4: Paired. Sending the Wi-Fi settings…
+   app 21:03:00.087 step 4: The Feeder is now joining "VK" to check it (up to a minute).
+   app 21:03:00.315 step 4: Bluetooth was turned off. Turn it back on: the app reconnects to 7C3E8262BA4F to see what it did with 
+   app 21:03:01.004 step 4: Bluetooth was turned off. Turn it back on: the app reconnects to 7C3E8262BA4F to see what it did with 
+   app 21:03:01.863 lost link: 7C3E8262BA4F checked in on the new network: saved
+   app 21:03:01.878 step 5: Done. 7C3E8262BA4F joined "VK" and stored it. Another one? Plug it in or bring it near.
+   app 21:03:01.879 screen status
+   app 21:03:01.880 usb watch off
+   app 21:03:01.899 alert permissions all granted
+   app 21:03:01.912 default schedule 7C3E8262BA4F: one stored already
+   app 21:03:01.976 mine 7C3E8262BA4F: Last check-in: 21:03
+   app 21:03:01.976 Last feed: 20:57
+   app 21:03:01.976 Next feed: 22:00
+   app 21:03:01.980 row 7C3E8262BA4F wifi 1 red 0 bat 99 chg 1 name 7C3E8262BA4F · VK
+   app 21:03:02.029 mine 7C3E8262BA4F: Last check-in: 21:03
+   app 21:03:02.029 Last feed: 20:57
+   app 21:03:02.029 Next feed: 22:00
+21:03:09 CHECK pass phone Bluetooth off 4 s before the save: the fault happened (the app logged 'Paired. Sending the Wi-Fi settings') 
+21:03:09 CHECK pass phone Bluetooth off 4 s before the save: a result named 8.8 s: Done. Joined "<network>".
+Last check-in: 21:03
+Last feed: 20:57
+Next f
+21:03:09 CHECK pass phone Bluetooth off 4 s before the save: the app and the board agree app Done, board stored
+21:03:09 sample after phone Bluetooth off 4 s before the save {'bl_mem': (243396, 167740, 213744, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 428, 'bat': 4198, 'vdd': 3344, 'chg': 1, 'die': 42.8}
+21:03:25 fault at 'now joining'
+21:03:29 phone: app 12.0 s
+21:03:29 timeline: 1.8 s 'Enter your 2.4 GHz Wi-Fi name and password, t'; 3.3 s 'Connecting to 7C3E8262BA4F…'; 4.3 s 'Your phone now asks to pair with 7C3E8262BA4F'; 6.8 s 'Bluetooth was turned off. Turn it back on: th'; 8.7 s 'Done. Joined "VK".\nLast check-in: 21:03\nLast ' | states []
+   app 21:03:21.124 fast timing (bench)
+   app 21:03:21.512 phone c5bfc029b81e6453
+   app 21:03:21.521 screen status
+   app 21:03:21.784 screen setup
+   app 21:03:21.814 step 2: Plug the Feeder into the phone, or bring it near (on battery it can take up to 5 minutes).
+   app 21:03:21.839 usb watch on
+   app 21:03:21.882 scan on
+   app 21:03:22.028 setup row 7C3E8262BA4F power plug bars 4 rssi -30
+   app 21:03:22.029 found 7C3E8262BA4F id 7C3E8262BA4F creds 1
+   app 21:03:22.065 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:03:22.073 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:03:23.499 scan off
+   app 21:03:23.532 step 4: Connecting to 7C3E8262BA4F…
+   app 21:03:24.294 pairing PIN entered by the app
+   app 21:03:24.677 step 4: Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to type.
+   app 21:03:26.373 step 4: Paired. Sending the Wi-Fi settings…
+   app 21:03:26.607 step 4: The Feeder is now joining "VK" to check it (up to a minute).
+   app 21:03:27.152 step 4: Bluetooth was turned off. Turn it back on: the app reconnects to 7C3E8262BA4F to see what it did with 
+   app 21:03:27.796 step 4: Bluetooth was turned off. Turn it back on: the app reconnects to 7C3E8262BA4F to see what it did with 
+   app 21:03:28.690 lost link: 7C3E8262BA4F checked in on the new network: saved
+   app 21:03:28.697 step 5: Done. 7C3E8262BA4F joined "VK" and stored it. Another one? Plug it in or bring it near.
+   app 21:03:28.697 screen status
+   app 21:03:28.698 usb watch off
+   app 21:03:28.739 alert permissions all granted
+   app 21:03:28.741 default schedule 7C3E8262BA4F: one stored already
+   app 21:03:28.825 mine 7C3E8262BA4F: Last check-in: 21:03
+   app 21:03:28.825 Last feed: 20:57
+   app 21:03:28.825 Next feed: 22:00
+   app 21:03:28.829 row 7C3E8262BA4F wifi 1 red 0 bat 99 chg 1 name 7C3E8262BA4F · VK
+   app 21:03:28.879 mine 7C3E8262BA4F: Last check-in: 21:03
+   app 21:03:28.879 Last feed: 20:57
+   app 21:03:28.879 Next feed: 22:00
+21:03:36 CHECK pass phone Bluetooth off 4 s during the check: the fault happened (the app logged 'now joining') 
+21:03:36 CHECK pass phone Bluetooth off 4 s during the check: a result named 8.7 s: Done. Joined "<network>".
+Last check-in: 21:03
+Last feed: 20:57
+Next f
+21:03:36 CHECK pass phone Bluetooth off 4 s during the check: the app and the board agree app Done, board stored
+21:03:36 sample after phone Bluetooth off 4 s during the check {'bl_mem': (243396, 167740, 213724, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 432, 'bat': 4198, 'vdd': 3344, 'chg': 1, 'die': 43.2}
+21:03:52 fault at 'now joining'
+21:04:06 phone: app 21.6 s
+21:04:06 CHECK pass setup (now joining): the excepted wait within 23 s 17.7 s
+21:04:06 timeline: 1.9 s 'Enter your 2.4 GHz Wi-Fi name and password, t'; 3.3 s 'Connecting to 7C3E8262BA4F…'; 4.8 s 'Your phone now asks to pair with 7C3E8262BA4F'; 6.9 s 'The Feeder is now joining "VK" to check it (u'; 12.6 s 'Your phone now asks to pair with 7C3E8262BA4F'; 13.5 s 'The connection to 7C3E8262BA4F dropped. Recon'; 14.5 s 'Your phone now asks to pair with 7C3E8262BA4F'; 17.4 s 'The connection to 7C3E8262BA4F dropped: the a' | states []
+   app 21:03:48.166 fast timing (bench)
+   app 21:03:48.532 phone c5bfc029b81e6453
+   app 21:03:48.542 screen status
+   app 21:03:48.761 screen setup
+   app 21:03:48.789 step 2: Plug the Feeder into the phone, or bring it near (on battery it can take up to 5 minutes).
+   app 21:03:48.807 usb watch on
+   app 21:03:48.843 scan on
+   app 21:03:49.117 setup row 7C3E8262BA4F power plug bars 4 rssi -30
+   app 21:03:49.117 found 7C3E8262BA4F id 7C3E8262BA4F creds 1
+   app 21:03:49.149 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:03:49.158 step 3: Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and save.
+   app 21:03:50.559 scan off
+   app 21:03:50.586 step 4: Connecting to 7C3E8262BA4F…
+   app 21:03:51.653 pairing PIN entered by the app
+   app 21:03:51.870 step 4: Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to type.
+   app 21:03:53.657 step 4: Paired. Sending the Wi-Fi settings…
+   app 21:03:53.921 step 4: The Feeder is now joining "VK" to check it (up to a minute).
+   app 21:03:59.110 step 4: The connection to 7C3E8262BA4F dropped. Reconnecting to see what it did with the network…
+   app 21:04:00.498 step 4: Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to type.
+   app 21:04:00.584 step 4: The connection to 7C3E8262BA4F dropped. Reconnecting to see what it did with the network…
+   app 21:04:01.680 pairing PIN entered by the app
+   app 21:04:01.871 step 4: Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to type.
+   app 21:04:04.718 step 4 error: The connection to 7C3E8262BA4F dropped: the app cannot tell whether the network was stored. Keep
+   app 21:04:04.734 scan on
+   app 21:04:06.102 usb watch off
+   app 21:04:06.109 scan off
+21:04:08 CHECK pass the board reset during the check: the fault happened (the app logged 'now joining') 
+21:04:08 CHECK pass the board reset during the check: a result named 17.7 s: The connection to 7C3E8262BA4F dropped: the app cannot tell whether th
+21:04:08 CHECK pass the board reset during the check: the app and the board agree app cannot tell, board nothing stored
+21:04:08 sample after the board reset during the check {'bl_mem': (151948, 138660, 145588, 101, 73604, 17, 0), 'lwip': (0, 0, 17916, 0, 0, 0, 0), 'tdie': 371, 'bat': 4196, 'vdd': 3342, 'chg': 1, 'die': 37.1}
+21:04:08 sample after the setup firmware after the board reset during the check {'bl_mem': (151948, 138660, 145588, 101, 73604, 17, 0), 'lwip': (0, 0, 17916, 0, 0, 0, 0), 'tdie': 379, 'bat': 4196, 'vdd': 3344, 'chg': 1, 'die': 37.9}
+21:04:21 phone: app 11.8 s
+21:04:29 CHECK pass the board reset during the check: then a clean setup, Done 8.5 s
+21:04:30 sample after the cases {'bl_mem': (243392, 167740, 213720, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 402, 'bat': 4197, 'vdd': 3344, 'chg': 1, 'die': 40.2}
+21:04:30 CHECK pass restored: the main firmware with the bench network main
+21:04:30 test105-ble-loss-recovery: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

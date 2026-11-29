@@ -21,7 +21,7 @@ import urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "test-runner"))
 from harness import REPO, Run, bl, checks_summary   # noqa: E402
 from bench import bl_back, log   # noqa: E402
-from phone import (SERVER, board_id, firmware, hold_setup, intervals, register, release_setup,   # noqa: E402
+from phone import (SERVER, board_id, firmware, hold_setup, intervals, register, release_setup, unregister,   # noqa: E402
                    server_start, server_stop, to_firmware)
 
 # bounds 2-3x the expected (skill feeder-test-speed 6): a check-in at `presence now` with the 5 s interval ~5-10 s;
@@ -133,10 +133,11 @@ try:
         # the server down across the crash and the switch: neither firmware can send it; with the server back the
         # setup firmware's check-in (`switch_to_main now`) sends the main firmware's record, then hands over
         n0 = len(crashes())
+        unregister(dev)                          # hold_setup()'s first half, while the server still answers
         server_stop()
         try:
             reset_by("crash test")
-            at = hold_setup(dev)
+            at = to_firmware("setup", "switch_to_setup unused", 90)
             kept = rec() if firmware() == "setup" else None
             log("step 5: crashed in the main firmware; the setup firmware after", at, "s; it holds", kept)
         finally:

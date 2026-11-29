@@ -1,0 +1,10 @@
+20:08:14 test108-app-power-signal-icons: 0 metric rows MISSING: none
+20:08:28 CHECK pass the setup firmware on USB 8 s
+20:08:29 sample setup firmware on USB {'bl_mem': (151204, 137432, 121556, 108, 74320, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 313, 'bat': 4177, 'vdd': 3338, 'chg': 1, 'die': 31.3}
+20:08:31 CHECK pass USB power: the plug icon 1.4 s, row ('plug', 4, -32)
+20:08:31 CHECK pass signal as bars, matching the dB value 4 bars at -32 dBm
+20:08:36 CHECK pass long press on the bars: the dB value -32 dBm
+20:08:36 sample after the checks {'bl_mem': (151204, 137432, 121556, 108, 74320, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 332, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 33.2}
+20:08:46 CHECK pass end: the main firmware again 9 s
+20:08:46 sample end {'bl_mem': (243384, 166744, 213684, 66, 67124, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+20:08:46 test108-app-power-signal-icons: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

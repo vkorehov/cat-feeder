@@ -1,0 +1,28 @@
+19:59:02 test113-secure-server: 0 metric rows MISSING: none
+19:59:03 CHECK pass provisioned: tls_ca, tls_crt, tls_key in flash match .secrets/pki (length + CRC only) {'ca': (439, 'c6cb45bc'), 'crt': (455, '9fd082ab'), 'key': (121, '49905497')}
+19:59:04 sample after a check-in {'bl_mem': (243376, 167716, 213668, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+19:59:04 CHECK pass a check-in over TLS 1.3, ECDHE + AES-GCM tls: TLSv1.3 TLS1-3-AES-128-GCM-SHA256 in 306 ms, session heap 15916 B
+19:59:04 CHECK pass the boards' port: a client without a device certificate gets nothing 
+19:59:04 CHECK pass another device's certificate cannot report for this board (403) 403
+19:59:07 sample after a check-in {'bl_mem': (243376, 167716, 213668, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4179, 'vdd': 3338, 'chg': 1, 'die': 33.9}
+19:59:07 CHECK pass no clock: the check-in taken (dates not checked) and its X-Time sets the clock tls: TLSv1.3 TLS1-3-AES-128-GCM-SHA256 in 300 ms, no clock: dates not checked, session heap 15916 B; clock 1795888747 vs 1795888747
+19:59:10 sample after a refused check-in {'bl_mem': (243376, 167716, 213660, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+19:59:10 CHECK pass a clock in 2049 (past the certificates' end): the server's certificate refused, nothing sent ===================
+[id]   MAC Address     Key Len  VLan ID  Default      	Key Hexdump
+==========================  MAC Address =========================
+    MAC
+19:59:10 CHECK pass the refused session did not move the clock 2500000003
+19:59:13 sample after a check-in {'bl_mem': (243356, 167716, 213660, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4179, 'vdd': 3338, 'chg': 1, 'die': 34.1}
+19:59:13 CHECK pass no clock again: taken, the clock set from the verified answer clock 1795888753
+19:59:14 sample after a check-in {'bl_mem': (243356, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 350, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 35.0}
+19:59:16 sample after a check-in {'bl_mem': (243356, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+19:59:18 sample after a check-in {'bl_mem': (243356, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 343, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 34.3}
+19:59:19 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+19:59:21 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4178, 'vdd': 3338, 'chg': 1, 'die': 33.9}
+19:59:23 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 350, 'bat': 4179, 'vdd': 3338, 'chg': 1, 'die': 35.0}
+19:59:24 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 346, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 34.6}
+19:59:26 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4177, 'vdd': 3338, 'chg': 1, 'die': 34.1}
+19:59:28 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 345, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 34.5}
+19:59:30 sample after a check-in {'bl_mem': (243352, 167716, 213648, 67, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 353, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 35.3}
+19:59:30 CHECK pass 10 sessions: every one up, the heap kept (after the 1st vs the best of the last three) 10/10 up, free (243356, 213648) -> (243352, 213648)
+19:59:30 test113-secure-server: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

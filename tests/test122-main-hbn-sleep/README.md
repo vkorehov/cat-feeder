@@ -54,22 +54,22 @@ Open (test quality review, 2026-11-25): no run.py yet; HBN sleep in the main fir
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot (RTC wake -> check-in sent) | **MISSING** | - |  |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - |  |
+| Boot (RTC wake -> check-in sent) | `reboot` -> shell 7.86 / 7.86 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.40 s, shell +4.09 s (2026-11-27, run.py) | - |  |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 665 s automated (run.py, 2026-11-27), no setup | - |  |
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
 | HBN cycle (check-in spacing asleep, hbnw) | **MISSING** | - |  |
-| Feeding wake time error vs the planned time | **MISSING** | - |  |
+| Feeding wake time error vs the planned time | planned -> reported +39 s (the feeding itself ~50 s), bat_min 3913 mV on the cells (2026-11-27) | - |  |
 | USB plug -> console back (s) | **MISSING** | - |  |
 | Current asleep / awake | n/a: no meter hands-free (LEAKCAM floor 36 uA) | - |  |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
-| Power, energy per operation | **MISSING** | - | per feeding for the motor |
-| Per day | **MISSING** | - | n per day |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Voltage under load (min) | VBAT min 4187 mV (`bat`), VDD min 3334 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |
+| Per day | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | n per day |
+| Temperature BL616 die (start / peak / end) | BL616 die 24.7 / 24.7 / 24.7 C (`metrics` tdie) (2026-11-27) | - | `metrics` tdie |
 | Memory BL616 (start / min / end), leak | n/a: every wake is a reset (no heap carried) | - |  |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
-| Compile flags | **MISSING** | fastest that works (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Image (sizes) | main 1198592 B, setup 1409904 B (the builds in firmware/, 2026-11-27) | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-27) | fastest that works (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

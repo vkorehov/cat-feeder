@@ -1,6 +1,6 @@
 # test004: the red LED D10 on IO21 - polarity, current, seen from the board's edge, off at rest, its two rhythms
 
-Status: **partly run 2026-11-25: lights and both rhythms seen** (written 2026-11-25). Low level (one part), on the main firmware's console (no test
+Status: **pass 2026-11-27: lights and both rhythms seen (2026-11-25); current and brightness: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one part), on the main firmware's console (no test
 firmware, user 2026-11-25); the rhythm's timing by the bench phone's camera (assisted). run.py open (`led` exists since 2026-11-25). Bring-up order 4: the simplest output, before anything that moves.
 
 The circuit (V1 schematic = git bad6f9c electronics/BUZZ.SchDoc + WIFI.SchDoc, netlist checked 2026-11-25): U11.37

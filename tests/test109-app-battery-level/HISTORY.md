@@ -4,7 +4,10 @@ Earlier runs, superseded findings and obstacles, newest first. Current state: RE
 
 ## Runs
 
-None yet.
+### Automated run 2026-11-27 (run.py, 79 s): pass
+
+10/10 checks pass.
+
 
 ## Obstacles
 

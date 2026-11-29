@@ -33,11 +33,11 @@ def plain(s):
 
 def session(secs=10, no_clock=False):
     """a check-in now; its TLS line (tls: <version> <suite> in N ms[, no clock...], session heap N B) or the refusal,
-    read to the check-in's end ([WCHK] check of ...: state) so the answer's X-Time is in before the clock is read
+    read to the check-in's end ([WIFI_CHK] check of ...: state) so the answer's X-Time is in before the clock is read
     (a clock read right after the tls line raced the answer)"""
     want = r"tls: (TLSv\S+ \S+ in \d+ ms, no clock[^\n]*|[^\n]*(refused|handshake)[^\n]*)\n" if no_clock else \
         r"tls: (TLSv\S+ \S+ in \d+ ms[^\n]*|[^\n]*(refused|handshake)[^\n]*)\n"
-    out = plain(bl("presence now", secs, "(?s)" + want + r".*?\[WCHK\] check of [^\n]*state 0x"))
+    out = plain(bl("presence now", secs, "(?s)" + want + r".*?\[WIFI_CHK\] check of [^\n]*state 0x"))
     m = re.search(r"tls: (TLSv\S+) (\S+) in (\d+) ms(, no clock: dates not checked)?, session heap (\d+) B", out)
     r.tcp_check("a check-in" if m else "a refused check-in")   # no connection left either way (5b)
     return m, out

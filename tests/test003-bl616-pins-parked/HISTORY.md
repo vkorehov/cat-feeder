@@ -41,3 +41,5 @@ Written 2026-11-25 for the feeder.
 - 2026-11-25, board 7C3E8262BA4F (V1): **after a PDS sleep all nine parked outputs were high impedance.** Cause: PDS returns every pad's configuration
   to its reset default. Fix: board_pins_park() first in setup_sleep.c lp_exit() at every wake; checked with `pins`
   after an unplug / replug. Found only because `pins` was added for this test (the README had it as "to add").
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.
+- 2026-11-27, main 0.1+gc049ebf-dirty-202611270638, `pins`: LEVEL_ON (28), VMOT_EN (29), VIBRATOR_ON (30) outputs (oe 1, parked low by board_pins_park()), LEVEL0 (27) and the unnamed pins 25, 26, 31-34 with input and output off, no pull.

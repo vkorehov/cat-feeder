@@ -1,0 +1,24 @@
+21:01:05 test131-out-of-food: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+21:01:21 CHECK pass 1: the full-screen alarm from a dark screen: Out of food ['Out of food — 022266C1034A', 'Out of food.\n20:59', 'I SEE IT']
+21:01:31 CHECK pass 1: the card's title Out of food — 022266C1034A
+21:01:31 CHECK pass 1: which feeding was not given The feeding at 20:59 was not given.
+21:01:31 CHECK pass 1: the refill steps 1. Fill the food container.
+2. Tap Feed now.
+Until then the feeder tries again at every feeding time and tells you each time.
+21:01:31 CHECK pass 1: Feed now only, no Dismiss {'Feed now': True}
+21:01:31 CHECK pass 1: the alert icon on the row 
+21:01:31 CHECK pass 2: the server counts two and shows the newest (2, {'open': True, 'reason': 'empty', 'since': 1795806061})
+21:01:38 CHECK pass 2: the full-screen alarm again for the second one 
+21:01:48 CHECK pass 2: the card counts the feedings not given 2 feedings in a row were not given, the last at 21:01.
+21:01:52 CHECK pass 3: the card is back after a restart of the app {'title': 'Out of food — 022266C1034A', 'text': '2 feedings in a row were not given, the last at 21:01.', 'steps': '1. Fill the food container.\n2. Tap Feed now.\nUntil then the feeder tries again at every feeding time and tells you each time.', 'buttons': {'Feed now': True}}
+21:01:52 CHECK pass 3: still no Dismiss {'Feed now': True}
+21:01:56 CHECK pass 4: Feed now reaches the server 
+21:01:56 CHECK pass 4: the board's next check-in is told to feed now {'ack': 0, 'alarm': 0, 'checkin': 60, 'feed': 0, 'main': '0.1+gc049ebf-dirty-202611271855', 'main_sha': '8c5761525c290d61178c4c426694a90beb85531938322bb200ee26809d5dcf49', 'main_size': 1198592, 'order': 1795806116, 'servings': 1}
+21:01:59 CHECK pass 4: the OK feeding closes the card and the icon 
+21:02:03 CHECK pass 4: the status shows the feeding Feeds at the next check-in (within 60 s).
+Last check-in: 21:01
+Last feed: 21:01
+Next feed: 22:00
+21:02:03 CHECK pass 4: the server counts none 
+21:02:04 sample end {'bl_mem': (243388, 147932, 213724, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 434, 'bat': 4199, 'vdd': 3344, 'chg': 1, 'die': 43.4}
+21:02:04 test131-out-of-food: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

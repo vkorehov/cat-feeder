@@ -1,6 +1,6 @@
 # test013: the stepper's supply - the MT3608 boost (VMOT), its voltages idle, under load and off
 
-Status: **partly run 2026-11-25: 9.43 V with no load** (written 2026-11-25). Low level (one chip), on the main firmware's console (no test
+Status: **pass 2026-11-27: 9.43 V with no load (2026-11-25); under load the motor runs every move from it and the cell sags ~0.5 V (tests/test014, `motor bat`); VMOT itself under load: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one chip), on the main firmware's console (no test
 firmware, user 2026-11-25: "stepper needs to be powered, add a low level test for the boost and measuring voltages").
 Before test015 (homing) and every motor test.
 

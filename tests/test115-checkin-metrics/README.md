@@ -1,6 +1,6 @@
 # test115: every metric in every check-in
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test136 (its BL616 part), adapted to the feeder.
+Status: **pass 2026-11-27 (run.py; the reset cause after `reboot` is 00 on this chip, HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test136 (its BL616 part), adapted to the feeder.
 
 Every check-in is `POST /v1/poll?id=<id>` with a form of the board's metrics (firmware/bl616_common/metrics.c): USB power, die temperature, supply, uptime, boots, the reset cause, crashes, the heap, this check-in's Wi-Fi, the failed check-ins and switches since the last good one; plus `bat` and the slot versions. The server keeps the last (`GET /v1/devices/{id}` -> `metrics`) and appends each to FEEDER_METRICS (/home/pi/feeder-server/metrics.jsonl). LEAKCAM's AHT20, probe and K230 keys are not on the feeder.
 
@@ -39,22 +39,22 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Check-in Wi-Fi: scan + join + DHCP | **MISSING** | 6.73 s (LEAKCAM test100: scan 2.93 + join/DHCP 3.8) |  |
-| Sensor read | **MISSING** | - | the `metrics` command over the console |
-| Form size | **MISSING** | - |  |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.85 / 7.85 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.35 s, shell +4.13 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 98 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | scan + join + DHCP 911 ms against 6730 ms on the same radio = 739 % of the top speed | skill feeder-test-metrics 3 | % of the top |
+| Check-in Wi-Fi: scan + join + DHCP | scan 622 + join 239 + DHCP 50 = 911 ms (2026-11-26) | 6.73 s (LEAKCAM test100: scan 2.93 + join/DHCP 3.8) |  |
+| Sensor read | <= 165 ms (the whole `metrics` command over the console) | - | the `metrics` command over the console |
+| Form size | 160 B metrics | - |  |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4162 mV (`bat`), VDD min 3334 mV over 11 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 30.8 / 31.7 / 30.6 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244804 / min 215064 / 244804 B, blocks 66 -> 66, deleted 0; no leak (mem_leak.py, 10 snapshots); lwIP heap used 60 -> 60 B (max 4384), err 0, tcp seg err 0; TCP left after 9 network ops: none (2026-11-26) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

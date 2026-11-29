@@ -1,0 +1,16 @@
+18:00:59 test009-hall-sensor: 13 metric rows MISSING: Boot, reset -> BL616 shell (median / max), This part's boot share, Test run time, Speed against the top, On / off seen per cycle, both poles (of 8), Operate / release distance per pole (mm), Hand step: the person's change -> seen (s, max / mean), Voltage under load (min), Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, Features over the minimal image
+18:00:59 sample start {'bl_mem': (243424, 167768, 213748, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 524, 'bat': 4104, 'vdd': 3348, 'chg': 1, 'die': 52.4}
+18:00:59 CHECK pass at rest: `hall: off` in 5 reads [False, False, False, False, False]
+18:00:59 HAND STEP, now: round 1: hold the magnet with one face flat over U2, about 3 mm above (waiting 30 s)
+18:01:30 OBSTACLE hand step not done in 30 s: round 1: hold the magnet with one face flat over U2, about 3 mm above
+18:01:30 CHECK FAIL round 1, one face: `hall: on` 
+18:01:30 HAND STEP, now: round 1: take the magnet away, over 5 cm from U2 (waiting 30 s)
+18:01:30 hand step done in 0.1 s
+18:01:30 CHECK pass off held, no bounce (5 reads) [False, False, False, False, False]
+18:01:30 CHECK pass round 1, one face: `hall: off` again 
+18:01:30 sample round 1 one face {'bl_mem': (243416, 167768, 213748, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 509, 'bat': 4109, 'vdd': 3350, 'chg': 1, 'die': 50.9}
+18:01:30 stopped: a step failed (stop on any issue)
+18:01:30 sample end {'bl_mem': (243416, 167768, 213748, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 504, 'bat': 4108, 'vdd': 3348, 'chg': 1, 'die': 50.4}
+18:01:38 reboot: port gone 0.34 s, back 3.72 s, shell 7.80 s
+18:01:38 sample end {'bl_mem': (243396, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 506, 'bat': 4109, 'vdd': 3348, 'chg': 1, 'die': 50.6}
+18:01:38 test009-hall-sensor: FAIL; filled 13: Boot, reset -> BL616 shell (median / max), This part's boot share, Features over the minimal image, Test run time, Voltage under load (min), Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, On / off seen per cycle, both poles (of 8), Operate / release distance per pole (mm), Hand step: the person's change -> seen (s, max / mean), Speed against the top; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -1,0 +1,45 @@
+20:08:31 test119-presence-loss-ble: 0 metric rows MISSING: none
+20:09:02 phone: app 13.7 s
+20:09:02 setup <network> 9.4 s Done. Joined "<network>".
+Last check-in: 20:08
+Last feed: 18:51
+Next feed: 22
+20:09:09 CHECK pass stored: back in the main firmware 7 s
+20:09:09 CHECK pass start: set up from the app 9.4 s
+20:09:09 CHECK pass the board checks in every 5 s every 5 s
+20:09:09 CHECK pass present at the server 
+20:09:21 phone: scan 11.8 s
+20:09:21 CHECK pass present: the phone does not find the board (no BLE in the main firmware) None
+20:09:24 CHECK pass server down: failed contact 1, still the main firmware missed 1 of 3
+20:09:24 sample after failed contact 1 {'bl_mem': (243396, 165716, 213704, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 336, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 33.6}
+20:09:26 CHECK pass server down: failed contact 2, still the main firmware missed 2 of 3
+20:09:26 sample after failed contact 2 {'bl_mem': (243396, 165716, 213704, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4180, 'vdd': 3338, 'chg': 1, 'die': 33.1}
+20:09:35 CHECK pass server down: the 3rd failed contact -> the setup firmware (lost), advertising 9 s
+20:09:38 phone: scan 3.6 s
+20:09:38 CHECK pass server down: the phone finds the board at once 7C3E8262BA4F rssi -27 after 0.3 s
+20:09:56 BL616 port missing: the VM's USB controller reset (xhci unbind/bind)
+20:10:01 CHECK pass server back: the setup firmware's next check-in -> the main firmware 21 s
+20:10:01 CHECK pass server back: present at the server 21 s after the setup started
+20:10:03 CHECK pass server back: a check-in now ends 62:BA:4F Mask 00:00:00:00:00:00
+  BSSID 84:D8:1B:24:0A:3C Mask 00:00:00:00:00:00
+20:10:03 sample after the check-in with the server back {'bl_mem': (243376, 167740, 213700, 67, 67152, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4180, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+20:10:31 phone: app 20.3 s
+20:10:31 setup t117-gone 15.6 s Saved without checking. Stored "t117-gone"; tried at the next check-in
+20:10:31 CHECK pass network gone: saved without checking Saved without checking. Stored "t117-gone"; tried at the next check-in
+20:10:58 CHECK pass network gone: the setup firmware's check-in fails, it stays in setup in 0.1+gc049ebf-dirty-202611271705
+[36mbouffalolab />[0m[0m
+[0m[36mbouffalolab />[0m
+20:10:58 sample after the setup firmware's check-in on a missing network {'bl_mem': (151948, 138660, 145588, 101, 73604, 17, 0), 'lwip': (0, 0, 17916, 0, 0, 0, 0), 'tdie': 332, 'bat': 4182, 'vdd': 3342, 'chg': 1, 'die': 33.2}
+20:11:11 phone: app 13.4 s
+20:11:11 setup <network> 8.8 s Done. Joined "<network>".
+Last check-in: 20:11
+Last feed: 18:51
+Next feed: 22
+20:11:19 CHECK pass stored: back in the main firmware 8 s
+20:11:19 CHECK pass network gone: the phone sets the real network at once 8.8 s
+20:11:20 CHECK pass network back: present at the server 22 s after the setup started
+20:11:31 phone: scan 11.7 s
+20:11:31 CHECK pass network back: no BLE again None
+20:11:33 CHECK pass restored: the main firmware with the bench network main
+20:11:34 sample after the checks {'bl_mem': (242668, 156764, 213716, 68, 67852, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 346, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 34.6}
+20:11:34 test119-presence-loss-ble: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

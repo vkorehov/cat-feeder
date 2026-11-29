@@ -1,0 +1,33 @@
+20:06:35 test111-firmware-slot-switch: 0 metric rows MISSING: none
+20:06:36 sample start {'bl_mem': (243368, 166616, 213684, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 322, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 32.2}
+20:06:36 start firmware main, slot (0, 113, 113) PIN stored, network stored yes, heap 243368, crash: no record
+20:06:36 CHECK pass start: the main firmware in slot 0 main in (0, 113, 113)
+20:06:47 CHECK pass round 1 main->setup: the console back 7.6 s
+20:06:47 sample round 1 main->setup in 7.6 s: {'bl_mem': (151236, 137432, 121580, 107, 74296, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 326, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 32.6}
+20:06:47 round 1 main->setup in 7.6 s: firmware setup, slot (1, 114, 114) PIN stored, network stored yes, heap 151236, crash: no record
+20:06:47 CHECK pass round 1 main->setup: setup answers setup
+20:06:47 CHECK pass round 1 main->setup: the partition table's age +1 113 -> 114
+20:06:47 CHECK pass round 1 main->setup: settings the same in both firmwares 
+20:06:47 CHECK pass round 1 main->setup: the crash record readable, none no record
+20:06:55 CHECK pass round 1 setup->main: the console back 7.6 s
+20:06:56 sample round 1 setup->main in 7.6 s: {'bl_mem': (243372, 166620, 213704, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 326, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 32.6}
+20:06:56 round 1 setup->main in 7.6 s: firmware main, slot (0, 115, 115) PIN stored, network stored yes, heap 243372, crash: no record
+20:06:56 CHECK pass round 1 setup->main: main answers main
+20:06:56 CHECK pass round 1 setup->main: the partition table's age +1 114 -> 115
+20:06:56 CHECK pass round 1 setup->main: settings the same in both firmwares 
+20:06:56 CHECK pass round 1 setup->main: the crash record readable, none no record
+20:07:03 CHECK pass round 2 main->setup: the console back 7.8 s
+20:07:04 sample round 2 main->setup in 7.8 s: {'bl_mem': (151236, 137432, 121580, 107, 74296, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 318, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 31.8}
+20:07:04 round 2 main->setup in 7.8 s: firmware setup, slot (1, 116, 116) PIN stored, network stored yes, heap 151236, crash: no record
+20:07:04 CHECK pass round 2 main->setup: setup answers setup
+20:07:04 CHECK pass round 2 main->setup: the partition table's age +1 115 -> 116
+20:07:04 CHECK pass round 2 main->setup: settings the same in both firmwares 
+20:07:04 CHECK pass round 2 main->setup: the crash record readable, none no record
+20:07:12 CHECK pass round 2 setup->main: the console back 7.6 s
+20:07:12 sample round 2 setup->main in 7.6 s: {'bl_mem': (243376, 165640, 213708, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 325, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 32.5}
+20:07:12 round 2 setup->main in 7.6 s: firmware main, slot (0, 117, 117) PIN stored, network stored yes, heap 243376, crash: no record
+20:07:12 CHECK pass round 2 setup->main: main answers main
+20:07:12 CHECK pass round 2 setup->main: the partition table's age +1 116 -> 117
+20:07:12 CHECK pass round 2 setup->main: settings the same in both firmwares 
+20:07:12 CHECK pass round 2 setup->main: the crash record readable, none no record
+20:07:12 test111-firmware-slot-switch: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -1,6 +1,6 @@
 # test106: the app's screens, status block and pending list
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test135, adapted to the feeder.
+Status: **pass on the feeder 2026-11-27 (run.py, 47 of 47 checks, board 7C3E8262BA4F, the Pi)** (written 2026-11-25): copied from LEAKCAM test135, adapted to the feeder.
 
 android/APP.txt: the screens Feeders / Feeder setup / Change Wi-Fi / Schedule, the three-lines menu, the action row + status block, the next check-in in every status, the server's pending list, Setup for new devices only, the last board deleted -> Setup. LEAKCAM's photo, video, leak alert and media links are not on the feeder.
 
@@ -37,20 +37,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Slowest user-facing step | **MISSING** | - | 15 s the most a person waits |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.85 / 7.85 s (median / max of 1); slowest: port gone 0.38 s, enumerated +3.39 s, shell +4.08 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 338 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | slowest user-facing step 26.0 s against the 15 s a person waits (target 10 s) = 173 % of the budget | skill feeder-test-metrics 3 | % of the top |
+| Slowest user-facing step | open Schedule 26.0 s; empty -> setup 15.0 s, board -> Feeders 1.3 s, status list 0.3 s, open Change Wi-Fi 15.0 s, change Wi-Fi 3.6 s, open Schedule 26.0 s, Feed now 19.1 s, open History 18.7 s, delete -> setup 15.0 s (2026-11-26) | - | 15 s the most a person waits |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4196 mV (`bat`), VDD min 3342 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
 | Temperature BL616 die (start / peak / end) | n/a: no board | - | `metrics` tdie |
 | Memory BL616 (start / min / end), leak | n/a: no board | no leak | BL616 `mem`; mem_leak.py over >= 8 |
 | Image (sizes) | n/a: the app only | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
 | Compile flags | n/a: the app only | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

@@ -32,3 +32,4 @@ Written 2026-11-25 for the feeder.
   (beep.c), the README corrected.
 - 2026-11-25, board 7C3E8262BA4F (V1): **a quick net lookup written on the spot printed wrong net names** (the wrong column of the ODB++ component
   file: "J5.1 RED_LED"). Caught before use; the nets were then read from the raw lines (pad -> net number -> name).
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

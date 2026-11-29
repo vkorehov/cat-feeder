@@ -6,6 +6,14 @@ Written 2026-11-25 for the feeder (no LEAKCAM original).
 
 ## Runs
 
+### Automated run 2026-11-27 (run.py, 71 s): **FAIL**
+
+Not a failure of the part: the batch asked for the hand step (the beams) and nobody was at the bench; the step was
+verified by hand before (README Status). Batches skip this test since (run_tests.py).
+
+3/4 checks pass. Failed: pass 1: Q1 covered -> only LEVEL0 blocked (not seen in 60 s).
+
+
 - 2026-11-25 ~21:30-21:42 UTC, board 7C3E8262BA4F (V1), main 0.1+gb1a15e0-dirty-202611252131, USB power, both sensor
   boards on their cables on the bench (hand-soldered THT parts), room light. By hand, not run.py.
   All free, 3 x `level`: ambient (emitters off) 3199 mV on all four, lit 77-79 / 62-64 / 56-58 / 66-68 mV (LEVEL0..3):
@@ -24,6 +32,8 @@ Written 2026-11-25 for the feeder (no LEAKCAM original).
 
 ## Obstacles
 
+- hand step not done in 60 s: pass 1: cover phototransistor Q1 (LEVEL0, the 20 % beam) with a finger, leave the others free (2026-11-27, automated run)
+
 - 2026-11-25, board 7C3E8262BA4F (V1): **the documents and the firmware had the beam order upside down** (LEVEL0 = 80 %, the top beam). Found
   when the user covered the beams in the chamber's filling order and they answered LEVEL0, 1, 2, 3. Two files had
   disagreed all along (electronics/README.md "Q1 sees the highest", pcb_holes_stack.py "LEVEL0 = lowest in the
@@ -38,3 +48,4 @@ Written 2026-11-25 for the feeder (no LEAKCAM original).
   before the user covered the sensors (a wait on it was also interrupted). Fix: a 10 min reading started, the
   sequence repeated. About 2 s per reading: one line per stage only.
 - 2026-11-25, board 7C3E8262BA4F (V1): before the boards were plugged in the four inputs float (different values at every read): not a result.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

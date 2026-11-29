@@ -1,0 +1,32 @@
+19:49:35 test103-ble-only-setup: 0 metric rows MISSING: none
+19:49:53 CHECK pass the setup firmware setup
+19:49:53 CHECK pass no network stored 
+19:49:53 phone: relay 0.1 s (http), error write failed
+19:49:55 phone: relay 1.5 s (http)
+19:49:55 relay box: unplugged (unplug USB-C 1 (the cell stays in))
+19:50:01 phone: scan 6.2 s
+19:50:01 CHECK pass unplugged: the phone finds the board asleep rssi -32, 6.2 s
+19:50:21 phone: app 20.1 s
+19:50:21 CHECK pass unplugged: set up from the app on battery (PIN, no dialog) 16.3 s, pairing 
+19:50:21 CHECK pass unplugged: the main firmware present at the server 0 s after Done
+19:50:33 phone: scan 12.3 s
+19:50:33 CHECK pass configured, on battery: silent (8 s scan) None
+19:50:40 phone: scan 6.9 s
+19:50:40 CHECK pass battery start: the phone finds the setup firmware (410 -> setup on the cell) rssi -27, 6.9 s
+19:51:12 phone: app 31.5 s
+19:51:12 CHECK pass battery start: set up from the app on battery (PIN, no dialog) 27.9 s, pairing 
+19:51:12 CHECK pass battery start: the main firmware present at the server 0 s after Done
+19:51:12 phone: relay 0.2 s (http)
+19:51:12 relay box: plugged (plug USB-C 1 back in)
+19:51:18 CHECK pass USB back in: the board's own plug edge 
+19:51:18 CHECK pass USB back in: the main firmware main
+19:51:18 CHECK pass USB back in: the network stored 
+19:51:30 phone: scan 12.0 s
+19:51:30 CHECK pass USB back in: silent None
+19:51:30 CHECK pass USB back in: present at the server 18 s after the plug
+19:51:32 CHECK pass USB back in: a check-in now ends ======  MAC Address =========================
+    MAC 7C:3E:82:62:BA:4F Mask 00:
+19:51:32 sample after the main firmware's check-in {'bl_mem': (243400, 165784, 213712, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 310, 'bat': 4190, 'vdd': 3336, 'chg': 1, 'die': 31.0}
+19:51:32 CHECK pass restored: the main firmware with the bench network main
+19:51:32 sample after the run {'bl_mem': (242640, 165784, 213712, 69, 67864, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 310, 'bat': 4190, 'vdd': 3334, 'chg': 1, 'die': 31.0}
+19:51:33 test103-ble-only-setup: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

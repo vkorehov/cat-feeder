@@ -1,6 +1,9 @@
 # test012: the vibration motor - on, off, current, the flyback, never left on
 
-Status: **partly run 2026-11-25: one pulse, it spins** (written 2026-11-25). Low level (one function), on the main firmware's console (no test
+Status: **dropped 2026-11-26** (user: the stepper alone shakes the granules enough, "eliminate vibration from code"): the
+firmware has no `vib` command and the feeding cycle does not use the motor any more; IO30 is only parked low
+(tests/test003). One 500 ms pulse spun it on 2026-11-25. The text below is the test as written for the removed
+command (written 2026-11-25). Low level (one function), on the main firmware's console (no test
 firmware, user 2026-11-25). The feeding cycle runs it during fill and empty (DESIGN.md 11, tests/test017).
 
 The circuit (V1 schematic VIBRATOR.SchDoc, checked 2026-11-25): JB2 pin 2 to VBAT, pin 1 to Q6's drain (AO3400A,

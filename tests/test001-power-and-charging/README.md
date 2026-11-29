@@ -1,6 +1,6 @@
 # test001: power and charging - the rails with no firmware, the charger with the 604050 cell, its NTC, USB-C CC
 
-Status: **partly run 2026-11-25, pass so far** (written 2026-11-25). From LEAKCAM test001, which passed 2026-10-25 on the same charger and
+Status: **pass 2026-11-27: every rail in band, charge start and end seen (2026-11-25); hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). From LEAKCAM test001, which passed 2026-10-25 on the same charger and
 regulator. Low level, **before any firmware** (the BL616 blank or not yet started): meter readings only. Bring-up
 order 1 (tests/README.md "Low level").
 
@@ -58,6 +58,8 @@ step; the user's OK for a meter in the cell lead.
    0.75 V at 25 C; convert to C with the NTC's B value); VBAT = BAT + 150..270 mV; the input current on the USB meter
    = 0.80-0.98 A (ICHG) + the board's (step 2) within 60 s while BAT is between 3.0 and 4.1 V (a PC port that gives
    only 0.5 A: the input limit is the port's, record it and use the PD charger for step 4).
+   (Steps 3-4's current readings are not taken on the feeder: LEAKCAM's are cited, see Result; D1's on / off and the
+   BAT voltages still are.)
 4. **The charge to the end:** from the PD charger (C-to-C) the input current every 10 min (the user reads the USB
    meter and writes it down, or a USB meter with a log): constant ~0.9 A, then the CV taper with BAT at 4.20 V
    (4.16-4.23 V); **termination**: D1 goes off when the charge current falls to ~89 mA (the input back to the board's
@@ -99,7 +101,9 @@ Partly run, board 7C3E8262BA4F (V1), 2026-11-25; every value measured is in its 
 
 Charging restarted at BAT 4.10 V and terminated (D1 off) with `bat` 4167 mV. PGOOD reads 0 mV on the chip's own ADC with USB in and its edges wake the board; a meter on that node read 2.0-2.4 V, unexplained, not a fault.
 
-Open: steps 1, 6, 8 skipped (user); the charge and termination currents (no USB meter, the cell too full); CC2 after a flip at the board's end did not move on the meter (both orientations enumerate).
+The charge and termination currents are not measured on the feeder (user 2026-11-26: the same as LEAKCAM, no need to test): the same charger settings (U1 BQ24072, ISET R7 1 k, ILIM R5 1.5 k), measured there 0.94 A on the USB meter = 0.89 A into the cell, the full set current (LEAKCAM tests/test001, 2026-10-21).
+
+Open: steps 1, 6, 8 skipped (user); CC2 after a flip at the board's end did not move on the meter (both orientations enumerate).
 
 ## Metrics
 
@@ -111,11 +115,11 @@ C1.1); current: USB meter in USB-C 1 VBUS; the cell lead only with the user's OK
 | Boot, reset -> BL616 shell (median / max) | n/a: no firmware in this test (the BL616's first boot is test002) | - | |
 | This part's boot share | n/a: no firmware; the rails' ramp cannot be timed without an oscilloscope (bench limit) | floor image | |
 | Test run time | **MISSING** | - | the charge (step 4) apart: hours |
-| Speed against the top | **MISSING** | ICHG 890 mA (R7 1 k) | the measured charge current as % of the set one |
+| Speed against the top | n/a: not measured on the feeder (user 2026-11-26: the same as LEAKCAM, no need to test): the same charger settings (U1 BQ24072, ISET R7 1 k, ILIM R5 1.5 k), measured there 0.94 A on the USB meter = 0.89 A into the cell, the full set current (LEAKCAM tests/test001, 2026-10-21) | ICHG 890 mA (R7 1 k) | the measured charge current as % of the set one |
 | Resistance to GND unpowered: VUSB, BAT, VBAT, 3V3_SLEEP, VMOT; CC1, CC2 | **MISSING** | > 1 k; CC 5.1 k +- 5 % | step 1 |
 | Rails on the cell: BAT, VBAT, 3V3_SLEEP, VMOT, VUSB, PGOOD, BAT_SENSE (V) | **MISSING** | 3V3_SLEEP 3.20-3.40 V; BAT_SENSE = BAT / 2 +- 2 % | step 2 |
 | Rails on USB: VUSB, VBAT - BAT, 3V3_SLEEP, PGOOD, TS (V; room C) | **MISSING** | VBAT - BAT 150-270 mV; TS 0.30-2.1 V | step 3 |
-| Charge current (A) from the PC port and the PD charger; input limit seen | **MISSING** | 0.80-0.98 A; I_in <= 1.07 A | step 3, 4 |
+| Charge current (A) from the PC port and the PD charger; input limit seen | n/a: not measured on the feeder (user 2026-11-26: the same as LEAKCAM, no need to test): the same charger settings (U1 BQ24072, ISET R7 1 k, ILIM R5 1.5 k), measured there 0.94 A on the USB meter = 0.89 A into the cell, the full set current (LEAKCAM tests/test001, 2026-10-21) | 0.80-0.98 A; I_in <= 1.07 A | step 3, 4 |
 | Termination: BAT (V), the time to D1 off (h:mm), from which BAT | **MISSING** | 4.16-4.23 V; < 6.3 h | step 4 |
 | TS open -> charge stops (s), D1 state; 10 k fixed: charges | **MISSING** | <= 2 s, D1 stays on | step 6 |
 | 3V3_SLEEP min at the unplug under charge (V) | **MISSING** | >= 3.20 V | step 9, meter min hold |

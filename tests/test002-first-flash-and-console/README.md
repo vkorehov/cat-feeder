@@ -1,6 +1,6 @@
 # test002: first flash through PR1 and the console, then flashes over USB-C, the device ID, the main firmware by OTA
 
-Status: **partly run 2026-11-25: flashed and running, run.py not run** (written 2026-11-25). From LEAKCAM test002, which passed 2026-10-25 through the same PR1
+Status: **pass 2026-11-27 (run.py, board 7C3E8262BA4F)** (written 2026-11-25). From LEAKCAM test002, which passed 2026-10-25 through the same PR1
 pads. Low level: the first flash of a blank BL616 by hand (BOOT strap + EN tap), then the setup firmware's console;
 run.py covers the repeatable part (steps 5-7 and 9: ID, version, slot, a flash over USB-C, reboots). Bring-up order 2.
 
@@ -88,23 +88,23 @@ Open: run.py's steps (repeated flashes, timings).
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | ~5.5 s | step 9, `r.reboot()`: port gone / enumerated / shell |
-| This part's boot share | **MISSING** | floor image | |
-| Test run time | **MISSING** | - | first flash by hand apart |
-| Speed against the top | **MISSING** | 204 KB/s (LEAKCAM, the ROM's 2 Mbaud link) | the flasher's write rate |
-| EN tap -> ROM 349b:6160 on USB (s) | **MISSING** | 2 s (bound 20 s) | step 3 |
-| `make flash`: total, flasher write (KB/s), flash -> console back (s); first and over USB-C | **MISSING** | console <= 20 s | steps 4, 7 |
-| Device ID: USB serial = setup port = BLE name | **MISSING** | one ID | step 6 |
-| `make publish` -> main firmware running from slot 0 (s) | **MISSING** | - | step 8 |
-| Current idle / during (min / avg / peak) | **MISSING** | - | USB meter: blank chip, ROM, setup idle |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.83 / 7.87 s (median / max of 8); slowest: port gone 0.36 s, enumerated +3.42 s, shell +4.10 s (2026-11-27, run.py) | ~5.5 s | step 9, `r.reboot()`: port gone / enumerated / shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | |
+| Test run time | 96 s automated (run.py, 2026-11-27), no setup | - | first flash by hand apart |
+| Speed against the top | n/a: the flasher printed no rate (flash.log) (2026-11-27) | 204 KB/s (LEAKCAM, the ROM's 2 Mbaud link) | the flasher's write rate |
+| EN tap -> ROM 349b:6160 on USB (s) | n/a: by hand (step 3), not in run.py | 2 s (bound 20 s) | step 3 |
+| `make flash`: total, flasher write (KB/s), flash -> console back (s); first and over USB-C | over USB-C 27.1 s total, console back 3.1 s after, main again 0.1 s (2026-11-27); first flash through PR1: by hand | console <= 20 s | steps 4, 7 |
+| Device ID: USB serial = setup port = BLE name | USB serial 7C3E8262BA4F (2026-11-27); setup port and BLE name: by hand (step 6) | one ID | step 6 |
+| `make publish` -> main firmware running from slot 0 (s) | n/a: by hand (step 8), not in run.py | - | step 8 |
+| Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB meter: blank chip, ROM, setup idle |
+| Voltage under load (min) | VBAT min 4125 mV (`bat`), VDD min 3340 mV over 10 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: flashing runs on USB power | - | |
 | Per day | n/a: flashing is not a daily operation | - | |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | each reboot a fresh heap: no leak verdict |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | |
-| Compile flags | **MISSING** | fastest that works (rule) | |
-| Features over the minimal image | **MISSING** | floor image | |
+| Temperature BL616 die (start / peak / end) | BL616 die 38.1 / 38.1 / 34.8 C (`metrics` tdie) (2026-11-27) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244032 / min 215080 / 244804 B, blocks 69 -> 66, deleted 0; no leak (mem_leak.py, 10 snapshots); lwIP heap used 60 -> 60 B (max 4384), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-27) | no leak, no TCP left | each reboot a fresh heap: no leak verdict |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-27) | slot 0 2 MB, slot 1 1.41 MB | |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-27) | fastest that works (rule) | |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays | |
 
 ## Boot time

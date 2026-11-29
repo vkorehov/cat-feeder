@@ -1,6 +1,6 @@
 # test108: the app shows the board's power and signal as icons
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test129, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test129, adapted to the feeder.
 
 The setup firmware advertises its USB power in the flags byte (bit 1) and the battery in 20 mV steps; the Setup list's row shows the battery icon (green on USB power), the signal as 1-4 bars (>= -60 dBm 4, >= -70 3, >= -80 2, else 1), the dB value on a long press ("dbm <n>" in the log).
 
@@ -34,20 +34,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Each change -> its icon | **MISSING** | 15 s a person waits (target 10 s) |  |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.88 / 7.88 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.37 s, shell +4.14 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 51 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | slowest icon 1.4 s against the 15 s a person waits (target 10 s) = 9 % of the budget | skill feeder-test-metrics 3 | % of the top |
+| Each change -> its icon | plug 1.4 s (app open / unplug -> the row's icon) (2026-11-26) | 15 s a person waits (target 10 s) |  |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4153 mV (`bat`), VDD min 3338 mV over 3 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 30.9 / 31.6 / 31.6 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 151284 / min 121628 / 244804 B, blocks 107 -> 66, deleted 0; leak: n/a, 3 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-26) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

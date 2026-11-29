@@ -1,6 +1,6 @@
 # test015 motor homing: the Hall home seen tripped and released from both sides, the clearance
 
-Status: **planned, not run** (written 2026-11-25). Low level (one function), run on the **main firmware** through its
+Status: **pass 2026-11-27: steps 1, 2, 4, 5, 6 (5 again on the 40 / 300 ramp: 10 of 10, -9 .. +7 steps), both end ribs and the travel limits; step 3 dropped; the count ~20 steps off after 3 swings on the new ramp (to watch); step 7 (magnet covered): hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one function), run on the **main firmware** through its
 USB console: no separate test firmware (user, 2026-11-25: "we will not use separate test firmware, we will make them
 in main firmware").
 
@@ -39,7 +39,7 @@ Rules this test proves (DESIGN.md, Motor and homing; user 2026-11-25):
 
 Constants the test produces for the firmware: `HOME_DIR` (+1 or -1: the step sign that moves from the upper-open side
 towards the centre, i.e. closes the upper valve), `HOME_CLEAR_STEPS` (from home, the steps that always take the magnet
-off the sensor, with headroom), `HOME_WINDOW_STEPS` (how wide "on" is), `HOME_SEARCH_STEPS` (the longest search before
+off the sensor, with headroom), `HOME_WINDOW_STEPS` (how wide "on" is), `HOME_BLIND_STEPS` (the longest search before
 "not found").
 
 ## Steps
@@ -47,13 +47,14 @@ off the sensor, with headroom), `HOME_WINDOW_STEPS` (how wide "on" is), `HOME_SE
 1. **Direction.** From the centre (home by hand: discs closed, `hall` = on), `motor move +200`, look into the pipe:
    which disc opened. Record the sign that opens the upper (hopper-side) disc: `HOME_DIR` is the opposite sign
    (moving with it from the upper-open side closes the upper valve). `motor move -200` back.
-2. **Edges from both sides at speed.** From the centre: `motor move -400`, then `motor move +800`, then `motor move
-   -400` (back to the centre). Each pass crosses the magnet: record edge on / edge off with their step counts in both
+2. **Edges from both sides at speed.** From the centre: `motor move -700`, then `motor move +1400`, then `motor move
+   -700` (the window is ~720 steps wide: 400 would not cross it) (back to the centre). Each pass crosses the magnet: record edge on / edge off with their step counts in both
    directions. 10 round trips.
    - Pass: every pass shows exactly one `on` and one `off` edge (no chatter, no missed edge), in both directions.
    - Record: the window width per direction (off - on), the spread (max - min) of each edge position over the 10 runs,
      and the hysteresis (the centre seen from + minus the centre seen from -).
-3. **Edges slow** (only to understand the lag, not used by the firmware): the same with `motor move` at 20 steps/s
+3. **Edges slow: DROPPED 2026-11-27** (a constant 20 steps/s stalled the motor part-way, 446 of 700 steps lost:
+   HISTORY.md; no move in the firmware runs that slowly). Was (only to understand the lag, not used by the firmware): the same with `motor move` at 20 steps/s
    (a rate argument for this step only) - 1 step per 50 ms sample. The difference between the slow and the 184 steps/s
    edges is the sampling lag; it must be <= 10 steps.
 4. **Clearance.** From home, the largest distance at which the sensor still read `on` in any run of step 2, in either
@@ -75,7 +76,7 @@ off the sensor, with headroom), `HOME_WINDOW_STEPS` (how wide "on" is), `HOME_SE
    `motor move` towards home only: the `on` edge must come at the same count as before the swings +- the step 2
    spread. A larger difference = steps lost (mesh slip, stall).
 7. **Search limit.** With the magnet taped over (or the arm off, no magnet), `motor home` must stop with `home not found`
-   after `HOME_SEARCH_STEPS` (the swing + clearance, ramped) and switch the motor off; it must not grind on the end
+   after `HOME_BLIND_STEPS` each way (rib to the window's edge, ramped) and switch the motor off; it must not grind on the end
    rib for long. Record the time.
 8. **Memory.** `mem` before step 2 and after step 6: no leak over the repeated moves.
 
@@ -87,9 +88,23 @@ Constants written into firmware/bl616_main and DESIGN.md.
 
 ## Result
 
-Not run.
+Partly run, board 7C3E8262BA4F (V1), 2026-11-26 (readings in HISTORY.md).
+- Step 1: `+` closes the upper disc: `HOME_DIR` +1.
+- Step 2: ten round trips at 184 steps/s, one edge on and one off in every pass. Window **~720 steps (43 deg at the
+  disc)**, each edge repeats within 10-23 steps; the same edge from the two directions differs by ~168 steps.
+- Constants set in motor.h: `HOME_CLEAR_STEPS` 600, `HOME_WINDOW_STEPS` 716, `HOME_OFF_STEPS` 960, `HOME_BLIND_STEPS` 1450.
+- Step 5 (5 starts x 5, 2026-11-26 evening; 5 x 3 before): home found in all 25, error -9 .. +5 steps, 6.1-15.5 s; also after a reset on the lower-open
+  side (the side of home is kept in flash since the lower disc was driven against its rib by a blind search).
+- Step 4 (19 towards +, 8 towards - over two runs): 600 steps from home always leave the sensor (off edge at 353-368
+  towards +, 510-528 towards -).
+- Step 6 (10 swings of +-1300): no steps lost (edge 346-347 before, 341-347 after).
+  At the full swing since the limits (3 swings -1700 .. +1440): none lost (edge 337 before, 345 after, home 4 steps
+  from the count).
+- 184 steps/s kept: by microphone 172-196 steps/s are within 1 dB, louder outside.
+- No leak, no crash record.
 
-Open (test quality review, 2026-11-25): no run.py yet; per-move bounds (steps / 184 steps/s + the ramps, x 2-3) not in the steps; memory only before / after (a `mem` per round trip, >= 8, for mem_leak.py); step 7's tape over the magnet is a hand step (`r.hand`, detected by `motor: home not found`); the current and energy per move not in the steps (section Battery energy).
+The - rib lies ~1750 steps from home (2026-11-26, HISTORY). Open: the + rib lies ~1486 steps from home, inside the 1584-step feed swing (where closed really is: by eye, with
+the user); step 7 (step 3 dropped); step 5's 40 runs and step 6's 10 swings at the full swing (3 done); run.py.
 
 ## Metrics
 

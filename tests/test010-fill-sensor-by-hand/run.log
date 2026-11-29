@@ -1,0 +1,17 @@
+18:01:44 test010-fill-sensor-by-hand: 17 metric rows MISSING: Boot, reset -> BL616 shell (median / max), This part's boot share, Test run time, Speed against the top, Free / covered mV per phototransistor (Q1..Q4), LED -> beam map (D2 D3 D5 D6 -> LEVELn), Ambient mV per beam (emitters off): room / dark / torch, Hand step: covered -> seen (s, max), Current idle / during (min / avg / peak), Voltage under load (min), Power, energy per operation, Per day, Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, Features over the minimal image
+18:01:44 sample start {'bl_mem': (243392, 167740, 213720, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 512, 'bat': 4111, 'vdd': 3350, 'chg': 1, 'die': 51.2}
+18:01:45 CHECK pass all four beams free, nothing covered (5 reads) [0, 0, 0, 0, 0]
+18:01:45 CHECK pass `level` answers with four beams and its read time [('0', '3199', '78'), ('1', '3199', '64'), ('2', '3199', '58'), ('3', '3199', '67')]
+18:01:45 ambient / lit per beam: [('0', '3199', '78'), ('1', '3199', '64'), ('2', '3199', '58'), ('3', '3199', '67')]
+18:01:45 HAND STEP, now: pass 1: cover phototransistor Q1 (LEVEL0, the 20 % beam) with a finger, leave the others free (waiting 60 s)
+18:02:45 OBSTACLE hand step not done in 60 s: pass 1: cover phototransistor Q1 (LEVEL0, the 20 % beam) with a finger, leave the others free
+18:02:45 CHECK FAIL pass 1: Q1 covered -> only LEVEL0 blocked not seen in 60 s
+18:02:45 HAND STEP, now: pass 1: uncover Q1 (waiting 60 s)
+18:02:46 hand step done in 0.2 s
+18:02:46 CHECK pass pass 1: Q1 uncovered -> all free 78 mV free
+18:02:46 sample pass 1 Q1 {'bl_mem': (243388, 167740, 213680, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 504, 'bat': 4116, 'vdd': 3348, 'chg': 1, 'die': 50.4}
+18:02:46 stopped: a step failed (stop on any issue)
+18:02:46 sample end {'bl_mem': (243388, 167740, 213680, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 501, 'bat': 4116, 'vdd': 3346, 'chg': 1, 'die': 50.1}
+18:02:54 reboot: port gone 0.36 s, back 3.8 s, shell 7.90 s
+18:02:54 sample end {'bl_mem': (243416, 167768, 213728, 65, 67120, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 508, 'bat': 4118, 'vdd': 3348, 'chg': 1, 'die': 50.8}
+18:02:54 test010-fill-sensor-by-hand: FAIL; filled 15: Boot, reset -> BL616 shell (median / max), This part's boot share, Features over the minimal image, Test run time, Current idle / during (min / avg / peak), Power, energy per operation, Per day, Voltage under load (min), Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, Speed against the top, Ambient mV per beam (emitters off): room / dark / torch, Hand step: covered -> seen (s, max); still MISSING 2: Free / covered mV per phototransistor (Q1..Q4), LED -> beam map (D2 D3 D5 D6 -> LEVELn); run in HISTORY.md - README Status/Result by hand

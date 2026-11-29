@@ -1,0 +1,17 @@
+20:07:17 test116-clock-without-ntp: 0 metric rows MISSING: none
+20:07:18 sample start {'bl_mem': (243380, 166744, 213676, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4178, 'vdd': 3328, 'chg': 1, 'die': 33.1}
+20:07:18 CHECK pass the server's answer to / (200) carries X-Time within 2 s of UTC X-Time 1795889238, off -0.5 s
+20:07:18 CHECK pass the server's answer to /v1/devices/bad (400) carries X-Time within 2 s of UTC X-Time 1795889238, off -0.6 s
+20:07:18 CHECK pass the BL616's clock: within 5 s of UTC off +1.4 s, set 0 times
+20:07:22 sample after two check-ins {'bl_mem': (243380, 166744, 213676, 66, 67128, 14, 0), 'lwip': (60, 4372, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4176, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+20:07:22 CHECK pass two check-ins later: set the same number of times (drift <= 5 s: no step) check-ins [1.618614912033081, 1.6135401725769043], set 0 -> 0, off +1.9 s
+20:07:25 CHECK pass 30 s off: the next check-in sets it back (within 2 s of UTC) check-in 2 s later, set 0 -> 1, off -0.9 s
+20:07:29 CHECK pass 3 s off: the next check-in leaves it (no step) set 1 -> 1, off +1.3 s
+20:07:39 reboot: port gone 0.36 s, back 3.77 s, shell 7.85 s
+20:07:39 CHECK pass after a reset: still within 5 s of UTC (kept on the RTC) off -0.7 s
+20:07:50 CHECK pass main -> setup (no user) setup
+20:07:51 CHECK pass in the setup firmware: within 2 s of UTC, no set needed off -0.0 s, set 0 times
+20:08:02 CHECK pass 30 s off in the setup firmware: its check-in set it, the main firmware reads it within 2 s of UTC main after 9 s, off +0.7 s
+20:08:06 CHECK pass no clock (0): the first check-in passes and sets it within 2 s of UTC check-in 2 s, set 0 -> 1, off -0.2 s
+20:08:06 sample after the check-in without a clock {'bl_mem': (243412, 166744, 213708, 65, 67104, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 327, 'bat': 4177, 'vdd': 3340, 'chg': 1, 'die': 32.7}
+20:08:08 test116-clock-without-ntp: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

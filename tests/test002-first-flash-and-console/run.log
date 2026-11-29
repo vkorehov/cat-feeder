@@ -1,0 +1,51 @@
+19:44:35 test002-first-flash-and-console: 0 metric rows MISSING: none
+19:44:35 sample start {'bl_mem': (243388, 167740, 213720, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4175, 'vdd': 3338, 'chg': 1, 'die': 33.1}
+19:44:35 CHECK pass start: `version` and `slot` name the same build ('main', '0.1+gc049ebf-dirty-202611271705') / ('main', '0.1+gc049ebf-dirty-202611271705')
+19:44:35 CHECK pass start: no crash record 
+19:44:35 CHECK pass start: device ID = 12 upper-case hex digits (USB serial) 7C3E8262BA4F
+19:44:35 CHECK pass the setup port exists (/dev/feeder-setup) 
+19:45:05 CHECK pass `make flash` over USB-C exits 0 within 180 s 30.3 s, flash.log
+19:45:09 CHECK pass the console back within 20 s of the flash's end 3.089104413986206
+19:45:09 CHECK pass after the flash: the setup firmware, or the main firmware it switched to main
+19:45:09 CHECK pass back in the main firmware within 90 s (the bench's start state) 0.0661611557006836
+19:45:09 CHECK pass after the flash: `version` and `slot` name the same build ('main', '0.1+gc049ebf-dirty-202611271705') / ('main', '0.1+gc049ebf-dirty-202611271705')
+19:45:09 CHECK pass after the flash: no crash record 
+19:45:09 CHECK pass after the flash: device ID = 12 upper-case hex digits (USB serial) 7C3E8262BA4F
+19:45:09 CHECK pass the device ID unchanged by the flash 7C3E8262BA4F -> 7C3E8262BA4F
+19:45:17 reboot: port gone 0.35 s, back 3.83 s, shell 7.94 s
+19:45:17 CHECK pass reboot 1: the shell back 7.937345743179321
+19:45:17 CHECK pass reboot 1: still the main firmware 
+19:45:17 sample reboot 1 {'bl_mem': (243400, 167768, 213760, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 326, 'bat': 4173, 'vdd': 3338, 'chg': 1, 'die': 32.6}
+19:45:25 reboot: port gone 0.36 s, back 3.77 s, shell 7.88 s
+19:45:25 CHECK pass reboot 2: the shell back 7.880296468734741
+19:45:25 CHECK pass reboot 2: still the main firmware 
+19:45:25 sample reboot 2 {'bl_mem': (243396, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 326, 'bat': 4174, 'vdd': 3338, 'chg': 1, 'die': 32.6}
+19:45:33 reboot: port gone 0.37 s, back 3.76 s, shell 7.91 s
+19:45:33 CHECK pass reboot 3: the shell back 7.91058349609375
+19:45:33 CHECK pass reboot 3: still the main firmware 
+19:45:33 sample reboot 3 {'bl_mem': (243392, 167740, 213712, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 330, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 33.0}
+19:45:41 reboot: port gone 0.34 s, back 3.72 s, shell 7.83 s
+19:45:41 CHECK pass reboot 4: the shell back 7.8254547119140625
+19:45:41 CHECK pass reboot 4: still the main firmware 
+19:45:41 sample reboot 4 {'bl_mem': (243392, 167740, 213720, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 330, 'bat': 4176, 'vdd': 3340, 'chg': 1, 'die': 33.0}
+19:45:49 reboot: port gone 0.36 s, back 3.76 s, shell 7.86 s
+19:45:49 CHECK pass reboot 5: the shell back 7.855098485946655
+19:45:49 CHECK pass reboot 5: still the main firmware 
+19:45:49 sample reboot 5 {'bl_mem': (243424, 167768, 213756, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 323, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 32.3}
+19:45:57 reboot: port gone 0.36 s, back 3.78 s, shell 8.00 s
+19:45:57 CHECK pass reboot 6: the shell back 7.998751163482666
+19:45:58 CHECK pass reboot 6: still the main firmware 
+19:45:58 sample reboot 6 {'bl_mem': (243412, 167768, 213744, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 321, 'bat': 4177, 'vdd': 3340, 'chg': 1, 'die': 32.1}
+19:46:06 reboot: port gone 0.37 s, back 3.8 s, shell 7.95 s
+19:46:06 CHECK pass reboot 7: the shell back 7.948341131210327
+19:46:06 CHECK pass reboot 7: still the main firmware 
+19:46:06 sample reboot 7 {'bl_mem': (243392, 167740, 213720, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4175, 'vdd': 3338, 'chg': 1, 'die': 33.9}
+19:46:13 reboot: port gone 0.34 s, back 3.85 s, shell 7.00 s
+19:46:13 CHECK pass reboot 8: the shell back 7.004682540893555
+19:46:13 CHECK pass reboot 8: still the main firmware 
+19:46:13 sample reboot 8 {'bl_mem': (243412, 167768, 213744, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 335, 'bat': 4177, 'vdd': 3340, 'chg': 1, 'die': 33.5}
+19:46:13 CHECK pass after 8 reboots: `version` and `slot` name the same build ('main', '0.1+gc049ebf-dirty-202611271705') / ('main', '0.1+gc049ebf-dirty-202611271705')
+19:46:13 CHECK pass after 8 reboots: no crash record 
+19:46:13 CHECK pass after 8 reboots: device ID = 12 upper-case hex digits (USB serial) 7C3E8262BA4F
+19:46:14 sample end {'bl_mem': (243412, 167768, 213744, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 328, 'bat': 4176, 'vdd': 3340, 'chg': 1, 'die': 32.8}
+19:46:14 test002-first-flash-and-console: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -1,0 +1,6 @@
+19:57:07 test107-app-presence-icons: 0 metric rows MISSING: none
+19:57:17 CHECK pass present: the Wi-Fi icon, not red 1 s, row (1, 0)
+19:57:47 CHECK pass presence gone (three missed check-ins): no Wi-Fi icon, the row red 30 s, row (0, 1)
+19:57:50 CHECK pass presence back: the Wi-Fi icon again, not red 3 s, row (1, 0)
+19:57:51 sample end {'bl_mem': (243388, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 335, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 33.5}
+19:57:51 test107-app-presence-icons: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

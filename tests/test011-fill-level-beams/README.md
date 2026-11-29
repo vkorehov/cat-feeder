@@ -1,6 +1,6 @@
 # test011: fill level - the four IR beams across the chamber, free and blocked
 
-Status: **planned, not run** (written 2026-11-25). Low level, on the main firmware's console (no test firmware, user
+Status: **pass 2026-11-27: one sweep by hand in the assembled feeder, order and levels as expected (free 57-78 mV, blocked 1953-3199 mV, threshold 1200); each beam alone and the ambient cases: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level, on the main firmware's console (no test firmware, user
 2026-11-25). The basis of the feeding cycle's fill and empty decisions (DESIGN.md 11, tests/test017).
 
 The circuit (V1 schematic and electronics/README.md, checked 2026-11-25): four IR emitters D2 D3 D5 D6 in series

@@ -94,7 +94,8 @@ def dump_until(pred, secs=5):
 
 def find(nodes, **kw):
     for n in nodes:
-        if all((n[k].startswith(v[:-1]) if v.endswith("*") else n[k] == v) for k, v in kw.items()):
+        # texts without their case: buttons are drawn in capitals on some themes
+        if all((n[k].lower().startswith(v[:-1].lower()) if v.endswith("*") else n[k].lower() == v.lower()) for k, v in kw.items()):
             return n
     return None
 
@@ -155,6 +156,9 @@ adb("shell", "settings", "put", "global", "feeder_phone_id", PHONE)
 log(f"phone {PHONE}, fake board {FAKE}, real board {REAL}")
 if REAL:
     unregister(REAL)            # a killed run's leftover
+for d in http("GET", f"/v1/phones/{PHONE}/devices")[1] or []:   # any board a killed run or a demo left under this id
+    if isinstance(d, dict):
+        unregister(d["id"])
 try:
     # 1. no boards -> Setup at once
     start()
@@ -185,8 +189,10 @@ try:
     n = dump()
     check("2: title Feeders", find(n, res="screen_title", text="Feeders"))
     check("2: the row shows serial · SSID", find(n, text=f"{FAKE} · TESTNET"))
-    check("2: the status text says the next check-in", "next check-in" in status_text(n), status_text(n))
-    row_change = (find(n, res="change_wifi") or {}).get("bounds")
+    check("2: the status: last check-in, last feed, next feed", re.fullmatch(r"Last check-in: \S+\nLast feed: none yet\nNext feed: .+", status_text(n)), status_text(n))
+    row_change = (find(n, res="feed_now") or {}).get("bounds")
+    check("2: the action row: Feed now, Schedule, the three dots", find(n, res="feed_now", text="Feed now") and
+          find(n, res="schedule") and find(n, desc="more actions*") and not find(n, res="change_wifi"))
     adb("logcat", "-c")
     wait_log(r"mine [0-9A-F]{12}")   # the next presence refresh: a scan would have started by now
     check("2: no Bluetooth scan on Feeders", "scan on" not in applog())
@@ -214,7 +220,12 @@ try:
     tap_on(text="Feeders")
     wait_log(r"screen status")
     adb("logcat", "-c")
-    tap_on(res="change_wifi")
+    tap_on(desc="more actions*")
+    n = dump_until(lambda n: find(n, text="Delete"), 3)
+    check("4: the three dots hold History, Change Wi-Fi, Delete",
+          [x["text"] for x in n if x["text"] in ("History", "Change Wi-Fi", "Delete")] == ["History", "Change Wi-Fi", "Delete"],
+          [x["text"] for x in n if x["text"]])
+    tap_on(text="Change Wi-Fi")
     t = wait_log(rf"screen change {FAKE}")
     check("4: Change Wi-Fi opens its own screen", t is not None)
     steps["open Change Wi-Fi"] = t if t is not None else USER_S
@@ -242,15 +253,15 @@ try:
     check("4: sent through the server, back on Feeders", t is not None and steps["change Wi-Fi"] < USER_S,
           f"{steps['change Wi-Fi']:.1f} s")
     st = status_text(dump_until(lambda n: "next check-in" in status_text(n)))
-    check("4: the note names the next check-in", re.search(r'takes "TESTNET2" at its next check-in \(', st), st)
+    check("4: the note names the next check-in", re.search(r'Takes "TESTNET2" at the next check-in \(', st) and FAKE not in st, st or [x["text"] for x in dump() if x["text"]])
 
     # 5. the pending list: the change waits, the check-in delivers it
     n = dump_until(lambda n: "Change Wi-Fi to" in (find(n, res="pending_list") or {}).get("text", ""))
     plist = (find(n, res="pending_list") or {}).get("text", "")
-    check("5: the pending list names the Wi-Fi change", re.search(r'1\. Change Wi-Fi to "TESTNET2"', plist), plist)
+    check("5: the pending list names the Wi-Fi change", re.search(r'1\. Change Wi-Fi to "TESTNET2"', plist), plist or [x["text"] for x in n if x["text"]])
     check("5: the action row did not move with the longer status",
-          (find(n, res="change_wifi") or {}).get("bounds") == row_change,
-          f"{row_change} -> {(find(n, res='change_wifi') or {}).get('bounds')}")
+          (find(n, res="feed_now") or {}).get("bounds") == row_change,
+          f"{row_change} -> {(find(n, res='feed_now') or {}).get('bounds')}")
     pend = [p["kind"] for p in device(FAKE).get("pending", [])]
     check("5: the server queued it", pend == ["wifi"], pend)
     a1 = checkin(FAKE)
@@ -272,9 +283,71 @@ try:
     check("6: Schedule opens its own screen", t is not None and steps["open Schedule"] < USER_S,
           f"{steps['open Schedule']:.1f} s" if t is not None else "not shown")
     n = dump_until(lambda n: find(n, text="22:00"), 3)
-    check("6: title Schedule", find(n, res="screen_title", text="Schedule"))
+    check("6: title Feeding schedule", find(n, res="screen_title", text="Feeding schedule"), [x["text"] for x in n if x["res"] == "screen_title"])
     check("6: the four default times", all(find(n, text=x) for x in ("07:00", "12:00", "17:00", "22:00")),
           [x["text"] for x in n if re.fullmatch(r"\d\d:\d\d", x["text"])])
+
+    check("6: Back returns to Feeders", (adb("shell", "input", "keyevent", "KEYCODE_BACK"), wait_log(r"screen status"))[1]
+          is not None)
+
+    # 7. Feed now: asked first, then in the pending list until the board's check-in takes it (DESIGN.md 9.1)
+    adb("logcat", "-c")
+    tap_on(res="feed_now")
+    n = dump_until(lambda n: find(n, res="message"), 3)
+    ask = (find(n, res="message") or {}).get("text", "")
+    check("7: Feed now asks first, naming the next check-in", re.search(rf"Feed one serving from {FAKE}\? It feeds at its "
+          r"next check-in \(", ask), ask)
+    tap_on(res="button2")                                   # Cancel: nothing asked
+    time.sleep(1)
+    check("7: Cancel asks the server nothing", "feed again" not in applog() and
+          [p["kind"] for p in device(FAKE).get("pending", [])] == [])
+    tap_on(res="feed_now")
+    t0 = time.time()
+    tap_on(res="button1")
+    t = wait_log(rf"feed again {FAKE}: 200")
+    steps["Feed now"] = time.time() - t0
+    check("7: Feed now reaches the server", t is not None and steps["Feed now"] < USER_S, f"{steps['Feed now']:.1f} s")
+    n = dump_until(lambda n: "Feed one serving" in (find(n, res="pending_list") or {}).get("text", ""))
+    plist = (find(n, res="pending_list") or {}).get("text", "")
+    check("7: the pending list names the feeding", re.search(r"1\. Feed one serving, asked ", plist), plist)
+    check("7: the status says when it feeds, without the feeder's ID", re.search(r"^Feeds at the next check-in", status_text(n)) and FAKE not in status_text(n), status_text(n))
+    check("7: Feed now is off while one waits", not (find(n, res="feed_now") or {}).get("enabled"))
+    a1 = checkin(FAKE)
+    check("7: the next check-in is told to feed now", a1.get("feed") == 0 and a1.get("servings") == 1, str(a1))
+    n = dump()
+    check("7: told to the board: Feed now stays off until the board says it fed", not (find(n, res="feed_now") or {}).get("enabled"))
+    # the board's acknowledgement: its report names the order it fed for (DESIGN.md 11.1); step 8's first History line
+    as_board(FAKE, f"/v1/devices/{FAKE}/feed", urllib.parse.urlencode(
+        {"result": "ok", "servings": 1, "steps": 1440, "fill_before": 3, "fill_after": 0, "at": int(time.time()),
+         "order": a1.get("order", 0)}).encode())
+    n = dump_until(lambda n: (find(n, res="feed_now") or {}).get("enabled"), USER_S)
+    check("7: acknowledged by the board: off the pending list, Feed now on again", (find(n, res="feed_now") or {}).get("enabled")
+          and "Feed one serving" not in (find(n, res="pending_list") or {}).get("text", ""))
+
+    # 8. the last feeding in the status, and the History screen: the board's reports, the newest first
+    as_board(FAKE, f"/v1/devices/{FAKE}/feed", urllib.parse.urlencode(
+        {"result": "empty", "servings": 0, "steps": 1440, "fill_before": 3, "fill_after": 0, "at": int(time.time()) + 1}).encode())
+    st = status_text(dump_until(lambda n: "failed" in status_text(n), USER_S))
+    check("8: the status names the last feeding and what failed", re.search(r"Last check-in: \S+\nLast feed: \S+ failed\. Out of food\.\nNext feed: ", st), st)
+    n = dump_until(lambda n: find(n, res="alarm_title"), 3)
+    check("8: the problem card says Out of food", find(n, res="alarm_title", text=f"Out of food — {FAKE}"),
+          [x["text"] for x in n if x["text"]])
+    adb("logcat", "-c")
+    tap_on(desc="more actions*")
+    t0 = time.time()
+    tap_on(text="History")
+    t = wait_log(rf"history {FAKE} read: 2")
+    steps["open History"] = time.time() - t0
+    check("8: History opens and reads the feedings", t is not None and steps["open History"] < USER_S,
+          f"{steps['open History']:.1f} s" if t is not None else "not read")
+    n = dump_until(lambda n: any(x["text"].endswith("· Fed") for x in n), 3)
+    lines = [x["text"] for x in n if " · " in x["text"] and x["res"] == ""]
+    check("8: title names the feeder", find(n, res="screen_title", text=f"Feedings of {FAKE}"))
+    check("8: two lines, the newest first", len(lines) == 2 and lines[0].endswith("· Out of food.") and
+          lines[1].endswith("· Fed"), lines)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    check("8: Back returns to Feeders", wait_log(r"screen status") is not None)
+    http("POST", f"/v1/devices/{FAKE}/clear")
 
     # 9. the last board deleted -> Setup
     start()

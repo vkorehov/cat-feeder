@@ -1,6 +1,6 @@
 # test114: the server drives the main firmware's check-in interval
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test108, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test108, adapted to the feeder.
 
 Every check-in answer carries `"checkin":<s>` (5 s - 1 h, the server's FEEDER_CHECKIN_S by default, the bench deploy 60 s); `PUT /v1/devices/<id>/intervals` changes it per device (0 = the default); the board takes it with its next check-in. LEAKCAM's leak-check interval is not on the feeder.
 
@@ -17,7 +17,7 @@ Main firmware: the check-in loop and its interval from the answer (kept in HBN R
 1. **The default:** `presence` says `check-in every 60 s` within 15 s of PUT 0.
 2. **Per device:** PUT 5 s, the check-in asked at once: the board on 5 s within 15 s; its next 3 check-ins 4-15 s apart
    (the server's last_seen_s, bound 30 s).
-3. **8 check-ins asked now** (`presence now`): each ends (`[WCHK]` line) within 10 s; after each `mem`: no TCP
+3. **8 check-ins asked now** (`presence now`): each ends (`[WIFI_CHK]` line) within 10 s; after each `mem`: no TCP
    connection left, lwIP err not rising; mem_leak.py over the 8: no leak.
 4. **Across a reset with the server down:** `reboot` (timed: the Boot row); `presence` shows 5 s within 10 s (the
    interval in HBN RAM, presence.c); the server back: the main firmware on 5 s within 30 s, a check-in ends, no TCP left.
@@ -37,20 +37,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3: one check-in | check-in asked -> ended |
-| Interval taken: PUT -> the board on it | **MISSING** | the next check-in, asked at once | and the check-in gaps |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.99 / 7.99 s (median / max of 1); slowest: port gone 0.38 s, enumerated +3.40 s, shell +4.21 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 51 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | check-in asked -> ended (`presence now` -> [WIFI_CHK]) min 1.41 / max 1.47 s over 8; the interval taken at the next check-in (top: at once, one check-in) (2026-11-26) | skill feeder-test-metrics 3: one check-in | check-in asked -> ended |
+| Interval taken: PUT -> the board on it | check-in 5 s taken 0.8 s after the PUT; check-ins then [7, 6] s apart (2026-11-26) | the next check-in, asked at once | and the check-in gaps |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4194 mV (`bat`), VDD min 3340 mV over 12 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 35.0 / 35.3 / 34.5 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244064 / min 215112 / 244812 B, blocks 68 -> 66, deleted 0; no leak (mem_leak.py, 11 snapshots); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 9 network ops: none (2026-11-26) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

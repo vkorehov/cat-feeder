@@ -67,24 +67,24 @@ Open (test quality review, 2026-11-25): no run.py yet; no restore step (the sche
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | port gone / enumerated / shell; longest step |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - |  |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 6.90 / 6.90 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.43 s, shell +3.09 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 588 s automated (run.py, 2026-11-27), no setup | - |  |
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
 | Feeding start error vs the planned time (s) | **MISSING** | - |  |
 | One serving's motor time (s) | **MISSING** | - |  |
 | Report -> push on the phone (s) | **MISSING** | - |  |
 | Feed again -> feeding started (s) | **MISSING** | - |  |
 | Offline record delivered after the server's restart (s) | **MISSING** | - |  |
-| Current idle / during (min / avg / peak) | **MISSING** | - | USB-C 1 VBUS meter; the motor's from the cell |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
-| Power, energy per operation | **MISSING** | - | per feeding for the motor |
-| Per day | **MISSING** | - | n per day |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem`; before / after (free, lowest, blocks), leak over the feedings |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
-| Compile flags | **MISSING** | fastest that works (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB-C 1 VBUS meter; the motor's from the cell |
+| Voltage under load (min) | VBAT min 4196 mV (`bat`), VDD min 3344 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |
+| Per day | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | n per day |
+| Temperature BL616 die (start / peak / end) | BL616 die 43.3 / 43.3 / 43.3 C (`metrics` tdie) (2026-11-27) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 243420 / min 213736 / 243420 B, blocks 65 -> 65, deleted 0; leak: n/a, 1 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-27) | no leak, no TCP left | BL616 `mem`; before / after (free, lowest, blocks), leak over the feedings |
+| Image (sizes) | main 1198592 B, setup 1409904 B (the builds in firmware/, 2026-11-27) | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-27) | fastest that works (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

@@ -6,6 +6,26 @@ Written 2026-11-25 for the feeder.
 
 ## Runs
 
+### Automated run 2026-11-27 (run.py, 99 s): pass
+
+31/31 checks pass. Each reboot starts a fresh heap: no leak verdict.
+
+
+### Automated run 2026-11-27 (run.py, 98 s): pass
+
+31/31 checks pass. Each reboot starts a fresh heap: no leak verdict.
+
+
+### Automated run 2026-11-27 (run.py, 100 s): pass
+
+31/31 checks pass. Each reboot starts a fresh heap: no leak verdict.
+
+
+### Automated run 2026-11-27 (run.py, 96 s): pass
+
+31/31 checks pass. Each reboot starts a fresh heap: no leak verdict.
+
+
 - 2026-11-25 20:50 EET, board 7C3E8262BA4F (V1, first board), first flash by `make flash` over USB-C 1 from the ROM
   (no BOOT: empty module flash): 37 s, every region's SHA read back = host, "All programming completed successfully";
   provision_pin + provision_tls stored (CA 439 B, certificate 455 B, key 121 B). The console after it: ffff:fee0

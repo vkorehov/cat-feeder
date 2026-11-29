@@ -103,8 +103,10 @@ try:
     t = utc()
     r.reboot()
     s3 = next_checkin(t, "main")
-    check("reboot: boots +1, up small, rst set", s3 and s3["metrics"]["boots"] == boots + 1 and s3["metrics"]["up"] < 30
-          and s3["metrics"]["rst"] not in ("00", 0),
+    # the firmware's own reset (`reboot`, a firmware switch) sets no bit of the chip's reset record on the BL616: 00,
+    # measured after every one of them (HISTORY.md); 08 the watchdog, 7d / 75 a power-on or a wake
+    check("reboot: boots +1, up small, rst 00 (the firmware's own reset)", s3 and s3["metrics"]["boots"] == boots + 1
+          and s3["metrics"]["up"] < 30 and s3["metrics"]["rst"] in ("00", 0),
           f"boots {boots} -> {s3['metrics']['boots']}, up {s3['metrics']['up']} s, rst {s3['metrics']['rst']}"
           if s3 else "none")
 

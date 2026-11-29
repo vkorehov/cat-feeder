@@ -1,0 +1,36 @@
+19:58:35 test110-multi-device: 0 metric rows MISSING: none
+19:58:40 CHECK pass the board has a device ID (its USB serial number) 7C3E8262BA4F
+19:58:53 CHECK pass no user: the setup firmware (410) 9.0 s
+19:59:05 phone: app 11.9 s
+19:59:05 CHECK pass setup Done 8.3 s
+19:59:05 CHECK pass pairing: the app entered the PIN, no PIN prompt on the phone dialog started 0x
+19:59:05 CHECK pass BLE advertisement = the device ID ['7C3E8262BA4F']
+19:59:05 CHECK pass no boards: the app opened on the setup screen None
+19:59:06 CHECK pass the app stores no list (the server's) no prefs
+19:59:06 CHECK pass the server lists the board for this phone, by its serial ['7C3E8262BA4F']
+19:59:13 CHECK pass server: the board online after the setup, the main firmware 7 s, main after 7 s
+19:59:14 CHECK pass the main firmware: a check-in now ends 62:BA:4F Mask 00:00:00:00:00:00
+  BSSID 84:D8:1B:24:0A:3C Mask 00:00:00:00:00:00
+19:59:15 sample after the main firmware's check-in {'bl_mem': (243392, 167740, 213676, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4180, 'vdd': 3340, 'chg': 1, 'die': 33.9}
+19:59:17 CHECK pass app: the board listed and online Last check-in: 19:59 | wifi 1 name 7C3E8262BA4F · VK
+19:59:17 CHECK pass app: the board's network shown (the SSID from its check-in) Last check-in: 19:59 | wifi 1 name 7C3E8262BA4F · VK
+19:59:19 CHECK pass app: second Feeder listed, not seen yet Last check-in: none yet | wifi 0 name 02F5140645F6
+19:59:21 CHECK pass app: second Feeder online after its check-in Last check-in: 19:59 | wifi 1 name 02F5140645F6 · t111-second
+19:59:21 CHECK pass app: second Feeder's network shown Last check-in: 19:59 | wifi 1 name 02F5140645F6 · t111-second
+19:59:21 CHECK pass app: the board still online next to it Last check-in: 19:59 | wifi 1 name 7C3E8262BA4F · VK
+19:59:37 CHECK pass app: second Feeder offline when it stopped Last check-in: 19:59 | wifi 0 name 02F5140645F6 · t111-second
+19:59:37 CHECK pass app: the board online throughout Last check-in: 19:59 | wifi 1 name 7C3E8262BA4F · VK
+19:59:46 phone: delete 8.5 s
+19:59:48 CHECK pass app: second Feeder deleted ['7C3E8262BA4F']
+19:59:48 CHECK pass app: the board still listed after the delete Last check-in: 19:59 | wifi 1 name 7C3E8262BA4F · VK
+19:59:48 CHECK pass server: this phone registered as a user (when it was issued the PIN) 1
+19:59:56 phone: delete 8.3 s
+19:59:56 CHECK pass server: the delete reached it first, no user left 0
+19:59:56 CHECK pass app: the board deleted {'found': True, 'more': True, 'menu': True, 'confirmed': True, 'ms_total': 4663, 't0_epoch_ms': 1795802392364}
+19:59:57 CHECK pass app: a deleted board stays out, also after a reopen []
+20:00:07 CHECK pass no user left: the board back in the setup firmware by itself (410) 10 s after the delete
+20:00:19 phone: app 12.1 s
+20:00:28 CHECK pass set up again after it: the main firmware main
+20:00:28 sample after the checks {'bl_mem': (243408, 156764, 213764, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 330, 'bat': 4179, 'vdd': 3326, 'chg': 1, 'die': 33.0}
+20:00:28 CHECK pass restored: the main firmware with the bench network main
+20:00:29 test110-multi-device: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

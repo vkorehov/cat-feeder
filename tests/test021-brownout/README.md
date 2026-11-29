@@ -1,8 +1,9 @@
 # test021: brown-out - a falling supply in place of the cell: where the 3V3_SLEEP rail and the BL616 give up, no flash damage
 
-Status: **planned, not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply).
-Low level, optional (user 2026-11-25: "if quick"), on the main firmware's console; **needs a variable bench supply**
-(LEAKCAM's bench had none: ask the user before planning a run). run.py open: the console on the supply needs USB-C 1
+Status: **partial 2026-11-27: the falling supply down to 2.55 V at the board over Wi-Fi (3V3 steady, no reset, the motor's limit found); the real stop under 2.55 V, the starts near the edge and the 20 brown-outs: not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply).
+Low level, on the main firmware's console; **wanted** (user 2026-11-26: "need to find lowest brownout voltage still",
+"can test on bench, instead of battery": the user's variable bench supply in place of the cell; it was optional, "if
+quick", on 2026-11-25). Its brown-out voltage sets tests/test129's shutdown threshold. run.py open: the console on the supply needs USB-C 1
 with VBUS cut and the data lines kept (relay K4 alone, tests/README.md Open). Bring-up order 21 (last).
 
 The circuit (V1 schematic = git bad6f9c electronics/POWER.SchDoc, netlist checked 2026-11-25): the cell on JB1 (1 GND,
@@ -16,6 +17,13 @@ main firmware start writes the boot guard's `main_starts` (DESIGN.md 3.3), easyf
 identity, and the partition table chooses the slot.
 
 ## Setup
+
+**Over Wi-Fi, no USB** (user 2026-11-26: "design test to communicate over wifi to board"): with the supply in place of
+the cell the test reads the board through its check-ins (`bat`, `vdd`, `up`, `boots`, `rst`, `crash` at the server,
+`GET /v1/devices/{id}`; interval 20 s by `PUT .../intervals`) and loads it with a serving (`POST .../feed-again`), as
+tests/test129 does: no VBUS-cut cable is needed. A missing check-in for 3 intervals = down; coming back, `boots` and
+`rst` tell a brown-out reset. The console (`evlog`, `provision`, `slot`, `crash`) is read afterwards with USB back. The
+lines below about USB-C 1 with VBUS cut are the older plan, kept as the fallback.
 
 - A variable bench supply (0-5 V, current limit 1 A) in place of the cell on JB1 (pin 2 +, pin 1 -), starting at
   3.70 V; a 10 k on JT (TS) as the NTC; the meter on VBAT (C15.1) and 3V3_SLEEP (C14.1 / PR1.6) with min/max hold.
@@ -54,7 +62,39 @@ intact and the board checks in.
 
 ## Result
 
-Not run.
+2026-11-27, the user's bench supply (limit 5 A) in place of the two cells on its clip leads, USB-C 1 out by the relay
+box, the board commanded and read over Wi-Fi alone (check-in every 10 s, one simulated serving per level ordered at
+the server, `presence batoff 2600` for the run, back to the default 3300 after it):
+
+| Supply's display (V) | Board at rest, `bat` (V) | Lowest in the serving's moves, `bat_min` (V) | Supply's peak current (A, user) | Serving | `home_err` (steps) |
+|---|---|---|---|---|---|
+| 4.0 | 3.974 | 2.884, 2.885 | 2.0-2.3 | ok, ok | -4, -5 |
+| 3.8 | 3.771 | 2.756 | - | ok | -7 |
+| 3.6 | 3.566 | 2.648 | 1.75 | reported ok | -15 |
+| 3.4 | 3.364 | 2.546 | 1.55 | reported ok; the user saw steps missed, then a complete stall | 0 |
+
+- **The supply's leads cost about 0.5 ohm** (1.09 V lost at about 2 A; nothing limited: 2.3 A against 5 A). The two
+  soldered cells: about 0.12 ohm (4.166 V at rest, 3.93 V in the move). The display's voltages are therefore not the
+  cells' rest voltages; the board's own `bat_min` is the number to judge by.
+- **The motor works to about 2.75 V at the board in the move, loses steps at 2.65 V, stalls at 2.55 V.** The supply's
+  current falls with the voltage (2.3 -> 1.55 A): the boost no longer holds the motor's voltage there.
+- `BAT_LOST_MV` 2500 (DESIGN 10) lies under the stall: it never tripped in the sweep.
+- **Open: the 3.4 V serving reported `ok` with `home_err` 0 while it stalled** - not reproduced on the console yet,
+  no cause named. Known from the code: `home_err` 0 also means "not checked" (a return that starts on the magnet
+  has no edge to check: a serving on USB power the same evening reported 0 too), and the moves after the close
+  (empty, rest) have no check until the next serving's homing. Since firmware ...2122 a return that never saw the
+  magnet reports `home_err` 9999 (`HOME_ERR_UNSEEN`) after the full homing found home; that path was not provoked
+  on the bench.
+- Not repeated on the simulated chamber (user, after the run); the lowest voltage that serves without a jam is
+  found with real granules (tests/test129).
+- **The electronics alone, no motor** (display 3.4 -> 2.6 V in 0.1 V steps, ~20 s each): a check-in at every step,
+  `bat` 3.364 / 3.262 / 3.164 / 3.057 / 2.957 / 2.855 / 2.753 / 2.651 / 2.551 V, **3V3 (`vdd`) 3.334-3.340 V at all of
+  them**, boots 1, no reset, no crash record. The board never gave up by itself down to 2.55 V; the firmware's
+  switch-off (set to 2600 mV for the run) ended it there: the last check-in, the server's state `shutdown` with the
+  alarm open, then silent; back at 4.0 V it stayed off (it wakes by the USB plug alone), and woke on the cells + USB.
+- Not reached: the voltage where the rail or the BL616 really stops (under 2.55 V: the console is needed to move the
+  switch-off lower, and USB cannot be in with the supply on the cell's terminals), the 20 brown-outs with the flash
+  check, the supply's current per voltage (50 mA awake at 4.0 V, user).
 
 ## Metrics
 
@@ -64,12 +104,12 @@ Not run.
 | This part's boot share | n/a: the brown-out adds no boot step | floor image | |
 | Test run time | **MISSING** | - | |
 | Speed against the top | n/a: a supply-limit check, no rate | skill feeder-test-metrics 3 | |
-| Input where 3V3_SLEEP leaves 3.20-3.40 V / falls below 2.5 V (V) | **MISSING** | below 2.5 V (the cell's protection) | step 2 |
+| Input where 3V3_SLEEP leaves 3.20-3.40 V / falls below 2.5 V (V) | not above 2.55 (3.334-3.340 V down to it); lower **MISSING** | below 2.5 V (the cell's protection) | step 2 |
 | Input where the BL616 stops / starts again (V) | **MISSING** | - | step 2, 3 |
-| Supply current at 3.7 / 3.0 / 2.5 / 2.0 V (mA) | **MISSING** | - | step 2 |
+| Supply current at 3.7 / 3.0 / 2.5 / 2.0 V (mA) | 50 awake at 4.0 V (user); the rest **MISSING** | - | step 2 |
 | After 20 brown-outs: slot table, settings CRCs, network, check-in | **MISSING** | all intact | step 4, 5 |
 | Current idle / during (min / avg / peak) | **MISSING** | - | the supply's meter |
-| Voltage under load (min) | **MISSING** | - | VBAT and 3V3_SLEEP min hold |
+| Voltage under load (min) | VBAT 2.546 V in a serving (stall); 3V3 3.334 V | - | VBAT and 3V3_SLEEP min hold |
 | Power, energy per operation | n/a: a fault condition, not an operation | - | |
 | Per day | n/a: as energy | - | |
 | Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |

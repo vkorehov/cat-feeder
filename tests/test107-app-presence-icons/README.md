@@ -1,6 +1,6 @@
 # test107: the app's Feeders row follows presence (Wi-Fi icon, red)
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test118, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test118, adapted to the feeder.
 
 The Feeders list's row for a board: the Wi-Fi icon while it is present at the server, the row red when it has no presence (offline after three missed check-ins). The app logs every redraw ("row <id> wifi 0|1 red 0|1"). No board: a fake Feeder checks in from the bench over mTLS. LEAKCAM's Bluetooth-icon steps are gone (its test firmware's `pt_ble adv`; the Feeders list has no Bluetooth icon).
 
@@ -33,9 +33,9 @@ Not run on the feeder yet.
 |---|---|---|---|
 | Boot, reset -> BL616 shell (median / max) | n/a: no board (a fake Feeder checks in from the bench) | - | `reboot` / a switch -> the shell |
 | This part's boot share | n/a: no board (a fake Feeder checks in from the bench) | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | one app refresh (10 s / 3) | a check-in -> the row back |
-| Each change -> its icon | **MISSING** | the server's 3 missed intervals + one app refresh | start, gone, back |
+| Test run time | 45 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | a check-in -> the row back 2.8 s against one app refresh (10 s / 3 = 3.3 s): 83 % (2026-11-26) | one app refresh (10 s / 3) | a check-in -> the row back |
+| Each change -> its icon | presence -> row: start 1.7 s, gone 29.9 s, back 2.8 s (check-in every 10 s, offline after three missed) (2026-11-26) | the server's 3 missed intervals + one app refresh | start, gone, back |
 | Current idle / during (min / avg / peak) | n/a: no board (a fake Feeder checks in from the bench) | - | USB-C 1 VBUS meter |
 | Voltage under load (min) | n/a: no board (a fake Feeder checks in from the bench) | - |  |
 | Power, energy per operation | n/a: no board (a fake Feeder checks in from the bench) | - |  |

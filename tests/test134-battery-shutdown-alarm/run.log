@@ -1,0 +1,15 @@
+20:25:19 test134-battery-shutdown-alarm: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+20:25:27 CHECK pass 1: the server's alarm: shutdown {'open': True, 'reason': 'shutdown', 'since': 1795803927}
+20:25:34 CHECK pass 1: the full-screen alarm from a dark screen names the case ['Feeder switched off: battery empty — 026F3A9E7800', 'It switched itself off: the battery is empty. Charge it with a USB-C charger.\n20:25', 'I SEE IT']
+20:25:44 CHECK pass 2: the card's title Feeder switched off: battery empty — 026F3A9E7800
+20:25:44 CHECK pass 2: when, and that it does not feed It switched itself off at 20:25 to protect the battery. It does not feed until it is charged.
+20:25:44 CHECK pass 2: how to charge, and what happens then 1. Plug a USB-C charger (any phone charger) into the feeder.
+2. It starts by itself and shows here again within a minute.
+3. Tap Feed now then, if a feeding was missed.
+A full charge takes about 1.5 hours.
+20:25:44 CHECK pass 2: nothing to tap {}
+20:25:44 CHECK pass 2: the alert icon on the row 
+20:25:44 steps 3-4 not judged: they need the test server's short watch times (FEEDER_LOCAL_SERVER)
+20:25:51 CHECK pass 5: its next check-in closes the card and the alarm {'open': False}
+20:25:53 sample end {'bl_mem': (243388, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 321, 'bat': 4177, 'vdd': 3338, 'chg': 1, 'die': 32.1}
+20:25:53 test134-battery-shutdown-alarm: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

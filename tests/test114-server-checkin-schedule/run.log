@@ -1,0 +1,31 @@
+19:55:08 test114-server-checkin-schedule: 0 metric rows MISSING: none
+19:55:09 sample start {'bl_mem': (242612, 157148, 213712, 69, 67876, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 353, 'bat': 4185, 'vdd': 3336, 'chg': 1, 'die': 35.3}
+19:55:09 CHECK pass default: check-in every 60 s (the bench server's) check-in every 60 s
+19:55:29 CHECK pass PUT checkin 5: the board on it at its next check-in (asked at once) 0.9 s after the PUT
+19:55:29 CHECK pass PUT checkin 5: check-ins 5 s + the check-in apart gaps [7, 6] s
+19:55:29 sample before the check-ins {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 337, 'bat': 4180, 'vdd': 3338, 'chg': 1, 'die': 33.7}
+19:55:31 CHECK pass check-in 1: ends within 10 s 1.5 s
+19:55:31 sample after check-in 1 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4184, 'vdd': 3340, 'chg': 1, 'die': 33.9}
+19:55:33 CHECK pass check-in 2: ends within 10 s 1.4 s
+19:55:33 sample after check-in 2 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 337, 'bat': 4183, 'vdd': 3338, 'chg': 1, 'die': 33.7}
+19:55:34 CHECK pass check-in 3: ends within 10 s 1.4 s
+19:55:34 sample after check-in 3 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 343, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 34.3}
+19:55:36 CHECK pass check-in 4: ends within 10 s 1.6 s
+19:55:36 sample after check-in 4 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4183, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+19:55:38 CHECK pass check-in 5: ends within 10 s 1.4 s
+19:55:38 sample after check-in 5 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 337, 'bat': 4184, 'vdd': 3340, 'chg': 1, 'die': 33.7}
+19:55:39 CHECK pass check-in 6: ends within 10 s 1.4 s
+19:55:40 sample after check-in 6 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 345, 'bat': 4183, 'vdd': 3340, 'chg': 1, 'die': 34.5}
+19:55:41 CHECK pass check-in 7: ends within 10 s 1.4 s
+19:55:41 sample after check-in 7 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 352, 'bat': 4184, 'vdd': 3340, 'chg': 1, 'die': 35.2}
+19:55:43 CHECK pass check-in 8: ends within 10 s 1.4 s
+19:55:43 sample after check-in 8 {'bl_mem': (243364, 157148, 213676, 66, 67140, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4183, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+19:55:51 reboot: port gone 0.36 s, back 3.73 s, shell 6.81 s
+19:55:53 CHECK pass a reset with the server down: the board keeps the server's 5 s check-in every 5 s after the reset (0: no interval kept)
+19:55:53 CHECK pass the server back: the main firmware on 5 s 0.1 s
+19:55:55 CHECK pass the server back: a check-in ends 
+19:55:55 sample after the check-in after the reset {'bl_mem': (243380, 167692, 213696, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 340, 'bat': 4183, 'vdd': 3340, 'chg': 1, 'die': 34.0}
+19:55:57 CHECK pass PUT 0: back on 60 s 2 s
+19:55:57 CHECK pass the BL616's free heap kept (242612, 213712) -> (243380, 213696)
+19:55:57 sample end {'bl_mem': (243380, 167692, 213696, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 33.9}
+19:55:58 test114-server-checkin-schedule: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -1,0 +1,49 @@
+19:46:19 test102-wifi-setup-from-phone: 0 metric rows MISSING: none
+19:46:35 CHECK pass the setup firmware advertising on USB power 
+19:46:36 CHECK pass nothing stored before the first setup 
+19:46:48 phone: app 12.1 s
+19:46:48 setup <network> 8.4 s {'pairing': '', 'save_anyway': False, 'ms_found': 1771} Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | The Feeder is now joining "<network>" to check it (up to a minute). | Done. Joined "<network>". Last check-in: 19:46 Last feed: 18:51 Next feed: 22
+19:46:56 CHECK pass stored: the main firmware 8.6 s
+19:46:56 CHECK pass first setup: Done 8.4 s, pairing 
+19:46:56 CHECK pass first setup: the network stored 
+19:46:57 sample after the first setup {'bl_mem': (243412, 167768, 213744, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 326, 'bat': 4176, 'vdd': 3340, 'chg': 1, 'die': 32.6}
+19:46:58 CHECK pass after the first setup: a check-in now ends 62:BA:4F Mask 00:00:00:00:00:00
+  BSSID 84:D8:1B:24:0A:3C Mask 00:00:00:00:00:00
+19:46:58 sample after the check-in after the first setup {'bl_mem': (243412, 167768, 213716, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 327, 'bat': 4175, 'vdd': 3338, 'chg': 1, 'die': 32.7}
+19:47:23 phone: app 16.7 s
+19:47:23 setup <network> 11.9 s {'pairing': '', 'save_anyway': False, 'ms_found': 1752} Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | The Feeder is now joining "<network>" to check it (up to a minute). | The router refused the password for "<network>" (code 33). Check it and try a
+19:47:23 CHECK pass wrong password named 11.9 s
+19:47:23 CHECK pass wrong password: no Save without checking 
+19:47:23 CHECK pass wrong password: the old network kept 
+19:47:23 sample after the setup firmware's failed join {'bl_mem': (140348, 120624, 121556, 141, 85048, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 316, 'bat': 4174, 'vdd': 3338, 'chg': 1, 'die': 31.6}
+19:47:39 phone: app 16.2 s
+19:47:39 setup t106-not-here 12.3 s {'pairing': '', 'save_anyway': True, 'ms_found': 1914} Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | The Feeder is now joining "t106-not-here" to check it (up to a minute) | The Feeder cannot see "t106-not-here". Check the name (case counts), 2
+19:47:39 CHECK pass network not seen named 12.3 s
+19:47:39 CHECK pass network not seen: Save without checking offered 
+19:47:39 CHECK pass network not seen: the old network kept 
+19:48:00 phone: app 20.8 s
+19:48:00 setup t106-not-here 16.4 s {'pairing': '', 'save_anyway': True, 'ms_anyway': 11978, 'ms_found': 1790} Connecting to 7C3E8262BA4F… | Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | Saved without checking. Stored "t106-not-here"; tried at the next chec
+19:48:00 CHECK pass save without checking: said so 16.4 s
+19:48:00 CHECK pass save without checking: the new network stored 
+19:48:07 CHECK pass save without checking: its check-in fails, the setup firmware stays in 0.1+gc049ebf-dirty-202611271705
+[36mbouffalolab />[0m[0m
+[0m[36mbouffalolab />[0m
+19:48:07 sample after the setup firmware's check-in on a missing network {'bl_mem': (140388, 120624, 121556, 140, 85012, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 328, 'bat': 4175, 'vdd': 3338, 'chg': 1, 'die': 32.8}
+19:48:19 phone: app 11.4 s
+19:48:19 setup <network> 8.0 s {'pairing': '', 'save_anyway': False, 'ms_found': 1834} Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | The Feeder is now joining "<network>" to check it (up to a minute). | Done. Joined "<network>". Last check-in: 19:48 Last feed: 18:51 Next feed: 22
+19:48:27 CHECK pass stored: the main firmware 8.4 s
+19:48:27 CHECK pass change back: Done 8.0 s
+19:48:27 CHECK pass change back: the first network stored again 
+19:48:47 phone: app 12.4 s
+19:48:47 setup <network> 8.2 s {'pairing': '', 'save_anyway': False, 'ms_found': 1821} The Feeder is now joining "<network>" to check it (up to a minute). | Connected to the router. Checking that the internet can be reached… | Done. Joined "<network>". Last check-in: 19:48 Last feed: 18:51 Next feed: 22
+19:48:53 CHECK pass stored: the main firmware 5.4 s
+19:48:53 sample after repeat 1 {'bl_mem': (243408, 156764, 213764, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 327, 'bat': 4173, 'vdd': 3336, 'chg': 1, 'die': 32.7}
+19:48:53 CHECK pass 1 setups in a row: every one Done 1/1
+19:49:08 reboot: port gone 0.36 s, back 3.73 s, shell 7.82 s
+19:49:09 CHECK pass the setup firmware back after a reset setup
+19:49:21 phone: app 12.3 s
+19:49:21 setup <network> 8.1 s {'pairing': '', 'save_anyway': False, 'ms_found': 1707} Your phone now asks to pair with 7C3E8262BA4F: tap Pair. No PIN to typ | The Feeder is now joining "<network>" to check it (up to a minute). | Done. Joined "<network>". Last check-in: 19:49 Last feed: 18:51 Next feed: 22
+19:49:29 CHECK pass stored: the main firmware 8.4 s
+19:49:29 CHECK pass after the reset: Done with no Forget by hand 8.1 s, pairing 
+19:49:30 sample end {'bl_mem': (243384, 167740, 213736, 66, 67148, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 323, 'bat': 4173, 'vdd': 3336, 'chg': 1, 'die': 32.3}
+19:49:30 test102-wifi-setup-from-phone: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

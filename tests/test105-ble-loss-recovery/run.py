@@ -10,6 +10,7 @@ product equivalent and are not here. No hands.
 """
 import fcntl
 import os
+import re
 import sys
 import threading
 import time
@@ -47,9 +48,11 @@ def fresh():
     erase()
 
 
-def setup(fault=None, when=None):
+RESTART_S = 23           # the excepted wait's own bound: 17-19.4 s measured, ~1.2x
+
+def setup(fault=None, when=None, exception=None):
     """one setup through the app; fault() runs once the app logged `when`. (last help text, seconds, stored). App
-    opened -> its result is user-facing: under 15 s or a failed check (r.user_step), faults included"""
+    opened -> its result is user-facing: under 15 s or a failed check (r.user_step), faults included; exception: the user's own, for the board's restart"""
     fresh()
     adb("logcat", "-c")
     stop = []
@@ -74,15 +77,28 @@ def setup(fault=None, when=None):
     helps = res.get("help", [])
     last = helps[-1]["help"] if helps else res.get("error", "no help text")
     secs = res.get("ms_end", 0) / 1000
-    r.user_step(f"setup{' (' + when + ')' if fault else ''}: app opened -> result", secs if secs else None)
+    # the user's exception (2026-11-27: "19s is good enough make exception"): the board restarting inside the setup.
+    # The phone holds the dead link for its 5 s, the first reconnect drops on the old bond, the second pairs again
+    # (HISTORY.md): 17-19 s, not ours to shorten. Bounded all the same at RESTART_S
+    tag = f" ({when})" if fault else ""
+    r.user_step(f"setup{tag}: app opened -> result", secs if secs else None, exception=exception)
+    if exception and secs:
+        check(f"setup{tag}: the excepted wait within {RESTART_S} s", secs <= RESTART_S, f"{secs:.1f} s")
+    if fault:                               # where the time went: every text the app showed, and the board's states
+        log("timeline:", "; ".join(f"{h['ms'] / 1000:.1f} s {h['help'][:45]!r}" for h in helps),
+            "| states", [(x.get("state"), round(x.get("ms", 0) / 1000, 1)) for x in res.get("states", [])][-6:])
+        for l in applog().splitlines():     # the app's own log with its times
+            m = re.search(r"(\d\d:\d\d:\d\d\.\d+) .*?FeederSetup: (.*)", l)
+            if m:
+                print("   app", m.group(1), m.group(2)[:110], flush=True)
     if last.startswith("Done."):            # the stored network switches it: read it in the main firmware
         to_firmware("main", secs=20)
     stored = creds() == want(ssid, psk)
     return last.replace(ssid, "<network>"), secs, stored
 
 
-def case(name, fault, when):
-    last, secs, stored = setup(fault, when)
+def case(name, fault, when, exception=None):
+    last, secs, stored = setup(fault, when, exception)
     check(f"{name}: the fault happened (the app logged '{when}')", when in fired)
     done = last.startswith("Done.")
     # "cannot tell whether the network was stored" (err_unconfirmed: the link lost after the commit, the board then
@@ -120,7 +136,8 @@ try:
     times["baseline"] = secs
     case("phone Bluetooth off 4 s before the save", bt_off_4s, "Paired. Sending the Wi-Fi settings")
     case("phone Bluetooth off 4 s during the check", bt_off_4s, "now joining")
-    case("the board reset during the check", lambda: bl("reboot", 0.5), "now joining")
+    case("the board reset during the check", lambda: bl("reboot", 0.5), "now joining",
+         exception="the board restarting inside the setup (user 2026-11-27)")
     r.sample("after the cases")
 finally:
     bt(True)

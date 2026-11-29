@@ -1,6 +1,6 @@
 # test007: battery level - the cell's voltage on BAT_SENSE (IO12) against a meter
 
-Status: **planned, not run** (written 2026-11-25). Low level, on the product firmwares' console (no test firmware,
+Status: **pass 2026-11-27 for the reading at the present charge (step 2: -14 mV against the meter at 4.18 V) and its stability; the range on a bench supply against its display (step 3: 3.97-2.55 V, 2026-11-27); step 7, the setup firmware (6) and the memory step (8): not run** (written 2026-11-25). Low level, on the product firmwares' console (no test firmware,
 user 2026-11-25). LEAKCAM's test023 read the cell on the K230; the feeder's BL616 reads it itself.
 
 The circuit (V1 schematic, checked 2026-11-25): the cell's BAT -> R16 -> BAT_SENSE (U11.16 IO12, ADC) -> R17 -> GND,
@@ -49,9 +49,23 @@ the motor and the radio, on both firmwares; the sag under the motor recorded; th
 
 ## Result
 
-Not run.
+2026-11-27, the two cells in parallel, fully charged (user: "fully charged should be like this"), the board on the
+cells alone (USB-C 1 out by the relay box), asleep between check-ins:
 
-Open (test quality review, 2026-11-25): no run.py yet; steps 1 and 4 read `bat` on the cell, but with USB-C 1 out the board has no console (a VBUS-only relay cut that keeps the console is not in cable.py yet); step 7 measures current in the cell lead (against the no-battery-side-readings rule: take it from the circuit); memory only before / after 100 reads (a `mem` per batch, >= 8).
+- **Step 2, against the meter:** the meter across the cells 4.18 V (user, 10 mV resolution); the board's readings in
+  the twelve check-ins around it 4.165-4.167 V: **-14 mV** (-9 .. -19 with the meter's last digit). Inside +-20 mV;
+  no per-board correction.
+- **Step 1, stability:** those twelve readings (one per wake, before the radio) span 2 mV.
+- **Step 4, under the motor** (from the feedings' own records, `bat_min`, the reading every 250 ms in a move): on
+  the two cells alone 4.166 V at rest, 3.91 V at the lowest in a feeding (tests/test122) and 3.68 V from 3.95 V
+  (tests/test133 HISTORY); on USB power 4.06-4.08 V at the lowest. With one cell that day: 3.1-3.5 V.
+- **Step 5, on USB power:** 4.18-4.20 V in the check-ins while charging (the charger's voltage, not the cells').
+- **Step 3, the range, against the supply's display** (0.1 V resolution, clip leads, ~50 mA; no meter: user's rule):
+  display 4.0 / 3.8 / 3.6 / 3.4 / 3.3 / 3.2 / 3.1 / 3.0 / 2.9 / 2.8 / 2.7 / 2.6 V -> `bat` 3.974 / 3.771 / 3.566 /
+  3.364 / 3.262 / 3.164 / 3.057 / 2.957 / 2.855 / 2.753 / 2.651 / 2.551 V: 26-49 mV under the display at every step,
+  each 0.1 V step read as 97-107 mV: linear over the range (the offset is the display's and the leads', not judged).
+- Steps 6, 7 and 8: not run.
+- No more hand measurements for this test (user, 2026-11-27).
 
 ## Metrics
 
@@ -61,7 +75,7 @@ Open (test quality review, 2026-11-25): no run.py yet; steps 1 and 4 read `bat` 
 | This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
 | Test run time | **MISSING** | - |  |
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Reading error vs meter at 3.0 / 3.7 / 4.2 V (mV) | **MISSING** | - |  |
+| Reading error vs meter at 3.0 / 3.7 / 4.2 V (mV) | -14 at 4.18 (meter); -43 / -34 at 3.0 / 3.6 against the supply's display | - |  |
 | Idle spread (mV) | **MISSING** | - |  |
 | Sag with both windings on (mV), recovery time (s) | **MISSING** | - |  |
 | Reading on USB vs meter (mV, after 10 min) | **MISSING** | - |  |

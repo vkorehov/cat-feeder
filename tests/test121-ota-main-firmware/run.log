@@ -1,0 +1,25 @@
+21:08:08 test121-ota-main-firmware: 0 metric rows MISSING: none
+21:08:08 running 0.1+gc049ebf-dirty-202611271905; first offer 0.1+gc049ebf-dirty-202611271903, then 0.1+gc049ebf-dirty-202611271905
+21:08:11 published other_bl616.bin 0.1+gc049ebf-dirty-202611271903
+21:09:17 sample after offer to the main firmware (the main firmware's check-in after it) {'bl_mem': (243392, 167416, 213708, 66, 67136, 14, 0), 'lwip': (60, 4372, 17916, 0, 0, 2, 0), 'tdie': 363, 'bat': 4198, 'vdd': 3342, 'chg': 1, 'die': 36.3}
+21:09:17 CHECK pass offer to the main firmware: offered, downloaded into slot 0, checked, running 0.1+gc049ebf-dirty-202611271903 65 s from the check-in; ('main', '0.1+gc049ebf-dirty-202611271903'); evlog ['begins', 'checked']
+21:09:17 sample after the first upgrade {'bl_mem': (243392, 167416, 213708, 66, 67136, 14, 0), 'lwip': (60, 4372, 17916, 0, 0, 2, 0), 'tdie': 365, 'bat': 4198, 'vdd': 3342, 'chg': 1, 'die': 36.5}
+21:09:20 published feeder_main_bl616.bin 0.1+gc049ebf-dirty-202611271905
+21:09:20 CHECK pass the server reads the published image 
+21:09:48 CHECK pass other bytes than offered: the SHA-256 check refuses them, the setup firmware stays load failed (state 0x03 detail 0), main none
+[36mbouffalolab />[0m[0m
+[0m[36mbouffalolab />[0m
+21:09:48 CHECK pass ... slot 0 not switched to (ota: broken or none) ota: main none, sha none, broken (no switch)
+21:09:48 CHECK pass ... the evlog says failed ['begins', 'checked', 'begins', 'failed']
+21:09:51 published feeder_main_bl616.bin 0.1+gc049ebf-dirty-202611271905
+21:10:00 CHECK pass download cut (the server stopped mid-way): refused, the setup firmware stays 477184 of 1198592 B
+21:10:26 sample after after the refusals: the next check-in (the main firmware's check-in after it) {'bl_mem': (243404, 166872, 213728, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 385, 'bat': 4195, 'vdd': 3340, 'chg': 1, 'die': 38.5}
+21:10:26 CHECK pass after the refusals: the next check-in: offered, downloaded into slot 0, checked, running 0.1+gc049ebf-dirty-202611271905 24 s from the check-in; ('main', '0.1+gc049ebf-dirty-202611271905'); evlog ['begins', 'checked']
+21:10:32 CHECK pass boot guard: sent to setup as by the guard, slot 0 kept out ota: main 0.1+gc049ebf-dirty-202611271905, sha 1d258697d1c64d80..., broken (no switch)
+21:10:34 CHECK pass boot guard: the same version is not offered again, the setup firmware stays ail 0), main 0.1+gc049ebf-dirty-202611271905
+[36mbouffalolab />[0m[0m
+[0m[36mbouffalolab />[0m
+21:10:36 published other_bl616.bin 0.1+gc049ebf-dirty-202611271903
+21:11:11 sample after boot guard: another version offered (the main firmware's check-in after it) {'bl_mem': (243412, 167416, 213724, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 379, 'bat': 4196, 'vdd': 3342, 'chg': 1, 'die': 37.9}
+21:11:11 CHECK pass boot guard: another version offered: offered, downloaded into slot 0, checked, running 0.1+gc049ebf-dirty-202611271903 33 s from the check-in; ('main', '0.1+gc049ebf-dirty-202611271903'); evlog ['begins', 'checked']
+21:11:11 test121-ota-main-firmware: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -52,6 +52,8 @@ def cmd(fd, c, secs, until=None):
         if select.select([fd], [], [], 0.05)[0]:
             try:
                 out += os.read(fd, 65536)
+            except BlockingIOError:              # readable by select, nothing there yet: not the end of the answer
+                continue                         # (it ended a 90 s wait for `feed` at once, 2026-11-26)
             except OSError:
                 break
         if until and re.search(until.encode(), out):

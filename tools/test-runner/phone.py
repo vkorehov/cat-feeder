@@ -34,6 +34,12 @@ SCREEN_RUNNER = f"{PKG}.test/{PKG}.SelfRunner"
 PI = "pi@192.168.1.159"                 # the feeder server's machine (vhome), systemd unit feeder-server
 SERVER = "http://192.168.1.159:8093"    # the app's routes, plain HTTP on the LAN
 BOARD_SERVER = ("192.168.1.159", 8444)  # the boards' routes: mTLS only (server/mtls.go)
+# FEEDER_LOCAL_SERVER=<app port>,<board port>: a server started on this machine instead of the Pi's (app-only tests
+# with a fake board, e.g. with the Pi out of reach): the phone reaches it through `adb reverse` (local_server()),
+# with the app built for it (-PfeederServer=http://127.0.0.1:<app port>)
+if os.environ.get("FEEDER_LOCAL_SERVER"):
+    _app_port, _board_port = map(int, os.environ["FEEDER_LOCAL_SERVER"].split(","))
+    SERVER, BOARD_SERVER = f"http://127.0.0.1:{_app_port}", ("127.0.0.1", _board_port)
 SERVER_DATA = "/home/pi/feeder-server"  # FEEDER_IMAGES, FEEDER_METRICS, FEEDER_CRASHES ... (server/README.md)
 PKI = os.path.join(REPO, ".secrets", "pki")
 
@@ -61,6 +67,14 @@ def as_board(dev, path, form=b"", method="POST"):
         c.close()
 
 
+def local_server():
+    """with FEEDER_LOCAL_SERVER: the phone's 127.0.0.1:<app port> forwarded to this machine's (adb reverse); else
+    nothing"""
+    if os.environ.get("FEEDER_LOCAL_SERVER"):
+        port = SERVER.rsplit(":", 1)[1]
+        adb("reverse", f"tcp:{port}", f"tcp:{port}")
+
+
 def pi(command, secs=30):
     """one command on the Pi over ssh (BatchMode: never a prompt); its stdout"""
     r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", PI, command], capture_output=True,
@@ -74,7 +88,7 @@ def server_stop():
 
 
 def server_start():
-    """the server started again and answering. It keeps per-device intervals in memory only: set them again"""
+    """the server started again and answering (its intervals, alarms and orders come back from its state file)"""
     pi("sudo systemctl start feeder-server")
     if server_up() is None:
         raise OSError("feeder-server did not answer within 15 s of its start")
@@ -708,8 +722,17 @@ def ready(notes):
         if not on_phone or adb("shell", "sha256sum", on_phone).split()[:1] != \
                 [hashlib.sha256(open(apk, "rb").read()).hexdigest()]:
             install(apk, notes)
+    local_server()
     adb("shell", "svc", "power", "stayon", "true")  # the screen stays on: the pairing dialog shows
     adb("shell", "settings", "put", "global", "feeder_fast_timing", "1")   # the app's periods 3x faster (debug build)
+    # the feeding alarm's permissions granted here: the app asks for them once a board is set up, and its settings
+    # screen (Do Not Disturb access) covered the app after every Done: the setup tests then waited out their 45 s
+    # (2026-11-27; LEAKCAM's ready() had these lines, the copy did not)
+    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "appops", "set", PKG, "USE_FULL_SCREEN_INTENT", "allow")
+    adb("shell", "cmd", "notification", "allow_dnd", PKG)
+    # a test alert posts without sound or vibration (debug build; user 2026-11-27: "no loud, keep quiet runs")
+    adb("shell", "settings", "put", "global", "feeder_quiet", "1")
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     adb("shell", "cmd", "bluetooth_manager", "enable")
     if not awake():

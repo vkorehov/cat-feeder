@@ -1,6 +1,6 @@
 # test119: presence lost brings BLE back
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
 
 The main firmware has no BLE. DESIGN.md 3.3 / 11 (user 2026-11-25): after **three** failed server contacts in a row (check-in or feeding report) it goes to the setup firmware, reason `lost` (LEAKCAM: at once), which advertises so a phone nearby can set the Wi-Fi; the setup firmware's next check-in that reaches the server switches it back by itself. A missing network saved without checking: the setup firmware's own check-in fails and it stays, advertising, until the phone sets the real one.
 
@@ -45,20 +45,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Presence lost -> the setup firmware; back | **MISSING** | the 3rd failed contact + the switch | and set up again |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 8.00 / 8.00 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.50 s, shell +4.13 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 213 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | set up again from the app: slowest 15.6 s = 104 % of the 15 s user limit (target 10 s) (2026-11-26) | skill feeder-test-metrics 3 | % of the top |
+| Presence lost -> the setup firmware; back | presence lost -> setup firmware 17 s (check-in every 5 s); set up again from the app 0.0 s (2026-11-26) | the 3rd failed contact + the switch | and set up again |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4153 mV (`bat`), VDD min 3338 mV over 6 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem` + lwip after each contact; the leak verdict n/a: every switch is a fresh boot (no heap carries over) |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 32.5 / 32.5 / 31.7 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244792 / min 145636 / 244800 B, blocks 66 -> 66, deleted 0; leak: n/a, 6 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 4 network ops: none (2026-11-26) | no leak, no TCP left | BL616 `mem` + lwip after each contact; the leak verdict n/a: every switch is a fresh boot (no heap carries over) |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

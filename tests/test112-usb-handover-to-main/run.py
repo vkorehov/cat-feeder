@@ -31,21 +31,29 @@ PLUG_MAIN_S = 40        # the plug -> wake, check-in, switch, the VM's USB attac
 def state(secs=CHECKIN_S):
     """the setup firmware's last check-in outcome (`switch_to_main`), polled while one is running"""
     t0, st = time.time(), "check-in running"
-    while time.time() - t0 < secs and ("check-in running" in st or "no check-in yet" in st):
+    # also while the shell gives no answer line yet (right after the plug's wake one read came back empty, 2026-11-27)
+    while time.time() - t0 < secs and ("check-in running" in st or "no check-in yet" in st
+                                       or "switch_to_main: " not in st):
         st = re.sub(r"\x1b\[[0-9;]*m", "", bl("switch_to_main", 2, r"switch_to_main: [^\n]*\n|not found"))
         time.sleep(0.3)
     m = re.search(r"switch_to_main: [^\n]*", st)
     return m.group(0).strip() if m else st.strip()[-90:]
 
 
-def asleep_then_plug(what):
+def asleep_then_plug(what, before_plug=None, user=True):
     """the setup firmware held (no user), USB-C 1 out (it sleeps, advertising every 2 s), this phone a user again,
-    USB-C 1 in: (seconds from the plug to the main firmware's console or None, the plug time)"""
+    USB-C 1 in: (seconds from the plug to the main firmware's console or None, the plug time). before_plug: called
+    just before the plug (the server stopped there: the steps before it need the server's answers). user=False: this
+    phone stays removed (with a user again and the server still up the setup firmware checked in, switched to the main
+    firmware before the plug, and the plug then met the main firmware, 2026-11-27)"""
     hold_setup(dev)
     hand("unplug USB-C 1 (the cell stays in)", "unplugged")
     t = seen(dev, 30)
     check(f"{what}: asleep on the cell, the phone finds it", t is not None, f"{t:.1f} s" if t is not None else "")
-    register(dev)
+    if user:
+        register(dev)
+    if before_plug:
+        before_plug()
     t_plug = hand("plug USB-C 1 back in", "plugged")
     check(f"{what}: the relay box plugged USB-C 1", t_plug is not None)
     return t_plug
@@ -74,12 +82,14 @@ try:
           f"{times['plug -> main']:.1f} s after the plug" if t is not None else str(firmware()))
 
     # 2. the same with the server stopped: the check-in fails, the setup firmware stays, awake and advertising
-    server_stop()
     try:
-        asleep_then_plug("plug, server down")
+        asleep_then_plug("plug, server down", server_stop, user=False)
         st = state()
-        check("plug, server down: the check-in fails, the setup firmware stays", "check-in failed" in st
-              and firmware() == "setup", st)
+        ok = "check-in failed" in st and firmware() == "setup"
+        check("plug, server down: the check-in fails, the setup firmware stays", ok, st)
+        if not ok:                              # what the board did around the plug, for the cause
+            ev = re.sub(r"\x1b\[[0-9;]*m", "", bl("evlog", 3, r"evlog: (?:empty|\d+ events[\s\S]*?/>)|not found"))
+            log("evlog after the failed step:\n" + "\n".join(l for l in ev.splitlines() if " reg " not in l)[-1200:])
         res = op("scan", secs=10)
         check("plug, server down: awake and advertising", res.get("found") and res.get("name") == dev,
               f"{res.get('name')} after {res.get('ms', 0) / 1000:.1f} s")
@@ -97,7 +107,10 @@ try:
     # 4. no network stored: no check-in, the setup firmware stays
     bl("provision erase", 2, r"erased|erase failed")
     bl("switch_to_main now", 1, r"check-in now|not found")
-    st = state()
+    t0, st = time.time(), state()
+    while time.time() - t0 < 5 and "no network stored" not in st:    # the task takes the request a moment later
+        time.sleep(0.2)
+        st = state()
     check("no network stored: the setup firmware stays", "no network stored" in st and firmware() == "setup", st)
 finally:
     # the bench as found: the network set again from the app (registers this phone), the main firmware

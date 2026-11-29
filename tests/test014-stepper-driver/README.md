@@ -1,6 +1,6 @@
 # test014: the stepper driver DRV8833 - each winding alone, its polarity and current, single full steps, 200 per turn
 
-Status: **partly run 2026-11-25: holds and turns** (written 2026-11-25). Low level (one chip), partly **assisted** (the person watches a mark on
+Status: **pass 2026-11-27: holds and turns (2026-11-25), torque by hand, ramp 40 -> 184 at 300 chosen, the battery logged per move; OPEN: one power loss in a braked run not reproduced (HISTORY.md); marks and currents: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one chip), partly **assisted** (the person watches a mark on
 the shaft), on the main firmware's console (no test firmware, user 2026-11-25). run.py open: step 3 needs
 `motor coil` (to add). Bring-up order 13: after test013 (VMOT up and under load), before test015 (homing).
 
@@ -60,7 +60,8 @@ most 5 s; `motor: coil a+ <ms> ms`), for step 3. Host: the harness (`r.hand` for
    start (no lost step at 184 steps/s with no load). The direction of + steps seen from the shaft's end (clockwise or
    counter-clockwise) recorded: test015's `HOME_DIR` starts from it.
 7. **The move time:** `motor move 200` (184 steps/s default): `motor: moved 200 in <ms> ms`, expected ~1.33 s (ramps
-   20 -> 184 -> 20 at 600 steps/s^2: 2 x 0.27 s over 2 x 28 steps, 144 steps at 184 steps/s) +- 10 % (the per-step speed is taken at each step, not integrated).
+   20 -> 184 -> 20 at 600 steps/s^2: 2 x 0.27 s over 2 x 28 steps, 144 steps at 184 steps/s) (measured with the 20 steps/s
+   ramp start; 40 since 2026-11-27: 2 x 0.24 s over 2 x 27 steps) +- 10 % (the per-step speed is taken at each step, not integrated).
 8. **De-energised after every move:** after each move of steps 5-7 `motor: off` and J5 both windings < 0.1 V within the
    meter's reading (no holding current, DESIGN.md 10); VMOT back to VBAT - D8 (test013 step 8 measures the 10 ms).
 9. **nFAULT:** not connected (above): no firmware check possible; a winding short is not provoked here. Note for V2:

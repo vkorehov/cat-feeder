@@ -1,0 +1,13 @@
+19:54:50 test118-wifi-change-via-server: 0 metric rows MISSING: none
+19:54:50 sample start {'bl_mem': (243376, 166744, 213676, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 352, 'bat': 4193, 'vdd': 3326, 'chg': 1, 'die': 35.2}
+19:54:58 sample after the Wi-Fi change (failed) {'bl_mem': (243376, 166744, 213676, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 343, 'bat': 4195, 'vdd': 3340, 'chg': 1, 'die': 34.3}
+19:54:58 CHECK pass wrong passphrase: the board tried it and kept the old network (state 0x11 wrong password) state 0x11
+19:54:58 CHECK pass wrong passphrase: the server has the failure (wifi_change failed) failed
+19:54:58 CHECK pass wrong passphrase: still online on the old network VK
+19:55:03 sample after the Wi-Fi change (saved) {'bl_mem': (243376, 166744, 213676, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 350, 'bat': 4195, 'vdd': 3340, 'chg': 1, 'die': 35.0}
+19:55:03 CHECK pass right passphrase: tested and stored (state 0x04 saved) state 0x04
+19:55:03 CHECK pass right passphrase: the result within 15 s of the check-in 3.0 s
+19:55:03 CHECK pass right passphrase: the server has it saved saved
+19:55:03 CHECK pass back on the run's 5 s check-in check-in every 5 s
+19:55:03 CHECK pass end: the bench network stored 
+19:55:03 test118-wifi-change-via-server: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

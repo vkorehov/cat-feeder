@@ -76,8 +76,14 @@ def setup(s, k, anyway=False):
     helps = res.get("help", [])
     last = helps[-1]["help"] if helps else res.get("error", "no help text")
     secs = res.get("ms_end", 0) / 1000
-    r.user_step(f"setup ({'the bench network' if s == ssid else s}): app opened -> result", secs or None,
-                exception="the setup on the cell (user)" if BATTERY else None)
+    exc, what = "the setup on the cell (user)" if BATTERY else None, 'the bench network' if s == ssid else s
+    if res.get("ms_anyway") and res.get("ms_end"):
+        # two results the user waits for, each with its own tap: "cannot see the network", then Save without checking
+        r.user_step(f"setup ({what}): app opened -> the network not seen", res["ms_anyway"] / 1000, exception=exc)
+        r.user_step(f"setup ({what}): Save without checking -> result", (res["ms_end"] - res["ms_anyway"]) / 1000,
+                    exception=exc)
+    else:
+        r.user_step(f"setup ({what}): app opened -> result", secs or None, exception=exc)
     times.append(secs)
     log("setup", s if s != ssid else "<network>", f"{secs:.1f} s", last[:70].replace(ssid, "<network>"))
     if not BATTERY and last.startswith("Done."):
@@ -161,8 +167,8 @@ try:
         check("server back, on battery: the phone sets the network", last.startswith("Done."), f"{secs:.1f} s")
     present("server back: present at the server", t0, secs=SETUP_S + 30 if BATTERY else 30)
     if not BATTERY:
-        out = bl("presence now", 10, r"\[WCHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
-        check("server back: a check-in now ends", "[WCHK]" in out, out.strip()[-80:])
+        out = bl("presence now", 10, r"\[WIFI_CHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
+        check("server back: a check-in now ends", "[WIFI_CHK]" in out, out.strip()[-80:])
         r.tcp_check("the check-in with the server back")
 
     # 2. the stored network gone (a missing one saved without checking): the setup

@@ -21,3 +21,4 @@ Written 2026-11-25 for the feeder.
 - 2026-11-25, board 7C3E8262BA4F (V1): **`vmot on` ends by itself after 30 s**, too short for placing probes. Fix for the measurement: a loop
   re-arming it every 20 s for 4 min, then off.
 - 2026-11-25, board 7C3E8262BA4F (V1): **this README said `vmot` and `motor hold` were "to add"**: both exist (motor.c). Fix: the README corrected.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

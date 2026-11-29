@@ -7,8 +7,11 @@
   run_tests.py --list          which tests have a run.py, and what each still misses
   run_tests.py --stress [...]  the stress runs: each run.py that takes --stress gets it (its repeats)
   run_tests.py --essential     the essential suite (tests/README.md "Essential suite"): the server's Go tests, then
-                               ESSENTIAL in its order; run after every firmware, app or server change
+                               ESSENTIAL in its order: the short runs, after every firmware, app or server change
+  run_tests.py --full          the server's Go tests, then FULL: every automatic whole-flow run once (before a release)
 
+A batch (no test named) skips a test with hand steps (harness.Run.hand) whose README Status says pass: verified once,
+not asked again; named on the command line it runs.
 Regular runs are one pass each (a repeat loop belongs to --stress): the whole set has to stay short enough to rerun
 after every change. Each run.py runs alone (a fresh process), its output goes to the terminal and to
 tests/<test>/run.log. A run that exceeds TIMEOUT_S is killed. Between tests the BL616 is rebooted after its heap is
@@ -27,11 +30,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.abspath(os.path.join(HERE, "..", "..", "tests"))
 sys.path.insert(0, HERE)
 TIMEOUT_S = 1800
-# the essential suite: automatic only, the board on the main firmware with the bench network, USB-C 1 through the
-# relay box, the phone on adb; one pass each (repeats are --stress). Why each one: tests/README.md
-ESSENTIAL = ["test106", "test118", "test114", "test117", "test111", "test116", "test102", "test110", "test119",
-             "test108", "test102 --battery", "test119 --battery", "test108 --battery", "test103", "test112", "test121",
-             "test113"]
+# the essential suite (user 2026-11-27: "create essential suite", "dont run long tests anymore", "stability runs should
+# be separate"): the short runs only, one of each layer, a few minutes in all, after every change; automatic, the board
+# on the main firmware with the bench network on USB-C 1, the phone on adb; the motor does not move. Why each one:
+# tests/README.md
+ESSENTIAL = ["test118", "test114", "test111", "test116", "test113", "test108", "test135"]
+# the full suite: every automatic whole-flow run, one pass each (about half an hour; before a release, not after every
+# change). Repeats are --stress, apart from both
+FULL = ["test106", "test118", "test114", "test117", "test111", "test116", "test102", "test110", "test119",
+        "test108", "test102 --battery", "test119 --battery", "test108 --battery", "test103", "test112", "test121",
+        "test113", "test130", "test131", "test132", "test133", "test134", "test135"]
 
 
 def reset_bl616():
@@ -124,7 +132,7 @@ def main():
                                  capture_output=True, text=True).stdout
             print(f"{os.path.basename(d):40s} {len(re.findall(r'^  - ', out, re.M))} MISSING")
         return
-    if args[:1] == ["--essential"]:
+    if args[:1] in (["--essential"], ["--full"]):
         gobin = shutil.which("go") or "/usr/local/go/bin/go"   # a background shell has no /usr/local/go/bin on PATH
         go = subprocess.run([gobin, "test", "./..."], cwd=os.path.join(os.path.dirname(TESTS), "server"),
                             capture_output=True, text=True)
@@ -133,7 +141,8 @@ def main():
             print(go.stdout + go.stderr)
             print("suite not started: the server's tests fail")
             return
-        args, essential = ESSENTIAL, True
+        args, essential = (ESSENTIAL if args[0] == "--essential" else FULL), True
+    named = bool(args) and not essential     # tests asked for by name run whatever their state
     if args:
         picked = [(r, a.split()[1:]) for a in args for r in runs
                   if os.path.basename(os.path.dirname(r)).startswith(a.split()[0])]
@@ -165,6 +174,14 @@ def main():
     for i, (r, x) in enumerate(jobs):
         d = os.path.dirname(r)
         name = os.path.basename(d)
+        # a hand step verified once is not asked again (user 2026-11-27: "dont run hand steps which already verified
+        # once, mark test as skipped"): a test that needs a hand (harness.Run.hand) and whose README says pass is
+        # skipped in a batch; named on the command line it runs
+        st = re.search(r"^Status: \*\*([^*]*)", open(os.path.join(d, "README.md")).read(), re.M)
+        if not named and ".hand(" in open(r).read() and st and st.group(1).startswith("pass"):
+            print(f"\n===== {name} =====\nSKIPPED: hand steps, verified ({st.group(1)[:90]})", flush=True)
+            summary.append(f"{name:40s} SKIPPED: hand steps, verified once")
+            continue
         if i:
             reset_bl616()
         if essential:

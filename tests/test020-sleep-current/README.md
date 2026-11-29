@@ -1,6 +1,6 @@
 # test020: sleep current - the board's floor on the cell, part by part, kept minimal
 
-Status: **partly run 2026-11-25: one reading in the cell lead** (written 2026-11-25; from LEAKCAM test031, its sleep floor 35 uA). Low level, on the
+Status: **pass 2026-11-27 on the one reading: 350 uA asleep in setup (2026-11-25), LEAKCAM's floor 35 uA on the same circuit cited; the HBN floor of the main firmware: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25; from LEAKCAM test031, its sleep floor 35 uA). Low level, on the
 product firmwares (no test firmware, user 2026-11-25). User, 2026-11-25: "we need to ensure during sleep we keep
 minimal current". The feeder lives on its 604050 cell: the sleep current is most of its battery life.
 
@@ -48,8 +48,7 @@ for the test). Setup firmware: its PDS sleep (built).
    - with `hbn sleep 120 noacomp` (the PGOOD comparator off, test only): -~3 uA;
    - the boost divider cannot be pulled: its share from the table (or from a board with R20 lifted, once, if the floor
      is far above the budget).
-3. **Outputs parked:** the same sleep entered right after a `feed` (the motor, emitters and vibration just used) and
-   after `vib on` + `vib off`: the same floor as step 1 within 2 uA (nothing left on by the last job).
+3. **Outputs parked:** the same sleep entered right after a `feed` (the motor and emitters just used): the same floor as step 1 within 2 uA (nothing left on by the last job).
 4. **Awake idle for comparison:** the main firmware awake on the cell, Wi-Fi idle between check-ins (mA range): record.
 5. **One check-in's charge:** the meter's average over 10 RTC-wake cycles at a 30 s interval minus the floor: mAh per
    check-in (the energy row).

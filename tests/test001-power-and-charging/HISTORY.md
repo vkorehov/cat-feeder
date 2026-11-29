@@ -67,6 +67,8 @@ Written 2026-11-25 for the feeder.
     **D1 off ~22:50 (user): the charge terminated.** `bat` right after: 4167 mV on USB (in 4.16-4.23 V), pass.
     Not measured: the taper current and the exact time (no USB meter in the line; the top-up was interrupted
     several times), so the 89 mA termination current and the charge time stay open for a run from a half-full cell.
+- 2026-11-26: the charge and termination currents will not be measured on the feeder (user: "charge current will be same
+  as for leakcam, no need to test it"); LEAKCAM's values for the same R7 / R5 are cited in the README.
 
 ## Obstacles
 
@@ -85,3 +87,4 @@ Written 2026-11-25 for the feeder.
   soldered), 8. The charge and termination currents could not be taken: no USB meter in the line, the cell nearly full.
 - 2026-11-25, board 7C3E8262BA4F (V1): **the run notes got out of order**: lines were inserted into this file piece by piece with sed as the
   readings came. Fix: re-ordered by hand into the sequence measured.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

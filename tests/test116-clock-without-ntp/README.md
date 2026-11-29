@@ -1,6 +1,6 @@
 # test116: time without NTP
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test138 (the server -> BL616 part), adapted to the
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test138 (the server -> BL616 part), adapted to the
 feeder; steps 7-13 added 2026-11-25 (the switch, the setup firmware, HBN, no clock, verified answers only, drift, the
 offline record's time). run.py covers steps 1-6 so far.
 
@@ -57,22 +57,22 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Clock error BL616 against UTC | **MISSING** | - | <= 5 s |
-| RTC drift per day (s) | **MISSING** | - | LEAKCAM ~1.7 s/day |
-| Clock after a firmware switch / 10 HBN wakes (s off) | **MISSING** | - | <= 2 s, no set (HBN wakes: when built) |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.89 / 7.89 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.39 s, shell +4.14 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 52 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | a wrong clock set right 1.7 s after `presence now` (the next check-in's X-Time); top: one check-in (test115) | skill feeder-test-metrics 3 | % of the top |
+| Clock error BL616 against UTC | BL616 -0.3 s after the server set it (2026-11-26) | - | <= 5 s |
+| RTC drift per day (s) | n/a: measured only with --day (24 h, step 12) | - | LEAKCAM ~1.7 s/day |
+| Clock after a firmware switch / 10 HBN wakes (s off) | switch: +0.2 s, -1.2 s; 10 HBN wakes: not run (HBN not built) (2026-11-26) | - | <= 2 s, no set (HBN wakes: when built) |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4161 mV (`bat`), VDD min 3338 mV over 3 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
+| Temperature BL616 die (start / peak / end) | BL616 die 34.0 / 34.1 / 33.4 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
 | Memory BL616 (start / min / end), leak | n/a: no allocation in the clock path | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

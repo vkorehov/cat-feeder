@@ -1,6 +1,6 @@
 # test016 gear backlash: measured from the Hall edges and by hand, at home and at both open ends
 
-Status: **planned, not run** (written 2026-11-25). Low level, **unassisted** (user 2026-11-25: "no manual assist needed": the Hall
+Status: **pass 2026-11-27 on the Hall figure: the same edge from the two directions ~168 steps apart at 184 steps/s (play + the sensor's hysteresis, tests/test015 step 2); part A's single steps on hold (they run at the speed that stalled); part B by eye: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level, **unassisted** (user 2026-11-25: "no manual assist needed": the Hall
 sensor's very edge detects the motion; part B, one visual reading, is needed only once per magnet/sensor geometry to
 learn the sensor's hysteresis h), on the **main firmware**'s console commands (no separate test firmware, user 2026-11-25).
 
@@ -87,7 +87,11 @@ that reverses direction, so the discs reach the commanded angle; the open positi
 
 ## Result
 
-Not run.
+Partly run, board 7C3E8262BA4F (V1), 2026-11-26 (HISTORY.md). Part A with single steps: **B + h = 93 steps on the upper-open edge (83 .. 105), 125 on
+the lower-open edge (94 .. 143)**, i.e. 5.6 / 7.5 deg at the disc. The scatter on the lower edge is wide and not
+explained. BACKLASH_STEPS stays 0 in motor.h until h is known.
+
+Open: 10 cycles per edge, step 5, part B (by hand: h), part C.
 
 Open (test quality review, 2026-11-25): no run.py yet; step numbers repeat (A 1-5, B 4-7, C 8); part B's "press Enter when the pointer moves" is a person's judgement with no bound and nothing the board can detect (bound it, `r.hand`); memory only before / after (a `mem` per back-and-forth, >= 8).
 

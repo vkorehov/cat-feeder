@@ -1,6 +1,6 @@
 # test003: every BL616 pin at boot and in each state - outputs parked low, inputs as drawn, no back-feed
 
-Status: **partly run 2026-11-25: state 2 (setup firmware) checked, two fixes** (written 2026-11-25). From LEAKCAM test033, which passed 2026-10-25: every pin as its table
+Status: **pass 2026-11-27: `pins` in the setup firmware (2026-11-25, two fixes) and in the main firmware (2026-11-27: the outputs parked, the unused pins floating inputs off); the meter checks of the reset state: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). From LEAKCAM test033, which passed 2026-10-25: every pin as its table
 in 5 states. Low level, on both product firmwares (no test firmware, user 2026-11-25); a meter on each pin's pad or
 test point. run.py open; `pins` exists since 2026-11-25 (board_pins.c). Bring-up order 3: before anything drives a motor, a MOSFET or the
 boost.

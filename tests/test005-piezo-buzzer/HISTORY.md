@@ -21,3 +21,4 @@ Written 2026-11-25 for the feeder.
 - 2026-11-25, board 7C3E8262BA4F (V1): **quiet wanted** (user, late evening) and the firmware has no volume: a tone far from the resonance
   (1 kHz, 100 ms) used. The resonance sweep and the rhythms are loud by nature: left for another time.
 - Still missing for the test: the recording op in the app's test driver, the WAV script.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

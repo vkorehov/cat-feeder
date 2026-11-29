@@ -30,7 +30,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
-from bench import BL_PORT, bl, bl_back, crash_decoded, crash_state, log   # noqa: E402
+from bench import BL_PORT, bl, bl_back, crash_decoded, crash_state, log, xhci_reset   # noqa: E402
 from check_tests import FLOOR_NA, MISSING, REQUIRED, metric_rows, metrics_block   # noqa: E402
 from mem_leak import leak_verdict   # noqa: E402
 
@@ -116,13 +116,32 @@ class Run:
             time.sleep(0.02)
         t = bl_back(max(1, secs - (time.time() - t0)))
         if t is None:
-            self.obstacle(f"the BL616 shell did not answer within {secs} s of `reboot`")
-            return None
+            # the bench first: this VM's USB controller at times misses the board's re-enumeration (2026-11-27: twice
+            # in one afternoon, tests 102 and 116); one reset of it, then the board is judged. Not a boot time
+            xhci_reset()
+            if bl_back(secs) is None:
+                self.obstacle(f"the BL616 shell did not answer within {secs} s of `reboot`, nor after a reset of the "
+                              "VM's USB controller")
+                return None
+            log("reboot: the board answered only after the VM's USB controller was reset (the bench, not the board)")
+            return time.time() - t0
         total = time.time() - t0
         self.boots.append((total, gone, back))
         log(f"reboot: port gone {gone if gone is None else round(gone, 2)} s, back "
             f"{back if back is None else round(back, 2)} s, shell {total:.2f} s")
         return total
+
+    def home(self):
+        """`motor home` before a test moves the motor (user 2026-11-26: "before each test you need to rehome"): never
+        start from a position carried over. The home's offset from the old position in steps; an obstacle and None when
+        not found. Start it only where the search cannot reach an end rib (motor.h, tests/test015)."""
+        out = bl("motor home", 45, r"motor: home .*\n")
+        m = re.search(r"motor: home at (-?\d+)", out)
+        if not m or "hall: on" not in bl("hall", 2):
+            self.obstacle("`motor home` before the test did not end on the magnet: " + out.strip()[-120:])
+            return None
+        log(f"home: at {m.group(1)} steps from the old position")
+        return int(m.group(1))
 
     def sample(self, label):
         """the BL616's heap and lwIP (`mem`) and `metrics` (die temperature, battery, VDD, USB power); nothing without
@@ -155,8 +174,13 @@ class Run:
             time.sleep(0.2)
         self.tcp_ops += 1
         if s["lwip"] is None:
-            self.checks.append((f"no TCP left after {op}", False, "no lwip line in `mem`: no network stack up?"))
-            return False
+            # the setup firmware switches its radio and network stack off after its exchange (a low-power firmware):
+            # by then `mem` has no lwip line (tests/test117 step 7, 2026-11-27: there in one run, gone in the next).
+            # No stack, no connection left: passes when no connection is listed either
+            ok = not s["tcp"]
+            self.checks.append((f"no TCP left after {op}", ok, "the network stack already down" if ok else
+                                "no lwip line in `mem` but connections listed: " + "; ".join(s["tcp"])))
+            return ok
         open_ = [t for t in s["tcp"] if not t.startswith("TIME_WAIT")]
         first = next((x["lwip"] for x in self.samples if x.get("lwip")), s["lwip"])
         err_up = s["lwip"][3] > first[3] or s["lwip"][6] > first[6]

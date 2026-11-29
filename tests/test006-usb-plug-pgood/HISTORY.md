@@ -14,3 +14,4 @@ Earlier runs, superseded findings and obstacles, newest first. Current state: RE
 
 - 2026-11-25, board 7C3E8262BA4F (V1): the PGOOD chase (the meter's 2 V on a node the chip reads as 0 mV) is in test001's HISTORY: the
   comparator threshold was changed to 2.85 V and back to 1.65 V the same evening, this README with it.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

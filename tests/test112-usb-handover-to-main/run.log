@@ -1,0 +1,30 @@
+20:01:22 test112-usb-handover-to-main: 0 metric rows MISSING: none
+20:01:27 sample start {'bl_mem': (243420, 167740, 213736, 65, 67120, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4178, 'vdd': 3338, 'chg': 1, 'die': 33.4}
+20:01:34 phone: relay 0.0 s (http), error write failed
+20:01:35 phone: relay 1.1 s (http)
+20:01:35 relay box: unplugged (unplug USB-C 1 (the cell stays in))
+20:01:40 phone: scan 4.2 s
+20:01:40 CHECK pass plug, server up: asleep on the cell, the phone finds it 4.2 s
+20:01:40 phone: relay 0.4 s (http)
+20:01:40 relay box: plugged (plug USB-C 1 back in)
+20:01:40 CHECK pass plug, server up: the relay box plugged USB-C 1 
+20:01:49 sample main after the plug {'bl_mem': (243424, 167768, 213748, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 327, 'bat': 4193, 'vdd': 3338, 'chg': 1, 'die': 32.7}
+20:01:49 CHECK pass plug, server up: the main firmware 8.0 s after the plug
+20:01:57 phone: relay 0.2 s (http)
+20:01:57 relay box: unplugged (unplug USB-C 1 (the cell stays in))
+20:02:01 phone: scan 4.0 s
+20:02:01 CHECK pass plug, server down: asleep on the cell, the phone finds it 4.0 s
+20:02:03 phone: relay 0.2 s (http)
+20:02:03 relay box: plugged (plug USB-C 1 back in)
+20:02:03 CHECK pass plug, server down: the relay box plugged USB-C 1 
+20:02:08 CHECK pass plug, server down: the check-in fails, the setup firmware stays switch_to_main: check-in failed: setup stays (state 0x19 detail 0), main 0.1+gc049ebf-dirty-202611271705
+20:02:12 phone: scan 4.6 s
+20:02:12 CHECK pass plug, server down: awake and advertising 7C3E8262BA4F after 0.7 s
+20:02:12 sample after the failed check-in (server down) {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 313, 'bat': 4191, 'vdd': 3338, 'chg': 1, 'die': 31.3}
+20:02:16 CHECK pass no user (410): the setup firmware stays switch_to_main: 410, no phone left: setup stays (state 0x19 detail 410), main 0.1+gc049ebf-dirty-202611271705
+20:02:16 sample after the 410 check-in {'bl_mem': (151200, 137432, 121544, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 312, 'bat': 4191, 'vdd': 3332, 'chg': 1, 'die': 31.2}
+20:02:16 CHECK pass no network stored: the setup firmware stays switch_to_main: no network stored: setup stays (state 0x19 detail 410), main 0.1+gc049ebf-dirty-202611271705
+20:02:29 phone: app 12.1 s
+20:02:35 CHECK pass end: the bench network, the main firmware main
+20:02:35 sample end {'bl_mem': (243396, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4193, 'vdd': 3338, 'chg': 1, 'die': 33.1}
+20:02:35 test112-usb-handover-to-main: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

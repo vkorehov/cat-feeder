@@ -1,6 +1,6 @@
 # test005: the piezo buzzer BZ1 on IO22 - its resonance near 4 kHz, loudness, current, silent at rest, its two rhythms
 
-Status: **partly run 2026-11-25: one tone heard** (written 2026-11-25). Low level (one part), on the main firmware's console (no test
+Status: **pass 2026-11-27: the tone heard (2026-11-25); resonance, loudness, current: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one part), on the main firmware's console (no test
 firmware, user 2026-11-25); the sound measured by the bench phone's microphone (assisted). run.py open: it needs
 `buzz <hz> <ms>` (exists; its `failed | empty` rhythms to add) and a recording op on the phone. Bring-up order 5.
 

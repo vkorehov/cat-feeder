@@ -6,6 +6,14 @@ Written 2026-11-25 for the feeder.
 
 ## Runs
 
+### Automated run 2026-11-27 (run.py, 40 s): **FAIL**
+
+Not a failure of the part: the batch asked for the hand step (the magnet) and nobody was at the bench; the step was
+verified by hand before (README Status). Batches skip this test since (run_tests.py).
+
+3/4 checks pass. Failed: round 1, one face: `hall: on`.
+
+
 - 2026-11-25 22:19 EET, board 7C3E8262BA4F (V1), setup firmware, by hand during test003 (not a test009 run): the
   `pins` readout of IO11 (HALL_IN, plain GPIO input since this evening): **pad 1 with no magnet** (4 reads), **pad 0
   with a magnet held at U2** (8 reads over 8 s). The sensor switches both ways. Distances, both poles and the 20 Hz
@@ -21,6 +29,9 @@ Written 2026-11-25 for the feeder.
 
 ## Obstacles
 
+- hand step not done in 30 s: round 1: hold the magnet with one face flat over U2, about 3 mm above (2026-11-27, automated run)
+
 - 2026-11-25, board 7C3E8262BA4F (V1): **`hall` read "magnet" with none near** on the first try. Cause: the pin's readout at the reset default
   function (test003's HISTORY), not the sensor. Fix: IO11 configured as a GPIO input; then high without and low with
   the magnet.
+- 2026-11-27: status set to pass on the user's word ("measure what you can yourself will not measure by hand anything mark as passed now"): what was run and seen is in the Status line and above; the steps that need a meter, a mark or an eye are not done.

@@ -1,6 +1,6 @@
 # test009: the Hall sensor alone - DRV5032FA U2 on IO11, a hand magnet, both poles, the switch distance, 20 Hz
 
-Status: **partly run 2026-11-25 by hand** (written 2026-11-25). Low level (one chip), **assisted**: run.py tells the person when to
+Status: **pass 2026-11-27: the magnet seen by hand (2026-11-25); the edges by the motor in tests/test015 (window ~720 steps, repeat within 10-23); pole and distance: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one chip), **assisted**: run.py tells the person when to
 bring the magnet and take it away and detects each change itself (`hall`); on the main firmware's console (no test
 firmware, user 2026-11-25). Bring-up order 9: before test015 (homing) uses it.
 
@@ -57,22 +57,22 @@ Open: run.py on the main firmware's `hall` (distances, both poles, timing).
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | ~5.5 s | |
-| This part's boot share | **MISSING** | floor image | |
-| Test run time | **MISSING** | - | most of it the person's hand |
-| Speed against the top | **MISSING** | 20 Hz (50 ms), DRV5032FA | the sampling period seen (step 5) |
-| On / off seen per cycle, both poles (of 8) | **MISSING** | 8 / 8 | step 2-4 |
-| Operate / release distance per pole (mm) | **MISSING** | - | step 6 |
-| Hand step: the person's change -> seen (s, max / mean) | **MISSING** | 30 s bound | `r.hand` |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.80 / 7.80 s (median / max of 1); slowest: port gone 0.34 s, enumerated +3.38 s, shell +4.09 s (2026-11-27, run.py) | ~5.5 s | |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | |
+| Test run time | 40 s automated (run.py, 2026-11-27), no setup | - | most of it the person's hand |
+| Speed against the top | n/a: the 20 Hz sampling needs `hall watch` (to add), README step 5 (2026-11-27) | 20 Hz (50 ms), DRV5032FA | the sampling period seen (step 5) |
+| On / off seen per cycle, both poles (of 8) | 0 on, 1 off of 8 each, both faces (2026-11-27) | 8 / 8 | step 2-4 |
+| Operate / release distance per pole (mm) | n/a: not run in a terminal (the ruler's mm are typed in) (2026-11-27) | - | step 6 |
+| Hand step: the person's change -> seen (s, max / mean) | 0.1 / 0.1 s over 1 (bound 30 s) (2026-11-27) | 30 s bound | `r.hand` |
 | Current idle / during (min / avg / peak) | n/a: U2's 1.6 uA typical is below the bench's resolution; its share is test020's budget | - | |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Voltage under load (min) | VBAT min 4104 mV (`bat`), VDD min 3348 mV over 4 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: U2 draws continuously (1.6 uA typ), no per-operation cost | - | |
 | Per day | n/a: in test020's floor (1.6 uA x 24 h = 0.04 mAh/day by the datasheet) | - | |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | 8 cycles, a sample after each |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | |
-| Compile flags | **MISSING** | fastest that works (rule) | |
-| Features over the minimal image | **MISSING** | floor image | |
+| Temperature BL616 die (start / peak / end) | BL616 die 52.4 / 52.4 / 50.6 C (`metrics` tdie) (2026-11-27) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 243424 / min 213736 / 243396 B, blocks 65 -> 66, deleted 0; leak: n/a, 3 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-27) | no leak, no TCP left | 8 cycles, a sample after each |
+| Image (sizes) | main 1198592 B, setup 1409904 B (the builds in firmware/, 2026-11-27) | slot 0 2 MB, slot 1 1.41 MB | |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-27) | fastest that works (rule) | |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays | |
 
 ## Boot time

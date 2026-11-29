@@ -1,0 +1,33 @@
+20:04:11 test115-checkin-metrics: 0 metric rows MISSING: none
+20:04:11 CHECK pass metrics on the console: every BL616 key 20 keys
+20:04:13 CHECK pass a check-in reaches the server with the metrics 
+20:04:13 CHECK pass the server keeps every BL616 key, integers as numbers 
+20:04:13 CHECK pass the history line names the image and slot 0's version image main, main 0.1+gc049ebf-dirty-202611271705
+20:04:13 CHECK pass GET /v1/devices/{id} gives the last check-in's metrics 
+20:04:13 CHECK pass tdie 10-70 C 35.0 C
+20:04:13 CHECK pass vdd 3200-3400 mV 3338 mV
+20:04:13 CHECK pass on USB power: chg 1, a battery reading chg True, bat 4181 mV
+20:04:13 CHECK pass rssi -90..-20, ch 1-13, scan+join+dhcp > 0 rssi -48, ch 11, scan 623 join 248 dhcp 50 ms, fails 0
+20:04:14 sample after the first check-in {'bl_mem': (243400, 147932, 213716, 66, 67128, 14, 0), 'lwip': (60, 4372, 17916, 0, 0, 2, 0), 'tdie': 336, 'bat': 4182, 'vdd': 3338, 'chg': 1, 'die': 33.6}
+20:04:17 CHECK pass up grows between check-ins 6 -> 9 s
+20:04:25 reboot: port gone 0.34 s, back 3.76 s, shell 7.87 s
+20:04:25 CHECK pass reboot: boots +1, up small, rst 00 (the firmware's own reset) boots 302 -> 303, up 1 s, rst 00
+20:04:36 CHECK pass held in the setup firmware (no user) setup
+20:04:38 CHECK pass the setup firmware's check-in: image setup, sw 1 sw 1
+20:04:43 CHECK pass the main firmware's first check-in after it: sw >= 1 (the switch back) sw 1
+20:04:46 CHECK pass the one after: sw 0 sw 0
+20:04:46 CHECK pass an unknown key is dropped, a known one kept {"tdie": 215}
+20:04:46 CHECK pass a GET check-in is refused (405) 405
+20:04:46 CHECK pass no check-in on the plain port (the boards' requests only over mTLS) 404
+20:04:46 sample before the repeated check-ins {'bl_mem': (213920, 141656, 213688, 164, 95956, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tcp': ['ESTABLISHED 55151 -> 8444, unsent 0 unacked 0 ooseq 0, retries 0, idle 0 ms'], 'tdie': 348, 'bat': 4181, 'vdd': 3338, 'chg': 1, 'die': 34.8}
+20:04:47 sample after check-in 1 of 8 {'bl_mem': (243400, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4180, 'vdd': 3338, 'chg': 1, 'die': 33.9}
+20:04:50 sample after check-in 2 of 8 {'bl_mem': (243400, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 339, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 33.9}
+20:04:54 sample after check-in 3 of 8 {'bl_mem': (243400, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 350, 'bat': 4181, 'vdd': 3340, 'chg': 1, 'die': 35.0}
+20:04:57 sample after check-in 4 of 8 {'bl_mem': (243400, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 340, 'bat': 4184, 'vdd': 3342, 'chg': 1, 'die': 34.0}
+20:05:01 sample after check-in 5 of 8 {'bl_mem': (243392, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 353, 'bat': 4184, 'vdd': 3342, 'chg': 1, 'die': 35.3}
+20:05:04 sample after check-in 6 of 8 {'bl_mem': (243392, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 344, 'bat': 4184, 'vdd': 3342, 'chg': 1, 'die': 34.4}
+20:05:07 sample after check-in 7 of 8 {'bl_mem': (243392, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4184, 'vdd': 3342, 'chg': 1, 'die': 34.1}
+20:05:11 sample after check-in 8 of 8 {'bl_mem': (243392, 156764, 213264, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 343, 'bat': 4183, 'vdd': 3340, 'chg': 1, 'die': 34.3}
+20:05:11 CHECK pass every check-in is a history line 16 lines in this run
+20:05:11 CHECK pass BL616 heap steady over the run (free within 4 KB after the first) free 230248..232456, minfree 213264 over 14 check-ins
+20:05:12 test115-checkin-metrics: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -50,8 +50,14 @@ def setup(ssid, psk, anyway=False, console=True, name="setup"):
     res = op("app", ssid=ssid.encode().hex(), psk=psk.encode().hex(), anyway="1" if anyway else "", secs=SETUP_S)
     helps = res.get("help", [])
     last = helps[-1]["help"] if helps else res.get("error", "no help text")
-    r.user_step(f"{name}: app opened -> result", res.get("ms_end", 0) / 1000 if res.get("ms_end") else None,
-                exception="the setup on the cell (user)" if BATTERY else None)
+    exc = "the setup on the cell (user)" if BATTERY else None
+    if res.get("ms_anyway") and res.get("ms_end"):
+        # two results the user waits for, each with its own tap: "cannot see the network", then Save without checking
+        r.user_step(f"{name}: app opened -> the network not seen", res["ms_anyway"] / 1000, exception=exc)
+        r.user_step(f"{name}: Save without checking -> result", (res["ms_end"] - res["ms_anyway"]) / 1000, exception=exc)
+    else:
+        r.user_step(f"{name}: app opened -> result", res.get("ms_end", 0) / 1000 if res.get("ms_end") else None,
+                    exception=exc)
     log("setup", ssid if ssid != wifi_ssid else "<network>", f"{res.get('ms_end', 0) / 1000:.1f} s",
         {k: res[k] for k in ("error", "pairing", "save_anyway", "ms_anyway", "ms_found") if k in res},
         " | ".join(h["help"][:70].replace("\n", " ").replace(wifi_ssid, "<network>") for h in helps[-3:]))
@@ -63,10 +69,10 @@ def setup(ssid, psk, anyway=False, console=True, name="setup"):
 
 
 def checkin_tcp(what):
-    """the main firmware's check-in asked now, read to its end ([WCHK] line, as test113), then no TCP left on the
+    """the main firmware's check-in asked now, read to its end ([WIFI_CHK] line, as test113), then no TCP left on the
     BL616 (r.tcp_check, skill feeder-test-metrics 5b)"""
-    out = bl("presence now", 10, r"\[WCHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
-    check(f"{what}: a check-in now ends", "[WCHK]" in out, out.strip()[-80:])
+    out = bl("presence now", 10, r"\[WIFI_CHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
+    check(f"{what}: a check-in now ends", "[WIFI_CHK]" in out, out.strip()[-80:])
     r.tcp_check(f"the check-in {what}")
 
 

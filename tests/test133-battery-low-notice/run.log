@@ -1,0 +1,14 @@
+20:24:41 test133-battery-low-notice: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+20:24:52 CHECK pass 1: a good battery: no card 
+20:24:52 CHECK pass 2: the server has the battery low 
+20:24:59 CHECK pass 2: the card's title Battery low — 02AB2E65B106
+20:24:59 CHECK pass 2: the level, and that every serving tells again 5 % left (3.45 V). It switches itself off when the battery gets too low to turn the motor; you are told again with every serving until it is charged.
+20:24:59 CHECK pass 2: how to charge Plug a USB-C charger (any phone charger) into the feeder. It keeps feeding while it charges; a full charge takes about 1.5 hours.
+20:24:59 CHECK pass 2: nothing to tap {}
+20:24:59 CHECK pass 2: the alert icon on the row 
+20:25:01 CHECK pass 3: the battery notification is posted 
+20:25:05 CHECK pass 3: no alarm screen 
+20:25:08 CHECK pass 4: the serving shows, the card stays ('Last check-in: 20:25\nLast feed: 20:25\nNext feed: 22:00', 'Battery low — 02AB2E65B106')
+20:25:12 CHECK pass 5: on USB power the card and the icon go 
+20:25:13 sample end {'bl_mem': (243392, 167768, 213748, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 330, 'bat': 4181, 'vdd': 3340, 'chg': 1, 'die': 33.0}
+20:25:13 test133-battery-low-notice: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

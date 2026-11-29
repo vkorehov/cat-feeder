@@ -125,8 +125,8 @@ try:
     res = op("scan", secs=8)
     check("USB back in: silent", not res.get("found"), str(res.get("name")))
     check("USB back in: present at the server", online(dev), f"{time.time() - t_plug:.0f} s after the plug")
-    out = bl("presence now", 10, r"\[WCHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
-    check("USB back in: a check-in now ends", "[WCHK]" in out, out.strip()[-80:])
+    out = bl("presence now", 10, r"\[WIFI_CHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
+    check("USB back in: a check-in now ends", "[WIFI_CHK]" in out, out.strip()[-80:])
     r.tcp_check("the main firmware's check-in")
     r.set(r"^Setup on battery", f"found {times['found_unplug']:.1f} s after the unplug, {times['found_start']:.1f} s "
                                 f"after the user left (410 -> setup); app opened -> Done "

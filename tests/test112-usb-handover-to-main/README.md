@@ -1,6 +1,6 @@
 # test112: the setup firmware hands over to the main firmware on a USB plug, only after its check-in passed
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test127 (the USB handover to the full firmware), adapted to the feeder.
+Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F) (the server-down plug step failed in 2 of 4 runs, cause open: HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test127 (the USB handover to the full firmware), adapted to the feeder.
 
 The setup firmware asleep on the cell; USB-C 1 plugged (test101's wake) -> its check-in (join, address, the server's answer over mTLS); it switches only when that passed and slot 0 holds an intact main firmware. Every other outcome keeps the setup firmware, awake on USB and advertising, its reason in `switch_to_main`.
 
@@ -35,20 +35,20 @@ Not run on the feeder yet.
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | `reboot` / a switch -> the shell |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | setup separately |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| USB plug -> the main firmware's console | **MISSING** | 15 s a person waits (target 10 s) | wake, check-in, switch, the VM's USB attach |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.96 / 7.96 s (median / max of 1); slowest: port gone 0.40 s, enumerated +3.44 s, shell +4.11 s (2026-11-26, run.py) | - | `reboot` / a switch -> the shell |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 111 s automated (run.py, 2026-11-26), no setup | - | setup separately |
+| Speed against the top | plug -> main 10.4 s against the 15 s a person waits (target 10 s) = 70 % of the budget | skill feeder-test-metrics 3 | % of the top |
+| USB plug -> the main firmware's console | 10.4 s (wake, check-in, switch, the VM's USB attach) (2026-11-26) | 15 s a person waits (target 10 s) | wake, check-in, switch, the VM's USB attach |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
-| Voltage under load (min) | **MISSING** | - |  |
+| Voltage under load (min) | VBAT min 4162 mV (`bat`), VDD min 3334 mV over 6 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |
 | Per day | n/a: not metered | - |  |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak | BL616 `mem`; mem_leak.py over >= 8 |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
-| Compile flags | **MISSING** | smallest code (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Temperature BL616 die (start / peak / end) | BL616 die 26.9 / 28.7 / 28.7 C (`metrics` tdie) (2026-11-26) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 244800 / min 121576 / 244804 B, blocks 66 -> 66, deleted 0; leak: n/a, 6 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 2 network ops: none (2026-11-26) | no leak | BL616 `mem`; mem_leak.py over >= 8 |
+| Image (sizes) | main 1190272 B, setup 1405808 B (the builds in firmware/, 2026-11-26) | slot 0 2 MB, slot 1 1.41 MB | the builds in firmware/ |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-26) | smallest code (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

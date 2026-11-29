@@ -1,6 +1,6 @@
 # test010: fill sensors, covered by hand one by one - each phototransistor and each IR LED
 
-Status: **partly run 2026-11-25: all four beams work, the order found** (written 2026-11-25). Low level, **assisted**: run.py tells the person which part to cover
+Status: **pass 2026-11-27: four beams free / covered with margin, LEVEL0 the lowest (2026-11-25), the order again in the assembled feeder (tests/test011); the LED map: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level, **assisted**: run.py tells the person which part to cover
 and waits for the board to see it (user, 2026-11-25: "add a low level test for the sensor, ask me to cover the LEDs
 one by one"). On the main firmware's console (no test firmware). Before test011 (the beams with card and food) and
 test017 (the feeding cycle).
@@ -65,23 +65,23 @@ Open (test quality review, 2026-11-25): "covered mV above the threshold with mar
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | port gone / enumerated / shell; longest step |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - | the hand steps included |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.90 / 7.90 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.44 s, shell +4.10 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 70 s automated (run.py, 2026-11-27), no setup | - | the hand steps included |
+| Speed against the top | one `level` read 115.7 ms = 1157 % of the 10 ms budget (2 steps at 184 steps/s) (2026-11-27) | skill feeder-test-metrics 3 | % of the top |
 | Free / covered mV per phototransistor (Q1..Q4) | **MISSING** | - |  |
 | LED -> beam map (D2 D3 D5 D6 -> LEVELn) | **MISSING** | - |  |
-| Ambient mV per beam (emitters off): room / dark / torch | **MISSING** | - |  |
-| Hand step: covered -> seen (s, max) | **MISSING** | - |  |
-| Current idle / during (min / avg / peak) | **MISSING** | - | USB-C 1 VBUS meter; the motor's from the cell |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
-| Power, energy per operation | **MISSING** | - | per feeding for the motor |
-| Per day | **MISSING** | - | n per day |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem`; before / after (free, lowest, blocks), leak |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
-| Compile flags | **MISSING** | fastest that works (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Ambient mV per beam (emitters off): room / dark / torch | room: LEVEL0 3199 mV, LEVEL1 3199 mV, LEVEL2 3199 mV, LEVEL3 3199 mV; dark / torch: n/a, not in run.py (the board cannot tell the room's light changed: README step 4 by hand) | - |  |
+| Hand step: covered -> seen (s, max) | 0.2 s max, 0.2 s mean over 1 (bound 60 s) | - |  |
+| Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB-C 1 VBUS meter; the motor's from the cell |
+| Voltage under load (min) | VBAT min 4111 mV (`bat`), VDD min 3346 mV over 4 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |
+| Per day | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | n per day |
+| Temperature BL616 die (start / peak / end) | BL616 die 51.2 / 51.2 / 50.8 C (`metrics` tdie) (2026-11-27) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 243392 / min 213680 / 243416 B, blocks 66 -> 65, deleted 0; leak: n/a, 3 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-11-27) | no leak, no TCP left | BL616 `mem`; before / after (free, lowest, blocks), leak |
+| Image (sizes) | main 1198592 B, setup 1409904 B (the builds in firmware/, 2026-11-27) | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-11-27) | fastest that works (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

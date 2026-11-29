@@ -1,0 +1,27 @@
+20:19:12 test130-stuck-feeder: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+20:19:25 CHECK pass 1: a healthy feeder shows no card and no alert icon 
+20:19:25 CHECK pass 2: the server opened the alarm {'open': True, 'reason': 'stall', 'since': 1795803565}
+20:19:31 CHECK pass 2: the full-screen alarm from a dark screen names the case and the feeder ['Feeder stuck — 02D83108E933', 'The motor stalled.\n20:19', 'I SEE IT']
+20:19:31 CHECK pass 2: and what failed 
+20:19:42 CHECK pass 3: the card's title Feeder stuck — 02D83108E933
+20:19:42 CHECK pass 3: what happened and which feeding The motor stalled. The feeding at 20:19 was not given.
+20:19:42 CHECK pass 3: how to clean it, three steps 1. Take the food container off and tip the granules out.
+2. Clear granules and crumbs jammed between the two discs and in the outlet.
+3. Put the container back and tap Retry: the feeder finds its home position and feeds one serving.
+20:19:42 CHECK pass 3: Retry and Dismiss, both on {'Retry': True, 'Dismiss': True}
+20:19:42 CHECK pass 3: the row carries the alert icon 
+20:19:42 CHECK pass 3: the status says the last feed failed Last check-in: 20:19
+Last feed: 20:19 failed. The motor stalled.
+Next feed: 22:00
+20:19:45 CHECK pass 4: Retry reaches the server 
+20:19:49 CHECK pass 4: the card goes as soon as the server took Retry {}
+20:19:49 CHECK pass 4: Feed now is off while the feeding waits 
+20:19:49 CHECK pass 4: the pending list names it Waiting for the next check-in (any moment now):
+1. Feed one serving, asked 20:19
+20:19:49 CHECK pass 4: the board's next check-in is told to feed now {'ack': 0, 'alarm': 0, 'checkin': 60, 'feed': 0, 'main': '0.1+gc049ebf-dirty-202611271710', 'main_sha': '4e952cb76b22bcb182ca2ef95bc548e2f1e8179ad4654caf34fe4f1661752fe0', 'main_size': 1198592, 'order': 1795803585, 'servings': 1}
+20:19:53 CHECK pass 4: the OK feeding, naming the order: no card, Feed now on again 
+20:19:53 CHECK pass 4: the alert icon is gone 
+20:19:56 CHECK pass 5: another failure brings the card back Nothing dropped: the chamber did not empty. The feeding at 20:19 was not given.
+20:20:04 CHECK pass 5: Dismiss closes the card 
+20:20:04 CHECK pass 5: and the server's alarm {'open': False}
+20:20:05 test130-stuck-feeder: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

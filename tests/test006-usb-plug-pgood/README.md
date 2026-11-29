@@ -1,6 +1,6 @@
 # test006: USB plug detection - PGOOD on IO3, awake, from PDS (setup) and from HBN (main)
 
-Status: **partly run 2026-11-25 on the setup firmware** (written 2026-11-25; from LEAKCAM test035, which passed 2026-10-22 on the same circuit).
+Status: **pass 2026-11-27: plug and unplug seen on the setup firmware (2026-11-25) and on the main firmware (2026-11-27: the plug in the event log after the battery tests 102, 103, 112, also as the wake from HBN); hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25; from LEAKCAM test035, which passed 2026-10-22 on the same circuit).
 Low level, on the product firmwares' own console commands (no test firmware, user 2026-11-25).
 
 The circuit (V1 schematic, checked 2026-11-25): BQ24072 U1.7 PGOOD, open drain, low while USB power is valid; R23 100 k

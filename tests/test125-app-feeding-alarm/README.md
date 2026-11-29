@@ -57,7 +57,7 @@ Open (test quality review, 2026-11-25): no run.py yet; the steps have the 15 s b
 |---|---|---|---|
 | Boot, reset -> BL616 shell (median / max) | n/a: app only, no board | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: app only, no board | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - |  |
+| Test run time | 99 s automated (run.py, 2026-11-27), no setup | - |  |
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
 | Trigger -> full screen (s) | **MISSING** | - |  |
 | Server report -> full screen (s) | **MISSING** | - |  |

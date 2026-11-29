@@ -1,0 +1,27 @@
+20:01:19 test135-state-machine-buttons: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+20:01:24 CHECK pass new: never checked in: state new, no action ('new', [])
+20:01:30 CHECK pass ok: the server: ok, feed ('ok', ['feed'])
+20:01:30 CHECK pass ok: no card, Feed now enabled ({}, True)
+20:01:40 CHECK pass ordered: the server offers no feed while one waits ('ok', [])
+20:01:40 CHECK pass ordered: Feed now greyed False
+20:01:40 CHECK pass in progress (told, not reported): still no feed ('ok', [])
+20:01:47 CHECK pass reported ok: feed offered again, Feed now enabled (('ok', ['feed']), True)
+20:01:52 CHECK pass stuck: the server: stuck, dismiss + feed ('stuck', ['dismiss', 'feed'])
+20:01:52 CHECK pass stuck: the card with Retry and Dismiss, both enabled {'Retry': True, 'Dismiss': True}
+20:01:53 CHECK pass stuck: its notification is posted 
+20:01:59 CHECK pass Dismiss accepted: the card gone within 6 s {}
+20:02:00 CHECK pass Dismiss accepted: the server back to ok ('ok', ['feed'])
+20:02:00 CHECK pass Dismiss accepted: the notification gone 
+20:02:07 CHECK pass empty: the server: empty, feed only ('empty', ['feed'])
+20:02:07 CHECK pass empty: the card with Feed now only {'Feed now': True}
+20:02:14 CHECK pass Feed now accepted: the card gone within 6 s {}
+20:02:14 CHECK pass Feed now accepted: the alarm closed, no second feed offered ('ok', [])
+20:02:18 CHECK pass failed again: the card is back ('Out of food — 0241BB8BB7B0', ('empty', ['feed']))
+20:02:25 CHECK pass shutdown: the server: shutdown, no action ('shutdown', [])
+20:02:25 CHECK pass shutdown: the card without buttons, Feed now greyed ('Feeder switched off: battery empty — 0241BB8BB7B0', {}, False)
+20:02:29 CHECK pass charged: ok again, Feed now enabled (('ok', ['feed']), {}, True)
+20:03:04 CHECK pass not present (3 check-ins missed): the server offers no feed ('ok', [])
+20:03:04 CHECK pass not present: Feed now greyed False
+20:03:08 CHECK pass present again: Feed now enabled (True, ('ok', ['feed']))
+20:03:10 sample end {'bl_mem': (243368, 166616, 213684, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 327, 'bat': 4178, 'vdd': 3338, 'chg': 1, 'die': 32.7}
+20:03:10 test135-state-machine-buttons: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

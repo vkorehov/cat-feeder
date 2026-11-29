@@ -41,7 +41,9 @@ def check(name, ok, detail=""):
 
 def app_mine(what="app opened"):
     """the app reopened: its presence lines from logcat ("mine <id>: <line>"), per ID, polled until every Feeder in its
-    list (the server's for this phone) has one; app opened -> the list shown is user-facing (r.user_step, 15 s)"""
+    list (the server's for this phone) has one; each line then ends with its row as drawn (" | wifi 0|1 name <id> ·
+    <SSID>": online is the row's Wi-Fi icon and the network its name since the status holds only the three times,
+    user 2026-11-26); app opened -> the list shown is user-facing (r.user_step, 15 s)"""
     listed = set(phone_boards())
     adb("logcat", "-c")
     adb("shell", "am", "force-stop", PKG)
@@ -54,7 +56,10 @@ def app_mine(what="app opened"):
             break
         time.sleep(0.3)
     r.user_step(f"{what}: the list with every Feeder's line", done)
-    return lines
+    rows = {}
+    for i, w, name in re.findall(r"row ([0-9A-F]{12}) wifi (\d) red \d bat -?\d+ chg \d name ([^\n]*)", applog()):
+        rows[i] = f" | wifi {w} name {name.strip()}"            # the last redraw of each row
+    return {i: line + rows.get(i, "") for i, line in lines.items()}
 
 
 def app_setup(what):
@@ -128,39 +133,39 @@ try:
     check("server: the board online after the setup, the main firmware", online and back is not None,
           f"{online_s:.0f} s, main after {back:.0f} s" if back else f"{online_s:.0f} s, no main firmware")
     r.set(r"^Setup Done -> online", f"{online_s:.1f} s, main firmware after {back:.1f} s" if back else None)
-    out = bl("presence now", 10, r"\[WCHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
-    check("the main firmware: a check-in now ends", "[WCHK]" in out, out.strip()[-80:])
+    out = bl("presence now", 10, r"\[WIFI_CHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
+    check("the main firmware: a check-in now ends", "[WIFI_CHK]" in out, out.strip()[-80:])
     r.tcp_check("the main firmware's check-in")
 
     # 3. the app shows it online, with its network
     lines = app_mine()
-    check("app: the board listed and online", "online" in lines.get(dev, ""), lines.get(dev))
-    check("app: the board's network shown (the SSID from its check-in)", f'Wi-Fi "{ssid}"' in lines.get(dev, ""),
+    check("app: the board listed and online", "wifi 1" in lines.get(dev, ""), lines.get(dev))
+    check("app: the board's network shown (the SSID from its check-in)", f'· {ssid}' in lines.get(dev, ""),
           lines.get(dev))
 
     # 4. a second Feeder: listed, online while it checks in, offline when it stops
     adb("shell", "am", "force-stop", PKG)
     register(SECOND)
     lines = app_mine()
-    check("app: second Feeder listed, not seen yet", "not seen yet" in lines.get(SECOND, ""), lines.get(SECOND))
+    check("app: second Feeder listed, not seen yet", "Last check-in: none yet" in lines.get(SECOND, ""), lines.get(SECOND))
     intervals(SECOND, checkin=CHECKIN_S)    # before its check-in: the answer tells it
     as_board(SECOND, f"/v1/poll?id={SECOND}", b"ssid=t111-second&main=none")
     lines = app_mine()
-    check("app: second Feeder online after its check-in", ": online" in lines.get(SECOND, ""), lines.get(SECOND))
-    check("app: second Feeder's network shown", 'Wi-Fi "t111-second"' in lines.get(SECOND, ""), lines.get(SECOND))
-    check("app: the board still online next to it", ": online" in lines.get(dev, ""), lines.get(dev))
+    check("app: second Feeder online after its check-in", "wifi 1" in lines.get(SECOND, ""), lines.get(SECOND))
+    check("app: second Feeder's network shown", '· t111-second' in lines.get(SECOND, ""), lines.get(SECOND))
+    check("app: the board still online next to it", "wifi 1" in lines.get(dev, ""), lines.get(dev))
     t0 = time.time()                                            # three check-ins missed: the server says offline
     while time.time() - t0 < 3 * CHECKIN_S + 15 and device(SECOND).get("online", True):   # the server's timer:
         time.sleep(0.3)                                                                      # no trigger exists
     lines = app_mine()
-    check("app: second Feeder offline when it stopped", "offline" in lines.get(SECOND, ""), lines.get(SECOND))
-    check("app: the board online throughout", ": online" in lines.get(dev, ""), lines.get(dev))
+    check("app: second Feeder offline when it stopped", "wifi 0" in lines.get(SECOND, ""), lines.get(SECOND))
+    check("app: the board online throughout", "wifi 1" in lines.get(dev, ""), lines.get(dev))
 
     # 5. deleted from the phone: gone from the list, the board untouched
     res = timed_op("delete the second Feeder", "delete", id=SECOND, secs=10)
     lines = app_mine()
     check("app: second Feeder deleted", res.get("confirmed") and SECOND not in lines, str(sorted(lines)))
-    check("app: the board still listed after the delete", ": online" in lines.get(dev, ""), lines.get(dev))
+    check("app: the board still listed after the delete", "wifi 1" in lines.get(dev, ""), lines.get(dev))
 
     # 6. the board itself deleted: the delete reaches the server first; it stays out after a reopen; with no phone
     #    left the server answers its check-in 410 and it goes back to the setup firmware

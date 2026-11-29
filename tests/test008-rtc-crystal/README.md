@@ -1,6 +1,6 @@
 # test008: the 32.768 kHz crystal Y3 and the HBN RTC - it starts, its ppm against the host, the RTC wake from HBN
 
-Status: **planned, not run** (written 2026-11-25). From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3:
+Status: **not measured on the feeder by decision (user 2026-11-27: "use leakcam data and dont measure"): LEAKCAM's +17 ppm on the same clock circuit; the wake from HBN by the RTC on the feeder passes (tests/test122)** (written 2026-11-25). From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3:
 10 s -> 13.7 s, 600 s -> 603.7 s, +17 ppm +- 35. Low level, on the main firmware's console (no test firmware, user
 2026-11-25); the wake from HBN on the cell is seen by the server. run.py open: it needs `rtc` (to add). Bring-up
 order 8.
@@ -56,7 +56,17 @@ wake from HBN arrives, its interval spread under 1 s at 60 s and 600 s.
 
 ## Result
 
-Not run.
+2026-11-27. The crystal's accuracy is not measured on the feeder (user: "measure yourself or use leakcam data and
+dont measure"): LEAKCAM test032 on the same BL616 clock circuit (Y3 on IO16/17) read **+17 ppm** (+-35 ppm band,
+host-timed over 600 s), the RC32K +0.44 %. `rtc` was not added to the firmware.
+
+What the feeder itself shows (tests/test122, on the cells, the main firmware asleep in HBN between events):
+- the crystal starts and wakes the chip: check-ins 21-23 s apart at a 20 s interval (the wake and the check-in
+  itself ~2 s), none missed;
+- a feeding planned for 21:40:00 was started by the RTC wake and reported 39 s later (the feeding ~35 s);
+  the day's first try showed the wake at 21:27:02 for 21:27:00;
+- the wall clock stays within a second of the server's over a check-in interval (tests/test116).
+Steps 1 (cold starts), 3 (RC32K), 4 (temperature): not run.
 
 ## Metrics
 

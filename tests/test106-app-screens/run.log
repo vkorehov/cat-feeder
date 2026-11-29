@@ -1,0 +1,64 @@
+19:54:10 test106-app-screens: 0 metric rows MISSING: none
+19:54:15 phone 7e57135000000135, fake board 02F8855D829E, real board 7C3E8262BA4F
+19:54:17 CHECK pass 1: no boards -> the setup screen at once 1.3 s
+19:54:21 CHECK pass 1: title Feeder setup 
+19:54:21 CHECK pass 1: the status block's spinner line says it looks Looking for Feeders nearby…
+19:54:21 CHECK pass 1: the Wi-Fi fields blank Wi-Fi name (SSID)
+19:54:21 CHECK pass 1: the Bluetooth scan on 
+19:54:31 CHECK pass 1: the menu holds only Setup ['Setup']
+19:54:34 CHECK pass 2: with a board -> Feeders 1.6 s
+19:54:37 CHECK pass 2: title Feeders 
+19:54:37 CHECK pass 2: the row shows serial · SSID 
+19:54:37 CHECK pass 2: the status: last check-in, last feed, next feed Last check-in: 19:54
+Last feed: none yet
+Next feed: none planned
+19:54:37 CHECK pass 2: the action row: Feed now, Schedule, the three dots 
+19:54:40 CHECK pass 2: no Bluetooth scan on Feeders 
+19:54:50 CHECK pass 2: the menu holds Feeders and Setup ['Feeders', 'Setup']
+19:55:03 CHECK pass 3: Setup skips a board set up from this phone (not conclusive: the board did not advertise in step 1) 
+19:55:17 CHECK pass 4: the three dots hold History, Change Wi-Fi, Delete ['History', 'Change Wi-Fi', 'Delete']
+19:55:21 CHECK pass 4: Change Wi-Fi opens its own screen 
+19:55:24 CHECK pass 4: title Change Wi-Fi 
+19:55:24 CHECK pass 4: the SSID filled in TESTNET
+19:55:24 CHECK pass 4: the password as dots ••••••••
+19:55:24 CHECK pass 4: no search on Change Wi-Fi 
+19:55:31 CHECK pass 4: the same network without its password refused The Feeder keeps its password hidden (••••••••): type it to save this network again.
+19:55:45 CHECK pass 4: sent through the server, back on Feeders 3.6 s
+19:55:49 CHECK pass 4: the note names the next check-in Takes "TESTNET2" at the next check-in (any moment now). If it cannot join it, it keeps its old network.
+Last check-in: 19:54
+Last feed: none yet
+Next feed: none planned
+19:55:52 CHECK pass 5: the pending list names the Wi-Fi change Waiting for the next check-in (any moment now):
+1. Change Wi-Fi to "TESTNET2", asked 19:55
+19:55:52 CHECK pass 5: the action row did not move with the longer status [53, 405, 477, 531] -> [53, 405, 477, 531]
+19:55:52 CHECK pass 5: the server queued it ['wifi']
+19:55:52 CHECK pass 5: the next check-in delivers it ['ack', 'alarm', 'checkin', 'feed', 'main', 'main_sha', 'main_size', 'servings', 'wifi']
+19:55:57 CHECK pass 6: Schedule opens its own screen 3.5 s
+19:56:01 CHECK pass 6: title Feeding schedule ['Feeding schedule']
+19:56:01 CHECK pass 6: the four default times ['07:00', '12:00', '17:00', '22:00']
+19:56:01 CHECK pass 6: Back returns to Feeders 
+19:56:08 CHECK pass 7: Feed now asks first, naming the next check-in Feed one serving from 02F8855D829E? It feeds at its next check-in (about 19:56).
+19:56:13 CHECK pass 7: Cancel asks the server nothing 
+19:56:20 CHECK pass 7: Feed now reaches the server 3.3 s
+19:56:23 CHECK pass 7: the pending list names the feeding Waiting for the next check-in (about 19:56):
+1. Feed one serving, asked 19:56
+19:56:23 CHECK pass 7: the status says when it feeds, without the feeder's ID Feeds at the next check-in (within 60 s).
+Last check-in: 19:55
+Last feed: none yet
+Next feed: none planned
+19:56:23 CHECK pass 7: Feed now is off while one waits 
+19:56:23 CHECK pass 7: the next check-in is told to feed now {'ack': 0, 'alarm': 0, 'checkin': 60, 'feed': 0, 'main': '0.1+gc049ebf-dirty-202611271705', 'main_sha': 'f817cdc75968f726921a3b3afd1d2d7cb4c4c7d98bfd94b4a266b2a1b857d13a', 'main_size': 1198592, 'order': 1795802181, 'servings': 1}
+19:56:26 CHECK pass 7: told to the board: Feed now stays off until the board says it fed 
+19:56:30 CHECK pass 7: acknowledged by the board: off the pending list, Feed now on again 
+19:56:33 CHECK pass 8: the status names the last feeding and what failed Feeds at the next check-in (within 60 s).
+Last check-in: 19:56
+Last feed: 19:56 failed. Out of food.
+Next feed: none planned
+19:56:37 CHECK pass 8: the problem card says Out of food ['Feeders', 'Out of food — 02F8855D829E', 'The feeding at 19:56 was not given.', '1. Fill the food container.\n2. Tap Feed now.\nUntil then the feeder tries again at every feeding time and tells you each time.', 'FEED NOW', '02F8855D829E · TESTNET', 'FEED NOW', 'SCHEDULE', 'Feeds at the next check-in (within 60 s).\nLast check-in: 19:56\nLast feed: 19:56 failed. Out of food.\nNext feed: none planned']
+19:56:44 CHECK pass 8: History opens and reads the feedings 4.1 s
+19:56:48 CHECK pass 8: title names the feeder 
+19:56:48 CHECK pass 8: two lines, the newest first ['пт, 27 нояб., 19:56 · Out of food.', 'пт, 27 нояб., 19:56 · Fed']
+19:56:48 CHECK pass 8: Back returns to Feeders 
+19:57:01 CHECK pass 9: the last board deleted -> the setup screen 0.1 s
+19:57:02 sample end {'bl_mem': (243392, 167740, 213684, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 325, 'bat': 4180, 'vdd': 3338, 'chg': 1, 'die': 32.5}
+19:57:02 test106-app-screens: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

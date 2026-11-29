@@ -51,10 +51,10 @@ def bl_free():
 
 
 def checkin_now(secs=10):
-    """a check-in asked now, read to its end ([WCHK] line, as test113): its seconds, None if not in secs"""
+    """a check-in asked now, read to its end ([WIFI_CHK] line, as test113): its seconds, None if not in secs"""
     t0 = time.time()
-    out = bl("presence now", secs, r"\[WCHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
-    return time.time() - t0 if "[WCHK]" in out else None
+    out = bl("presence now", secs, r"\[WIFI_CHK\] check of [^\n]*state 0x[0-9a-f]+|not found")
+    return time.time() - t0 if "[WIFI_CHK]" in out else None
 
 
 r = Run(__file__)
@@ -91,7 +91,7 @@ try:
     r.sample("before the check-ins")
     for i in range(CYCLES):
         d = checkin_now()
-        check(f"check-in {i + 1}: ends within 10 s", d is not None, f"{d:.1f} s" if d else "no [WCHK] line")
+        check(f"check-in {i + 1}: ends within 10 s", d is not None, f"{d:.1f} s" if d else "no [WIFI_CHK] line")
         if d:
             durations.append(d)
         r.tcp_check(f"check-in {i + 1}")    # also the cycle's `mem` sample
@@ -133,7 +133,7 @@ finally:
 if took5 is not None:
     r.set("Interval taken", f"check-in 5 s taken {took5:.1f} s after the PUT; check-ins then {gaps} s apart ({r.date})")
 if durations:
-    r.set("speed", f"check-in asked -> ended (`presence now` -> [WCHK]) min {min(durations):.2f} / max "
+    r.set("speed", f"check-in asked -> ended (`presence now` -> [WIFI_CHK]) min {min(durations):.2f} / max "
                    f"{max(durations):.2f} s over {len(durations)}; the interval taken at the next check-in (top: at once, "
                    f"one check-in) ({r.date})")
 summary, ok = checks_summary(checks)

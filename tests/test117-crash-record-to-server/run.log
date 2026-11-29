@@ -1,0 +1,18 @@
+20:06:13 test117-crash-record-to-server: 0 metric rows MISSING: none
+20:06:14 sample start {'bl_mem': (243396, 148380, 213736, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 340, 'bat': 4180, 'vdd': 3334, 'chg': 1, 'die': 34.0}
+20:06:26 step 1: `crash test`, console back in 10.9 s
+20:06:27 CHECK pass step 1: exception at the server, cleared on the board 0.1 s after the console was back; main 0.1+gc049ebf-dirty-202611271705 #1; decoded mepc: cmd_crash
+20:06:27 sample after step 1's crash upload {'bl_mem': (227540, 156588, 213720, 98, 82856, 16, 1), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 345, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 34.5}
+20:06:40 step 2: `crash hang`, console back in 11.7 s
+20:06:40 CHECK pass step 2: watchdog hang at the server, cleared on the board 0.1 s after the console was back; main 0.1+gc049ebf-dirty-202611271705 #1; decoded mepc: cmd_crash
+20:06:41 sample after step 2's crash upload {'bl_mem': (242676, 167768, 213740, 67, 67844, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+20:06:55 CHECK pass step 3: kept on the board while the server is down crash #1 (main 0.1+gc049ebf-dirty-202611271705): exception in task 'shell_task' at 7644 ms; mcause 0x38000002 mepc 0xa00eb260 mtval 0x00000000 ra 0x00000000 sp 0x62fda1f0
+20:06:59 sample after step 3's late upload {'bl_mem': (243392, 167740, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 3, 0), 'tdie': 332, 'bat': 4182, 'vdd': 3340, 'chg': 1, 'die': 33.2}
+20:06:59 CHECK pass step 3: sent at the check-in once the server is back, one copy 2.1 s after the server was back; 1 new on the server
+20:07:24 step 5: crashed in the main firmware; the setup firmware after 7.589275121688843 s; it holds crash #1 (main 0.1+gc049ebf-dirty-202611271705): exception in task 'shell_task' at 14086 ms; mcause 0x38000002 mepc 0xa00eb260 mtval 0x00000000 ra 0x00000000 sp 0x62fda1f0
+20:07:36 CHECK pass step 5: the setup firmware's check-in sent the main firmware's record 0.1 s; main 0.1+gc049ebf-dirty-202611271705 #1, decoded mepc: cmd_crash
+20:07:36 CHECK pass step 5: then the hand-over to the main firmware 0 s
+20:08:02 step 7: two crashes, board: crash #2 (main 0.1+gc049ebf-dirty-202611271705): exception in task 'shell_task' at 4900 ms; mcause 0x38000002 mepc 0xa00eb260 mtval 0x00000000 ra 0xa00eb260 sp 0x62fda274
+20:08:06 sample after step 7's upload {'bl_mem': (243408, 167768, 213748, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 340, 'bat': 4181, 'vdd': 3340, 'chg': 1, 'die': 34.0}
+20:08:06 CHECK pass step 7: one record with count 2 [('main 0.1+gc049ebf-dirty-202611271705', 2)]
+20:08:07 test117-crash-record-to-server: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

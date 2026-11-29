@@ -1,0 +1,19 @@
+20:21:27 test132-feeder-offline: 2 metric rows MISSING: Speed against the top, App memory (PSS) start / end
+20:21:40 CHECK pass 1: online: no card 
+20:24:08 CHECK pass 2: the server has it offline after 148 s
+20:24:12 CHECK pass 2: the card's title Feeder offline — 02DF5C16A5FB
+20:24:12 CHECK pass 2: since when, and that it may feed by itself No check-in since 20:21. It may still feed by itself: without the server it gives one serving every 7 hours.
+20:24:12 CHECK pass 2: the steps: router, set up again, charge 1. Check that the Wi-Fi router is on and the feeder is in its range.
+2. Wi-Fi name or password changed? Bring the phone to the feeder, or plug the feeder into the phone with a USB-C cable, and tap Set up again.
+3. No light on the feeder at all: charge it with a USB-C charger.
+20:24:12 CHECK pass 2: Set up again only {'Set up again': True}
+20:24:12 CHECK pass 2: the alert icon on the row 
+20:24:14 CHECK pass 3: the offline notification is posted 
+20:24:17 CHECK pass 3: no alarm screen 
+20:24:21 CHECK pass 4: Set up again opens the setup screen 
+20:24:21 CHECK pass 4: for this board 
+20:24:25 CHECK pass 4: title Feeder setup 
+20:24:33 CHECK pass 5: a check-in closes the card 
+20:24:35 CHECK pass 5: the online notice replaces the offline one 
+20:24:36 sample end {'bl_mem': (243388, 147932, 213704, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 334, 'bat': 4181, 'vdd': 3340, 'chg': 1, 'die': 33.4}
+20:24:36 test132-feeder-offline: PASS; filled 0: -; still MISSING 2: Speed against the top, App memory (PSS) start / end; run in HISTORY.md - README Status/Result by hand

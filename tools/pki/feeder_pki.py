@@ -60,9 +60,12 @@ def backdate(crt):
     from cryptography.hazmat.primitives import hashes, serialization
     c = x509.load_pem_x509_certificate(open(crt, "rb").read())
     ca = serialization.load_pem_private_key(open(path("ca.key"), "rb").read(), None)
+    # cryptography under 42 (the system python3's 41) has no *_utc: its naive values are UTC and the builder takes them
+    after = getattr(c, "not_valid_after_utc", None) or c.not_valid_after
+    before = getattr(c, "not_valid_before_utc", None) or c.not_valid_before
     b = (x509.CertificateBuilder().subject_name(c.subject).issuer_name(c.issuer).public_key(c.public_key())
-         .serial_number(c.serial_number).not_valid_after(c.not_valid_after_utc)
-         .not_valid_before(c.not_valid_before_utc - datetime.timedelta(hours=1)))
+         .serial_number(c.serial_number).not_valid_after(after)
+         .not_valid_before(before - datetime.timedelta(hours=1)))
     for e in c.extensions:
         b = b.add_extension(e.value, e.critical)
     open(crt, "wb").write(b.sign(ca, hashes.SHA256()).public_bytes(serialization.Encoding.PEM))
