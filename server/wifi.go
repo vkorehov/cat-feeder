@@ -25,9 +25,9 @@ type WifiChange struct {
 	Result    int // the board's wifi_check state for it (wchg), 0 = none yet
 }
 
-// Pending: one thing waiting for a board's check-in, as the app lists it: a Wi-Fi change
+// Pending: one thing waiting for a board's check-in, as the app lists it: a Wi-Fi change, a feeding asked from the app
 type Pending struct {
-	Kind  string `json:"kind"`           // "wifi"
+	Kind  string `json:"kind"`           // "wifi", "feed" (Feed now / Feed again: one serving at its next check-in)
 	SSID  string `json:"ssid,omitempty"` // the new network
 	Asked int64  `json:"asked"`          // unix s
 	State string `json:"state"`          // "waiting": for its next check-in; "sent": handed over, its result awaited
@@ -86,7 +86,8 @@ func putWifi(w http.ResponseWriter, r *http.Request) {
 	reply(w, map[string]any{"pending": true, "at": at})
 }
 
-// pending: what waits for the board's check-ins: a Wi-Fi change not yet answered ("sent" once handed over); mu held
+// pending: what waits for the board's check-ins: a Wi-Fi change not yet answered ("sent" once handed over), a feeding
+// asked from the app and not yet handed over; mu held
 func pending(id string) []Pending {
 	p := []Pending{}
 	if c := wifiChanges[id]; c != nil && c.Result == 0 {
@@ -95,6 +96,13 @@ func pending(id string) []Pending {
 			st = "sent"
 		}
 		p = append(p, Pending{Kind: "wifi", SSID: c.SSID, Asked: c.Asked.Unix(), State: st})
+	}
+	if feedNow[id] {
+		st := "waiting" // "sent" once an answer carried it: the board's report then takes it off the list
+		if feedTold[id] {
+			st = "sent"
+		}
+		p = append(p, Pending{Kind: "feed", Asked: askedAt[id].Unix(), State: st})
 	}
 	return p
 }

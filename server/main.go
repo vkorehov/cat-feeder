@@ -27,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,6 +47,7 @@ const (
 	Schedules = Data + "/schedule.json"  // FEEDER_SCHEDULE: per device its feedings (feed.go)
 	Feeds     = Data + "/feeds.jsonl"    // FEEDER_FEEDS: every feeding report
 	Tokens    = Data + "/tokens.json"    // FEEDER_TOKENS: per phone its FCM token
+	States    = Data + "/state.json"     // FEEDER_STATE: alarms, open orders, intervals, the watch (state.go)
 )
 
 type Device struct {
@@ -71,10 +73,18 @@ type Device struct {
 	NextFeed int64     `json:"next_feed"`
 	LastFeed *Feed     `json:"last_feed"`
 	Alarm    AlarmView `json:"alarm"`
+	// the device's state and what the app may offer in it (deviceState): the app draws its card and enables its
+	// buttons from these, it does not work them out itself
+	State   string   `json:"state"`
+	Actions []string `json:"actions"`
 	// silence (watch.go): since when its overdue check-in is missed (unix s of its last contact, 0 none); the planned
 	// feeding whose report never came (unix s, 0 none; the alarm's reason "noreport")
 	OfflineSince int64 `json:"offline_since"`
 	Unconfirmed  int64 `json:"unconfirmed_feed"`
+	// the feedings in a row that did not feed (failed or never reported), 0 after an OK one; the battery at or under
+	// BatLowMV on the cell
+	MissedFeeds int  `json:"missed_feeds"`
+	BatteryLow  bool `json:"battery_low"`
 }
 
 // MetricKeys: the check-in's metrics (firmware/bl616_common/metrics.c);
@@ -102,11 +112,12 @@ type Sample struct {
 
 // Crash is one board crash record, as the board's `crash` prints it
 type Crash struct {
-	Device string `json:"device"`
-	Build  string `json:"build"` // "<image> <version>": the ELF to decode with
-	Count  int    `json:"count"`
-	At     string `json:"received"`
-	Record string `json:"record"`
+	Device  string         `json:"device"`
+	Build   string         `json:"build"` // "<image> <version>": the ELF to decode with
+	Count   int            `json:"count"`
+	At      string         `json:"received"`
+	Record  string         `json:"record"`
+	Metrics map[string]any `json:"metrics,omitempty"` // the board's metrics as it sent the record (every board call carries them)
 }
 
 type CheckIn struct {
@@ -199,7 +210,8 @@ func reply(w http.ResponseWriter, v any) {
 	}
 }
 
-// metrics: the form's known metrics (MetricKeys), integers parsed; anything else is dropped
+// metrics: the form's known metrics (MetricKeys), integers parsed; anything else is dropped. Every call of a board
+// carries them (user 2026-11-26: "add all metrics to all api calls"): the check-in, a feeding's report, a crash record
 func metrics(r *http.Request) map[string]any {
 	m := map[string]any{}
 	for k, isInt := range MetricKeys {
@@ -212,6 +224,20 @@ func metrics(r *http.Request) map[string]any {
 		} else if n, err := strconv.ParseInt(v, 10, 64); err == nil {
 			m[k] = n
 		}
+	}
+	return m
+}
+
+// callMetrics: the metrics of a board call that is not a check-in (a feeding's report, a crash record), with the battery
+// (bat= mV, chg=), which the check-in keeps in fields of its own; nil when the call carried none (an older firmware)
+func callMetrics(r *http.Request) map[string]any {
+	m := metrics(r)
+	if n, err := strconv.Atoi(r.PostForm.Get("bat")); err == nil && n >= 0 && n <= 10000 {
+		m["bat"] = n
+		m["chg"] = r.PostForm.Get("chg") == "1"
+	}
+	if len(m) == 0 {
+		return nil
 	}
 	return m
 }
@@ -266,11 +292,12 @@ func poll(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no user: back to setup", http.StatusGone)
 		return
 	}
+	checkInSync(id, q.Get("fseq"), q.Get("ford"))
 	ans := boardAnswer(id)
 	checkInWifi(id, in, ans)
 	in.Told = ans["checkin"].(int) // the 5-min wake mode's own interval, when in it
 	seen[id] = in
-	sendLater(backOnline(id))
+	sendLater(append(backOnline(id), checkInBattery(id, in.Bat, in.Chg, q.Get("alert"), in.At)...))
 	mu.Unlock()
 	// the main firmware on offer to any image whose slot 0 holds another version (the setup firmware fetches it,
 	// the main firmware switches to setup for it)
@@ -351,7 +378,14 @@ func crash(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err1 := strconv.Atoi(q.Get("n"))
 	kind, err2 := strconv.Atoi(q.Get("k"))
-	up, err3 := strconv.Atoi(q.Get("up"))
+	// the uptime at the crash (ms): "cup" since the call carries the metrics too, whose "up" is the uptime now (s);
+	// "up" alone from a firmware older than that
+	at, mt := q.Get("cup"), callMetrics(r)
+	if at == "" {
+		at = q.Get("up")
+		delete(mt, "up")
+	}
+	up, err3 := strconv.Atoi(at)
 	st, err4 := strconv.Atoi(q.Get("st"))
 	if err1 != nil || err2 != nil || err3 != nil || err4 != nil || n < 1 || q.Get("image") == "" || q.Get("ver") == "" {
 		http.Error(w, "n, k, up, st, image, ver", http.StatusBadRequest)
@@ -387,7 +421,7 @@ func crash(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	c := Crash{id, build, n, time.Now().UTC().Format(time.RFC3339), rec}
+	c := Crash{id, build, n, time.Now().UTC().Format(time.RFC3339), rec, mt}
 	if err := appendLine(crashFile, c); err != nil {
 		log.Printf("crash from %s not stored: %v", id, err)
 		http.Error(w, "not stored", http.StatusInternalServerError) // the board keeps it and sends it again
@@ -434,7 +468,8 @@ func deviceCrashes(w http.ResponseWriter, r *http.Request) {
 func deviceInfo(id string) Device {
 	c, ok := seen[id]
 	d := Device{ID: id, LastSeen: -1, Phones: len(phones[id]), BatteryMV: -1, Intervals: deviceIntervalsLocked(id),
-		WifiChange: wifiState(id), Pending: pending(id), LastFeed: lastFeed(id), Alarm: alarmView(id)}
+		WifiChange: wifiState(id), Pending: pending(id), LastFeed: lastFeed(id), Alarm: alarmView(id),
+		MissedFeeds: missedFeeds(id), BatteryLow: batLow[id]}
 	if t, ok := offlineSince[id]; ok {
 		d.OfflineSince = t.Unix()
 	}
@@ -454,7 +489,52 @@ func deviceInfo(id string) Device {
 		d.Online = d.LastSeen < int64(3*c.Told)
 		d.NextCheckin = nextCheckin(id)
 	}
+	// a feeding ordered from the app and not reported yet, or a scheduled one due and not reported yet: one is in
+	// progress, no second one (user 2026-11-27: "if feeding already in progress, should disable as well")
+	p, due := planned[id]
+	d.State, d.Actions = deviceState(d, feedNow[id] || (due && !p.After(time.Now())))
 	return d
+}
+
+// The device's state machine for the app (user 2026-11-27: "drive UI buttons from server", "base on device state
+// machine", "feed now should be disabled if feeder self-shutdown and not presence"). One state, the most important
+// first, and the actions the app may offer in it:
+//
+//	shutdown     switched itself off for its battery (the alarm shutdown / battery)   -
+//	empty        out of food (the alarm empty)                                        feed
+//	stuck        a feeding failed (stall, home, nofood)                               feed, dismiss
+//	offline      a check-in overdue, or a planned feeding never reported (noreport)   setup; noreport: feed, dismiss too
+//	battery_low  the battery at the notice level on the cell                          feed
+//	ok           checking in, nothing wrong                                           feed
+//	new          never checked in                                                     -
+//
+// "feed" (Feed now, the card's Retry / Feed now) is offered only while the board is present at the server and no
+// feeding is ordered or in progress (told and not reported yet); "setup" (Set up again) is the app's own screen.
+func deviceState(d Device, feedOrdered bool) (string, []string) {
+	state, acts := "ok", []string{"feed"}
+	switch r := d.Alarm.Reason; {
+	case d.Alarm.Open && (r == Shutdown || r == "battery"):
+		state, acts = "shutdown", nil
+	case d.Alarm.Open && r == "empty":
+		state = "empty"
+	case d.Alarm.Open && r == NoReport:
+		state, acts = "offline", []string{"feed", "setup", "dismiss"} // back at the server: the feeding it missed can be given now
+	case d.Alarm.Open:
+		state, acts = "stuck", []string{"feed", "dismiss"}
+	case d.OfflineSince > 0:
+		state, acts = "offline", []string{"setup"}
+	case d.BatteryLow:
+		state = "battery_low"
+	case d.LastSeen < 0:
+		state, acts = "new", nil
+	}
+	if !d.Online || feedOrdered {
+		acts = slices.DeleteFunc(acts, func(a string) bool { return a == "feed" })
+	}
+	if acts == nil {
+		acts = []string{}
+	}
+	return state, acts
 }
 
 // nextCheckin: when the board's next check-in is due (unix s) by the interval its last one was told, now when it is
@@ -684,6 +764,7 @@ func appRoutes() *http.ServeMux {
 	m.HandleFunc("GET /v1/devices/{id}/schedule", getSchedule)
 	m.HandleFunc("PUT /v1/devices/{id}/schedule", putSchedule)
 	m.HandleFunc("POST /v1/devices/{id}/feed-again", feedAgain)
+	m.HandleFunc("GET /v1/devices/{id}/feeds", deviceFeeds)
 	m.HandleFunc("POST /v1/devices/{id}/clear", clearAlarm)
 	return m
 }
@@ -696,7 +777,7 @@ func main() {
 	}{{"FEEDER_ADDR", &addr}, {"FEEDER_DEV_ADDR", &devAddr}, {"FEEDER_TLS", &tlsDir}, {"FEEDER_CRASHES", &crashFile},
 		{"FEEDER_PHONES", &phoneFile}, {"FEEDER_IMAGES", &imageDir}, {"FEEDER_METRICS", &metricFile},
 		{"FEEDER_SCHEDULE", &scheduleFile}, {"FEEDER_FEEDS", &feedFile}, {"FEEDER_TOKENS", &tokenFile},
-		{"FEEDER_FCM_CREDENTIALS", &fcmFile}} {
+		{"FEEDER_FCM_CREDENTIALS", &fcmFile}, {"FEEDER_STATE", &stateFile}} {
 		if v := os.Getenv(e.name); v != "" {
 			*e.v = v
 		}
@@ -706,11 +787,23 @@ func main() {
 	loadFeeds()
 	loadJSON(scheduleFile, &schedules)
 	loadJSON(tokenFile, &tokens)
+	loadState()
+	go keepState(time.Second)
 	if err := loadFcm(fcmFile); err != nil {
 		log.Printf("no FCM credentials %s (%v): failed feedings are only logged, not pushed", fcmFile, err)
 	}
 	if c, err := strconv.Atoi(os.Getenv("FEEDER_CHECKIN_S")); err == nil && c > 0 {
 		checkinS = c
+	}
+	if v, err := strconv.Atoi(os.Getenv("FEEDER_BAT_LOW_MV")); err == nil && v > 0 {
+		BatLowMV = v
+	}
+	for name, d := range map[string]*time.Duration{"FEEDER_WATCH_S": &WatchEvery, "FEEDER_NOREPORT_AFTER_S": &NoReportAfter,
+		"FEEDER_OFFLINE_AFTER_S": &OfflineAfter} {
+		if v, err := strconv.Atoi(os.Getenv(name)); err == nil && v > 0 {
+			*d = time.Duration(v) * time.Second
+			log.Printf("%s=%d: the watch's test timing", name, v)
+		}
 	}
 	if k, err := hex.DecodeString(os.Getenv("FEEDER_PIN_KEY")); err == nil && len(k) == 32 {
 		pinKey = k

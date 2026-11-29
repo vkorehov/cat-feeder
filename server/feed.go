@@ -9,9 +9,11 @@ package main
 // "feed":0. The reports are kept on disk (FEEDER_FEEDS, one JSON line each); alarms in memory (a restart forgets them).
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
@@ -29,7 +31,7 @@ const (
 )
 
 // FeedResults: what a feeding report may say; every one but "ok" is a failure (DESIGN.md 11)
-var FeedResults = map[string]bool{"ok": true, "stall": true, "home": true, "empty": true, "battery": true, "nofood": true}
+var FeedResults = map[string]bool{"ok": true, "stall": true, "home": true, "empty": true, "battery": true, "nofood": true, "reset": true}
 
 // AlarmSteps: an open alarm's check-in interval by the time since it opened or the app's last request (user
 // 2026-11-13/17): every 15 s the first day, every minute the second, every 5 min the third, then the
@@ -61,7 +63,26 @@ type Feed struct {
 	FillAfter  int    `json:"fill_after"`
 	At         int64  `json:"at"`       // unix s: when the feeding ran (an offline record arrives late)
 	Received   int64  `json:"received"` // unix s: when the server got it
+	// optional (tests/test129, to judge a serving without the console): the home found at the end against the step
+	// count (signed steps), and the lowest battery reading during the moves (mV); nil: not sent
+	HomeErr *int `json:"home_err,omitempty"`
+	BatMin  *int `json:"bat_min,omitempty"`
+	// the feeding's number in the board's own log (DESIGN.md 11.1): a report is stored once per number, and every
+	// answer's "ack" tells the board the highest one held; nil: a board without the log
+	Seq *int `json:"seq,omitempty"`
+	// the board's metrics as it sent the report (every board call carries them); not part of a report's identity
+	Metrics map[string]any `json:"metrics,omitempty"`
 }
+
+// sameFeed: the same report again (the board resends one whose answer was lost): everything the board wrote about the
+// feeding, not when it arrived nor the metrics of the moment it was sent
+func sameFeed(a, b Feed) bool {
+	return a.Device == b.Device && a.Result == b.Result && a.Servings == b.Servings && a.Steps == b.Steps &&
+		a.FillBefore == b.FillBefore && a.FillAfter == b.FillAfter && a.At == b.At && sameInt(a.HomeErr, b.HomeErr) &&
+		sameInt(a.BatMin, b.BatMin)
+}
+
+func sameInt(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 
 // Alarm: a device's open alarm after a failed feeding
 type Alarm struct {
@@ -85,7 +106,8 @@ var (
 	feedFile     = Feeds
 	alarms       = map[string]*Alarm{}
 	askedAt      = map[string]time.Time{} // per device the app's last request (Feed again): the fast pace again
-	feedNow      = map[string]bool{}      // per device a Feed again, for its next answer
+	feedNow      = map[string]bool{}      // per device a Feed now / Feed again, told at every answer until its report
+	feedTold     = map[string]bool{}      // ... an answer carried it already (the pending list says "sent")
 	tokens       = map[string]string{}    // phone -> FCM token
 	tokenFile    = Tokens
 	notifying    sync.WaitGroup // the pushes on their way (the tests wait for them)
@@ -114,7 +136,8 @@ func nextFeed(id string, now time.Time) int {
 		for d := 0; d < 2; d++ { // today's, else tomorrow's
 			t := time.Date(local.Year(), local.Month(), local.Day()+d, h, m, 0, 0, loc)
 			if t.After(now) {
-				if s := int(t.Sub(now).Seconds()); best < 0 || s < best {
+				// rounded up: never told a second early, and the app's "next feeding" reads 22:00, not 21:59
+				if s := int(math.Ceil(t.Sub(now).Seconds())); best < 0 || s < best {
 					best = s
 				}
 				break
@@ -134,9 +157,11 @@ func boardAnswer(id string) map[string]any {
 	now := time.Now()
 	feed := nextFeed(id, now)
 	if feedNow[id] {
+		// state, not an event (user 2026-11-27: "board should ack all commands and eventually consistent state should
+		// be achieved"): told at every contact until the board's feeding report acknowledges it (feedReport), so an
+		// answer the board never got loses nothing
 		feed = 0
-		delete(feedNow, id)
-		log.Printf("%s: feed again handed over", id)
+		feedTold[id] = true
 	}
 	servings := Servings
 	if feed < 0 {
@@ -155,7 +180,11 @@ func boardAnswer(id string) map[string]any {
 	if alarms[id] != nil {
 		alarm = 1 // the board beeps while it is open (DESIGN.md 11 "A failed feeding also beeps")
 	}
-	return map[string]any{"checkin": checkin, "feed": feed, "servings": servings, "alarm": alarm}
+	ans := map[string]any{"checkin": checkin, "feed": feed, "servings": servings, "alarm": alarm, "ack": ackSeq(id)}
+	if feedNow[id] {
+		ans["order"] = askedAt[id].Unix() // the board's report carries it back: the acknowledgement
+	}
+	return ans
 }
 
 // alarmS: an open alarm's check-in interval by AlarmSteps, 0 none (or past the back-off); mu held
@@ -182,6 +211,24 @@ func alarmView(id string) AlarmView {
 		return AlarmView{Open: true, Reason: a.Reason, Since: a.At}
 	}
 	return AlarmView{}
+}
+
+// missedFeeds: how many feedings in a row did not feed, up to now: the failed reports since the last OK one and the
+// planned ones no report came for (watch.go); mu held
+func missedFeeds(id string) int {
+	last := int64(0)
+	for _, f := range feeds[id] {
+		if f.Result == "ok" && f.At > last {
+			last = f.At
+		}
+	}
+	n := unreported[id]
+	for _, f := range feeds[id] {
+		if f.Result != "ok" && f.At > last {
+			n++
+		}
+	}
+	return n
 }
 
 // lastFeed: the device's latest feeding by when it ran (not when it arrived), nil none; mu held
@@ -215,7 +262,7 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.PostForm
-	f := Feed{Device: id, Result: q.Get("result"), Received: time.Now().Unix()}
+	f := Feed{Device: id, Result: q.Get("result"), Received: time.Now().Unix(), Metrics: callMetrics(r)}
 	ints := map[string]*int{"servings": &f.Servings, "steps": &f.Steps, "fill_before": &f.FillBefore, "fill_after": &f.FillAfter}
 	bad := !FeedResults[f.Result]
 	for k, p := range ints {
@@ -223,10 +270,28 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		bad = bad || err != nil || v < -1 || v > 1<<24
 		*p = v
 	}
+	if v := q.Get("home_err"); v != "" { // signed steps
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < -1<<24 || n > 1<<24
+		f.HomeErr = &n
+	}
+	if v := q.Get("bat_min"); v != "" {
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < 0 || n > 10000
+		f.BatMin = &n
+	}
+	if v := q.Get("seq"); v != "" {
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < 1 || n > 1<<30
+		f.Seq = &n
+	}
 	at, err := strconv.ParseInt(q.Get("at"), 10, 64)
+	if err == nil && at == 0 && f.Seq != nil {
+		at = f.Received // a board that does not know the time (no answer of the server yet): the server's
+	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|stall|home|empty|battery|nofood, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>",
+		http.Error(w, "result=ok|stall|home|empty|battery|nofood, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV> and the metrics",
 			http.StatusBadRequest)
 		return
 	}
@@ -236,8 +301,24 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no user: back to setup", http.StatusGone)
 		return
 	}
-	resend := slices.ContainsFunc(feeds[id], func(o Feed) bool { o.Received = f.Received; return o == f })
+	// the same report again: by its number when the board numbers them (the same number and result, within a day:
+	// a number counted again after a full erase is a new feeding), else by its content
+	resend := slices.ContainsFunc(feeds[id], func(o Feed) bool {
+		if f.Seq != nil && o.Seq != nil {
+			return *o.Seq == *f.Seq && o.Result == f.Result && max(o.At-f.At, f.At-o.At) < 86400
+		}
+		return sameFeed(o, f)
+	})
 	confirm(id, f.At)
+	// the board's acknowledgement of a Feed now / Feed again: the report names the order it fed for (order=<the
+	// answer's "order">); a board that sends none acknowledges with a feeding made after the order
+	if feedNow[id] {
+		o := q.Get("order")
+		if o == strconv.FormatInt(askedAt[id].Unix(), 10) || (o == "" && f.At >= askedAt[id].Unix()-FeedAckSkewS) {
+			delete(feedNow, id)
+			log.Printf("%s: feed again done (%s)", id, f.Result)
+		}
+	}
 	var msgs []map[string]string
 	if !resend {
 		newest := lastFeed(id)
@@ -258,15 +339,30 @@ func feed(w http.ResponseWriter, r *http.Request) {
 				log.Printf("%s: alarm (%s) closed by an OK feeding", id, alarms[id].Reason)
 			}
 			delete(alarms, id)
+			delete(unreported, id)
 		case alarms[id] != nil && alarms[id].Reason == NoReport:
 			// the unconfirmed feeding's report came: its own failure instead (watch.go), no second push
 			log.Printf("%s: alarm %s -> %s", id, NoReport, f.Result)
 			alarms[id].Reason, alarms[id].At = f.Result, f.At
-		case alarms[id] == nil:
-			alarms[id] = &Alarm{Reason: f.Result, At: f.At, Opened: time.Now()}
+		default:
+			// every failed feeding is told, also with the alarm open already (user 2026-11-26: out of granules "again
+			// and again", with each attempt by the schedule); the alarm shows the newest one, its back-off keeps running
+			if alarms[id] == nil {
+				alarms[id] = &Alarm{Reason: f.Result, At: f.At, Opened: time.Now()}
+			} else {
+				alarms[id].Reason, alarms[id].At = f.Result, f.At
+			}
 			log.Printf("%s: alarm: feeding failed (%s)", id, f.Result)
 			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": f.Result,
 				"at": strconv.FormatInt(f.At, 10)})
+		}
+		// a serving on a low battery: the notice again with each one (user 2026-11-26)
+		if batLow[id] {
+			mv := seen[id].Bat
+			if f.BatMin != nil {
+				mv = *f.BatMin
+			}
+			msgs = append(msgs, map[string]string{"type": "battery_low", "id": id, "mv": strconv.Itoa(mv)})
 		}
 	}
 	ans := boardAnswer(id)
@@ -435,8 +531,37 @@ func putSchedule(w http.ResponseWriter, r *http.Request) {
 	reply(w, sc)
 }
 
-// feedAgain: POST /v1/devices/{id}/feed-again: the next answer to the board (check-in or feeding report) says
-// "feed":0 once; a request: an open alarm's fast pace again
+// feedAgain: POST /v1/devices/{id}/feed-again (the app's Feed now, and the alarm panel's Feed again): the next answer
+// to the board (check-in or feeding report) says "feed":0 once, until then it is in the device's pending list; a
+// request: an open alarm's fast pace again
+// ackSeq: the highest feeding number held for the board (0 none): told in every answer, the board sends every record of
+// its log above it again (DESIGN.md 11.1); mu held
+func ackSeq(id string) int {
+	n := 0
+	for _, f := range feeds[id] {
+		if f.Seq != nil && *f.Seq > n {
+			n = *f.Seq
+		}
+	}
+	return n
+}
+
+// checkInSync: the reconciliation at a check-in (DESIGN.md 11.1): ford = the last order the board executed: an open
+// order with that number is done, whatever became of its report; fseq above the held number: reports are on their
+// way; mu held
+func checkInSync(id, fseq, ford string) {
+	if feedNow[id] && ford != "" && ford == strconv.FormatInt(askedAt[id].Unix(), 10) {
+		delete(feedNow, id)
+		log.Printf("%s: feed again done (the check-in names its order)", id)
+	}
+	if n, err := strconv.Atoi(fseq); err == nil && n > ackSeq(id) {
+		log.Printf("%s: feeding %d made, its report not here yet (held up to %d)", id, n, ackSeq(id))
+	}
+}
+
+// FeedAckSkewS: a feeding report this much older than the order still acknowledges it (the two clocks)
+const FeedAckSkewS = 10
+
 func feedAgain(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !idRe.MatchString(id) {
@@ -445,15 +570,52 @@ func feedAgain(w http.ResponseWriter, r *http.Request) {
 	}
 	mu.Lock()
 	feedNow[id] = true
+	delete(feedTold, id)
 	askedAt[id] = time.Now()
+	// the command accepted: the alarm it answers is closed at once, on every phone and at the feeder (its beeps stop
+	// with the next answer); the feeding's own report opens it again when it fails too (user 2026-11-27: "pressing
+	// retry should hide popup", "reset notification after server accepted our command"). A battery shutdown stays:
+	// the board cannot feed until it is charged
+	if a := alarms[id]; a != nil && a.Reason != Shutdown {
+		log.Printf("%s: alarm (%s) closed by Feed again", id, a.Reason)
+		delete(alarms, id)
+	}
 	within := deviceIntervalsLocked(id).Checkin
 	if s := alarmS(id); s > 0 && s < within {
 		within = s
 	}
 	at := nextCheckin(id)
+	d := deviceInfo(id) // the state after the command: the app draws from the answer at once (DESIGN.md 9.4)
 	mu.Unlock()
 	log.Printf("%s: feed again at its next check-in", id)
-	reply(w, map[string]int64{"within_s": int64(within), "at": at})
+	reply(w, map[string]any{"within_s": int64(within), "at": at, "state": d.State, "actions": d.Actions})
+}
+
+// FeedsMax: the most feedings GET .../feeds returns (the app's History screen shows about a week: 4 a day)
+const FeedsMax = 100
+
+// deviceFeeds: GET /v1/devices/{id}/feeds?n=<count, default 30, at most FeedsMax>: the device's latest feeding reports,
+// the newest first by when the feeding ran (an offline record arrives late), each as the board sent it
+func deviceFeeds(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !idRe.MatchString(id) {
+		http.Error(w, "id: 12 upper-case hex digits", http.StatusBadRequest)
+		return
+	}
+	n := 30
+	if q := r.URL.Query().Get("n"); q != "" {
+		v, err := strconv.Atoi(q)
+		if err != nil || v < 1 || v > FeedsMax {
+			http.Error(w, "n: 1.."+strconv.Itoa(FeedsMax), http.StatusBadRequest)
+			return
+		}
+		n = v
+	}
+	mu.Lock()
+	f := append([]Feed{}, feeds[id]...)
+	mu.Unlock()
+	slices.SortStableFunc(f, func(a, b Feed) int { return cmp.Compare(b.At, a.At) })
+	reply(w, f[:min(n, len(f))])
 }
 
 // clearAlarm: POST /v1/devices/{id}/clear: the app's All clear; the board's next answer is at the normal pace
@@ -466,11 +628,12 @@ func clearAlarm(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	open := alarms[id] != nil
 	delete(alarms, id)
+	d := deviceInfo(id)
 	mu.Unlock()
 	if open {
 		log.Printf("%s: alarm cleared", id)
 	}
-	reply(w, map[string]bool{"cleared": open})
+	reply(w, map[string]any{"cleared": open, "state": d.State, "actions": d.Actions})
 }
 
 // putToken: PUT /v1/phones/{phone}/token {"token":"..."}: the app's FCM token (at every start and on a new one)

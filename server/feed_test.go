@@ -258,12 +258,18 @@ func TestFeedFailureAlarm(t *testing.T) {
 		if b, _ := os.ReadFile(feedFile); strings.Count(string(b), "\n") != 1 {
 			t.Errorf("%s: the resend stored again: %s", reason, b)
 		}
-		postFeed(t, s, feedForm("stall", at+60))
-		if p := pushes(); len(p) != 0 {
-			t.Errorf("%s: pushed again while open: %v", reason, p)
+		if d := getDevice(t, s); !d.Alarm.Open || d.Alarm.Reason != reason || d.Alarm.Since != at || d.MissedFeeds != 1 {
+			t.Errorf("%s: device view %+v, missed %d", reason, d.Alarm, d.MissedFeeds)
 		}
-		if d := getDevice(t, s); !d.Alarm.Open || d.Alarm.Reason != reason || d.Alarm.Since != at {
-			t.Errorf("%s: device view %+v", reason, d.Alarm)
+		// the next feeding fails too: told again, the alarm shows the newest (every failed serving is told)
+		postFeed(t, s, feedForm("empty", at+60))
+		b := strconv.FormatInt(at+60, 10)
+		if p := pushes(); !slices.Equal(p, []string{"tokA feed_failed " + TestID + " empty " + b,
+			"tokB feed_failed " + TestID + " empty " + b}) {
+			t.Errorf("%s: the second failure pushed %v", reason, p)
+		}
+		if d := getDevice(t, s); d.Alarm.Reason != "empty" || d.Alarm.Since != at+60 || d.MissedFeeds != 2 {
+			t.Errorf("%s: device view after the second failure %+v, missed %d", reason, d.Alarm, d.MissedFeeds)
 		}
 		if ans, _ := checkIn(t, s, setupForm); ans["checkin"] != float64(15) {
 			t.Errorf("%s: check-in while open: %v", reason, ans)
@@ -271,8 +277,8 @@ func TestFeedFailureAlarm(t *testing.T) {
 		if _, ans = postFeed(t, s, feedForm("ok", at+120)); ans["checkin"] != float64(CheckinS) {
 			t.Errorf("%s: an OK feeding did not close the alarm: %v", reason, ans)
 		}
-		if d := getDevice(t, s); d.Alarm.Open {
-			t.Errorf("%s: still open after an OK feeding", reason)
+		if d := getDevice(t, s); d.Alarm.Open || d.MissedFeeds != 0 {
+			t.Errorf("%s: after an OK feeding: open %v, missed %d", reason, d.Alarm.Open, d.MissedFeeds)
 		}
 	}
 }
@@ -298,10 +304,12 @@ func TestAlarmBackoff(t *testing.T) {
 			t.Errorf("open for %v: checkin %v, want %d", c.ago, ans["checkin"], c.want)
 		}
 	}
+	// Feed again accepted: the alarm is closed with it (2026-11-27), the normal check-in again
 	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
-	if ans, _ := checkIn(t, s, setupForm); ans["checkin"] != float64(15) {
-		t.Errorf("after Feed again: checkin %v, want 15", ans["checkin"])
+	if ans, _ := checkIn(t, s, setupForm); ans["checkin"] != float64(CheckinS) || ans["alarm"] != float64(0) {
+		t.Errorf("after Feed again: %v, want checkin %d and alarm 0", ans, CheckinS)
 	}
+	postFeed(t, s, feedForm("stall", time.Now().Unix())) // an alarm again
 	put(t, s, `{"checkin":10}`)
 	if ans, _ := checkIn(t, s, setupForm); ans["checkin"] != float64(10) {
 		t.Errorf("a 10 s board lengthened by the alarm: %v", ans["checkin"])
@@ -319,17 +327,31 @@ func TestFeedAgainAndClear(t *testing.T) {
 	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(0) || ans["servings"] != float64(1) {
 		t.Errorf("Feed again without a schedule: %v", ans)
 	}
-	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(-1) {
-		t.Errorf("Feed again handed over twice: %v", ans)
+	// state, not an event: told again at every contact until the board's report names the order
+	ans, _ := checkIn(t, s, setupForm)
+	if ans["feed"] != float64(0) || ans["order"] == nil {
+		t.Errorf("Feed again not told again before its report: %v", ans)
+	}
+	f := feedForm("ok", time.Now().Unix())
+	f.Set("order", strconv.FormatInt(int64(ans["order"].(float64)), 10))
+	if _, a := postFeed(t, s, f); a["feed"] != float64(-1) || a["order"] != nil {
+		t.Errorf("the report with the order did not acknowledge it: %v", a)
 	}
 	putSched(t, s, sched("UTC", "06:00", "10:00", "14:00", "18:00"))
 	postFeed(t, s, feedForm("stall", time.Now().Unix()))
-	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
-	if _, ans := postFeed(t, s, feedForm("stall", time.Now().Unix())); ans["feed"] != float64(0) || ans["servings"] != float64(1) ||
-		ans["checkin"] != float64(15) {
-		t.Errorf("Feed again in a feeding's answer during the alarm: %v", ans)
+	if !getDevice(t, s).Alarm.Open {
+		t.Fatal("no alarm after a stall")
 	}
-	if ans, _ := checkIn(t, s, setupForm); ans["feed"].(float64) <= 0 {
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	if getDevice(t, s).Alarm.Open {
+		t.Error("Feed again accepted: the alarm still open")
+	}
+	// a feeding from before the order (its report late) does not acknowledge it, and its failure is an alarm again
+	if _, ans := postFeed(t, s, feedForm("stall", time.Now().Unix()-60)); ans["feed"] != float64(0) || ans["servings"] != float64(1) {
+		t.Errorf("Feed again in an older feeding's answer: %v", ans)
+	}
+	// a board that sends no order acknowledges with a feeding made after it
+	if _, ans := postFeed(t, s, feedForm("ok", time.Now().Unix())); ans["feed"].(float64) <= 0 {
 		t.Errorf("after the Feed again: back to the schedule: %v", ans)
 	}
 	if r := must(http.Post(s.URL+"/v1/devices/"+TestID+"/clear", "", nil)); r.StatusCode != http.StatusOK {
@@ -406,5 +428,244 @@ func TestToken(t *testing.T) {
 	loadJSON(tokenFile, &tokens)
 	if tokens[TestPhone] != "tok1" {
 		t.Errorf("tokens after a restart: %v", tokens)
+	}
+}
+
+// TestFeedMetrics: a report carries the board's metrics and the two optional values (tests/test129); the same report
+// sent again with the metrics of a later moment is still the same report
+func TestFeedMetrics(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	at := time.Now().Unix() - 5
+	form := feedForm("empty", at)
+	for k, v := range map[string]string{"home_err": "-7", "bat_min": "3412", "bat": "3650", "chg": "0", "vdd": "3301", "up": "40",
+		"boots": "12", "rst": "30", "free": "245000"} {
+		form.Set(k, v)
+	}
+	if code, _ := postFeed(t, s, form); code != http.StatusOK {
+		t.Fatal(code)
+	}
+	form.Set("up", "95") // the resend: later metrics, the same feeding
+	form.Set("bat", "3640")
+	if code, _ := postFeed(t, s, form); code != http.StatusOK {
+		t.Fatal(code)
+	}
+	mu.Lock()
+	got := feeds[TestID]
+	mu.Unlock()
+	if len(got) != 1 {
+		t.Fatalf("%d reports stored, want 1", len(got))
+	}
+	f := got[0]
+	if f.HomeErr == nil || *f.HomeErr != -7 || f.BatMin == nil || *f.BatMin != 3412 {
+		t.Fatalf("home_err %v bat_min %v", f.HomeErr, f.BatMin)
+	}
+	if f.Metrics["bat"] != 3650 || f.Metrics["up"] != int64(40) || f.Metrics["rst"] != "30" || f.Metrics["boots"] != int64(12) {
+		t.Fatalf("metrics %v", f.Metrics)
+	}
+	plain := feedForm("ok", at+1) // without them: an older firmware's report
+	if code, _ := postFeed(t, s, plain); code != http.StatusOK {
+		t.Fatal(code)
+	}
+	mu.Lock()
+	f = feeds[TestID][1]
+	mu.Unlock()
+	if f.HomeErr != nil || f.BatMin != nil || f.Metrics != nil {
+		t.Fatalf("plain report: %+v", f)
+	}
+	bad := feedForm("ok", at+2)
+	bad.Set("bat_min", "x")
+	if code, _ := postFeed(t, s, bad); code != http.StatusBadRequest {
+		t.Fatalf("bad bat_min: %d", code)
+	}
+}
+
+// the app's Feed now: in the pending list until the board's next answer takes it
+func TestFeedNowPending(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	if p := getDevice(t, s).Pending; len(p) != 0 {
+		t.Fatalf("pending before: %+v", p)
+	}
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	if p := getDevice(t, s).Pending; len(p) != 1 || p[0].Kind != "feed" || p[0].State != "waiting" ||
+		time.Now().Unix()-p[0].Asked > 5 {
+		t.Errorf("pending after Feed now: %+v", p)
+	}
+	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(0) {
+		t.Errorf("the check-in's answer: %v", ans)
+	}
+	if p := getDevice(t, s).Pending; len(p) != 1 || p[0].State != "sent" {
+		t.Errorf("pending after the hand-over (kept until the report): %+v", p)
+	}
+	postFeed(t, s, feedForm("ok", time.Now().Unix()))
+	if p := getDevice(t, s).Pending; len(p) != 0 {
+		t.Errorf("pending after the board's report: %+v", p)
+	}
+}
+
+// the History screen's list: the newest feeding first by when it ran, n limits it
+func TestDeviceFeeds(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	list := func(q string) (int, []Feed) {
+		r, err := http.Get(s.URL + "/v1/devices/" + TestID + "/feeds" + q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		var f []Feed
+		if r.StatusCode == http.StatusOK {
+			if err := json.NewDecoder(r.Body).Decode(&f); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return r.StatusCode, f
+	}
+	if code, f := list(""); code != http.StatusOK || f == nil || len(f) != 0 {
+		t.Errorf("no feedings yet: %d %v", code, f)
+	}
+	now := time.Now().Unix()
+	postFeed(t, s, feedForm("ok", now-7200))
+	postFeed(t, s, feedForm("empty", now-60))
+	postFeed(t, s, feedForm("ok", now-3600)) // an offline record arriving late
+	_, f := list("")
+	if len(f) != 3 || f[0].Result != "empty" || f[1].At != now-3600 || f[2].At != now-7200 {
+		t.Errorf("order: %+v", f)
+	}
+	if _, f := list("?n=1"); len(f) != 1 || f[0].Result != "empty" {
+		t.Errorf("n=1: %+v", f)
+	}
+	for _, q := range []string{"?n=0", "?n=x", "?n=101"} {
+		if code, _ := list(q); code != http.StatusBadRequest {
+			t.Errorf("%s: %d", q, code)
+		}
+	}
+}
+
+// the device's state machine for the app: one state, and the actions offered in it
+func TestDeviceState(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	is := func(what, state string, acts ...string) {
+		t.Helper()
+		d := getDevice(t, s)
+		if acts == nil {
+			acts = []string{}
+		}
+		if d.State != state || !slices.Equal(d.Actions, acts) {
+			t.Errorf("%s: state %q actions %v, want %q %v", what, d.State, d.Actions, state, acts)
+		}
+	}
+	is("never seen", "new")
+	checkIn(t, s, setupForm)
+	is("checking in", "ok", "feed")
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	is("a feeding ordered: no second one", "ok")
+	postFeed(t, s, feedForm("stall", time.Now().Unix()))
+	is("a failed feeding", "stuck", "feed", "dismiss")
+	postFeed(t, s, feedForm("empty", time.Now().Unix()+1))
+	is("out of food: no dismiss", "empty", "feed")
+	mu.Lock()
+	alarms[TestID] = &Alarm{Reason: Shutdown, At: time.Now().Unix(), Opened: time.Now()}
+	mu.Unlock()
+	is("switched off for its battery: nothing to tap", "shutdown")
+	mu.Lock()
+	alarms[TestID] = &Alarm{Reason: NoReport, At: time.Now().Unix(), Opened: time.Now()}
+	mu.Unlock()
+	is("a feeding never reported, the feeder back: it can be given now", "offline", "feed", "setup", "dismiss")
+	mu.Lock()
+	delete(alarms, TestID)
+	c := seen[TestID]
+	c.At = time.Now().Add(-time.Duration(4*c.Told) * time.Second)
+	seen[TestID] = c
+	offlineSince[TestID] = c.At
+	mu.Unlock()
+	is("not present: no feed, set up again", "offline", "setup")
+}
+
+// DESIGN.md 11.1: a report is stored once per number, every answer acknowledges the highest one held, an order is
+// taken off by the check-in that names it, a feeding cut by a reset is a failure
+func TestFeedSync(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	if ans, _ := checkIn(t, s, setupForm); ans["ack"] != float64(0) {
+		t.Errorf("ack with no feeding: %v", ans)
+	}
+	f := feedForm("ok", time.Now().Unix())
+	f.Set("seq", "7")
+	if _, ans := postFeed(t, s, f); ans["ack"] != float64(7) {
+		t.Errorf("ack after seq 7: %v", ans)
+	}
+	f.Set("at", "0") // sent again by a board that lost the time: the same number is the same feeding
+	if st, ans := postFeed(t, s, f); st != http.StatusOK || ans["ack"] != float64(7) {
+		t.Errorf("the same number again: %d %v", st, ans)
+	}
+	mu.Lock()
+	n := len(feeds[TestID])
+	mu.Unlock()
+	if n != 1 {
+		t.Errorf("stored %d times, want once", n)
+	}
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	ans, _ := checkIn(t, s, setupForm)
+	order := strconv.FormatInt(int64(ans["order"].(float64)), 10)
+	form := url.Values{}
+	for k, v := range setupForm {
+		form[k] = v
+	}
+	form.Set("fseq", "8")
+	form.Set("ford", order)
+	if ans, _ := checkIn(t, s, form); ans["order"] != nil || ans["feed"] == float64(0) {
+		t.Errorf("the check-in named the order, still told: %v", ans)
+	}
+	r := feedForm("reset", time.Now().Unix()+1)
+	r.Set("seq", "8")
+	if st, ans := postFeed(t, s, r); st != http.StatusOK || ans["ack"] != float64(8) || ans["alarm"] != float64(1) {
+		t.Errorf("a feeding cut by a reset: %d %v", st, ans)
+	}
+	if d := getDevice(t, s); d.State != "stuck" {
+		t.Errorf("state after a reset in the feeding: %q", d.State)
+	}
+}
+
+// a restart keeps the alarm, the open order and the interval (FEEDER_STATE); what was due while the server was down
+// is not held against the board
+func TestStateKept(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	checkIn(t, s, setupForm)
+	postFeed(t, s, feedForm("stall", time.Now().Unix()))
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	postFeed(t, s, feedForm("stall", time.Now().Unix()+1))
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	mu.Lock()
+	alarms[TestID] = &Alarm{Reason: "stall", At: 7, Opened: time.Now()}
+	intervals[TestID] = Intervals{Checkin: 15}
+	c := seen[TestID]
+	c.At = time.Now().Add(-time.Hour) // its last check-in an hour before the restart
+	seen[TestID] = c
+	mu.Unlock()
+	saveState()
+	file := stateFile
+	resetState(t) // the restart: every map empty
+	withPhones(t)
+	stateFile = file
+	loadState()
+	d := getDevice(t, s)
+	if !d.Alarm.Open || d.Alarm.Reason != "stall" || len(d.Pending) != 1 || d.Pending[0].Kind != "feed" || d.Intervals.Checkin != 15 {
+		t.Errorf("after the restart: alarm %+v pending %+v intervals %+v", d.Alarm, d.Pending, d.Intervals)
+	}
+	watchdog(time.Now().Add(time.Second))
+	if d := getDevice(t, s); d.OfflineSince != 0 {
+		t.Errorf("offline right after the restart: %d", d.OfflineSince)
+	}
+	watchdog(time.Now().Add(OfflineAfter + time.Hour))
+	if d := getDevice(t, s); d.OfflineSince == 0 {
+		t.Error("still silent long after the restart: not offline")
+	}
+	ans, _ := checkIn(t, s, setupForm)
+	if ans["feed"] != float64(0) {
+		t.Errorf("the kept order not told at the next check-in: %v", ans)
 	}
 }

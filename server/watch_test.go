@@ -211,3 +211,91 @@ func TestAnswerAlarmFlag(t *testing.T) {
 	}
 	pushes()
 }
+
+func withForm(extra ...string) url.Values {
+	f := url.Values{}
+	for k, v := range setupForm {
+		f[k] = v
+	}
+	for i := 0; i+1 < len(extra); i += 2 {
+		f.Set(extra[i], extra[i+1])
+	}
+	return f
+}
+
+// the battery low on the cell: the notice once, again with each serving, gone once it charges
+func TestBatteryLow(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	checkIn(t, s, withForm("bat", "3900", "chg", "0"))
+	if k := kinds(); k != "" || getDevice(t, s).BatteryLow {
+		t.Fatalf("a good battery: %s", k)
+	}
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV), "chg", "0"))
+	if got := strings.Join(pushes(), ","); got != "tokA battery_low "+TestID+"  ,tokB battery_low "+TestID+"  " {
+		t.Fatalf("low: pushed %q", got)
+	}
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV-50), "chg", "0"))
+	if k := kinds(); k != "" || !getDevice(t, s).BatteryLow {
+		t.Errorf("still low, a second check-in: pushed %q, low %v", k, getDevice(t, s).BatteryLow)
+	}
+	postFeed(t, s, feedForm("ok", time.Now().Unix()))
+	if k := kinds(); k != "tokA battery_low,tokB battery_low" {
+		t.Errorf("a serving on the low battery: pushed %q", k)
+	}
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV+BatLowClearMV), "chg", "0")) // inside the hysteresis
+	if !getDevice(t, s).BatteryLow {
+		t.Error("cleared inside the hysteresis")
+	}
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV-50), "chg", "1"))
+	if getDevice(t, s).BatteryLow {
+		t.Error("still low on USB power")
+	}
+	postFeed(t, s, feedForm("ok", time.Now().Unix()+1))
+	if k := kinds(); k != "" {
+		t.Errorf("after charging: pushed %q", k)
+	}
+}
+
+// the board's last word before it shuts down for its battery: the alarm at once, every feeding it then misses told
+// with that reason by the schedule alone, closed by its next check-in
+func TestBatteryShutdown(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	putSched(t, s, sched("UTC", "06:00", "10:00", "14:00", "18:00"))
+	checkIn(t, s, withForm("bat", "3300", "chg", "0", "alert", "battery"))
+	if k := kinds(); k != "tokA feed_failed,tokB feed_failed" {
+		t.Fatalf("the alert: pushed %q", k)
+	}
+	if d := getDevice(t, s); !d.Alarm.Open || d.Alarm.Reason != Shutdown {
+		t.Fatalf("device view: %+v", d.Alarm)
+	}
+	mu.Lock()
+	p1 := planned[TestID]
+	mu.Unlock()
+	if p1.IsZero() {
+		t.Fatal("no feeding planned by the check-in's answer")
+	}
+	watchdog(p1.Add(NoReportAfter + time.Second))
+	at := strconv.FormatInt(p1.Unix(), 10)
+	if got := strings.Join(pushes(), ","); got != "tokA feed_failed "+TestID+" shutdown "+at+",tokB feed_failed "+TestID+" shutdown "+at {
+		t.Fatalf("the first missed feeding: pushed %s", got)
+	}
+	mu.Lock()
+	p2 := planned[TestID]
+	mu.Unlock()
+	if !p2.After(p1) {
+		t.Fatalf("the watch did not go on by the schedule: %v after %v", p2, p1)
+	}
+	watchdog(p2.Add(NoReportAfter + time.Second))
+	if k := kinds(); k != "tokA feed_failed,tokB feed_failed" {
+		t.Errorf("the second missed feeding: pushed %q", k)
+	}
+	if d := getDevice(t, s); d.MissedFeeds != 2 || d.Alarm.Reason != Shutdown || d.Alarm.Since != p2.Unix() {
+		t.Errorf("after two missed: %+v missed %d", d.Alarm, d.MissedFeeds)
+	}
+	checkIn(t, s, withForm("bat", "3700", "chg", "1")) // charged: it runs again
+	if d := getDevice(t, s); d.Alarm.Open {
+		t.Errorf("still open after its next check-in: %+v", d.Alarm)
+	}
+}

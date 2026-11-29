@@ -13,18 +13,33 @@ import (
 	"time"
 )
 
-const (
+// the watch's times; a test server shortens them (FEEDER_WATCH_S, FEEDER_NOREPORT_AFTER_S, FEEDER_OFFLINE_AFTER_S:
+// seconds), so a UI test waits seconds for "offline", not minutes
+var (
 	WatchEvery    = 30 * time.Second
 	NoReportAfter = 10 * time.Minute // a planned feeding's report this late: the alarm
 	OfflineAfter  = 2 * time.Minute  // a check-in this far past due: the "offline" push
-	MatchS        = 300              // a report run up to this long before the planned time is still its own (clock drift)
-	NoReport      = "noreport"
 )
+
+const (
+	MatchS        = 300 // a report run up to this long before the planned time is still its own (clock drift)
+	NoReport      = "noreport"
+	Shutdown      = "shutdown" // the alarm's reason once the board said it shuts down for its battery
+	BatLowClearMV = 100        // the low-battery state ends this far above BatLowMV (or on USB power)
+)
+
+// BatLowMV: the battery at or under this on the cell is "low" (FEEDER_BAT_LOW_MV). A PLACEHOLDER until the lowest
+// working voltage is measured (tests/test021, test129): the board's own shutdown comes 10 % above that, this notice
+// earlier
+var BatLowMV = 3500
 
 var (
 	planned      = map[string]time.Time{} // per device the feeding it was last told, not yet reported
 	missed       = map[string]time.Time{} // per device the planned feeding whose report never came (the noreport alarm)
 	offlineSince = map[string]time.Time{} // per device its last contact, once its check-in is overdue (pushed)
+	unreported   = map[string]int{}       // per device the planned feedings in a row no report came for (until an OK one)
+	shutdown     = map[string]time.Time{} // per device: it said it shuts down for its battery (its last check-in's alert=battery)
+	batLow       = map[string]bool{}      // per device: its battery at or under BatLowMV on the cell (pushed)
 )
 
 // watch: watchdog every period, for ever
@@ -40,24 +55,38 @@ func watchdog(now time.Time) {
 	defer mu.Unlock()
 	var msgs []map[string]string
 	for id, t := range planned {
-		if !now.After(t.Add(NoReportAfter)) || unused(id) {
+		if !now.After(later(t, started).Add(NoReportAfter)) || unused(id) {
 			continue
 		}
 		delete(planned, id)
 		missed[id] = t
-		if alarms[id] != nil {
-			continue // already open (a failure): nothing more to tell
+		unreported[id]++
+		// a silent board is told nothing new, so the watch goes on by the schedule itself: every feeding that does
+		// not happen is told (user 2026-11-26), until the board is back
+		if s := nextFeed(id, now); s >= 0 {
+			planned[id] = now.Add(time.Duration(s) * time.Second)
 		}
-		alarms[id] = &Alarm{Reason: NoReport, At: t.Unix(), Opened: now}
-		log.Printf("%s: alarm: no report for the feeding at %s", id, t.UTC().Format(time.RFC3339))
-		msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": NoReport,
+		reason := NoReport
+		if _, off := shutdown[id]; off {
+			reason = Shutdown // it said why it is silent
+		}
+		if a := alarms[id]; a == nil {
+			alarms[id] = &Alarm{Reason: reason, At: t.Unix(), Opened: now}
+		} else if a.Reason == NoReport || a.Reason == Shutdown {
+			a.At = t.Unix()
+		} // else a failure the board reported stays the alarm's reason
+		log.Printf("%s: alarm: no report for the feeding at %s (%s)", id, t.UTC().Format(time.RFC3339), reason)
+		msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": reason,
 			"at": strconv.FormatInt(t.Unix(), 10)})
 	}
 	for id, c := range seen {
 		if c.Told == 0 || unused(id) {
 			continue // sent back to setup: no check-ins expected
 		}
-		if _, told := offlineSince[id]; told || !now.After(c.At.Add(time.Duration(c.Told)*time.Second+OfflineAfter)) {
+		if _, off := shutdown[id]; off {
+			continue // it said it shuts down for its battery: the alarm tells it, no "offline" notice on top
+		}
+		if _, told := offlineSince[id]; told || !now.After(later(c.At, started).Add(time.Duration(c.Told)*time.Second+OfflineAfter)) {
 			continue
 		}
 		offlineSince[id] = c.At
@@ -65,6 +94,42 @@ func watchdog(now time.Time) {
 		msgs = append(msgs, map[string]string{"type": "offline", "id": id, "since": strconv.FormatInt(c.At.Unix(), 10)})
 	}
 	sendLater(msgs)
+}
+
+// checkInBattery: the battery part of a check-in (bat mV or -1, on USB power, the form's alert=): the board's last
+// word before it shuts itself down for its battery (alert=battery, DESIGN.md 3.6) opens the alarm "shutdown" at once;
+// any later check-in means it runs again (charged) and closes that alarm. At or under BatLowMV on the cell: the notice
+// "battery_low" once, again with each serving (feed.go), until it charges or reads BatLowClearMV more. The pushes; mu
+// held
+func checkInBattery(id string, bat int, chg bool, alert string, now time.Time) []map[string]string {
+	var msgs []map[string]string
+	if alert == "battery" {
+		if _, told := shutdown[id]; !told {
+			shutdown[id] = now
+			alarms[id] = &Alarm{Reason: Shutdown, At: now.Unix(), Opened: now}
+			log.Printf("%s: alarm: shut down for its battery (%d mV)", id, bat)
+			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": Shutdown,
+				"at": strconv.FormatInt(now.Unix(), 10)})
+		}
+		return msgs
+	}
+	if _, was := shutdown[id]; was {
+		delete(shutdown, id)
+		if a := alarms[id]; a != nil && a.Reason == Shutdown {
+			delete(alarms, id)
+		}
+		log.Printf("%s: back after its battery shutdown", id)
+	}
+	switch {
+	case bat >= 0 && !chg && bat <= BatLowMV && !batLow[id]:
+		batLow[id] = true
+		log.Printf("%s: battery low (%d mV)", id, bat)
+		msgs = append(msgs, map[string]string{"type": "battery_low", "id": id, "mv": strconv.Itoa(bat)})
+	case batLow[id] && (chg || bat > BatLowMV+BatLowClearMV):
+		delete(batLow, id)
+		log.Printf("%s: battery no longer low (%d mV, charging %v)", id, bat, chg)
+	}
+	return msgs
 }
 
 // unused: a device whose last phone left (410 at its check-in); mu held
@@ -100,4 +165,12 @@ func confirm(id string, at int64) {
 	if t, ok := missed[id]; ok && at >= t.Unix()-MatchS {
 		delete(missed, id)
 	}
+}
+
+// later: the later of two times
+func later(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
 }

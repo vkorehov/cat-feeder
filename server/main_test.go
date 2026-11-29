@@ -37,8 +37,11 @@ func resetState(t *testing.T) string {
 	wifiChanges = map[string]*WifiChange{}
 	schedules, scheduleFile, feeds, feedFile = map[string]Schedule{}, dir+"/schedule.json", map[string][]Feed{}, dir+"/feeds.jsonl"
 	alarms, askedAt, feedNow = map[string]*Alarm{}, map[string]time.Time{}, map[string]bool{}
+	feedTold = map[string]bool{}
 	planned, missed, offlineSince = map[string]time.Time{}, map[string]time.Time{}, map[string]time.Time{}
+	unreported, shutdown, batLow = map[string]int{}, map[string]time.Time{}, map[string]bool{}
 	tokens, tokenFile, push = map[string]string{}, dir+"/tokens.json", fakePush
+	stateFile, stateSaved, started = dir+"/state.json", nil, time.Time{}
 	pushMu.Lock()
 	pushed = nil
 	pushMu.Unlock()
@@ -461,5 +464,26 @@ func TestRemovedRoutes(t *testing.T) {
 		if w.Code == http.StatusOK {
 			t.Errorf("app port: %s %s answered", c.method, c.path)
 		}
+	}
+}
+
+// TestCrashMetrics: a crash record with the metrics of the call: the crash's own uptime as cup= (ms), the metrics' up=
+// (s) beside it
+func TestCrashMetrics(t *testing.T) {
+	s := testServer(t)
+	form := url.Values{"image": {"main"}, "ver": {"0.1+g1234567"}, "n": {"1"}, "k": {"2"}, "t": {"feed"}, "cup": {"1234"},
+		"c": {"7"}, "pc": {"a0001234"}, "v": {"0"}, "ra": {"a0005678"}, "sp": {"62fc0000"}, "st": {"9"}, "bt": {"a0001234"},
+		"bat": {"3990"}, "chg": {"1"}, "up": {"17"}, "boots": {"13"}, "rst": {"00"}, "vdd": {"3300"}}
+	if r := must(http.PostForm(s.URL+"/v1/devices/"+TestID+"/crash", form)); r.StatusCode != http.StatusOK {
+		t.Fatal(r.Status)
+	}
+	mu.Lock()
+	c := crashes[TestID]
+	mu.Unlock()
+	if len(c) != 1 || !strings.Contains(c[0].Record, "at 1234 ms") {
+		t.Fatalf("%+v", c)
+	}
+	if m := c[0].Metrics; m["up"] != int64(17) || m["bat"] != 3990 || m["chg"] != true || m["boots"] != int64(13) {
+		t.Fatalf("metrics %v", m)
 	}
 }

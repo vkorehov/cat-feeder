@@ -20,3 +20,5 @@ __pycache__/
 .secrets/
 # BL616 firmware builds (firmware/bl616_common/host.mk)
 firmware/*/build/
+# Go build output
+server/feeder-server
