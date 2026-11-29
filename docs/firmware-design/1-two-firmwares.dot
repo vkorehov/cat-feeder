@@ -1,0 +1,30 @@
+digraph g {
+  graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="1. One chip, two firmwares: who runs when, and every hand-over\n(firmware/README.md; flash key setup_why / main_why says why)";
+  rankdir=TB; ranksep=0.6;
+  boot2 [label="boot2\n(0x0)\nstarts the active\nslot of the\npartition table", fillcolor="#f3f3f3"];
+  subgraph cluster_s { label="slot 1: SETUP firmware (bl616_setup)"; style="rounded"; color="#8a6d3b"; fontsize=13;
+    s_idle [label="no network stored:\nasleep in PDS,\nBLE advert every 2 s"];
+    s_prov [label="provisioning\nBLE (pairing PIN) or USB cable:\nSSID + password,\nchecked before it is stored"];
+    s_check [label="check-in (mTLS)\nat start, after new credentials,\non a USB plug, every 60 s on USB"];
+    s_ota [label="OTA: download the offered\nmain image into slot 0,\nSHA-256 read back"];
+    s_fb [label="on the cell, server lost:\nfallback clock,\n7 h after the last feeding"];
+  }
+  subgraph cluster_m { label="slot 0: MAIN firmware (bl616_main)"; style="rounded"; color="#3b6d8a"; fontsize=13;
+    m_run [label="check-ins every 'checkin' s\nfeeding, alarm beeps + LED\nHBN sleep on the cell"];
+    m_guard [label="boot guard:\n3 starts without\na good check-in"];
+  }
+  boot2 -> s_idle [label="blank or\nslot 1 active"];
+  boot2 -> m_run [label="slot 0 active"];
+  s_idle -> s_prov [label="phone"]; s_prov -> s_check [label="stored"];
+  s_check -> s_ota [label="answer offers\nan image"]; s_ota -> s_check;
+  s_check -> m_run [label="main recorded + intact\n-> switch (slot.c)", color="#1b7f3b", penwidth=2];
+  s_check -> s_idle [label="410 / failed:\nstays in setup"];
+  s_fb -> m_run [label="main_why=fallback:\nfeed, one check-in", color="#1b7f3b"];
+  m_run -> s_check [label="back to setup:\nota (an offer) | unused (410)\nlost (3 failed contacts)\ncable (SETUP on USB)", color="#b03030", penwidth=2];
+  m_guard -> s_check [label="guard", color="#b03030"];
+  m_run -> shared [style=invis];
+  shared [shape=note, fillcolor="#fff8dc", label="Kept across the switch\nflash (easyflash): wifi_ssid, wifi_psk, pair_pin, tls_ca/crt/key,\n  setup_why, main_ver, main_sha, main_broken, main_starts, main_why, motor_side\nHBN RAM: crash record, fallback clock, metrics, wall clock, event log"];
+}

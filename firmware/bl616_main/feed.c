@@ -1,38 +1,48 @@
 /*
- * One serving, the feeding cycle (DESIGN.md 11; tests/test017), and its console command `feed` / `feed novib` (the
- * vibration forced off: test only). Every move ramped at 184 steps/s (motor.c); the vibration motor (VIBRATOR_ON,
- * IO30) on exactly during the fill and the empty:
+ * One serving, the feeding cycle (DESIGN.md 11; tests/test017), and its console command `feed` (`feed sim [rate]`, test
+ * only: the beams' readings come from a simulated chamber that fills and empties by the discs' positions over time,
+ * for a cycle without granules; the cycle itself is the same code). Every move ramped at
+ * 184 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill: the upper disc opened towards the upper-open end (-HOME_DIR) while the beams are read, stopping as soon as
  *      FILL_STOP_BEAM is blocked; fully open and not blocked after FILL_TIMEOUT_MS -> close, `empty`;
- *   3. close: back home (the stall check), vibration off, fill_before read;
+ *   3. close: back home (the stall check), fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty after EMPTY_TIMEOUT_MS -> `nofood`;
- *   5. home, LEVEL_ON off, the motor off, fill_after read.
+ *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
+ *      off, fill_after read.
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
- * Log lines: `feed: home`, `feed: vibration on|off`, `feed: fill open <steps> beam <n> at <ms>`, `feed: close`,
+ * Log lines: `feed: home`, `feed: fill open <steps> beam <n> at <ms>`, `feed: close`,
  * `feed: empty open`, `feed: empty at <ms>`, `feed: ok|<reason> ...`. The report to the server (POST .../feed) and the
  * red LED patterns are not built yet. The constants are PLACEHOLDERS until tests/test011 and test017.
  */
 #include "feed.h"
+#include "easyflash.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "FreeRTOS.h"
 #include "task.h"
-#include "bflb_gpio.h"
 #include "bflb_mtimer.h"
 #include "shell.h"
 
-#include "board_pins.h"
 #include "beep.h"
 #include "level.h"
+#include "metrics.h"
 #include "motor.h"
-#include "vib.h"
 
 #define FILL_STOP_BEAM   1          /* LEVEL1 = the 40 % beam (DESIGN.md 11; test017 picks it; LEVEL0 is the lowest) */
+/* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
+ * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
+ * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
+ * flat (35 s from the first gap to fully open) */
+#define FILL_START_STEPS 780          /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
+                                       * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
+                                       * degrees more") */
+#define FILL_SLOW_RATE   40.0f
 #define FILL_TIMEOUT_MS  20000      /* placeholder: test017 step 5 (the longest fill x 3) */
 #define EMPTY_TIMEOUT_MS 20000      /* placeholder: test017 step 7 */
 #define EMPTY_MARGIN_MS  1000       /* placeholder: test017 step 3 (2 x the longest trickle) */
@@ -40,10 +50,11 @@
 
 static uint64_t phase_t0;
 static volatile bool feeding;
+static struct feed_result *last;       /* the running feeding's result, filled at its end (finish()) */
 
 bool feed_busy(void)
 {
-    return feeding || vib_running();
+    return feeding;
 }
 
 static uint32_t since(uint64_t t0)
@@ -51,82 +62,165 @@ static uint32_t since(uint64_t t0)
     return (uint32_t)(bflb_mtimer_get_time_ms() - t0);
 }
 
-static void vibration(bool on, bool allowed)
+/* the lowest battery reading during the moves (the report's bat_min, tests/test129): one read every 500 ms from the
+ * moves' poll (the steps are the timer's, a read does not hold them up) */
+static int bat_min;
+static uint64_t bat_t;
+
+static void bat_track(void)
 {
-    if (!allowed)
+    if (since(bat_t) < 500)
         return;
-    struct bflb_device_s *gpio = bflb_device_get_by_name("gpio");
-    if (on)
-        bflb_gpio_set(gpio, PIN_VIBRATOR_ON);
-    else
-        bflb_gpio_reset(gpio, PIN_VIBRATOR_ON);
-    printf("feed: vibration %s\r\n", on ? "on" : "off");
+    bat_t = bflb_mtimer_get_time_ms();
+    int mv = metrics_bat_now();
+    if (mv >= 0 && (bat_min < 0 || mv < bat_min))
+        bat_min = mv;
 }
 
-static bool stop_beam_blocked(void)
+static void sim_poll(void);             /* `feed sim`: the simulated chamber follows every move (below) */
+
+static bool move_poll(void)
 {
-    struct level l;
-    level_read(&l);
-    return l.blocked & (1u << FILL_STOP_BEAM);
+    sim_poll();
+    bat_track();
+    return false;
+}
+
+/* the fill is limited by the sensor (user 2026-11-26: close as soon as LEVEL1 is tripped, so no granules pile up and
+ * rub; a timeout only when no granules come): the stop beam alone, read fast at every poll (20 ms) while the upper
+ * disc opens; the battery's track only while it is not blocked */
+/* `feed sim [rate]` (test only; user 2026-11-26: "bypass real sensor reading with fake, which depends on motor
+ * position" "+ time in that position, so it starts more and more granules flowing", "simulate realistically"; the rest
+ * of the command the same): a chamber whose level (% of a serving) rises through the upper disc and falls through the
+ * lower one. A disc lets nothing through over its seal (SIM_SEAL_STEPS from home, the ~11 deg of DESIGN.md 10) and
+ * its opening then grows to 1 at that disc's open position (MOTOR_FILL_STEPS, MOTOR_EMPTY_STEPS); the flow goes with the square of the opening
+ * (two round holes sliding over each other), sim_rate %/s at fully open in, twice that out; integrated over the time
+ * between two readings with the mean of the flows at both (so what still falls while a disc closes is counted). The
+ * beams read from the level: LEVELn blocked at 20 % x (n + 1). sim_rate < 0: the real beams */
+#define SIM_SEAL_STEPS 240          /* the upper disc's first gap, -240 .. -280 seen 2026-11-27 (was the drawing's 183) */
+static float sim_rate = -1, sim_level, sim_flow, sim_peak;
+static float sim_out = 2;                /* the flow out through the lower disc, x sim_rate (0: nothing leaves: `nofood`) */
+static uint64_t sim_t;
+
+static void sim_follow(void)
+{
+    int32_t open = -HOME_DIR * motor_position();     /* > 0: the upper disc open, < 0: the lower */
+    float f = ((open < 0 ? -open : open) - SIM_SEAL_STEPS) / (float)((open > 0 ? MOTOR_FILL_STEPS : MOTOR_EMPTY_STEPS) - SIM_SEAL_STEPS);
+    f = f < 0 ? 0 : f > 1 ? 1 : f;
+    float flow = f * f * (open > 0 ? sim_rate : -sim_out * sim_rate);        /* %/s into the chamber */
+    uint64_t now = bflb_mtimer_get_time_ms();
+    sim_level += (flow + sim_flow) / 2 * (now - sim_t) / 1000.0f;
+    sim_level = sim_level < 0 ? 0 : sim_level > 100 ? 100 : sim_level;
+    if (sim_level > sim_peak)
+        sim_peak = sim_level;
+    sim_flow = flow;
+    sim_t = now;
+}
+
+static void sim_poll(void)
+{
+    if (sim_rate >= 0)
+        sim_follow();
+}
+
+static uint8_t sim_mask(void)
+{
+    sim_follow();
+    uint8_t m = 0;
+    for (int n = 0; n < LEVEL_BEAMS; n++)
+        if (sim_level >= 20 * (n + 1))
+            m |= (uint8_t)(1u << n);
+    return m;
+}
+
+/* the stop beam alone, fast (level.c), or the fake's */
+static bool stop_beam(void)
+{
+    if (sim_rate < 0)
+        return level_beam_blocked(FILL_STOP_BEAM);
+    return sim_mask() >> FILL_STOP_BEAM & 1;
+}
+
+static bool fill_poll(void)
+{
+    if (stop_beam())
+        return true;
+    bat_track();
+    return false;
 }
 
 static uint8_t beams(void)
 {
+    if (sim_rate >= 0)
+        return sim_mask();
     struct level l;
     level_read(&l);
     return l.blocked;
 }
 
-/* every way out: the vibration, the emitters and the motor off */
+/* every way out: the emitters and the motor off */
 static const char *finish(const char *result)
 {
-    bflb_gpio_reset(bflb_device_get_by_name("gpio"), PIN_VIBRATOR_ON);
+    if (last)
+        last->bat_min = bat_min;
     level_emitters(false);
     beep_feeding(result);                  /* a failure beeps at once and every period; an OK feeding closes it */
     feeding = false;                       /* the motor is off already: every move ends de-energised (motor.c) */
     return result;
 }
 
-const char *feed_one(bool vib, struct feed_result *r)
+const char *feed_once(struct feed_result *r)
 {
     struct motor_move m;
     memset(r, 0, sizeof(*r));
+    r->bat_min = bat_min = -1;
+    last = r;
+    bat_t = 0;
     feeding = true;
     uint64_t t0 = bflb_mtimer_get_time_ms();
 
+    /* always a full homing at the start (user 2026-11-26: "better home at start"), also when the count says home */
     printf("feed: home\r\n");
     if (!motor_home())
         return finish("home");
 
     /* 2. fill */
     level_emitters(true);
-    vibration(true, vib);
     phase_t0 = bflb_mtimer_get_time_ms();
-    motor_run(-HOME_DIR * MOTOR_FEED_STEPS, MOTOR_RATE, false, stop_beam_blocked, false, &m);
-    bool full = stop_beam_blocked();
-    while (!full && since(phase_t0) < FILL_TIMEOUT_MS) {   /* fully open: the food still falling, or none */
-        vTaskDelay(pdMS_TO_TICKS(50));
-        full = stop_beam_blocked();
+    /* quickly to where the upper disc is about to open, from wherever the homing left the shaft (home, or the rest
+     * position); from there ONE slow move at FILL_SLOW_RATE towards fully open, the stop beam read all the while, and
+     * back as soon as it is blocked (user 2026-11-27: opened all the way at once "that would fill chamber fully in
+     * real granules, which we dont want"; "need slower speed opening from here till led"). Not in small start-stop
+     * moves: 23 of them put the count 27-41 steps off (the return's Hall check allows 40); held at 40 steps/s a move
+     * lost 3 steps in 700 (tests/test015) */
+    motor_run(-HOME_DIR * FILL_START_STEPS - motor_position(), MOTOR_RATE, false, fill_poll, false, &m);
+    bool full = stop_beam();
+    if (!full)
+        motor_run(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_SLOW_RATE, false, fill_poll, false, &m);
+    full = stop_beam();
+    while (!full && since(phase_t0) < FILL_TIMEOUT_MS) {   /* fully open: the food still falling, or none (the timeout) */
+        vTaskDelay(pdMS_TO_TICKS(20));
+        full = stop_beam();
     }
-    r->fill_steps = m.done;
+    r->fill_steps = motor_position();       /* the opening from home (the move itself may start on the rest position) */
     if (full)
-        printf("feed: fill open %ld beam %d at %lu\r\n", (long)m.done, FILL_STOP_BEAM, (unsigned long)since(phase_t0));
+        printf("feed: fill open %ld beam %d at %lu\r\n", (long)motor_position(), FILL_STOP_BEAM, (unsigned long)since(phase_t0));
 
     /* 3. close */
     printf("feed: close\r\n");
     bool home = motor_return_home();
-    vibration(false, vib);
+    if (home)
+        r->home_err = motor_home_error();
     if (!home)
         return finish("stall");
     r->fill_before = beams();
     if (!full)
-        return finish("empty");            /* nothing to drop */
+        return finish(motor_park() ? "empty" : "home");   /* nothing to drop; back on the rest position */
 
     /* 4. empty */
     printf("feed: empty open\r\n");
-    vibration(true, vib);
     phase_t0 = bflb_mtimer_get_time_ms();
-    motor_run(HOME_DIR * MOTOR_FEED_STEPS, MOTOR_RATE, false, NULL, false, &m);
+    motor_run(HOME_DIR * MOTOR_EMPTY_STEPS, MOTOR_RATE, false, move_poll, false, &m);
     r->empty_steps = m.done;
     bool empty = false;
     while (since(phase_t0) < EMPTY_TIMEOUT_MS && !(empty = beams() == 0))
@@ -135,28 +229,73 @@ const char *feed_one(bool vib, struct feed_result *r)
         printf("feed: empty at %lu\r\n", (unsigned long)since(phase_t0));
         vTaskDelay(pdMS_TO_TICKS(EMPTY_MARGIN_MS));
     }
-    vibration(false, vib);
 
-    /* 5. home */
-    printf("feed: home\r\n");
-    home = motor_return_home();
+    /* 5. rest: no homing at the end (user 2026-11-26), straight to the rest position; the upper disc stays sealed */
+    printf("feed: rest\r\n");
+    motor_rest();
     level_emitters(false);
     r->fill_after = beams();
     r->ms = since(t0);
-    if (!home)
-        return finish("stall");
     if (!empty)
         return finish("nofood");
     r->servings = 1;
     return finish("ok");
 }
 
+/* `feed mode sim <rate> [out]` (test only, user 2026-11-27: the real granules "at very end, now replace real granules
+ * with simulated"): kept in flash (key feed_mode: it must hold through the HBN sleep's resets), every feeding the
+ * server orders then runs on the simulated chamber: rate %/s in at fully open (0: nothing comes, the feeding ends
+ * `empty`), out x rate through the lower disc (default 2; 0: nothing leaves, `nofood`). `feed mode real` removes it */
+#define MODE_KEY "feed_mode"
+struct feed_mode {
+    int16_t rate, out;
+};
+
+static const char *run(struct feed_result *r, int rate, int out)
+{
+    sim_rate = (float)rate;
+    sim_out = (float)out;
+    sim_level = sim_flow = sim_peak = 0;
+    sim_t = bflb_mtimer_get_time_ms();
+    if (sim_rate >= 0)
+        printf("feed: SIMULATED beams (test only): the chamber fills %d %%/s through the fully open upper disc, "
+               "empties %d x as fast\r\n", rate, out);
+    const char *res = feed_once(r);
+    if (sim_rate >= 0)
+        printf("feed: simulated level: peak %d %%, at the end %d %%\r\n", (int)sim_peak, (int)sim_level);
+    sim_rate = -1;
+    return res;
+}
+
+const char *feed_run(struct feed_result *r)
+{
+    struct feed_mode m;
+    size_t n = 0;
+    if (ef_get_env_blob(MODE_KEY, &m, sizeof(m), &n) == sizeof(m))
+        return run(r, m.rate, m.out);
+    return run(r, -1, 2);
+}
+
 static void cmd_feed(int argc, char **argv)
 {
     struct feed_result r;
-    bool vib = !(argc > 1 && !strcmp(argv[1], "novib"));
-    const char *res = feed_one(vib, &r);
-    printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms\r\n", res,
-           r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after, (unsigned long)r.ms);
+    if (argc > 1 && !strcmp(argv[1], "mode")) {
+        struct feed_mode m = { argc > 3 ? (int16_t)atoi(argv[3]) : 50, argc > 4 ? (int16_t)atoi(argv[4]) : 2 };
+        size_t n = 0;
+        if (argc > 2 && !strcmp(argv[2], "real"))
+            (void)ef_del_env(MODE_KEY);
+        else if (argc > 2 && !strcmp(argv[2], "sim") && m.rate >= 0 && m.out >= 0)
+            (void)ef_set_env_blob(MODE_KEY, &m, sizeof(m));
+        if (ef_get_env_blob(MODE_KEY, &m, sizeof(m), &n) == sizeof(m))
+            printf("feed: mode sim, in %d %%/s, out x %d (test only: every feeding on the simulated chamber)\r\n", m.rate, m.out);
+        else
+            printf("feed: mode real (the beams)\r\n");
+        return;
+    }
+    const char *res = argc > 1 && !strcmp(argv[1], "sim") ? run(&r, argc > 2 ? atoi(argv[2]) : 50, argc > 3 ? atoi(argv[3]) : 2)
+                                                           : run(&r, -1, 2);
+    printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms, home err %ld, "
+           "bat min %d mV\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after,
+           (unsigned long)r.ms, (long)r.home_err, r.bat_min);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [novib]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [sim rate: the beams from a simulated chamber]);

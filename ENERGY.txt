@@ -1,0 +1,86 @@
+Cat feeder: battery energy budget
+=================================
+
+Where the cell's charge goes and how long the feeder runs on it. Every figure is marked:
+  [m] measured (test named), [L] measured on LEAKCAM (same BL616 module, charger and 3.3 V converter; its ENERGY.txt),
+  [d] datasheet / design value, [e] estimate to replace with a measurement.
+Nothing here is measured on the feeder's cell yet except the setup firmware's sleep (tests/test020). The feeder's own
+figures come from tests/test020 (sleep, one check-in), tests/test017 (one serving) and tests/test013 (the boost).
+Written 2026-11-26.
+
+
+1. The battery
+--------------
+
+  Cell           version 1's Li-ion pouch, 1000 mAh, 3.7 V nominal [d] (README.md "Battery")
+  Usable         ~95 % down to the shutdown voltage (DESIGN.md 3.6; the lowest working voltage not found yet,
+                 tests/test021): ~950 mAh [e]
+  Self-discharge ~2-3 %/month [d]: ~25 mAh/month, ~0.8 mAh/day
+  Charging       0.89 A into the cell (0.94 A on USB) [L test001]: full in ~1-1.5 h
+
+
+2. What draws
+-------------
+
+  Consumer                                   Figure                       Source
+  -----------------------------------------  ---------------------------  ----------------------------------------
+  Main firmware asleep (HBN, RTC + PGOOD     36 uA = 0.86 mAh/day         [L test031]; the feeder's HBN sleep is
+  wake), between its events                                               built, not run on a board (tests/test122)
+  Setup firmware asleep (PDS, BLE advert     350 uA = 8.4 mAh/day         [m tests/test020, 2026-11-25]
+  every 2 s): only until set up, or lost
+  One check-in from HBN: wake, radio up,     ~0.036 mAh plain HTTP        [L test100: 1.71 s awake, 128 mA*s]
+  join the remembered AP, DHCP, the call,    ~0.043 mAh with mTLS         [e] + ~0.3 s at 80 mA for the TLS session
+  back to HBN                                                             (LEAKCAM test109's estimate)
+  Stepper moving, both windings, from the    2.2-2.7 A from the cell      [d] DESIGN.md 2 (2 x 0.36 A at 9.4 V
+  cell through the 9.4 V boost               (2.45 A taken below)         through the MT3608); not measured
+  One serving's motor time                   ~33 s                        [e] from the move lengths at 184 steps/s:
+                                                                          short homing 3 s, open + close 2 x 7.8 s,
+                                                                          empty + return 2 x 7.8 s, park 2 s; the
+                                                                          fill stops early when the beam trips
+  One serving                                ~81 A*s = ~22 mAh            [e] 2.45 A x 33 s (+ its report, one
+                                                                          more server call: 0.04 mAh)
+  Fill-level emitters, beeper, red LED       not counted                  small beside the stepper; an open alarm's
+                                                                          beeps and LED are extra (tests/test126)
+
+
+3. Per day and battery life
+---------------------------
+
+  Four servings a day (the default schedule), one cell, never on USB power:
+
+  Check-in every   Check-ins        Sleep      Servings (4)   Self-disch.   Total        Days on ~950 mAh
+  ---------------  ---------------  ---------  -------------  ------------  -----------  ----------------
+  1 min            1440 x 0.043     0.9        ~90            0.8           ~154 mAh     ~6
+                   = 62 mAh
+  5 min            288 = 12 mAh     0.9        ~90            0.8           ~104 mAh     ~9
+  15 min           96 = 4.1 mAh     0.9        ~90            0.8           ~96 mAh      ~10
+  60 min (the      24 = 1.0 mAh     0.9        ~90            0.8           ~93 mAh      ~10
+  server default)
+
+  - With check-ins every minute the cell lasts about 6 days; the check-ins take 62 mAh a day of the 154.
+  - The stepper is the largest item at every interval: about 90 mAh a day for four servings. Slower check-ins than
+    every 5 min gain almost nothing; ~10 days is the ceiling with this motor time.
+  - Without any feeding, check-ins every minute alone would empty the cell in about 15 days; hourly ones in about a
+    year (sleep and self-discharge then decide).
+  - The bench server gives 60 s (server/deploy.sh's default); the server's own default is 3600 s.
+  - While an alarm is open the board checks in every 15 s the first day (DESIGN.md 11): 5760 a day, ~250 mAh.
+
+
+4. Levers (in order of size)
+----------------------------
+
+  1. Motor time per serving: every second is ~0.7 mAh. The fill already stops at the beam; the emptying move could
+     stop short of fully open; the rest position already saves 8 s of homing per serving.
+  2. One winding at a time (1.1-1.4 A, ~70 % torque; TODO.txt "Firmware notes"): about half the charge per second
+     moved, if the torque is enough at 184 steps/s. Not tried on the assembled feeder.
+  3. The check-in interval: 5 min instead of 1 min saves ~50 mAh a day; beyond that little.
+  4. USB power: on USB the charger runs everything and the cell only bridges outages; the budget above is for a
+     feeder with no cable at all.
+
+
+5. To measure
+-------------
+
+  - The cell's current with the stepper moving (bench supply's display in place of the cell): replaces the 2.45 A.
+  - One serving's motor time with granules (tests/test017): replaces the 33 s.
+  - The HBN floor and one check-in's charge on the feeder (tests/test020 steps 1 and 5).

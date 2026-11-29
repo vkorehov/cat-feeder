@@ -1,0 +1,25 @@
+digraph g {
+  graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="6. Setup firmware: provisioning, check-in, OTA of the main firmware, the switch (bl616_setup)";
+  rankdir=TB;
+  boot [label="start: outputs parked, PDS block reset\n(clears a BLE core left asleep), USB console,\ncrash report, watchdog; setup_boot(): BLE up", fillcolor="#f3f3f3"];
+  net [label="network stored?", shape=diamond, fillcolor="#fff8dc"];
+  sleep [label="setup_sleep.c: PDS sleep between\nBLE adverts every 2 s (350 uA measured);\nawake while on USB power", fillcolor="#e8e8f8", penwidth=2];
+  ble [label="phone over BLE (ble_pairing.c)\nLE Secure Connections, PIN from the server\nwrites SSID, password, commit"];
+  usbs [label="phone over the USB cable\n(setup_port.c / usb_setup.c)\nPIN, SSID, PSK, COMMIT lines"];
+  chk [label="provision.c + wifi_check.c\njoin, address, DNS, internet, the feeder server\nSTATUS reported step by step"];
+  store [label="stored in flash\n(or 'save without checking')"];
+  bad [label="failed: nothing stored,\nthe reason to the app", fillcolor="#fde8e8", color="#b03030"];
+  ci [label="switch_to_main.c: check-in over mTLS\nform: setup version, main= slot 0's version"];
+  ans [label="the answer", shape=diamond, fillcolor="#fff8dc"];
+  ota [label="ota.c: image in 2048-byte pieces into slot 0\nflash_sha.c reads its SHA-256 back\nmain_ver / main_sha stored"];
+  sw [label="slot.c: switch to slot 0\n(main recorded, intact, not marked broken)", fillcolor="#d6efd9", color="#1b7f3b", penwidth=2];
+  stay [label="stays in setup\n410 (no user), failed contact, no main image"];
+  fb [label="on the cell with the server lost:\nfallback.c counts 7 h from the last feeding\n-> main_why=fallback, switch to feed once", fillcolor="#fdf3e1"];
+  boot -> net; net -> sleep [label="no"]; net -> ci [label="yes"];
+  sleep -> ble [label="phone near"]; sleep -> usbs [label="cable"]; ble -> chk; usbs -> chk; chk -> store [label="passes"]; chk -> bad [label="fails"]; bad -> sleep;
+  store -> ci; ci -> ans; ans -> ota [label="offers an image"]; ota -> ci [label="check in again"]; ans -> sw [label="no offer,\nmain intact"]; ans -> stay; stay -> sleep; stay -> fb [style=dashed]; fb -> sw [style=dashed];
+  note [shape=note, fillcolor="#fff8dc", label="The setup firmware itself is updated by wire only (make flash).\nAgain: at every start, after new credentials, on a USB plug, every 60 s while on USB."];
+}

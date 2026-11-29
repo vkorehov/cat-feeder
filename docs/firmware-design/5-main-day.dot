@@ -1,0 +1,23 @@
+digraph g {
+  graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="5. Main firmware on the cell: sleep, wake, check-in, and what the server's answer decides (presence.c, hbn_sleep.c; DESIGN.md 6, 11)";
+  rankdir=TB;
+  hbn [label="HBN sleep (level 0)\nevery output parked low\nwoken only by the RTC or a USB plug (PGOOD)", fillcolor="#e8e8f8", penwidth=2];
+  wake [label="wake = reset\nposition, phase, next check-in, open alarm,\nwall clock, metrics come back from HBN RAM"];
+  why [label="why awake?", shape=diamond, fillcolor="#fff8dc"];
+  beepn [label="alarm open: beep pattern\n+ 10 s LED burst"];
+  ci [label="check-in  POST /v1/poll over mTLS\nform: id, version, battery, charging, every metric\nthe wall clock set from the answer's time"];
+  ans [label="the answer", shape=diamond, fillcolor="#fff8dc"];
+  ok [label="checkin: s to the next one\nalarm: 0 closes the board's alarm\nwifi: try the new network, keep it if it works"];
+  feedd [label="feed: s to the next feeding, servings\n-> feed_once() at that time, then\nPOST .../feed with the result\n(NOT BUILT YET: only the console's feed)", style="rounded,filled,dashed", fillcolor="#f3f3f3"];
+  crashn [label="a crash record waiting:\nPOST .../crash"];
+  tosetup [label="switch to the setup firmware\noffer (OTA) | 410 (unused) |\n3 failed contacts (lost) | boot guard", fillcolor="#fde8e8", color="#b03030"];
+  busy [label="sleep task: nothing running\n(check-in, motor, feeding, beep, LED burst)\nand the next event >= 10 s away?", shape=diamond, fillcolor="#fff8dc"];
+  usb [label="on USB power: stays awake\n(the charger runs the board)", fillcolor="#f3f3f3"];
+  hbn -> wake -> why; why -> ci [label="check-in due"]; why -> beepn [label="beep due"]; why -> usb [label="USB plug"];
+  ci -> ans; ans -> ok [label="200"]; ans -> tosetup [label="offer / 410 /\nno answer x3"]; ok -> feedd [style=dashed]; ci -> crashn [style=dotted];
+  ok -> busy; beepn -> busy; feedd -> busy [style=dashed]; busy -> hbn [label="yes: RTC set to the\nnext event"]; busy -> busy [label="no: wait"];
+  low [shape=note, fillcolor="#fff8dc", label="Decided, not built\n- low battery: 3 readings under BAT_SHUTDOWN_MV with the motor off ->\n  one last check-in with the battery alert, then HBN without an RTC wake (only USB wakes)\n- feeding records kept in flash while the server is away, sent at the next contact"];
+}

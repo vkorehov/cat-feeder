@@ -87,8 +87,9 @@ endif
 ifdef PUBLISH_TO
 # `make publish` (bl616_main only, SOFTWARE.md "Check-in and OTA"): the built image into the server's image folder as
 # bl616_main.bin, under a temporary name first and then renamed, so the server never reads a half-copied file; the
-# server rereads it when its time stamp changes and offers it at the boards' next check-in.
-publish:
+# server rereads it when its time stamp changes and offers it at the boards' next check-in. Builds first (only changed
+# files compile): `make usb` on 2026-11-26 wrote the day-old image after a source change, with exit 0.
+publish: build
 	@$(call keep_elf,$(ELF))
 	python3 $(TOOLS)/image_check.py $(IMAGE_MAX) $(BIN)
 	scp -q $(BIN) $(PUBLISH_TO):$(PUBLISH_DIR)/bl616_main.bin.tmp

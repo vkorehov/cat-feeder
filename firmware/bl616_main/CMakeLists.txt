@@ -22,7 +22,7 @@ target_sources(app PRIVATE
                ${CMAKE_CURRENT_SOURCE_DIR}/presence.c
                ${CMAKE_CURRENT_SOURCE_DIR}/level.c
                ${CMAKE_CURRENT_SOURCE_DIR}/feed.c
-               ${CMAKE_CURRENT_SOURCE_DIR}/vib.c
+               ${CMAKE_CURRENT_SOURCE_DIR}/feedlog.c
                ${CMAKE_CURRENT_SOURCE_DIR}/hbn_sleep.c
                ${CMAKE_CURRENT_SOURCE_DIR}/beep.c
                ${S}/board_pins.c

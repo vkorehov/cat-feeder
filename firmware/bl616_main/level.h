@@ -26,5 +26,8 @@ struct level {
 void level_emitters(bool on);
 /* one read with the emitters on (switched on and off around it unless level_emitters(true) holds them) */
 void level_read(struct level *l);
+/* one beam, fast (~7 ms), with the emitters held on by level_emitters(true): the fill's stop (feed.c), polled while the
+ * upper disc opens so that it closes as soon as the beam is blocked */
+bool level_beam_blocked(int beam);
 
 #endif

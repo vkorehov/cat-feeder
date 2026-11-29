@@ -4,15 +4,17 @@
  *   hall                         IO11: `hall: on` (low: the magnet over U2) / `hall: off`
  *   motor move <steps> [rate]    RAW: exactly the steps asked (the tests need that), negative = the other way; full
  *                                steps on both windings (the DRV8833 inputs AIN1 IO0, AIN2 IO1, BIN1 IO10, BIN2 IO15 in
- *                                tools/motor_bench.py's two-phase sequence), ramped 20 -> rate (default 184) -> 20
+ *                                tools/motor_bench.py's two-phase sequence), ramped 40 -> rate (default 184) -> 40
  *                                steps/s at 600 steps/s^2 (a short move is a triangle), VMOT_EN (IO29: the boost and
  *                                nSLEEP) on 5 ms before, off after. `motor: edge on|off +<n>` per Hall edge (n = steps
  *                                from the move's start), then `motor: moved <steps> in <ms> ms, hall on|off`
  *   motor goto <position>        the feeding moves' entry point: to a position in steps, BACKLASH_STEPS added inside the
  *                                same ramped move when the direction turns round; then `motor: at <position>`
- *   motor home                   homing, always ending with a move in HOME_DIR (HOME_* constants: PLACEHOLDERS until
- *                                test015); `motor: home at <n>, approach
+ *   motor home                   homing, always ending with a move in HOME_DIR (HOME_* constants measured in
+ *                                test015; towards home from the side kept in flash); `motor: home at <n>, approach
  *                                <dir>, clear <steps>` (n: the old position of home) or `motor: home not found`
+ *   motor park                   from home to the rest position: just past the edge where the sensor turns off in
+ *                                HOME_DIR (the upper disc further closed); `motor home` from there is short
  *   motor hold <ms>              both windings on in the current full step, no stepping, at most 5000 ms (refused
  *                                above), then off (tests/test013: the full load)
  *   motor off                    windings and VMOT_EN off: `motor: off`
@@ -41,16 +43,31 @@
 #include "bflb_gpio.h"
 #include "bflb_irq.h"
 #include "bflb_mtimer.h"
+#include "bflb_pwm_v2.h"
 #include "bflb_timer.h"
 #include "shell.h"
+#include "easyflash.h"
 
 #include "board_pins.h"
+#include "crash_rec.h"
+#include "metrics.h"
 
-#define V0           20.0f          /* steps/s at both ends of every move (motor_bench.py V0) */
-#define ACCEL        600.0f         /* steps/s^2 */
+/* steps/s at both ends of every move: 40 since 2026-11-27 (user), was 20 (motor_bench.py V0): held constant, 20
+ * stalled the assembled feeder part-way (446 of 700 steps lost), 40 lost none, 60 a few (tests/test015 HISTORY) */
+#define V0           40.0f
+static float v0 = V0;               /* `motor v0 <steps/s>`: test only, gone with a reset (how V0 was
+                                     * found, tests/test015 2026-11-27) */
+/* steps/s^2: 300 since 2026-11-27 (user: "always use soft"), was 600: braked by hand at 184 steps/s the 300 ramp was
+ * harder to stop than 600, and 1500 stalled (tests/test014 HISTORY) */
+#define ACCEL        300.0f
+static float accel = ACCEL;         /* `motor accel <steps/s^2>`: test only, gone with a reset (torque by hand, test014) */
 #define RATE_MAX     400.0f
 #define STEPS_MAX    20000
 #define VMOT_UP_MS   5              /* MT3608 boost up before the first step */
+#define SETTLE_MS    0              /* the windings held this long before a move's first step and after its last one;
+                                     * 0: as measured so far. Under test (user 2026-11-27: "too fast turn around?"):
+                                     * `motor settle <ms>` */
+static uint32_t settle_ms = SETTLE_MS;
 #define EDGES        32
 #define STALL_TRIES  3              /* TODO.txt SAFETY: a few retries, then the failure */
 #define BACKOFF_STEPS 100           /* the stall's back-off (ramped), away from the pinch */
@@ -73,18 +90,213 @@ static volatile uint32_t edge_n[EDGES]; /* edges in the ISR, printed by the call
 static volatile bool edge_on[EDGES];
 static volatile uint32_t edges;
 static TaskHandle_t waiter;
+static volatile bool move_over;         /* set by the step interrupt at the last step: the move's end is this flag, not
+                                         * the task notification alone (the caller's task gets notified for other things
+                                         * too: `presence now` during a feeding ended the fill's move at -448, 2026-11-27) */
 static volatile bool vmot_alone;       /* `vmot on`: the boost on with the outputs low (tests/test013) */
 static TimerHandle_t vmot_limit;
 static int32_t position;                /* the shaft in steps (no backlash counted) */
 static int8_t last_dir;                 /* the last move's direction, 0 none yet */
+
+/* Which side of home the shaft is on, kept in flash (key motor_side) so that a homing after a reset never searches
+ * towards the nearer end rib (tests/test015 2026-11-26: a blind search in + from the lower-open side pushed the disc
+ * against its rib): '0' on the magnet for sure, '+' / '-' beyond it, 'p' parked at the rest position (motor_park()),
+ * 'x' in the move from the rest position across home to the fill start (a restart in it: motor_home() looks a few
+ * steps against HOME_DIR first), '?' not known (no home yet in this state, or another move across home was cut). State, not events: written before a move with where the shaft is until the move is
+ * over, after it with where it stands; only when it changes (a feeding: about four writes). */
+#define SIDE_KEY "motor_side"
+static char side_now;                   /* 0: not read from flash yet */
+static bool homed;                      /* the position counts from a home (this boot, or kept through HBN) */
+static bool homing;                     /* motor_home() keeps the side itself */
+
+static char side_get(void)
+{
+    if (!side_now) {
+        char v = '?';
+        size_t n = 0;
+        if (ef_get_env_blob(SIDE_KEY, &v, 1, &n) != 1 || !strchr("0+-px", v))
+            v = '?';
+        side_now = v;
+    }
+    return side_now;
+}
+
+static void side_set(char v)
+{
+    if (side_get() == v)
+        return;
+    if (ef_set_env_blob(SIDE_KEY, &v, 1) != EF_NO_ERR)
+        printf("motor: side not written\r\n");
+    side_now = v;
+}
+
+static char side_of(int32_t p)
+{
+    return p > HOME_SURE_PLUS ? '+' : p < -HOME_SURE_MINUS ? '-' : '0';
+}
+
+/* The battery during every move, kept in flash (user 2026-11-27, after the board lost all power in a motor run and
+ * the retained RAM with it: "track voltage during motor run and record it in nv ram"). Key bat_trace: written before
+ * the move (moving, the battery then), after it (ended, the lowest reading), and DURING it only when the battery
+ * falls below BAT_CRIT_MV / BAT_CRIT2_MV, once each: a flash write holds the step timer for milliseconds (a step may
+ * be lost), which is accepted only where the supply is about to go. Read every BAT_TRACE_MS from motor_run()'s loop.
+ * `motor bat` prints it. Two flash writes per move: a diagnostic for the bring-up, to review before the product */
+#define BAT_KEY      "bat_trace"
+#define BAT_TRACE_MS 250
+#define BAT_CRIT_MV  3300
+#define BAT_CRIT2_MV 3000
+/* no cell holds the line (user 2026-11-27: "crash on loosing battery and have normal crash recording, fail fast"):
+ * under the motor a cell sagged to 3.1 V at the lowest; without one the line fell to 0.02 V within 250 ms of a
+ * move's start (USB-C alone cannot feed the boost) and the motor lost steps silently. Below this in a move: the
+ * motor off, the fatal error's crash record, the reset (DESIGN.md 10) */
+#define BAT_LOST_MV  2500
+static struct bat_trace {
+    int32_t from, steps;                    /* the move: the position it started on, the steps asked */
+    uint16_t start_mv, min_mv, last_mv;     /* before the move, the lowest during it, the last read */
+    uint16_t min_ms;                        /* into the move at the lowest, /10 ms */
+    uint8_t moving;                         /* 1: written at the start or at a critical low, the move did not end */
+    uint8_t rate;                           /* steps/s / 2 */
+} bat;
+static uint64_t bat_t0, bat_last;
+static uint8_t bat_crit;
+
+static void bat_store(void)
+{
+    (void)ef_set_env_blob(BAT_KEY, &bat, sizeof(bat));
+}
+
+static void all_off(void);
+static void bat_lost(int mv);
+
+static void bat_begin(int32_t steps, float r)
+{
+    int mv = metrics_bat_now();
+    bat = (struct bat_trace){ .from = position, .steps = steps, .start_mv = mv > 0 ? mv : 0, .min_mv = mv > 0 ? mv : 0,
+                              .last_mv = mv > 0 ? mv : 0, .moving = 1, .rate = (uint8_t)(r / 2) };
+    bat_crit = 0;
+    bat_store();
+    bat_t0 = bat_last = bflb_mtimer_get_time_ms();
+    if (mv > 0 && mv < BAT_LOST_MV)          /* before the first step */
+        bat_lost(mv);
+}
+
+static void bat_lost(int mv)
+{
+    bflb_timer_stop(timer);
+    all_off();
+    bat.last_mv = bat.min_mv = mv;
+    bat_store();                             /* the evidence first */
+    char msg[40];
+    snprintf(msg, sizeof(msg), "battery lost in a move: %d mV", mv);
+    crash_rec_fatal(msg);
+}
+
+static void bat_poll(void)
+{
+    uint64_t now = bflb_mtimer_get_time_ms();
+    if (now - bat_last < BAT_TRACE_MS)
+        return;
+    bat_last = now;
+    int mv = metrics_bat_now();
+    if (mv <= 0)
+        return;
+    if (mv < BAT_LOST_MV)
+        bat_lost(mv);
+    bat.last_mv = mv;
+    if (mv < bat.min_mv || !bat.min_mv) {
+        bat.min_mv = mv;
+        bat.min_ms = (uint16_t)((now - bat_t0) / 10);
+    }
+    uint8_t level = mv < BAT_CRIT2_MV ? 2 : mv < BAT_CRIT_MV ? 1 : 0;
+    if (level > bat_crit) {                  /* the evidence first: the supply may be gone before the move ends */
+        bat_crit = level;
+        bat_store();
+    }
+}
+
+static void bat_end(void)
+{
+    bat_poll();
+    bat.moving = 0;
+    bat_store();
+}
+
+static void bat_print(void)
+{
+    struct bat_trace b;
+    size_t n = 0;
+    if (ef_get_env_blob(BAT_KEY, &b, sizeof(b), &n) != sizeof(b)) {
+        printf("motor: no battery record of a move yet\r\n");
+        return;
+    }
+    printf("motor: last move from %ld, %ld steps at %d steps/s: battery %u mV before, lowest %u mV at %u ms, last read "
+           "%u mV, %s\r\n", (long)b.from, (long)b.steps, b.rate * 2, b.start_mv, b.min_mv, b.min_ms * 10, b.last_mv,
+           b.moving ? "DID NOT END (power lost or a reset during the move)" : "ended");
+}
 
 static bool hall_on(void)
 {
     return !bflb_gpio_read(gpio, PIN_HALL_IN);   /* push-pull, low while the magnet is near (DRV5032FA) */
 }
 
+/* The drive: MICRO_N microsteps per full step (user 2026-11-28: "try smooth drive", "super smooth", "definitely
+ * great improvement"; measured by microphone at 184 steps/s: -50 dB against the full steps' -39 dB, the room -63 dB;
+ * the same Hall edges, no step lost); `motor micro <n> [gain %]` changes it until a reset (test only). The noise is the
+ * pinion's teeth rattling in the play under the full steps' 1.8 deg jerks, TODO.txt): n microsteps per full step, the
+ * windings driven by PWM on the DRV8833's four inputs (IO0, IO1, IO10, IO15 = PWM0 channels 0..3, single-ended) at
+ * 25 kHz, slow decay (one input high, the other chopped). Winding A = gain x cos, B = gain x sin of the electrical
+ * angle, clipped at the full voltage: at gain 141 % every full-step position has both windings fully on as the full
+ * steps do (no holding torque given up: "we will not sacrifice torque"), and the change between them is spread over
+ * n small moves. Steps, positions, ramps and the Hall check stay in full steps. n 1: plain full steps on the GPIOs */
+#define MICRO_N    8
+#define PWM_PERIOD 800                  /* 40 MHz / 2 / 800 = 25 kHz */
+static int micro_n = MICRO_N, micro_gain = 141;
+static struct bflb_device_s *pwm;
+static bool pwm_pins;                   /* the four inputs on the PWM function now */
+static volatile int micro_u;            /* the microstep inside the electrical turn, 0 .. 4 n - 1 */
+
+static void pwm_drive(int u)
+{
+    float th = (0.25f + (float)u / (float)micro_n) * 1.5707963f;    /* phase 0 = 45 deg: both windings + */
+    float d[2] = { cosf(th) * (float)micro_gain / 100.0f, sinf(th) * (float)micro_gain / 100.0f };
+    for (int w = 0; w < 2; w++) {
+        float a = fabsf(d[w]) > 1.0f ? 1.0f : fabsf(d[w]);
+        uint16_t chop = (uint16_t)((1.0f - a) * PWM_PERIOD);         /* the other input's high time: slow decay */
+        int hi = d[w] >= 0 ? 0 : 1;                                  /* IN1 high: +, IN2 high: - */
+        bflb_pwm_v2_channel_set_threshold(pwm, (uint8_t)(w * 2 + hi), 0, PWM_PERIOD);
+        bflb_pwm_v2_channel_set_threshold(pwm, (uint8_t)(w * 2 + !hi), 0, chop);
+    }
+}
+
+static void pwm_begin(void)
+{
+    if (!pwm) {
+        pwm = bflb_device_get_by_name("pwm_v2_0");
+        struct bflb_pwm_v2_config_s cfg = { .clk_source = BFLB_SYSTEM_XCLK, .clk_div = 2, .period = PWM_PERIOD };
+        bflb_pwm_v2_feature_control(pwm, PWM_CMD_IO_SEL, PWM_IO_SEL_SINGLE_END);
+        bflb_pwm_v2_init(pwm, &cfg);
+        for (uint8_t ch = 0; ch < 4; ch++) {
+            bflb_pwm_v2_channel_set_threshold(pwm, ch, 0, 0);
+            bflb_pwm_v2_channel_positive_start(pwm, ch);
+        }
+        bflb_pwm_v2_start(pwm);
+    }
+    micro_u = phase * micro_n;
+    pwm_drive(micro_u);
+    for (int i = 0; i < 4; i++)
+        bflb_gpio_init(gpio, pins[i], GPIO_FUNC_PWM0 | GPIO_ALTERNATE | GPIO_FLOAT | GPIO_SMT_EN | GPIO_DRV_1);
+    pwm_pins = true;
+}
+
 static void coils(uint8_t bits)
 {
+    if (pwm_pins) {                      /* back to plain outputs: every level below is the GPIO's */
+        for (int i = 0; i < 4; i++) {
+            bflb_gpio_init(gpio, pins[i], GPIO_OUTPUT | GPIO_FLOAT | GPIO_SMT_EN | GPIO_DRV_0);
+            bflb_gpio_reset(gpio, pins[i]);
+        }
+        pwm_pins = false;
+    }
     for (int i = 0; i < 4; i++) {
         if (bits & (1u << i))
             bflb_gpio_set(gpio, pins[i]);
@@ -120,7 +332,7 @@ static uint32_t vmot_up(void)
 static float speed(int32_t i)
 {
     int32_t s = i < total - 1 - i ? i : total - 1 - i;
-    float v = sqrtf(V0 * V0 + 2.0f * ACCEL * (float)(s > 0 ? s : 0));
+    float v = sqrtf(v0 * v0 + 2.0f * accel * (float)(s > 0 ? s : 0));
     return v > rate ? rate : v;
 }
 
@@ -128,7 +340,7 @@ static float speed(int32_t i)
 static void stop_soon_locked(void)
 {
     float v = speed(done);
-    int32_t down = (int32_t)ceilf((v * v - V0 * V0) / (2.0f * ACCEL)) + 1;
+    int32_t down = (int32_t)ceilf((v * v - v0 * v0) / (2.0f * accel)) + 1;
     if (done + down < total)
         total = done + down;
 }
@@ -142,8 +354,16 @@ static void step_isr(int irq, void *arg)
     bflb_timer_compint_clear(timer, TIMER_COMP_ID_0);
     if (done >= total)
         return;
-    phase = (phase + dir) & 3;
-    coils(seq[phase]);
+    if (pwm_pins) {
+        micro_u = (micro_u + dir + 4 * micro_n) % (4 * micro_n);
+        pwm_drive(micro_u);
+        if (micro_u % micro_n)
+            return;                      /* inside a full step: the same period again */
+        phase = micro_u / micro_n;
+    } else {
+        phase = (phase + dir) & 3;
+        coils(seq[phase]);
+    }
     done++;
     bool h = hall_on();
     if (h != hall_last) {
@@ -162,11 +382,12 @@ static void step_isr(int irq, void *arg)
     if (done >= total) {
         bflb_timer_stop(timer);
         BaseType_t woken = pdFALSE;
+        move_over = true;
         vTaskNotifyGiveFromISR(waiter, &woken);
         portYIELD_FROM_ISR(woken);
         return;
     }
-    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(done)));
+    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(done) / (float)(pwm_pins ? micro_n : 1)));
 }
 
 static void init(void)
@@ -198,9 +419,12 @@ bool motor_hall(void)
     return hall_on();
 }
 
+static volatile bool running;
+
+/* live: during a move the steps made so far are in it (the feeding's simulated chamber follows the discs, feed.c) */
 int32_t motor_position(void)
 {
-    return position;
+    return running ? position + dir * done : position;
 }
 
 int8_t motor_last_dir(void)
@@ -208,7 +432,6 @@ int8_t motor_last_dir(void)
     return last_dir;
 }
 
-static volatile bool running;
 
 bool motor_busy(void)
 {
@@ -225,11 +448,34 @@ void motor_restore(int32_t p, int8_t d, int ph)
     position = p;
     last_dir = d;
     phase = ph & 3;
+    homed = side_get() != '?';               /* the position kept through HBN counts from a home only then */
 }
 
 void motor_run(int32_t steps, float r, bool stop_on_hall, bool (*poll)(void), bool verbose, struct motor_move *m)
 {
     init();
+    if (!homing && homed) {                  /* never into an end rib (motor.h, measured) */
+        int32_t to = HOME_DIR * (position + steps);
+        int32_t in = to > MOTOR_LIMIT_EMPTY ? MOTOR_LIMIT_EMPTY : to < -MOTOR_LIMIT_FILL ? -MOTOR_LIMIT_FILL : to;
+        if (in != to) {
+            printf("motor: limit, to %ld instead of %ld\r\n", (long)(HOME_DIR * in), (long)(position + steps));
+            steps = HOME_DIR * in - position;
+            if ((steps > 0) != (HOME_DIR * (to - in) > 0))      /* already beyond it: no step further out */
+                steps = 0;
+        }
+        if (steps == 0) {
+            *m = (struct motor_move){ .edge_on = -1, .hall = hall_on() };
+            return;
+        }
+    }
+    if (!homing) {                           /* where the shaft is until this move is over */
+        char a = side_of(position), b = side_of(position + steps);
+        /* across home from the lower-open side (the feeding's first move, from the rest position to the fill start):
+         * 'x', not '?': a restart in it must not search blind in HOME_DIR (motor_home()) */
+        char lower = HOME_DIR > 0 ? '+' : '-';
+        side_set(!homed ? '?' : a == b ? a : a == '0' ? b : b == '0' ? a : a == lower ? 'x' : '?');
+    }
+    bat_begin(steps, r);
     running = true;
     total = abs(steps);
     dir = steps < 0 ? -1 : 1;
@@ -239,36 +485,49 @@ void motor_run(int32_t steps, float r, bool stop_on_hall, bool (*poll)(void), bo
     edge_on_at = -1;
     stop_hall = stop_on_hall;
     hall_last = hall_on();
+    move_over = false;
     waiter = xTaskGetCurrentTaskHandle();
     (void)ulTaskNotifyTake(pdTRUE, 0);
     (void)vmot_up();
     uint64_t t0 = bflb_mtimer_get_time_ms();
-    coils(seq[phase]);                       /* the rotor held where it stands, the first step after one period */
-    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(0)));
+    if (micro_n > 1)
+        pwm_begin();                         /* the same hold, by PWM */
+    else
+        coils(seq[phase]);                   /* the rotor held where it stands, the first step after one period */
+    if (settle_ms)
+        vTaskDelay(pdMS_TO_TICKS(settle_ms));    /* the boost up and the rotor pulled into its phase before it turns */
+    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(0) / (float)(micro_n > 1 ? micro_n : 1)));
     bflb_timer_start(timer);
     uint32_t printed = 0;
     for (;;) {                               /* the edges as they come; the step timing is the timer's */
-        bool end = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(20)) != 0;
+        (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(20));
+        bool end = move_over;
         for (; printed < edges; printed++)
             if (verbose)
                 printf("motor: edge %s +%lu\r\n", edge_on[printed] ? "on" : "off", (unsigned long)edge_n[printed]);
         if (end)
             break;
+        bat_poll();
         if (poll && poll()) {
             taskENTER_CRITICAL();
             stop_soon_locked();
             taskEXIT_CRITICAL();
         }
     }
-    all_off();                               /* at once after the ramp down: within 10 ms of the last step */
+    if (settle_ms)
+        vTaskDelay(pdMS_TO_TICKS(settle_ms));    /* held until the disc stands, then off */
+    all_off();                               /* settle_ms 0: at once after the ramp down, within 10 ms of the last step */
     printf("motor: off\r\n");
     m->ms = (uint32_t)(bflb_mtimer_get_time_ms() - t0);
     m->done = dir * done;
     m->edge_on = edge_on_at;
     m->hall = hall_on();
+    running = false;                         /* before the count moves into position: motor_position() never has it twice */
     position += m->done;
     last_dir = dir;
-    running = false;
+    bat_end();
+    if (!homing && homed)
+        side_set(side_of(position));
     if (verbose && edges >= EDGES)
         printf("motor: more than %d edges, the rest not logged\r\n", EDGES);
 }
@@ -294,55 +553,170 @@ static bool approach(int32_t limit)
     return true;
 }
 
+static bool hall_gone(void)
+{
+    return !hall_on();
+}
+
+/* in HOME_DIR until the sensor turns off, at most limit steps; the position then counts from that edge (HOME_EDGE_OFF)
+ * plus the run-out of the ramp down. Starts on the magnet */
+static bool to_rest_edge(int32_t limit)
+{
+    struct motor_move m;
+    motor_run(HOME_DIR * limit, MOTOR_RATE, false, hall_gone, false, &m);
+    for (uint32_t i = 0; i < edges && i < EDGES; i++)
+        if (!edge_on[i]) {
+            position = HOME_DIR * (HOME_EDGE_OFF + (abs(m.done) - (int32_t)edge_n[i]));
+            return !hall_on();
+        }
+    return false;
+}
+
+bool motor_park(void)
+{
+    init();
+    if (!homed || !hall_on())
+        return false;
+    int32_t at = position;
+    homing = true;                           /* the side kept by hand: 'p' only once it stands there */
+    bool ok = to_rest_edge(HOME_EDGE_OFF - HOME_DIR * at + HOME_REST_LIMIT);
+    homing = false;
+    side_set(ok ? 'p' : side_of(position));
+    printf(ok ? "motor: parked at %ld\r\n" : "motor: rest edge not found (at %ld)\r\n", (long)position);
+    return ok;
+}
+
+void motor_rest(void)
+{
+    struct motor_move m;
+    init();
+    int32_t n = HOME_DIR * HOME_REST_STEPS - position;
+    if (n)
+        motor_run(n, MOTOR_RATE, false, NULL, false, &m);
+    side_set('p');
+    printf("motor: at rest by the count (%ld)\r\n", (long)position);
+}
+
 bool motor_home(void)
 {
     struct motor_move m;
+    init();                                  /* a feeding's homing can be the first motor call after a start: without it
+                                              * hall_on() read through a NULL gpio (three crashes, 2026-11-26/27) */
     int32_t old = position;
-    if (hall_on())                           /* on the magnet: off it to the upper-open side first */
-        motor_run(-HOME_DIR * HOME_CLEAR_STEPS, MOTOR_RATE, false, NULL, false, &m);
-    bool found = approach(HOME_SEARCH_STEPS);
-    if (!found) {
-        /* on the closing (lower-open) side: back past the magnet, clear of it, then the approach again */
-        motor_run(-HOME_DIR * 2 * HOME_SEARCH_STEPS, MOTOR_RATE, true, NULL, false, &m);
-        if (m.edge_on >= 0) {
-            motor_run(-HOME_DIR * HOME_CLEAR_STEPS, MOTOR_RATE, false, NULL, false, &m);
-            found = approach(2 * HOME_CLEAR_STEPS + HOME_WINDOW_STEPS);
+    char side = side_get();
+    bool found = false;
+    homing = true;
+    if (side == 'p' && !hall_on()) {         /* at the rest position: the short homing */
+        motor_run(-HOME_DIR * HOME_REST_BACK, MOTOR_RATE, false, NULL, false, &m);
+        if (hall_on() && to_rest_edge(HOME_REST_BACK + HOME_REST_LIMIT)) {
+            homing = false;
+            homed = true;
+            printf("motor: home (short) at %ld\r\n", (long)position);
+            return true;                     /* 'p' stays: it stands on the rest position again */
+        }
+        side = HOME_DIR > 0 ? '+' : '-';     /* not there: the full homing from the lower-open side */
+        side_set(side);
+    } else if (side == 'p') {                /* the magnet seen where it should not be: the full homing */
+        side = '0';
+    }
+    if (!hall_on() && (side == 'x' || side == '?')) {
+        /* a restart in the move from the rest position across home ('x'), or no side kept: a short look against
+         * HOME_DIR first. From the rest position's side of the magnet it reaches the magnet within
+         * HOME_PEEK_STEPS (the sensor turns on at HOME_EDGE_BACK moving that way); the blind search in HOME_DIR from there ran into the lower-open rib and pushed on it (user
+         * 2026-11-27, twice, after tests/test136's restart in a feeding). Further along that move the look is
+         * harmless: it ends at the fill start, far from the other rib */
+        printf("motor: side %c, a look of %d steps against HOME_DIR first\r\n", side, HOME_PEEK_STEPS);
+        motor_run(-HOME_DIR * HOME_PEEK_STEPS, MOTOR_RATE, true, NULL, false, &m);
+        if (!hall_on() && side == 'x')
+            side = HOME_DIR > 0 ? '-' : '+';     /* past the magnet: the upper-open side, the approach as it is */
+    }
+    if (!hall_on() && side == '?') {         /* no side kept and no magnet near: blind, HOME_DIR first */
+        printf("motor: side not known, blind search\r\n");
+        found = approach(HOME_BLIND_STEPS);
+        if (!found)                          /* it was the lower-open side: back to the magnet */
+            motor_run(-HOME_DIR * 2 * HOME_BLIND_STEPS, MOTOR_RATE, true, NULL, false, &m);
+    } else if (!hall_on() && side == (HOME_DIR > 0 ? '-' : '+')) {
+        found = approach(HOME_BLIND_STEPS);  /* the upper-open side: the approach as it is */
+    } else if (!hall_on()) {                 /* the lower-open side: towards home until the magnet */
+        motor_run(-HOME_DIR * HOME_BLIND_STEPS, MOTOR_RATE, true, NULL, false, &m);
+    }
+    if (!found && hall_on()) {               /* on the magnet (anywhere on it): off it to the upper-open side, then the approach */
+        motor_run(-HOME_DIR * HOME_OFF_STEPS, MOTOR_RATE, false, NULL, false, &m);
+        if (!hall_on()) {
+            side_set(HOME_DIR > 0 ? '-' : '+');
+            /* the sensor stays on to ~541 steps on that side (its off edge, motor.h) and turns on again only at
+             * HOME_EDGE_IN (358): a start from that band needs up to 183 steps more than HOME_OFF_STEPS to see the
+             * edge; +100 fell a few steps short ("home not found" after a restart in a return move, 2026-11-27) */
+            found = approach(HOME_OFF_STEPS + 300);
         }
     }
-    if (!found)
+    homing = false;
+    homed = found;
+    if (!found) {
+        side_set('?');
         return false;
+    }
     printf("motor: home at %ld, approach %+d, clear %d\r\n", (long)(old - position), HOME_DIR, HOME_CLEAR_STEPS);
     position = 0;
+    side_set('0');
     return true;
 }
 
-/* one try home from the position: from the lower-open side past the magnet (it must be seen) to the upper-open side,
- * then the approach in HOME_DIR (it must find the edge within the window): the stall check of TODO.txt SAFETY */
-static bool home_try(void)
+static int32_t home_error;
+
+int32_t motor_home_error(void)
+{
+    return home_error;
+}
+
+/* the quick way home by the count (motor.h). A move that starts off the magnet must see the sensor turn on at its
+ * count; one that starts on it (a small opening) cannot be checked by an edge and ends on the count alone */
+static bool home_quick(void)
 {
     struct motor_move m;
-    if (position * HOME_DIR > 0) {
-        motor_run(-position - HOME_DIR * HOME_CLEAR_STEPS, MOTOR_RATE, false, NULL, false, &m);
-        if (m.edge_on < 0)
-            return false;                    /* the magnet never came by: blocked or steps lost */
-    } else if (position * HOME_DIR < -HOME_CLEAR_STEPS) {
-        motor_run(-position - HOME_DIR * HOME_CLEAR_STEPS, MOTOR_RATE, false, NULL, false, &m);
+    int32_t from = position, want = HOME_DIR * HOME_EDGE_IN;
+    bool off = !hall_on();
+    if (!homed)
+        return false;
+    if (from * HOME_DIR > 0) {               /* the lower-open side: past home, then back in HOME_DIR */
+        motor_run(-from - HOME_DIR * HOME_TAKEUP_STEPS, MOTOR_RATE, false, NULL, false, &m);
+        want = HOME_DIR * HOME_EDGE_BACK;
+    } else if (from != 0) {
+        motor_run(-from, MOTOR_RATE, false, NULL, false, &m);
+    } else {
+        return hall_on();
     }
-    return approach(2 * HOME_CLEAR_STEPS + HOME_WINDOW_STEPS);
+    home_error = 0;
+    if (off) {
+        if (m.edge_on < 0) {
+            home_error = HOME_ERR_UNSEEN;    /* the magnet never came by: blocked or steps lost */
+            return false;
+        }
+        home_error = from + (m.done < 0 ? -m.edge_on : m.edge_on) - want;
+        if (abs(home_error) > HOME_EDGE_TOL)
+            return false;
+    }
+    if (position != 0)                       /* from the lower-open side: the last move in HOME_DIR */
+        motor_run(-position, MOTOR_RATE, false, NULL, false, &m);
+    return hall_on();
 }
 
 bool motor_return_home(void)
 {
+    init();
+    if (home_quick()) {
+        side_set('0');
+        return true;
+    }
     for (int k = 0; k < STALL_TRIES; k++) {
-        if (home_try()) {
-            position = 0;
-            return true;
-        }
-        /* stop, reverse a little, release (no holding current), then again */
+        /* stop, reverse a little, release (no holding current), then the full homing */
         struct motor_move m;
-        printf("motor: home not at the expected count (try %d of %d): back off\r\n", k + 1, STALL_TRIES);
+        printf("motor: home not at the expected count (%ld; try %d of %d): back off\r\n", (long)home_error, k + 1,
+               STALL_TRIES);
         motor_run(-last_dir * BACKOFF_STEPS, MOTOR_RATE, false, NULL, false, &m);   /* ends de-energised */
         vTaskDelay(pdMS_TO_TICKS(500));
+        if (motor_home())
+            return true;
     }
     return false;
 }
@@ -386,12 +760,65 @@ static void cmd_motor(int argc, char **argv)
             printf("motor: home not found\r\n");
         return;
     }
+    if (argc > 1 && !strcmp(argv[1], "park")) {
+        (void)motor_park();
+        return;
+    }
+    if (argc > 1 && !strcmp(argv[1], "bat")) {
+        bat_print();
+        return;
+    }
+    if (argc > 1 && !strcmp(argv[1], "accel")) {
+        float a = argc > 2 ? strtof(argv[2], NULL) : accel;
+        if (a < 50 || a > 10000) {
+            printf("motor: accel 50..10000 steps/s^2\r\n");
+            return;
+        }
+        accel = a;
+        printf("motor: ramps at %d steps/s^2 (%s)\r\n", (int)accel, accel == ACCEL ? "the default" : "test, until a reset");
+        return;
+    }
+    if (argc > 1 && !strcmp(argv[1], "micro")) {
+        long n = argc > 2 ? strtol(argv[2], NULL, 10) : micro_n, g = argc > 3 ? strtol(argv[3], NULL, 10) : micro_gain;
+        if ((n != 1 && n != 2 && n != 4 && n != 8 && n != 16 && n != 32) || g < 50 || g > 400) {
+            printf("motor: micro 1|2|4|8|16|32 [gain 50..400 %%]\r\n");
+            return;
+        }
+        micro_n = (int)n;
+        micro_gain = (int)g;
+        printf("motor: %d microsteps per step, gain %d %% (%s)\r\n", micro_n, micro_gain,
+               micro_n == MICRO_N ? "the default" : micro_n == 1 ? "full steps, test, until a reset" : "test, until a reset");
+        return;
+    }
+    if (argc > 1 && !strcmp(argv[1], "settle")) {
+        long ms = argc > 2 ? strtol(argv[2], NULL, 10) : (long)settle_ms;
+        if (ms < 0 || ms > 1000) {
+            printf("motor: settle 0..1000 ms\r\n");
+            return;
+        }
+        settle_ms = (uint32_t)ms;
+        printf("motor: windings held %lu ms before and after every move (%s)\r\n", (unsigned long)settle_ms,
+               settle_ms == SETTLE_MS ? "the default" : "test, until a reset");
+        return;
+    }
+    if (argc > 1 && !strcmp(argv[1], "v0")) {
+        float v = argc > 2 ? strtof(argv[2], NULL) : v0;
+        if (v < 10 || v > MOTOR_RATE) {
+            printf("motor: v0 10..%d steps/s\r\n", (int)MOTOR_RATE);
+            return;
+        }
+        v0 = v;
+        /* integers: this libc's printf read a %s after a %.0f from the wrong place (a load fault in strnlen, crash record
+         * of 2026-11-27) */
+        printf("motor: ramps start and end at %d steps/s (%s)\r\n", (int)v0, v0 == V0 ? "the default" : "test, until a reset");
+        return;
+    }
     if (argc > 2 && !strcmp(argv[1], "move")) {
         long n = strtol(argv[2], NULL, 10);
         float r = argc > 3 ? strtof(argv[3], NULL) : MOTOR_RATE;
-        if (n == 0 || labs(n) > STEPS_MAX || r < V0 || r > RATE_MAX) {
-            printf("motor: move 1..%d steps (negative = the other way), rate %.0f..%.0f steps/s\r\n", STEPS_MAX,
-                   (double)V0, (double)RATE_MAX);
+        if (n == 0 || labs(n) > STEPS_MAX || r < v0 || r > RATE_MAX) {
+            printf("motor: move 1..%d steps (negative = the other way), rate %d..%d steps/s\r\n", STEPS_MAX,
+                   (int)v0, (int)RATE_MAX);
             return;
         }
         motor_run((int32_t)n, r, false, NULL, true, &m);
@@ -408,12 +835,13 @@ static void cmd_motor(int argc, char **argv)
         int8_t d = n < 0 ? -1 : 1;
         int32_t extra = last_dir && d != last_dir ? BACKLASH_STEPS : 0;   /* the turn-round's slack, same ramp */
         motor_run(n + d * extra, MOTOR_RATE, false, NULL, true, &m);
-        position = (int32_t)to;
+        if (m.done == n + d * extra)             /* the slack is not travel; a move cut at a travel limit keeps its count */
+            position -= d * extra;
         printf("motor: moved %ld in %lu ms, hall %s\r\n", (long)m.done, (unsigned long)m.ms, m.hall ? "on" : "off");
         printf("motor: at %ld\r\n", (long)position);
         return;
     }
-    printf("motor: move <steps> [rate] | goto <position> | home | hold <ms> | off\r\n");
+    printf("motor: move <steps> [rate] | goto <position> | home | park | hold <ms> | off | micro <n> [gain]\r\n");
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_motor, motor, the stepper: move steps [rate] / goto position / home / hold ms / off);
 

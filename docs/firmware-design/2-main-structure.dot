@@ -1,0 +1,36 @@
+digraph g {
+  graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="2. Main firmware: start-up order, tasks and modules (bl616_main + bl616_common)";
+  rankdir=TB; compound=true;
+  subgraph cluster_start { label="main() then boot task, in this order"; style="rounded"; color="#777777"; fontsize=12;
+    node [fillcolor="#f3f3f3"];
+    a [label="board_pins_park()\nevery output low"]; b [label="metrics_boot()\nhbn_sleep_boot()\n(wake or boot?)"]; c [label="board_init()\nclocks, USB device,\nshell"];
+    d [label="crash_rec_report()\nwdg_guard_start()"]; e [label="partition table,\neasyflash, RF cal"]; f [label="metrics_sample()\nmotor_restore()\nwifi_sta_start()"];
+    a -> b -> c -> d -> e -> f; { rank=same; a b c d e f }
+  }
+  subgraph cluster_tasks { label="FreeRTOS tasks"; style="rounded"; color="#3b6d8a"; fontsize=12;
+    pres [label="pres (presence.c)\ncheck-in loop, boot guard,\nWi-Fi change, fallback run,\nevery switch to setup"];
+    beep [label="beep + led (beep.c)\nalarm beeps every 300 s,\nred LED rhythm"];
+    sleep [label="sleep (hbn_sleep.c)\nnothing busy + next event\n>= 10 s away -> HBN"];
+    usb [label="usb (main.c)\nPGOOD edges\non ACOMP0"];
+    cable [label="cable (presence.c)\nUSB setup port:\nID, PIN, SETUP"];
+    shell [label="shell (USB console)\nmotor, hall, level, feed,\nvmot, buzz, led, bat, ..."];
+  }
+  f -> pres [lhead=cluster_tasks, label="starts"];
+  subgraph cluster_feed { label="feeding (called from the shell today; from the check-in answer: not built yet)"; style="rounded"; color="#1b7f3b"; fontsize=12;
+    feed [label="feed.c\nfeed_once(): one serving", fillcolor="#e6f4ea"];
+    motor [label="motor.c\nramped steps on timer0 IRQ,\nposition, homing, park,\nstall check", fillcolor="#e6f4ea"];
+    level [label="level.c\n4 IR beams (ADC),\nfast stop-beam read", fillcolor="#e6f4ea"];
+  }
+  subgraph cluster_common { label="bl616_common (both firmwares)"; style="rounded"; color="#8a6d3b"; fontsize=12;
+    api [label="api.c\nforms + answers:\npoll, feed, crash", fillcolor="#fdf3e1"]; tls [label="tls_link.c\none mTLS session,\npinned server", fillcolor="#fdf3e1"]; wifi [label="wifi_sta.c\nwifi_check.c", fillcolor="#fdf3e1"];
+    met [label="metrics.c\nbattery, die temp,\nheap, Wi-Fi, resets", fillcolor="#fdf3e1"]; crash [label="crash_rec.c\nwdg_guard.c\nevlog.c", fillcolor="#fdf3e1"]; misc [label="slot.c  wall_clock.c\nfallback.c  device_id.c\nboard_pins.c", fillcolor="#fdf3e1"];
+  }
+  hw [shape=box, style=filled, fillcolor="#dddddd", label="hardware: DRV8833 + 9.4 V boost (VMOT_EN)  |  Hall U2  |  LEVEL_ON + 4 phototransistors  |  piezo  |  red LED  |  BAT_SENSE  |  PGOOD  |  Wi-Fi radio  |  flash"];
+  shell -> feed; feed -> motor; feed -> level; feed -> beep [label="result", constraint=false];
+  pres -> api; api -> tls; tls -> wifi; pres -> met; pres -> misc; sleep -> motor [label="busy?", style=dashed, constraint=false];
+  pres -> feed [style=dashed, label="feed:0 (not built)"];
+  motor -> hw; level -> hw; wifi -> hw; met -> hw; beep -> hw; crash -> hw [style=invis];
+}

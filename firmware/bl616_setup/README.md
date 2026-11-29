@@ -7,6 +7,10 @@ over BLE or over the USB cable (port 1 of the USB device, DESIGN.md 3.4a); with 
 switches to the main firmware. Rules and obstacles: skill bl616-ble-low-power (read it before touching the sleep or
 BLE code).
 
+**Every fix or change here is made in LEAKCAM's setup firmware too, in the same piece of work** (user, 2026-11-26:
+"setup firmware always fix in two projects"): k230d-hw `LEAKCAM/firmware/bl616_setup` and `bl616_common`, both built.
+Where the counterpart lives elsewhere it is changed there (this `ota.c` = LEAKCAM's `bl616_full/ota_fetch.c`).
+
 | File | Does |
 |---|---|
 | main.c | the pins parked, the PDS block reset before USB, the start, then the sleep (no network) or the check-in |

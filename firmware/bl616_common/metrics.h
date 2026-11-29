@@ -16,7 +16,7 @@ void metrics_boot(void);
 
 /* events counted until the next good check-in */
 void metrics_switch(void);            /* a switch to the other firmware (switch_to_setup.c, switch_to_main.c, ota.c) */
-void metrics_usb_wake(void);          /* the USB plug woke the setup firmware from PDS (setup_sleep.c) */
+void metrics_usb_wake(void);          /* the USB plug woke the firmware: setup from PDS (setup_sleep.c), main from HBN (hbn_sleep.c) */
 void metrics_hbn_wake(void);          /* this boot is a wake from the main firmware's HBN sleep: hbnw, not a boot */
 uint32_t metrics_hbn_wakes(void);
 
@@ -36,6 +36,9 @@ void metrics_sample(void);
  * 6) is VBAT halved by R16 / R17 (1 M / 1 M, C1 100 nF); on USB power it reads the charger's charging voltage, not the
  * resting cell. Read before the radio or the motor runs (quiet rails); also `bat` */
 int metrics_bat_mv(void);
+/* the battery read now (mV, -1 failed), the kept reading of metrics_sample() untouched: under load, e.g. during a
+ * feeding's moves (feed.c bat_min; BAT_SENSE's 1 M / 100 nF follows a sag in ~150 ms) */
+int metrics_bat_now(void);
 
 /* the ADC, one user at a time (the check-in's sample, the main firmware's fill-level beams) */
 void metrics_adc_take(void);
@@ -49,7 +52,7 @@ void metrics_checkin(bool ok);
 /* failed check-ins in a row since the last good one (fails= in the form; kept in HBN RAM through resets and switches):
  * the main firmware's "server lost" count */
 uint32_t metrics_missed(void);
-/* a Wi-Fi change from the server tried: its wifi_check state (WCHK_SAVED: stored), reported once */
+/* a Wi-Fi change from the server tried: its wifi_check state (WIFI_CHK_SAVED: stored), reported once */
 void metrics_wifi_change(int state);
 
 #endif

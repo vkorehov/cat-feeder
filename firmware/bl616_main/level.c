@@ -25,7 +25,7 @@ static const uint8_t pin[LEVEL_BEAMS] = { PIN_LEVEL0, PIN_LEVEL1, PIN_LEVEL2, PI
 static const uint8_t chan[LEVEL_BEAMS] = { ADC_CHANNEL_10, ADC_CHANNEL_0, ADC_CHANNEL_4, ADC_CHANNEL_5 };
 static bool held;
 
-static int mean_mv(struct bflb_device_s *adc, int ch_no)
+static int mean_mv(struct bflb_device_s *adc, int ch_no, int samples)
 {
     struct bflb_adc_config_s cfg = {
         .clk_div = ADC_CLK_DIV_32, .scan_conv_mode = false, .continuous_conv_mode = true,
@@ -37,7 +37,7 @@ static int mean_mv(struct bflb_device_s *adc, int ch_no)
     bflb_adc_start_conversion(adc);
     int64_t sum = 0;
     int got = 0;
-    for (int i = 0, waited = 0; got < SAMPLES && waited < 20000;) {
+    for (int i = 0, waited = 0; got < samples && waited < 20000;) {
         if (bflb_adc_get_count(adc) == 0) {
             bflb_mtimer_delay_us(10);
             waited++;
@@ -64,7 +64,7 @@ static void read_all(int mv[LEVEL_BEAMS])
     for (int i = 0; i < LEVEL_BEAMS; i++)
         bflb_gpio_init(gpio, pin[i], GPIO_ANALOG | GPIO_SMT_EN | GPIO_DRV_0);
     for (int i = 0; i < LEVEL_BEAMS; i++)
-        mv[i] = mean_mv(adc, chan[i]);
+        mv[i] = mean_mv(adc, chan[i], SAMPLES);
 }
 
 void level_emitters(bool on)
@@ -77,6 +77,21 @@ void level_emitters(bool on)
     } else {
         bflb_gpio_reset(gpio, PIN_LEVEL_ON);
     }
+}
+
+/* 8 conversions after the stale ones: ~7 ms instead of a full read's ~115 ms; the beams read ~60 mV free and ~3 V
+ * blocked against the 1.2 V threshold (tests/test010), so the mean of 8 decides safely */
+#define FAST_SAMPLES 8
+
+bool level_beam_blocked(int beam)
+{
+    struct bflb_device_s *gpio = bflb_device_get_by_name("gpio");
+    metrics_adc_take();
+    PERIPHERAL_CLOCK_ADC_DAC_ENABLE();
+    bflb_gpio_init(gpio, pin[beam], GPIO_ANALOG | GPIO_SMT_EN | GPIO_DRV_0);
+    int mv = mean_mv(bflb_device_get_by_name("adc"), chan[beam], FAST_SAMPLES);
+    metrics_adc_give();
+    return mv > LEVEL_THRESHOLD_MV;
 }
 
 void level_read(struct level *l)

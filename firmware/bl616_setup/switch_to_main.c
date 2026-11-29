@@ -77,10 +77,10 @@ static void run(void)
     enum wifi_check_state st = wifi_check_run(ssid, sl, psk, ps ? pl : 0, &wifi_check_probe, &api, no_progress, &detail);
     last_state = (uint8_t)st;
     last_detail = detail;
-    if (st == WCHK_NO_API && detail == 410) {
+    if (st == WIFI_CHK_NO_API && detail == 410) {
         last = RUN_UNUSED;                  /* the board's last phone left (SOFTWARE.md): a phone sets it up again */
         printf("switch_to_main: 410, no phone left: setup stays\r\n");
-    } else if (st != WCHK_INTERNET) {
+    } else if (st != WIFI_CHK_INTERNET) {
         last = RUN_FAILED;
         printf("switch_to_main: check-in failed (state 0x%02x detail %u): setup stays\r\n", st, detail);
     } else {
@@ -119,8 +119,11 @@ static void checkin_task(void *arg)
         /* asked (start, credentials, plug, `switch_to_main now`) or due again; nothing to do without a network */
         bool asked = ulTaskNotifyTake(pdTRUE, network_stored() ? (TickType_t)wait_s() * configTICK_RATE_HZ
                                                                : portMAX_DELAY) != 0;
-        if (!network_stored())
+        if (!network_stored()) {
+            last = RUN_NO_NETWORK;          /* the state as it is now, not the last check-in's (an erase after a 410
+                                             * still read "410", tests/test112 2026-11-27) */
             continue;
+        }
         while (ble_pairing_connected() || provision_checking())
             vTaskDelay(pdMS_TO_TICKS(1000));   /* the phone first: its setup ends with a check-in of its own */
         busy = true;

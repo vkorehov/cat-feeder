@@ -16,6 +16,8 @@
 #include "bl616_glb.h"
 #include "shell.h"
 
+#include "easyflash.h"
+
 #include "board_pins.h"
 #include "crash_rec.h"
 #include "mem_stat.h"
@@ -115,6 +117,8 @@ static bool adc_raw(struct bflb_device_s *adc, uint32_t *raw)
 #define BAT_SAMPLES 64
 #define BAT_SKIP    6                        /* the SDK's first results after a start are stale (low): dropped */
 
+#define BAT_FAKE_KEY "bat_fake"
+
 /* BAT_SENSE: VBAT halved by R16 / R17 (1 M / 1 M, C1 100 nF), the mean of BAT_SAMPLES conversions (DESIGN.md 7,
  * tests/test007): the 1 M source rides on C1, one conversion alone is noisy */
 static void bat_read(struct bflb_device_s *adc)
@@ -155,6 +159,12 @@ static void bat_read(struct bflb_device_s *adc)
     }
     bat_raw = (int)(raw_sum / got);
     bat_mv = (int)(2 * mv_sum / got);        /* the divider halves it */
+    /* `bat fake <mV>` (test only, key bat_fake in flash so it holds through the HBN sleep's resets): the low-battery
+     * cases of tests/test133, test134, test129 without a bench supply or a drained cell */
+    int32_t fake;
+    size_t fn = 0;
+    if (ef_get_env_blob(BAT_FAKE_KEY, &fake, sizeof(fake), &fn) == sizeof(fake))
+        bat_mv = (int)fake;
     bat_spread = 2 * (hi - lo);
 }
 
@@ -228,6 +238,18 @@ int metrics_bat_mv(void)
     return bat_mv;
 }
 
+int metrics_bat_now(void)
+{
+    metrics_adc_take();
+    PERIPHERAL_CLOCK_ADC_DAC_ENABLE();
+    int mv = bat_mv, raw = bat_raw, spread = bat_spread;
+    bat_read(bflb_device_get_by_name("adc"));
+    int now = bat_mv;
+    bat_mv = mv, bat_raw = raw, bat_spread = spread;   /* the check-in's stays the quiet-rails reading */
+    metrics_adc_give();
+    return now;
+}
+
 #define ADD(...)                                                                     \
     do {                                                                             \
         int n_ = snprintf(form + len, cap - len, __VA_ARGS__);                       \
@@ -289,9 +311,18 @@ SHELL_CMD_EXPORT_ALIAS(cmd_metrics, metrics, the check-in metrics read now);
 /* `bat`: the battery read now (tests/test007) */
 static void cmd_bat(int argc, char **argv)
 {
-    (void)argc;
-    (void)argv;
+    if (argc > 2 && !strcmp(argv[1], "fake")) {
+        int32_t mv = (int32_t)atoi(argv[2]);
+        if (mv >= 2000 && mv <= 5000)
+            (void)ef_set_env_blob(BAT_FAKE_KEY, &mv, sizeof(mv));
+        else
+            (void)ef_del_env(BAT_FAKE_KEY);     /* `bat fake off` */
+    }
     metrics_sample();
+    int32_t fake;
+    size_t fn = 0;
+    if (ef_get_env_blob(BAT_FAKE_KEY, &fake, sizeof(fake), &fn) == sizeof(fake))
+        printf("bat: FAKED %ld mV (test only, `bat fake off`); the real reading follows as raw\r\n", (long)fake);
     printf("bat: %d mV (raw mean %d, spread %d mV, %d samples), PGOOD %s\r\n", bat_mv, bat_raw, bat_spread, BAT_SAMPLES,
            metrics_usb_power() ? "low (USB power)" : "high (no USB power)");
 }

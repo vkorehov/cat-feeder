@@ -1,3 +1,4 @@
+#include "evlog.h"
 #include "hbn_sleep.h"
 
 #include <stdio.h>
@@ -22,7 +23,7 @@
 #include "rtc_clock.h"
 #include "usb_sense.h"
 
-#define MAGIC       0x31504c53u     /* "SLP1" */
+#define MAGIC       0x33504c53u     /* "SLP3" */
 #define F_SLEEPING  1u              /* set right before HBN: the next boot is its wake */
 #define F_MOTOR     2u              /* the motor's position kept */
 #define POLL_MS     250
@@ -31,6 +32,8 @@
 static struct {
     uint32_t magic, flags;
     uint32_t checkin_s;              /* due, RTC s */
+    uint32_t feed_s;                 /* the next feeding the server told, RTC s; 0 none */
+    uint32_t ack;                    /* the highest feeding number the server holds (its "ack") */
     int32_t position;
     int32_t last_dir, phase;
 } st __attribute__((section(".hbn_noinit.zzsleep")));
@@ -51,6 +54,10 @@ unsigned hbn_sleep_boot(void)
         woke = w ? w : HBN_WAKE_RTC;
         st.flags &= ~F_SLEEPING;
         metrics_hbn_wake();
+        if (woke & HBN_WAKE_USB) {
+            evlog_add(EV_USB, 1, 0);        /* the plug that woke it: no edge is seen after the wake's reset */
+            metrics_usb_wake();             /* `usbw` in the next check-in, as the setup firmware's plug wake */
+        }
         usb_sense_wake(woke & HBN_WAKE_USB ? "usb (HBN)" : "rtc (HBN)");
     } else {                             /* a reset or a power-on: due now, nothing kept */
         memset(&st, 0, sizeof(st));
@@ -73,6 +80,26 @@ uint32_t hbn_sleep_checkin_due(void)
 void hbn_sleep_checkin_set(uint32_t s)
 {
     st.checkin_s = s;
+}
+
+uint32_t hbn_sleep_feed_due(void)
+{
+    return st.magic == MAGIC ? st.feed_s : 0;
+}
+
+void hbn_sleep_feed_set(uint32_t s)
+{
+    st.feed_s = s;
+}
+
+uint32_t hbn_sleep_ack(void)
+{
+    return st.magic == MAGIC ? st.ack : 0;
+}
+
+void hbn_sleep_ack_set(uint32_t seq)
+{
+    st.ack = seq;
 }
 
 void hbn_sleep_motor_save(int32_t position, int8_t last_dir, int phase)
@@ -164,6 +191,12 @@ static void enter(uint32_t s, bool acomp)
     }
 }
 
+void hbn_sleep_off(void)
+{
+    printf("sleep: off until the USB plug\r\n");
+    enter(0, true);                      /* 0: no RTC alarm set (pm_hbn_mode_enter) */
+}
+
 static void sleep_task(void *arg)
 {
     (void)arg;
@@ -173,6 +206,8 @@ static void sleep_task(void *arg)
             continue;
         uint32_t now = rtc_clock_s(), beep;
         int32_t s = (int32_t)(st.checkin_s - now);   /* the next event: the check-in (the feeding to come), a beep */
+        if (st.feed_s && (int32_t)(st.feed_s - now) < s)
+            s = (int32_t)(st.feed_s - now);
         if (beep_due(&beep) && (int32_t)(beep - now) < s)
             s = (int32_t)(beep - now);
         if (s < HBN_SLEEP_MIN_S)

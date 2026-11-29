@@ -44,6 +44,8 @@ __attribute__((weak)) const char *api_main_version(void)
 /* the check-in's form: what the board is (the network, its image and version, the main firmware in slot 0) and its
  * metrics (metrics.h), written when the request goes out, so this run's Wi-Fi figures are in it */
 static char poll_ssid[3 * 32 + 1];
+static char poll_sync[40];               /* api_poll_sync(): "&fseq=<n>&ford=<n>" */
+static const char *poll_alert;           /* api_poll_alert(): "battery" in the last check-in before the shutdown */
 
 static size_t poll_form(char *form, size_t cap)
 {
@@ -56,7 +58,29 @@ static size_t poll_form(char *form, size_t cap)
         url_encode(ver, sizeof(ver), main_ver, strnlen(main_ver, 36));
         n += snprintf(form + n, cap - (size_t)n, "&main=%s", ver);
     }
+    if (poll_alert && n >= 0 && (size_t)n < cap)
+        n += snprintf(form + n, cap - (size_t)n, "&alert=%s", poll_alert);
+    if (poll_sync[0] && n >= 0 && (size_t)n < cap)
+        n += snprintf(form + n, cap - (size_t)n, "%s", poll_sync);
     return n < 0 || (size_t)n >= cap ? cap : metrics_form(form, (size_t)n, cap);
+}
+
+void api_poll_alert(const char *alert)
+{
+    poll_alert = alert;
+}
+
+void api_poll_sync(unsigned long fseq, long ford)
+{
+    snprintf(poll_sync, sizeof(poll_sync), "&fseq=%lu&ford=%ld", fseq, ford);
+}
+
+void api_feed_target(struct wifi_check_target *t, char *path, char *form, size_t len, char *body, size_t body_cap)
+{
+    snprintf(path, API_PATH_CAP, "/v1/devices/%s/feed", device_id());
+    if (metrics_form(form, len, API_FEED_FORM_CAP) >= API_FEED_FORM_CAP)
+        vAssertCalled();                     /* the fields' sizes are fixed: a build-time mistake */
+    *t = (struct wifi_check_target){ API_HOST, API_PORT, path, 200, body, body_cap, true, form };
 }
 
 void api_poll_target(struct wifi_check_target *t, char *path, const char *ssid, size_t ssid_len, char *body,
@@ -68,7 +92,8 @@ void api_poll_target(struct wifi_check_target *t, char *path, const char *ssid, 
     *t = (struct wifi_check_target){ API_HOST, API_PORT, path, 200, body, body_cap, true, NULL, poll_form, NULL, NULL };
 }
 
-/* at most 16 backtrace words: the request stays inside wifi_check.c's 768 bytes */
+/* at most 16 backtrace words: with the metrics (~230 B) the form stays inside API_CRASH_FORM_CAP, the request inside
+ * wifi_check.c's req */
 bool api_crash_target(struct wifi_check_target *t, char *path, char *form, uint32_t *count)
 {
     struct crash_rec_info i;
@@ -82,7 +107,7 @@ bool api_crash_target(struct wifi_check_target *t, char *path, char *form, uint3
     url_encode(msg, sizeof(msg), i.msg, strnlen(i.msg, 71));
     snprintf(path, API_PATH_CAP, "/v1/devices/%s/crash", device_id());
     int n = snprintf(form, API_CRASH_FORM_CAP,
-                     "image=%s&ver=%s&n=%lu&k=%lu&t=%s&m=%s&up=%lu&c=%lx&pc=%lx&v=%lx&ra=%lx&sp=%lx&st=%lu&bt=", img, ver,
+                     "image=%s&ver=%s&n=%lu&k=%lu&t=%s&m=%s&cup=%lu&c=%lx&pc=%lx&v=%lx&ra=%lx&sp=%lx&st=%lu&bt=", img, ver,
                      (unsigned long)i.count, (unsigned long)i.kind, task, msg,
                      (unsigned long)i.uptime_ms, (unsigned long)i.mcause, (unsigned long)i.mepc, (unsigned long)i.mtval,
                      (unsigned long)i.ra, (unsigned long)i.sp, (unsigned long)i.stage);
@@ -90,6 +115,10 @@ bool api_crash_target(struct wifi_check_target *t, char *path, char *form, uint3
         n += snprintf(form + n, API_CRASH_FORM_CAP - (size_t)n, k ? ",%lx" : "%lx", (unsigned long)i.bt[k]);
     if (n <= 0 || n >= API_CRASH_FORM_CAP)
         vAssertCalled();                     /* the fields' sizes are fixed: a build-time mistake */
+    /* every call of the board carries the metrics (user 2026-11-26): the ones of the check-in just made, in the same
+     * run; their up= is the uptime now (s), so the record's own uptime is cup= (ms at the crash) */
+    if (metrics_form(form, (size_t)n, API_CRASH_FORM_CAP) >= API_CRASH_FORM_CAP)
+        vAssertCalled();
     *count = i.count;
     *t = (struct wifi_check_target){ API_HOST, API_PORT, path, 200, NULL, 0, true, form };
     return true;

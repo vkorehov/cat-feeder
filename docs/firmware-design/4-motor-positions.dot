@@ -1,0 +1,24 @@
+digraph g {
+  graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="4. Motor and homing: positions on the shaft (motor.c / motor.h, measured in tests/test015; 6000 motor steps = one disc turn)";
+  rankdir=TB; nodesep=1.6; ranksep=0.3;
+  node [shape=box];
+  ribm [label="- end rib (upper disc fully open side)", fillcolor="#dddddd"];
+  fillp [label="FILL position, -1700 steps: upper disc open (102 deg)", fillcolor="#e6f4ea"];
+  edgein [label="-358 steps: Hall turns ON moving +", fillcolor="#fff8dc"];
+  homep [label="HOME = 0: middle of the Hall window (~716 steps wide), both discs closed", fillcolor="#d6efd9", penwidth=2];
+  edgeoff [label="+358 steps: Hall turns OFF moving +", fillcolor="#fff8dc"];
+  rest [label="REST position, just past +358 (~24 deg): upper disc furthest closed,\nlower disc a crescent open (accepted)", fillcolor="#eef3f8", penwidth=2];
+  emptyp [label="EMPTY position, +1440 steps: lower disc open", fillcolor="#e6f4ea"];
+  ribp [label="+ end rib, ~1486 steps from home", fillcolor="#dddddd"];
+  ribm -> fillp -> edgein -> homep -> edgeoff -> rest -> emptyp -> ribp [arrowhead=none, penwidth=3, color="#888888", weight=10];
+  ribp -> notes [style=invis];
+  rest -> homep [label="short homing: 250 steps back\nonto the magnet, forward to\nthe same edge (~3 s)", constraint=false, color="#1b7f3b"];
+  homep -> fillp [label="fill: open until the\nstop beam trips", constraint=false, color="#1b7f3b"];
+  fillp -> homep [label="close: quick return,\nHall edge checked", constraint=false, color="#3b6d8a"];
+  homep -> emptyp [label="empty", constraint=false, color="#1b7f3b"];
+  emptyp -> rest [label="return home (past it by 200,\nback in +), then park", constraint=false, color="#3b6d8a"];
+  notes [shape=note, fillcolor="#fff8dc", label="Rules\n- steps timed by the timer0 compare interrupt, every move ramped 40 -> 184 steps/s at 300 steps/s2, both windings\n- the motor is unpowered after every move; phase and position kept (through HBN too)\n- which side of home the shaft is on is kept in flash (motor_side: 0 + - p ?), so a search never runs into a rib;\n  a blind search (side unknown) goes at most 1450 steps each way\n- stall check: the Hall edge must come within +-40 steps of the count, else stop, ramped back-off, full homing, 3 tries, then 'stall'\n- ~168 steps of gear play + sensor hysteresis between the two directions"];
+}

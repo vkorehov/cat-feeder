@@ -9,15 +9,60 @@
 #include <stdint.h>
 
 #define MOTOR_RATE       184.0f     /* full steps/s, both windings (tools/motor_bench.py FEED_RATE, by ear 2026-11-24) */
-#define MOTOR_FEED_STEPS 1584       /* a disc fully open: 95 deg at the disc on the 30 : 1 train (motor_bench.py) */
+/* a disc open, steps from home. The end ribs, measured on the V1 feeder 2026-11-26: + (lower disc open) ~1486 steps
+ * from home (tests/test015 HISTORY), - (upper disc open) ~1750 (stepped out 40 at a time until the user heard it
+ * skip, then the Hall edge read on the way back). The home lies ~130 steps to the + side of the swing's middle. Each
+ * opening stops ~50 steps before its rib */
+#define MOTOR_FILL_STEPS  1700      /* the upper disc */
+/* the lower disc (user 2026-11-26: "already fully open" by +1460). Shortened to 1380 for a few hours on 2026-11-27 on
+ * a wrong reading of "bar hit edge" (it was the home search after a restart, motor.c 'x'); restored the same day */
+#define MOTOR_EMPTY_STEPS 1440
+/* the travel limits, steps from home: the furthest positions reached with no step lost on the feeder 2026-11-26
+ * (- side: lost between -1720 and -1760; + side: none lost at +1460, not pushed further). motor_run() makes no step
+ * beyond them once the shaft is homed (`motor: limit`); a homing's own moves are not limited */
+#define MOTOR_LIMIT_FILL  1720      /* towards the upper disc open */
+#define MOTOR_LIMIT_EMPTY 1460      /* towards the lower disc open */
+_Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTOR_LIMIT_EMPTY, "a disc opening beyond the travel limit");
 
-/* PLACEHOLDERS until tests/test015 measures them (DESIGN.md 10): the sign that moves from the upper-open (fill) side
- * towards the centre (closing the upper valve), the steps that always take the magnet off the sensor, how wide "on" is,
- * the longest search */
+/* Measured on the V1 feeder, tests/test015 2026-11-26 (10 round trips at MOTOR_RATE): + closes the upper (hopper-side)
+ * disc (seen by the user), so the approach from the upper-open (fill) side towards the centre is +. Moving + the sensor
+ * is on for 717 steps (43 deg at the disc; edges repeat within 10-15 steps). From the home (that window's middle) the
+ * sensor stays on up to 541 steps towards the upper-open side (its off edge moving - lies ~168 steps beyond the on
+ * edge moving +: gear play + the sensor's hysteresis) and 367 towards the other: clear = 541 + 2 x the 23-step
+ * spread, rounded up. From anywhere on the magnet the way off it is up to 908 steps. */
 #define HOME_DIR          (+1)
-#define HOME_CLEAR_STEPS  60
-#define HOME_WINDOW_STEPS 20
-#define HOME_SEARCH_STEPS (MOTOR_FEED_STEPS + HOME_CLEAR_STEPS)
+#define HOME_CLEAR_STEPS  600
+#define HOME_WINDOW_STEPS 716
+#define HOME_OFF_STEPS    960        /* from anywhere on the magnet to off it, against HOME_DIR */
+/* the quick return home of a feeding (motor_return_home): where the sensor turns on, from home, coming from the
+ * upper-open side moving in HOME_DIR (-229 - 129 of test015's table) and from the lower-open side moving against it
+ * (+322 - 130); how far off the edge may come (its spread 10-23 steps, the play's part); and how far past home a return
+ * from the lower-open side runs before it comes back in HOME_DIR (more than the ~168 steps of play and hysteresis) */
+#define HOME_EDGE_IN      (-358)
+#define HOME_EDGE_BACK    192
+#define HOME_EDGE_TOL     40
+#define HOME_TAKEUP_STEPS 200
+/* THE REST POSITION (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
+ * the plain disc sealed maximum way"; DESIGN.md 10): between feedings the shaft stands just past the edge where the
+ * sensor turns OFF moving in HOME_DIR (HOME_DIR turns the upper, plain disc further closed), HOME_EDGE_OFF from home
+ * (test015: +489 - 130, and 353-368 in its step 4). The next homing is then short: HOME_REST_BACK steps back onto the
+ * magnet (more than the ~168 of play and hysteresis) and forward to that edge again, which gives the position.
+ * ~21 deg from the middle at the disc: the lower disc stands that far towards open (DESIGN.md 10, to check on the
+ * feeder) */
+#define HOME_EDGE_OFF     358
+#define HOME_REST_BACK    250
+#define HOME_REST_LIMIT   150        /* the edge must come within this many steps of where it is expected */
+/* the longest search for the magnet: from the + end rib (~1486 from the centre; from the - rib the sensor turns on after ~1392) to the nearer edge of the
+ * window (~230 before the centre), with ~100 over */
+#define HOME_BLIND_STEPS  1450
+/* the look against HOME_DIR before a search without a sure side (motor.c): from the rest position (413) moving
+ * against HOME_DIR the sensor turns on only at HOME_EDGE_BACK (192), 221 steps on; 150 was too short (2026-11-27: the
+ * look saw nothing and the search went into the rib). 300 as HOME_REST_BACK + margin */
+#define HOME_PEEK_STEPS   300
+/* where the sensor is on whichever way the shaft came (the window moving + and moving - overlap there, less the
+ * spread): position -340..+170 from home. Beyond it the shaft is on a known side of home, kept in flash (motor.c) */
+#define HOME_SURE_MINUS   340
+#define HOME_SURE_PLUS    170
 /* the gear train's backlash, taken up when a move turns round: 0 until tests/test016 measures it */
 #define BACKLASH_STEPS    0
 
@@ -28,7 +73,7 @@ struct motor_move {
     bool hall;              /* at the end */
 };
 
-/* one ramped move (20 -> rate -> 20 steps/s, 600 steps/s^2; a short one a triangle), VMOT_EN on 5 ms before; the
+/* one ramped move (40 -> rate -> 40 steps/s, 300 steps/s^2; a short one a triangle), VMOT_EN on 5 ms before; the
  * windings and VMOT_EN off at once after the ramp down (`motor: off`: never energised between moves, DESIGN.md 10). stop_on_hall: decelerate as soon as the Hall sensor turns on; poll (may be NULL)
  * is called every 20 ms from the caller's task and decelerates the move when it returns true. Prints `motor: edge
  * on|off +<n>` per edge when verbose. Blocks for the move */
@@ -45,10 +90,34 @@ void motor_restore(int32_t position, int8_t last_dir, int phase);
 
 /* homing (DESIGN.md 10): the approach in HOME_DIR, decelerating after the "on" edge; past the centre, back against
  * HOME_DIR by the overshoot + HOME_CLEAR_STEPS and the exact count in HOME_DIR to the magnet's centre (edge + half the
- * window): the last move always in HOME_DIR. Position 0 there. false: home not found (motor off) */
+ * window): the last move always in HOME_DIR. Position 0 there (from the rest position: the short homing, position
+ * HOME_EDGE_OFF + the run-out, see motor_park()). false: home not found (motor off).
+ * It never searches towards the nearer end rib when it knows the side (flash key motor_side, motor.c): with the magnet
+ * not seen it goes towards home from the side kept; only with no side kept (first run, a move before any home, a
+ * shaft turned by hand) it searches blind, HOME_DIR first, HOME_BLIND_STEPS at most each way - after a look of
+ * HOME_PEEK_STEPS against HOME_DIR, which also opens the search after a restart in the feeding's first move (the rest
+ * position across home: side 'x', motor.c): from the rest position's side the magnet lies within that look */
 bool motor_home(void);
-/* back to home from an open position with the stall check (TODO.txt SAFETY): the Hall must come at the expected count,
- * else stop, back off a little (ramped), release, retry; false after the retries (a pinch or lost steps: motor off) */
+/* from home to the rest position (above); the position is corrected by the edge. false: the edge did not come (motor
+ * off). motor_home() from the rest position is the short homing and ends on the rest position again, not at 0 */
+bool motor_park(void);
+/* after the emptying (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle will re-home"): from the
+ * lower-open side straight to the rest position by the step count, no Hall search and never across home, so the upper
+ * disc is not opened again (the quick return ran 200 steps past home, over its seal: new granules fell). The next
+ * feeding's homing finds the position */
+#define HOME_REST_STEPS   413        /* where motor_park() stands, from home (413-414 with the 300 ramp, 2026-11-27; 387-390 at 600) */
+void motor_rest(void);
+/* back to home from an open position, quickly (user 2026-11-26: the cycle faster): by the step count in one move from
+ * the upper-open side, from the lower-open side HOME_TAKEUP_STEPS past home and back so the last move is in HOME_DIR;
+ * the stall check (TODO.txt SAFETY) rides on it: the Hall edge must come at its count (HOME_EDGE_IN / _BACK +-
+ * HOME_EDGE_TOL), else back off a little (ramped), release and a full motor_home(), up to the retries; false after
+ * them (a pinch or lost steps: motor off) */
 bool motor_return_home(void);
+/* how far the last motor_return_home() found home from where the step count had it (signed steps; lost steps, the
+ * play): the feeding report's home_err (tests/test129) */
+#define HOME_ERR_UNSEEN 9999          /* the return did not see the magnet at all (a stall, a block); the full homing
+                                       * found home after it: the report must not read as a clean return (it read 0
+                                       * before 2026-11-27) */
+int32_t motor_home_error(void);
 
 #endif

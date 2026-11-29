@@ -6,7 +6,11 @@ FW partition (SOFTWARE.md "Flash layout"):
 | Slot | Address | Firmware | Folder |
 |---|---|---|---|
 | 1 | 0x210000 (0x168000 long) | **setup**: BLE provisioning in PDS low power, the check-in, the main firmware's download into slot 0, the switch to it | `bl616_setup` |
-| 0 | 0x10000 (0x200000 long) | **main**: the placeholder growing into the feeding firmware: check-ins, OTA offer -> back to setup, boot guard, HBN sleep on the cell, the feeding cycle and the low-level commands (`motor`, `level`, `feed`, `vib`, `vmot`, `buzz`), the alarm's beeps and LED | `bl616_main` |
+| 0 | 0x10000 (0x200000 long) | **main**: the placeholder growing into the feeding firmware: check-ins, OTA offer -> back to setup, boot guard, HBN sleep on the cell, the feeding cycle and the low-level commands (`motor`, `level`, `feed`, `vmot`, `buzz`), the alarm's beeps and LED | `bl616_main` |
+
+High-level diagrams (the two firmwares' hand-over, the main firmware's tasks and modules, one serving, the motor's
+positions, the day on the cell, the setup firmware): [docs/firmware-design.pdf](../docs/firmware-design.pdf), drawn
+from `docs/firmware-design/*.dot` by `docs/firmware-design/build.sh`; change the `.dot` with the code.
 
 Shared modules (only those both firmwares build): `bl616_common`. Both are copies of LEAKCAM's BL616 firmwares
 (k230d-hw `LEAKCAM/firmware/bl616_setup`, `bl616_full`, `bl616_common`) with everything K230-, AHT20-, leak-probe-,
@@ -51,7 +55,8 @@ them). The first build compiles the whole SDK (~15-20 min); after it only change
 
 ## Flash
 
-`make flash` exists only in `bl616_setup`. It writes boot2 (0x0), the partition table into both copies (0xE000,
+`make flash` exists only in `bl616_setup`. **It does not build: `make` first** (2026-11-27: a fix "flashed" twice was
+the binary of hours before). It writes boot2 (0x0), the partition table into both copies (0xE000,
 0xF000) with the FW entry's active index set to 1 (`tools/partition_slot1.py`), and the setup image into slot 1
 (0x210000); `make flash` never writes slot 0 (the bench's `make usb` in `bl616_main` does, below). A blank board therefore starts the setup firmware; a board that holds a
 main firmware starts setup too, checks in and switches to it by itself. Then `tools/provision_pin.py` (the pairing PIN

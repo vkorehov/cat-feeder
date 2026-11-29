@@ -29,6 +29,17 @@
 #define API_PATH_CAP (64 + 1)                /* /v1/devices/<id>/crash, /v1/poll?id=<id> */
 void api_poll_target(struct wifi_check_target *t, char *path, const char *ssid, size_t ssid_len, char *body,
                      size_t body_cap);
+/* an alert carried by the next check-ins' form (alert=<word>; NULL: none): "battery" in the last one before the board
+ * switches itself off (DESIGN.md 3.6) */
+void api_poll_alert(const char *alert);
+/* the reconciliation fields of the next check-ins' form (DESIGN.md 11.1): the feeder's newest feeding number and the
+ * last order it executed */
+void api_poll_sync(unsigned long fseq, long ford);
+/* a feeding's report (DESIGN.md 11): POST /v1/devices/<id>/feed of form (the caller's: result=..&servings=..&steps=..
+ * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=.., len bytes of it written, >= API_FEED_FORM_CAP
+ * in all) with the metrics added; 200 expected, the answer (a check-in answer) into body */
+#define API_FEED_FORM_CAP 512
+void api_feed_target(struct wifi_check_target *t, char *path, char *form, size_t len, char *body, size_t body_cap);
 /* this image's version (feeder_version.h, which the SDK's main file cannot include: it is built outside the app
  * target) */
 const char *api_version(void);
@@ -36,10 +47,11 @@ const char *api_version(void);
  * stored main_ver, the main firmware's is its own (it sends main=<version> as its image key, once) */
 const char *api_main_version(void);
 
-/* the kept crash record for the server: POST /v1/devices/<id>/crash, the form image=..&ver=..&n=..&k=..&t=..&up=..&c=..
- * &pc=..&v=..&ra=..&sp=..&st=..&bt=<hex,...>; 200 expected; false with no record. path >= API_PATH_CAP, form >=
+/* the kept crash record for the server: POST /v1/devices/<id>/crash, the form image=..&ver=..&n=..&k=..&t=..&cup=..&c=..
+ * &pc=..&v=..&ra=..&sp=..&st=..&bt=<hex,...> and the metrics (metrics.h; cup = the uptime at the crash in ms, the
+ * metrics' up = now in s); 200 expected; false with no record. path >= API_PATH_CAP, form >=
  * API_CRASH_FORM_CAP; *count: the record's count, for crash_rec_sent() */
-#define API_CRASH_FORM_CAP 768   /* with a fatal error's message (m=, up to 216 encoded) and 16 addresses */
+#define API_CRASH_FORM_CAP 1024  /* with a fatal error's message (m=, up to 216 encoded), 16 addresses and the metrics (~230) */
 bool api_crash_target(struct wifi_check_target *t, char *path, char *form, uint32_t *count);
 
 /* the answer's JSON: "<key>":<n> (-1 when absent); "<key>":"<[0-9A-Za-z.+-]...>" into out (false when absent, empty,

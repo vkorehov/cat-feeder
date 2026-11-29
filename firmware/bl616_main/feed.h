@@ -13,13 +13,18 @@ struct feed_result {
     int32_t empty_steps;    /* the lower disc's opening */
     uint8_t fill_before;    /* the beams blocked after the close (bit n: LEVELn) */
     uint8_t fill_after;     /* after the cycle (0: all free) */
+    int32_t home_err;       /* the last return home that found it: the magnet against the step count (motor.h); 0 none; HOME_ERR_UNSEEN: not seen, found by the full homing */
+    int bat_min;            /* mV: the lowest battery reading during the moves, -1 none */
     uint32_t ms;
 };
 
-/* one serving with the vibration (vib false: test only); "ok" or the failure: "home", "empty", "nofood", "stall".
+/* one serving; "ok" or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
-const char *feed_one(bool vib, struct feed_result *r);
-/* a feeding running, or the vibration motor on (`vib`): no HBN sleep */
+const char *feed_once(struct feed_result *r);
+/* a feeding as the server orders it: feed_once(), or on the simulated chamber while `feed mode sim` is kept (test
+ * only, feed.c) */
+const char *feed_run(struct feed_result *r);
+/* a feeding running: no HBN sleep */
 bool feed_busy(void);
 
 #endif

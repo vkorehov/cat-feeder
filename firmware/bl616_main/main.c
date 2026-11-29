@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "evlog.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "board.h"
@@ -71,15 +72,22 @@ bool metrics_usb_power(void)
     return bflb_acomp_get_result(AON_ACOMP0_ID) == 0;
 }
 
+static unsigned boot_woke;                  /* hbn_sleep_boot(): what woke this boot from HBN, 0 = a reset */
+
 /* PGOOD's edges as `usb:` lines (every 100 ms: awake, the comparator costs nothing to read) */
 static void usb_task(void *arg)
 {
     (void)arg;
     bool usb = metrics_usb_power();
+    if (!boot_woke)                         /* a reset or a firmware switch: the state at the start, so the log's latest
+                                             * usb line is true also when the plug came during the switch (no edge then) */
+        evlog_add(EV_USB, usb, 0);
     for (;;) {
         bool now = metrics_usb_power();
-        if (now != usb)
+        if (now != usb) {
+            evlog_add(EV_USB, now, 0);      /* as the setup firmware: the tests read the plug from the event log */
             usb_sense_edge(now);
+        }
         usb = now;
         vTaskDelay(pdMS_TO_TICKS(100));
     }
@@ -113,7 +121,7 @@ int main(void)
     /* HBN RAM rule: retention/sleep mode off before the first HBN RAM access */
     BL_WR_REG(HBN_BASE, HBN_SRAM, BL_RD_REG(HBN_BASE, HBN_SRAM) & ~(HBN_RETRAM_RET_MSK | HBN_RETRAM_SLP_MSK));
     metrics_boot();                 /* boots and the reset cause, for the check-in */
-    (void)hbn_sleep_boot();         /* a wake from HBN sleep (hbnw, not a boot), and the state kept through it */
+    boot_woke = hbn_sleep_boot();   /* a wake from HBN sleep (hbnw, not a boot), and the state kept through it */
     board_init();                   /* clocks, the USB device and its shell */
     crash_rec_report();             /* the last crash's record, if any, at every boot */
     (void)wdg_guard_start();        /* hangs are reset and recorded (crash_rec.c) */

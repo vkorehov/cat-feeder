@@ -8,12 +8,12 @@ replaced without the programming header (SOFTWARE.md "Check-in and OTA"; LEAKCAM
 - the mTLS check-in on the stored network (the BL616's own station, `bl616_common/wifi_sta.c`) at the start and every
   `checkin` s from the answer (60 s until the server gives one), the next one kept in HBN RAM;
 - **HBN sleep on the cell** (`hbn_sleep.c`, LEAKCAM's bl616_full/hbn_sleep.c; DESIGN.md 6.2, tests/test020, test122):
-  with PGOOD high (no USB power), nothing running (no check-in, motor move or hold, `vmot on`, feeding, vibration,
+  with PGOOD high (no USB power), nothing running (no check-in, motor move or hold, `vmot on`, feeding,
   beep or LED burst) and the next event (the check-in, an open alarm's next beep) 10 s or more away: every output
   parked low, HBN level 0, woken only by the RTC and PGOOD on ACOMP0. A wake is a reset: the next check-in, the motor's
   position, last direction and phase are kept in HBN RAM (the interval, the fails count, the wall clock, the fallback
   clock and the alarm in their own records); it counts as `hbnw` in the check-in, not as a boot. Not done yet: homing
-  the motor before the sleep (the homing constants are placeholders; the motor is off between moves anyway);
+  the motor before the sleep (not done; every feeding ends at home and the motor is off between moves anyway);
 - an offer in the answer (`main` differing from its own version) -> `setup_why=ota` and the switch to the setup firmware,
   which downloads it into slot 0;
 - 410 -> `setup_why=unused`; three failed server contacts in a row (counted in HBN RAM) -> `setup_why=lost`; no network
@@ -29,7 +29,7 @@ replaced without the programming header (SOFTWARE.md "Check-in and OTA"; LEAKCAM
   slot 0 until a different one is offered);
 - the crash recorder (sent to the server at the first API contact), the watchdog and `isp`, the USB console.
 
-The outputs are parked low first thing in `main()` (`board_pins_park()`); only the LED and the console commands (`motor`, `vmot`, `level`, `feed`, `vib`, `buzz`) and the alarm drive
+The outputs are parked low first thing in `main()` (`board_pins_park()`); only the LED and the console commands (`motor`, `vmot`, `level`, `feed`, `buzz`) and the alarm drive
 anything.
 
 ## Console commands
@@ -37,9 +37,14 @@ anything.
 | Command | Does |
 |---|---|
 | `hall` | IO11: `hall: on` (low, the magnet over U2) / `hall: off` |
-| `motor move <steps> [rate]` | RAW: exactly the steps (negative = the other way), full steps on both windings (motor_bench.py's sequence on AIN1 IO0, AIN2 IO1, BIN1 IO10, BIN2 IO15), ramped 20 -> rate (default 184) -> 20 steps/s at 600 steps/s^2 (a short move is a triangle), VMOT_EN on 5 ms before and off after; `motor: edge on|off +<n>` per Hall edge, then `motor: moved <steps> in <ms> ms, hall on|off` |
+| `motor move <steps> [rate]` | RAW: exactly the steps (once homed, cut short at the travel limits `MOTOR_LIMIT_FILL` 1720 / `MOTOR_LIMIT_EMPTY` 1460 steps from home, measured 2026-11-26: `motor: limit, to <n> instead of <m>`; the same for every other move but a homing's own) (negative = the other way), full steps on both windings (motor_bench.py's sequence on AIN1 IO0, AIN2 IO1, BIN1 IO10, BIN2 IO15), ramped 40 -> rate (default 184) -> 40 steps/s (40 since 2026-11-27, tests/test015 HISTORY) at 300 steps/s^2 (600 until 2026-11-27; a short move is a triangle), VMOT_EN on 5 ms before and off after; `motor: edge on|off +<n>` per Hall edge, then `motor: moved <steps> in <ms> ms, hall on|off` |
 | `motor goto <position>` | the feeding moves' entry point: to a position (steps since this boot), `BACKLASH_STEPS` added inside the same ramped move when the direction turns round (0 until tests/test016 measures it); then `motor: at <position>` |
-| `motor home` | homing (DESIGN.md 10): the approach in `HOME_DIR`, decelerating after the Hall edge; past the magnet's centre it goes back against `HOME_DIR` by the overshoot + `HOME_CLEAR_STEPS`, then the exact count in `HOME_DIR` to edge + half the window, so the last move is always in `HOME_DIR` (also the stall retry's return home); `motor: home at <n>, approach <dir>, clear <steps>` or `motor: home not found`. **`HOME_DIR`, `HOME_CLEAR_STEPS`, `HOME_WINDOW_STEPS`, `HOME_SEARCH_STEPS` are placeholders until tests/test015** (motor.h) |
+| `motor bat` | the battery during the last move, from flash (key `bat_trace`; user 2026-11-27): the reading before the move, the lowest during it (read every 250 ms) and when, the last one, and whether the move ended - `DID NOT END` after a power loss or a reset in a move. Written before and after every move; during a move only below 3300 and 3000 mV, once each (a flash write holds the step timer) |
+| (no command) battery lost | a battery reading under 2.5 V before or in a move (`BAT_LOST_MV`): the motor off at once, `FATAL: battery lost in a move: N mV`, the crash record, the reset (DESIGN.md 10) |
+| `motor settle [ms]` | test only: both windings held this long before a move's first step and after its last one (default 0, 0-1000; until a reset): the turn-round comparison of DESIGN.md 10 |
+| `motor accel [steps/s^2]` | test only: every ramp's acceleration (default 300; until a reset), for the torque-by-hand runs of tests/test014 |
+| `motor v0 [steps/s]` | test only: the speed every ramp starts and ends at (default 40; until a reset), to find a start speed that does not stall (tests/test015 HISTORY 2026-11-27) |
+| `motor home` | homing (DESIGN.md 10): the approach in `HOME_DIR`, decelerating after the Hall edge; past the magnet's centre it goes back against `HOME_DIR` by the overshoot + `HOME_CLEAR_STEPS`, then the exact count in `HOME_DIR` to edge + half the window, so the last move is always in `HOME_DIR` (also the stall retry's return home); `motor: home at <n>, approach <dir>, clear <steps>` or `motor: home not found`. With the magnet not seen it goes towards home from the side kept in flash (key `motor_side`: `0`, `+`, `-`, `?`; written when it changes), so it does not search towards the nearer end rib; only with no side kept it searches blind (`motor: side not known, blind search`), `HOME_DIR` first, `HOME_BLIND_STEPS` (1450) at most each way. `HOME_DIR` +1, `HOME_CLEAR_STEPS` 600, `HOME_WINDOW_STEPS` 716, `HOME_OFF_STEPS` 960 measured in tests/test015 2026-11-26 (motor.h) |
 | `motor hold <ms>` | both windings on in the current full step, no stepping, at most 5000 ms (refused above), then off (tests/test013: the full load) |
 | `motor off` | windings and VMOT_EN off |
 | `vmot`, `vmot on`, `vmot off` | VMOT_EN (IO29) with the DRV8833's outputs all low: the boost alone; `on` logs the settle wait before a move may start and ends by itself after 30 s with `vmot: off (limit)` (tests/test013) |
@@ -48,10 +53,12 @@ anything.
 | `led` | the red LED's state: `fast` (a failed feeding), `slow` (out of granules), `off` |
 | `hbn`, `hbn sleep <s> [noacomp]` | this boot's wake source (reset / RTC / USB), `hbnw`, why it is awake, the next check-in; `sleep`: HBN now for s seconds (test only; `noacomp`: the RTC alone wakes it). Not `sleep <s>`: the SDK's shell has its own `sleep` (a delay) |
 | `level`, `level raw [n]` | the fill-level beams (LEVEL_ON IO28 on only for a read; LEVEL0..3 on IO27/IO20/IO14/IO13, LEVEL0 the lowest (20 %), LEVEL3 the highest (80 %); blocked = high): ambient and lit mV per beam, the decision, the read's time; `raw`: n lit reads a second apart. `LEVEL_THRESHOLD_MV` placeholder until tests/test011 |
-| `feed`, `feed novib` | one serving (DESIGN.md 11, tests/test017): home, fill with the vibration (IO30) until `FILL_STOP_BEAM` (the 40 % beam) blocks, close, empty with the vibration until all beams are free + `EMPTY_MARGIN_MS`, home; `feed: ok\|home\|empty\|nofood\|stall` and the phase lines. `FILL_TIMEOUT_MS`, `EMPTY_TIMEOUT_MS`, `EMPTY_MARGIN_MS` placeholders until test017; `novib` test only |
-| `vib`, `vib on`, `vib off`, `vib pulse <ms>` | the vibration motor (IO30, tests/test012): every `vib on` ends by itself after `VIB_MAX_MS` (30 s) with `vib: off (limit)`; `vib` alone the state |
-| `presence`, `presence now` | the check-in state (`check-in every N s`, `missed N of 3`), a check-in now |
-| `switch_to_setup lost\|unused` | to the setup firmware as on those triggers |
+| `feed`, `feed sim [rate]` | **Slow fill since 2026-11-27 (user):** fast to `FILL_START_STEPS` 780 (the upper disc's first gap at 280, one granule fits, + 2 x 15 deg: user, "otherwise too slow", "can be moved 15 degrees more"), then one slow move at `FILL_SLOW_RATE` 40 steps/s until the stop beam is blocked (`MOTOR_FILL_STEPS` 1700 at most); the simulated seal is 240 steps. `feed sim` (test only, user 2026-11-26: "bypass real sensor reading with fake, which depends on motor position + time in that position", "simulate realistically"): the beams read from a simulated chamber: nothing flows over a disc's seal (183 steps), then the flow grows with the square of the opening up to `rate` %/s of a serving at fully open (default 50; out through the lower disc twice as fast), integrated over time; LEVELn blocked at 20 % x (n + 1). The cycle's code is otherwise the same; it ends with `feed: simulated level: peak, at the end`. One serving, no vibration motor (user 2026-11-26: the stepper alone shakes the granules enough; out of the firmware, IO30 only parked low). **Quick cycle since 2026-11-26 (user: faster; close as soon as LEVEL1 is tripped; a timeout only with no granules), built, not yet run on the feeder:** a full homing at the start of every serving (user: "better home at start"); after a serving the shaft parks on the rest position (`motor park`: just past the edge where the sensor turns off in `HOME_DIR`, the upper disc further closed; DESIGN.md 10), from where the next homing is short (~3 s); while the upper disc opens the stop beam alone is read every 20 ms (`level_beam_blocked()`, ~7 ms instead of a full read's 115 ms) and the disc turns back at once; the returns go by the step count (`motor_return_home()`: one move from the upper-open side, 200 steps past home and back from the lower-open side) with the Hall edge checked at its count (+-40 steps), a full homing only when that fails. One serving (DESIGN.md 11, tests/test017): home, fill with the vibration (IO30) until `FILL_STOP_BEAM` (the 40 % beam) blocks, close, empty with the vibration until all beams are free + `EMPTY_MARGIN_MS`, home; `feed: ok\|home\|empty\|nofood\|stall` and the phase lines. The result line also gives `home err <steps>` (where the last return found home against the step count) and `bat min <mV>` (the lowest battery reading during the moves, one read per 500 ms): the feeding report's `home_err` / `bat_min` once the firmware sends reports. `FILL_TIMEOUT_MS`, `EMPTY_TIMEOUT_MS`, `EMPTY_MARGIN_MS` placeholders until test017; `novib` test only |
+| `feed mode sim <in %/s> [out x]`, `feed mode real`, `feed mode` | test only, kept in flash: every feeding the server orders runs on the simulated chamber (in 0: `empty`; out 0: `nofood`) until `feed mode real` (user 2026-11-27: real granules "at very end") |
+| `bat fake <mV>`, `bat fake off` | test only, kept in flash: the battery reading replaced in the check-in, the reports and the low-battery rule (tests/test133, test134) |
+| `presence batoff <mV>`, `presence batoff off` | test only, kept in flash: the switch-off voltage of the low-battery rule (default `BAT_OFF_MV` 3300, a placeholder): on the cell at or under it the board sends one last check-in with `alert=battery`, then HBN with no RTC wake until the USB plug |
+| `presence`, `presence now` | Since 2026-11-27 it also runs the feeding the answer told (`"feed"`, `"servings"`, the app's `"order"` named back in the report), then `POST .../feed` (kept until the server has it); `presence` prints the next feeding.  the check-in state (`check-in every N s`, `missed N of 3`), a check-in now |
+| `switch_to_setup lost\|unused\|guard` | to the setup firmware as on those triggers (`guard`: as the boot guard's last start; tests/test121) |
 | `wifi off`, `wifi on` | RAM only: every contact fails as out of range until `wifi on` or a reset (tests/test127) |
 | `usb`, `pgood`, `bat`, `fallback`, `provision [erase]` | PGOOD (ACOMP0 at 1.65 V) and its edges; PGOOD on the ADC (2000 samples: min, max, mean); the battery; the fallback clock; the stored credentials |
 | `slot`, `version`, `crash`, `evlog`, `metrics`, `clock`, `mem`, `isp` | as the setup firmware |
@@ -83,7 +90,6 @@ run's real feeding (presence.c's hook only restarts the 7 h clock until the homi
 | motor.c | the stepper and the Hall sensor: ramped moves on timer0, position and direction, homing, the stall check; `hall`, `motor` |
 | level.c | the fill-level beams; `level` |
 | feed.c | one serving, the feeding cycle; `feed` |
-| vib.c | the vibration motor on its own; `vib` |
 | defconfig, FreeRTOSConfig.h, lwipopts_user.h | the setup firmware's build without the low-power firmware, tickless and BLE |
 
 ## Build and publish
@@ -93,4 +99,4 @@ make          # build/build_out/feeder_main_bl616.bin
 make publish  # scp to pi@192.168.1.159:feeder-server/images/bl616_main.bin (temporary name, then renamed)
 ```
 
-No `make flash`: slot 0 is written only by the setup firmware's OTA. Not yet run on a feeder board.
+No `make flash`: slot 0 is written only by the setup firmware's OTA.

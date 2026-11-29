@@ -32,11 +32,14 @@
 #include "beep.h"
 #include "device_id.h"
 #include "fallback.h"
+#include "feed.h"
+#include "feedlog.h"
 #include "hbn_sleep.h"
 #include "metrics.h"
 #include "rtc_clock.h"
 #include "setup_port.h"
 #include "slot.h"
+#include "wall_clock.h"
 #include "wifi_check.h"
 
 #define CHECKIN_S     60                /* until the server says otherwise (the bench, on USB) */
@@ -47,7 +50,7 @@
 #define GUARD_KEY     "main_starts"     /* in flash: counts through every kind of reset, cleared by a check-in */
 
 static uint32_t checkin_s = CHECKIN_S;
-static enum wifi_check_state last = WCHK_IDLE;
+static enum wifi_check_state last = WIFI_CHK_IDLE;
 static uint16_t last_detail;
 static uint32_t last_ms;
 static bool fallback_run;               /* this start is the setup firmware's fallback feeding */
@@ -123,7 +126,7 @@ static int answer_string(const char *from, const char *key, char *out, size_t ca
 }
 
 /* a new network from the server (the app's PUT .../wifi): tested with the whole check-in on it, stored only when it
- * passes, else the old one kept; the result (its wifi_check state, WCHK_SAVED when stored) goes into the next form as
+ * passes, else the old one kept; the result (its wifi_check state, WIFI_CHK_SAVED when stored) goes into the next form as
  * wchg=. true when one was tried */
 static bool wifi_change(const char *answer)
 {
@@ -135,7 +138,7 @@ static bool wifi_change(const char *answer)
     int pl = answer_string(w, "psk", psk, sizeof(psk));
     if (sl < 1 || pl < 0 || (pl > 0 && pl < 8)) {
         printf("presence: a Wi-Fi change the board cannot read\r\n");
-        metrics_wifi_change(WCHK_JOIN_FAILED);
+        metrics_wifi_change(WIFI_CHK_JOIN_FAILED);
         return true;
     }
     printf("presence: trying the new Wi-Fi \"%s\" from the server\r\n", ssid);   /* the SSID is not secret */
@@ -143,24 +146,82 @@ static bool wifi_change(const char *answer)
     api_poll_target(&t, path, ssid, (size_t)sl, body, sizeof(body));
     uint16_t detail = 0;
     enum wifi_check_state st = wifi_check_run(ssid, (size_t)sl, psk, (size_t)pl, &t, NULL, no_progress, &detail);
-    if (st == WCHK_INTERNET && (ef_set_env_blob("wifi_ssid", ssid, (size_t)sl) != EF_NO_ERR ||
+    if (st == WIFI_CHK_INTERNET && (ef_set_env_blob("wifi_ssid", ssid, (size_t)sl) != EF_NO_ERR ||
                                 ef_set_env_blob("wifi_psk", psk, (size_t)pl) != EF_NO_ERR))
-        st = WCHK_SAVE_FAILED;
-    if (st == WCHK_INTERNET)
-        st = WCHK_SAVED;                     /* reported as the app's setup reports it: checked and stored */
+        st = WIFI_CHK_SAVE_FAILED;
+    if (st == WIFI_CHK_INTERNET)
+        st = WIFI_CHK_SAVED;                     /* reported as the app's setup reports it: checked and stored */
     memset(psk, 0, sizeof(psk));
     printf("presence: the new Wi-Fi: state 0x%02x detail %u, %s\r\n", st, detail,
-           st == WCHK_SAVED ? "stored" : "the old one kept");
+           st == WIFI_CHK_SAVED ? "stored" : "the old one kept");
     metrics_wifi_change(st);
     return true;
 }
 
 /* one check-in; true: another one at once (a Wi-Fi change's result to report) */
+static long feed_order;                 /* the app's order the next feeding answers (the server's "order"), 0 none */
+
+/* what every answer of the server says (a check-in's or a feeding report's, DESIGN.md 11): the alarm closed, the next
+ * check-in, the next feeding ("feed": s from now, -1 none; "servings") */
+static void take_answer(const char *body)
+{
+    if (api_answer_num(body, "alarm") == 0)
+        beep_closed();                      /* All clear in the app (DESIGN.md 11) */
+    long v = api_answer_num(body, "checkin");
+    if (v >= CHECKIN_MIN_S && v <= CHECKIN_MAX_S) {
+        checkin_s = (uint32_t)v;
+        metrics_checkin_set(checkin_s);     /* kept across a reset and the switch (HBN RAM) */
+    }
+    long f = api_answer_num(body, "feed"), n = api_answer_num(body, "servings");
+    hbn_sleep_feed_set(f >= 0 && n > 0 ? rtc_clock_s() + (uint32_t)f + (f == 0) : 0);   /* never 0 = none */
+    /* a Feed now / Feed again of the app carries its order number; the feeding's report names it back, which is the
+     * acknowledgement that takes the order off the server's list (user 2026-11-27: "board should ack all commands and
+     * eventually consistent state should be achieved"); until then every answer tells it again */
+    long o = api_answer_num(body, "order");
+    feed_order = f == 0 && o > 0 ? o : 0;
+    long ack = api_answer_num(body, "ack");
+    if (ack >= 0)
+        hbn_sleep_ack_set((uint32_t)ack);   /* the feeding numbers the server holds: the log's above it go again */
+    if (feed_order && feedlog_has_order(feed_order)) {
+        /* told again because its report or the acknowledgement was lost: executed exactly once (DESIGN.md 11.1), the
+         * report goes again instead (send_reports()) */
+        printf("presence: order %ld is in the log already: not fed again\r\n", feed_order);
+        feed_order = 0;
+        hbn_sleep_feed_set(0);
+        return;
+    }
+    if (f >= 0 && n > 0)
+        printf("presence: next feeding in %ld s%s\r\n", f, feed_order ? " (ordered from the app)" : "");
+}
+
+/* The low-battery rule (DESIGN.md 3.6; the voltage a placeholder until tests/test021 and test129 measure where the
+ * supply gives up): on the cell, at or under BAT_OFF_MV the board does not run the motor any more; it tells the
+ * server in one last check-in (alert=battery: the phone's alarm) and sleeps with no RTC wake until the USB plug.
+ * `presence batoff <mV>` (test only, key bat_off in flash) moves the voltage */
+#define BAT_OFF_MV  3300
+#define BAT_OFF_KEY "bat_off"
+
+static int bat_off_mv(void)
+{
+    int32_t mv;
+    size_t n = 0;
+    return ef_get_env_blob(BAT_OFF_KEY, &mv, sizeof(mv), &n) == sizeof(mv) ? (int)mv : BAT_OFF_MV;
+}
+
+static bool battery_empty(void)
+{
+    int mv = metrics_bat_now();
+    return !metrics_usb_power() && mv > 0 && mv <= bat_off_mv();
+}
+
+
 static bool check_in(void)
 {
     static char ssid[33], psk[64], path[API_PATH_CAP], body[512], ver[48];
     size_t ss = 0, ps = 0;
     struct wifi_check_target t;
+
+    api_poll_sync(feedlog_newest(), feedlog_last_order());   /* the check-in reconciles (DESIGN.md 11.1) */
 
     size_t sl = ef_get_env_blob("wifi_ssid", ssid, sizeof(ssid) - 1, &ss);
     size_t pl = ef_get_env_blob("wifi_psk", psk, sizeof(psk) - 1, &ps);
@@ -170,7 +231,7 @@ static bool check_in(void)
     }
     body[0] = 0;
     if (radio_off) {                        /* as a network out of range: the radio never starts a run */
-        last = WCHK_NOT_FOUND;
+        last = WIFI_CHK_NOT_FOUND;
         last_detail = 0;
         metrics_checkin(false);
     } else {
@@ -179,11 +240,11 @@ static bool check_in(void)
     }
     last_ms = (uint32_t)bflb_mtimer_get_time_ms();
     memset(psk, 0, sizeof(psk));
-    if (last == WCHK_CAPTIVE && last_detail == 410) {
+    if (last == WIFI_CHK_CAPTIVE && last_detail == 410) {
         switch_to_setup("unused");          /* no user left */
         return false;
     }
-    if (last != WCHK_INTERNET) {
+    if (last != WIFI_CHK_INTERNET) {
         /* the server does not flap the board into setup: lost only after MISSED_MAX in a row; after a fallback
          * feeding the first one (DESIGN.md 3.3) */
         if (fallback_run || metrics_missed() >= MISSED_MAX)
@@ -192,13 +253,7 @@ static bool check_in(void)
     }
     fallback_run = false;                   /* the server is back: the board stays */
     (void)ef_del_env(GUARD_KEY);            /* reached the server: this firmware works */
-    if (api_answer_num(body, "alarm") == 0)
-        beep_closed();                      /* All clear in the app (DESIGN.md 11) */
-    long v = api_answer_num(body, "checkin");
-    if (v >= CHECKIN_MIN_S && v <= CHECKIN_MAX_S) {
-        checkin_s = (uint32_t)v;
-        metrics_checkin_set(checkin_s);     /* kept across a reset and the switch (HBN RAM) */
-    }
+    take_answer(body);
     if (api_answer_str(body, "main", ver, sizeof(ver)) && strcmp(ver, api_version()) != 0) {
         printf("presence: main firmware %s offered\r\n", ver);
         switch_to_setup("ota");             /* the setup firmware downloads it into slot 0 */
@@ -207,12 +262,76 @@ static bool check_in(void)
     return wifi_change(body);
 }
 
-/* the feeding hook of the fallback run (DESIGN.md 3.3, 11): the feeding firmware homes, feeds one serving and keeps the
- * offline record here. The placeholder only restarts the period, or the setup firmware would switch again at once */
+/* the log's records above the server's `ack` to the server, the oldest first (DESIGN.md 11.1); each answer is a
+ * check-in answer and moves `ack`. false: one could not be delivered (it stays in the log for the next contact) */
+static bool send_reports(void)
+{
+    static char ssid[33], psk[64], path[API_PATH_CAP], body[512], form[API_FEED_FORM_CAP];
+    struct feedlog_rec e;
+    for (int k = 0; k < FEEDLOG_N && feedlog_next(hbn_sleep_ack(), &e); k++) {
+        size_t ss = 0, ps = 0;
+        struct wifi_check_target t;
+        uint16_t detail = 0;
+        size_t sl = ef_get_env_blob("wifi_ssid", ssid, sizeof(ssid) - 1, &ss);
+        size_t pl = ef_get_env_blob("wifi_psk", psk, sizeof(psk) - 1, &ps);
+        if (ss == 0 || radio_off)
+            return false;
+        int n = snprintf(form, sizeof(form), "result=%s&servings=%u&steps=%ld&fill_before=%u&fill_after=%u&at=%lu"
+                         "&home_err=%d&seq=%lu", feedlog_result(&e), e.servings, (long)e.steps, e.fill_before,
+                         e.fill_after, (unsigned long)e.at, e.home_err, (unsigned long)e.seq);
+        if (e.bat_min >= 0)
+            n += snprintf(form + n, sizeof(form) - (size_t)n, "&bat_min=%d", e.bat_min);
+        if (e.order > 0)
+            n += snprintf(form + n, sizeof(form) - (size_t)n, "&order=%ld", (long)e.order);
+        body[0] = 0;
+        api_feed_target(&t, path, form, (size_t)n, body, sizeof(body));
+        enum wifi_check_state st = wifi_check_run(ssid, sl, psk, ps ? pl : 0, &t, NULL, no_progress, &detail);
+        memset(psk, 0, sizeof(psk));
+        printf("presence: feeding %lu report %s (state 0x%02x detail %u)\r\n", (unsigned long)e.seq,
+               st == WIFI_CHK_INTERNET ? "sent" : "NOT sent, kept", st, detail);
+        if (st != WIFI_CHK_INTERNET)
+            return false;
+        uint32_t before = hbn_sleep_ack();
+        take_answer(body);
+        if (hbn_sleep_ack() <= before && hbn_sleep_ack() < e.seq)
+            hbn_sleep_ack_set(e.seq);       /* a server without `ack`: sent once is all that can be known */
+    }
+    return true;
+}
+
+/* the feeding the server told (DESIGN.md 11): one serving, logged in flash at its start and its end, then always the
+ * report, OK or failed */
+static void feeding(void)
+{
+    struct feed_result r;
+    const char *res;
+    long order = feed_order;
+    hbn_sleep_feed_set(0);
+    feed_order = 0;
+    uint32_t seq = feedlog_start(order);
+    if (battery_empty()) {
+        memset(&r, 0, sizeof(r));
+        r.bat_min = metrics_bat_now();
+        res = "battery";                    /* the motor not run on a cell this low */
+        printf("presence: feeding not run, battery %d mV\r\n", r.bat_min);
+    } else {
+        res = feed_run(&r);
+        printf("presence: feeding %s, servings %d\r\n", res, r.servings);
+    }
+    feedlog_end(seq, res, &r, wall_clock_now());
+    fallback_fed();                         /* the fallback's 7 h count from the last feeding tried */
+    (void)send_reports();
+}
+
+/* the fallback run's feeding (DESIGN.md 3.3, 11): the server is lost, the setup firmware sends the board here every
+ * FALLBACK_FEED_S; one serving as any other, its record kept in the feeding log (its report cannot go now: it goes
+ * with the first check-in the server answers, feedlog.c). feeding() restarts the period (fallback_fed()). Until
+ * 2026-11-27 a placeholder that fed nothing (found when tests/test128 was first prepared) */
 static void fallback_feed(void)
 {
-    printf("presence: fallback feeding (placeholder: no feeding yet)\r\n");
-    fallback_fed();
+    printf("presence: fallback feeding\r\n");
+    feed_order = 0;
+    feeding();
 }
 
 static void presence_task(void *arg)
@@ -223,6 +342,7 @@ static void presence_task(void *arg)
     (void)ef_get_env_blob("main_why", why, sizeof(why) - 1, &n);
     if (n && ef_del_env("main_why") != EF_NO_ERR)
         vAssertCalled();                    /* kept, it would decide the next start too */
+    feedlog_boot();                         /* a feeding cut by a reset: closed, reported with the rest */
     fallback_run = n && !strcmp(why, "fallback");
     if (fallback_run)
         fallback_feed();
@@ -231,14 +351,47 @@ static void presence_task(void *arg)
         checkin_s = kept;                   /* the server's, from before the reset or the switch */
     if (!hbn_sleep_woke())
         hbn_sleep_checkin_set(rtc_clock_s());   /* a reset: at once; a wake from HBN: the due one kept through it */
+    else {
+        /* woken for a planned feeding: the feeding first, not the start's check-in. That check-in's answer names the
+         * NEXT planned feeding (this one's time has just passed) and replaced the due one: on the cell the feeding
+         * was skipped, a check-in in its place (tests/test122, 2026-11-27: planned 21:27:00, a check-in at 21:27:02,
+         * no feeding) */
+        uint32_t fd = hbn_sleep_feed_due();
+        if (fd && (int32_t)(fd - rtc_clock_s()) <= 2 && (int32_t)(hbn_sleep_checkin_due() - rtc_clock_s()) > 2)
+            busy = false;
+    }
     for (;;) {
         int32_t left = (int32_t)(hbn_sleep_checkin_due() - rtc_clock_s());
+        uint32_t due = hbn_sleep_feed_due();
+        if (due && (int32_t)(due - rtc_clock_s()) < left)
+            left = (int32_t)(due - rtc_clock_s());      /* the feeding first */
+        bool asked = busy;                  /* a check-in asked for (`presence now`, the start): before a feeding */
         if (left > 0 && !busy) {
             if (ulTaskNotifyTake(pdTRUE, (TickType_t)left * configTICK_RATE_HZ) == 0)
                 continue;                   /* due now: looked at again */
+            asked = true;
         }
         busy = true;
+        uint32_t feed = hbn_sleep_feed_due();
+        if (feed && (int32_t)(feed - rtc_clock_s()) <= 0 && !asked) {
+            feeding();                      /* its report is a contact: the next check-in a period on */
+            hbn_sleep_checkin_set(rtc_clock_s() + checkin_s);
+            busy = false;
+            (void)ulTaskNotifyTake(pdTRUE, 0);
+            continue;
+        }
+        asked = false;
+        if (battery_empty()) {              /* the last check-in, then off until the USB plug (DESIGN.md 3.6) */
+            printf("presence: battery at or under %d mV: the last check-in, then off\r\n", bat_off_mv());
+            api_poll_alert("battery");
+            (void)check_in();
+            hbn_sleep_feed_set(0);
+            hbn_sleep_off();                /* returns only when USB power came meanwhile */
+            api_poll_alert(NULL);
+        }
         bool again = check_in();
+        if (last == WIFI_CHK_INTERNET)
+            (void)send_reports();           /* the log's records the server does not hold yet (its ack) */
         hbn_sleep_checkin_set(rtc_clock_s() + (again ? 0 : checkin_s));
         busy = again;
         (void)ulTaskNotifyTake(pdTRUE, 0);
@@ -290,8 +443,23 @@ static void cmd_presence(int argc, char **argv)
         printf("presence: check-in now\r\n");
         return;
     }
+    if (argc > 2 && !strcmp(argv[1], "batoff")) {
+        int32_t mv = (int32_t)atoi(argv[2]);
+        if (mv >= 2000 && mv <= 5000)
+            (void)ef_set_env_blob(BAT_OFF_KEY, &mv, sizeof(mv));
+        else
+            (void)ef_del_env(BAT_OFF_KEY);      /* `presence batoff off` */
+    }
     printf("presence: id %s, server %s:%s, check-in every %lu s\r\n", device_id(), API_HOST, API_PORT,
            (unsigned long)checkin_s);
+    struct feedlog_rec e;
+    bool waits = feedlog_next(hbn_sleep_ack(), &e);
+    uint32_t due = hbn_sleep_feed_due();
+    if (due)
+        printf("presence: next feeding in %ld s%s\r\n", (long)(int32_t)(due - rtc_clock_s()), waits ? ", a report waits" : "");
+    else
+        printf("presence: no feeding told%s\r\n", waits ? ", a report waits" : "");
+    printf("presence: battery off at %d mV on the cell\r\n", bat_off_mv());
     if (last_ms)
         printf("presence: last check-in state 0x%02x detail %u, %lu s ago, missed %lu of %u\r\n", last, last_detail,
                (unsigned long)(((uint32_t)bflb_mtimer_get_time_ms() - last_ms) / 1000), (unsigned long)metrics_missed(),
@@ -304,12 +472,14 @@ SHELL_CMD_EXPORT_ALIAS(cmd_presence, presence, device ID and the last server che
 /* as the triggers do (a test's switch without stopping the server) */
 static void cmd_switch_to_setup(int argc, char **argv)
 {
-    if (argc > 1 && (!strcmp(argv[1], "lost") || !strcmp(argv[1], "unused")))
+    /* guard: as the boot guard's last start does it (tests/test121: on the bench the starts without a check-in
+     * count three failed contacts first, which is the other rule, "lost") */
+    if (argc > 1 && (!strcmp(argv[1], "lost") || !strcmp(argv[1], "unused") || !strcmp(argv[1], "guard")))
         switch_to_setup(argv[1]);
     else
-        printf("switch_to_setup: lost | unused\r\n");
+        printf("switch_to_setup: lost | unused | guard\r\n");
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_switch_to_setup, switch_to_setup, to the setup firmware as on a lost server or no user left [lost | unused]);
+SHELL_CMD_EXPORT_ALIAS(cmd_switch_to_setup, switch_to_setup, to the setup firmware as on a lost server or no user left or the boot guard [lost | unused | guard]);
 
 static void cmd_wifi(int argc, char **argv)
 {
