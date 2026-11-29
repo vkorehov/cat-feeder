@@ -72,8 +72,17 @@
                     android:layout_marginTop="4dp"
                     android:textColor="@color/alarm_text" />
 
+                <TextView
+                    android:id="@+id/alarm_steps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/alarm_text" />
+
                 <!-- full buttons, not a borderless bar: the alarm's two answers stand out -->
                 <LinearLayout
+                    android:id="@+id/alarm_buttons"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -107,8 +116,8 @@
                 android:orientation="vertical" />
 
 
-            <!-- the picked board's actions: Change Wi-Fi (through the server, at its next check-in), Schedule (its four
-                 feeding times); the rare one (Delete) behind the three dots at the right -->
+            <!-- the picked board's actions: Feed now (one serving at its next check-in), Schedule (its four feeding
+                 times); the rare ones (History, Change Wi-Fi, Delete) behind the three dots at the right -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -117,13 +126,13 @@
                 android:orientation="horizontal">
 
                 <Button
-                    android:id="@+id/change_wifi"
+                    android:id="@+id/feed_now"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="@string/setup_change" />
+                    android:text="@string/feed_now" />
 
                 <Button
                     android:id="@+id/schedule"
@@ -397,6 +406,28 @@
             <include
                 android:id="@+id/schedule_status"
                 layout="@layout/status_block" />
+        </LinearLayout>
+
+        <!-- the History screen: the picked board's latest feedings from the server, the newest first, one line each
+             (when, what happened; a failed one red); no action row: nothing to do here but read -->
+        <LinearLayout
+            android:id="@+id/history_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <include
+                android:id="@+id/history_status"
+                layout="@layout/status_block" />
+
+            <LinearLayout
+                android:id="@+id/history_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

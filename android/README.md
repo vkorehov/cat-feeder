@@ -15,9 +15,12 @@ so the app builds and runs without it, logs "no Firebase in this build" and gets
 ## Screens
 
 - **Feeders**: this phone's Feeders from the server, one radio each (serial · network, Wi-Fi and battery icons), the
-  picked one's presence, next check-in and next feeding in the status block, what waits for its next check-in under
-  it. Action row: **Change Wi-Fi**, **Schedule**, and **⋮ > Delete** (confirmed). An empty list opens the setup
-  screen.
+  picked one's last check-in, last feed and next feed in the status block (three lines, the most important last),
+  what waits for its next check-in under it. Action row: **Feed now** (asked first; one serving at its next
+  check-in), **Schedule**, and **⋮ > History, Change Wi-Fi, Delete** (Delete confirmed). An empty list opens the setup
+  screen. Back from Schedule, History and Change Wi-Fi returns here.
+- **History**: the picked board's latest 30 feedings from the server, the newest first, one line each: when, and
+  "Fed" or what failed (red); read again every 10 s.
 - **Feeder setup**: new boards only (one set up from this phone is never listed); it keeps scanning BLE and watching
   the USB cable, the cable's board first, else the nearest new one is offered; a plug opens the app here; the Wi-Fi name and password, **Pair, check and save**; the board checks the network before it
   stores it; Done goes back to Feeders with the board picked. **⋮ > Save without checking** after a check that may
@@ -28,6 +31,10 @@ so the app builds and runs without it, logs "no Firebase in this build" and gets
   once DND access is granted). I see it opens Feeders with that feeder picked and its **alarm panel** on top (what failed
   and when, from the server's `alarm`): **Feed again**, **All clear**. The permissions (notifications, full screen,
   DND access) are asked at setup Done; with notifications off the Feeders status says so with a link.
+- **The problem card** (DESIGN.md 9.3, tests/test130-134): on Feeders the picked feeder's problem in the red card:
+  stuck (Retry, Dismiss, how to clean), out of food (Feed now; told again at every feeding time), offline (Set up
+  again: the setup screen with that board listed), battery low (how to charge), switched off for its battery (how to
+  charge). A feeder with a problem carries an alert icon in its row. The battery-low push is a normal notification.
 - **Offline / online notices** (tests/test127): a normal high-priority notification (channel `presence`, no alarm
   screen) when the server says a feeder missed its check-in, and again when it is back.
 - **Change Wi-Fi**: the picked board's network sent to the server, which hands it over at the board's next check-in.
@@ -71,19 +78,21 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 
 | Route | When |
 |---|---|
-| `GET /v1/phones/{phone}/devices` | the Feeders list, every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `alarm`) |
+| `GET /v1/phones/{phone}/devices` | the Feeders list, every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`) |
 | `GET /v1/devices/{id}/pin?phone={phone}` | before each pairing (also makes the phone the board's user) |
 | `GET /v1/devices/{id}` | after a link lost post-commit: checked in on the new network = Done |
 | `PUT /v1/devices/{id}/wifi` | Change Wi-Fi (`{"ssid","psk"}`; the answer's `at` = its next check-in) |
 | `DELETE /v1/devices/{id}/phones/{phone}` | Delete, and taking back the user entry of a setup that failed |
 | `GET /v1/devices/{id}/schedule` | the Schedule screen, on opening and every 10 s while unchanged; setup Done (404: none stored) |
-| `POST /v1/devices/{id}/feed-again` | the alarm panel's Feed again (`{"within_s","at"}`) |
+| `POST /v1/devices/{id}/feed-again` | Feed now, and the alarm panel's Feed again (`{"within_s","at"}`) |
+| `GET /v1/devices/{id}/feeds?n=30` | the History screen, on opening and every 10 s |
 | `POST /v1/devices/{id}/clear` | the alarm panel's All clear |
 | `PUT /v1/phones/{phone}/token` | the phone's FCM token, at every start and on a new one |
 | `PUT /v1/devices/{id}/schedule` | Save (`{"times":[{"at":"HH:MM","on":bool} x4],"zone":"<IANA zone>"}`), and the default at setup Done |
 
 Push messages (FCM data, server/README.md): `feed_failed` `{id, reason, at}` (reason `stall`, `home`, `empty`,
-`battery`, `nofood`, `noreport`) -> the alarm; `offline` / `online` `{id, since}` -> the notice.
+`battery`, `nofood`, `noreport`, `shutdown`) -> the alarm; `offline` / `online` `{id, since}` and `battery_low`
+`{id, mv}` -> a notice.
 
 `{phone}` is the Android ID; a debug build takes `settings put global feeder_phone_id <16 hex>` instead (a bench phone
 acting as a phone with no boards). Debug builds only: `settings put global feeder_fast_timing 1` runs the periods 3x

@@ -101,21 +101,21 @@ class MainActivity : Activity() {
         const val COMMIT_CHECK: Byte = 1
         const val COMMIT_UNCHECKED: Byte = 2
         // STATUS states, as in firmware/bl616_common/wifi_check_calc.h
-        const val WCHK_IDLE = 0x00
-        const val WCHK_JOINING = 0x01
-        const val WCHK_ADDRESS = 0x02
-        const val WCHK_INTERNET = 0x03
-        const val WCHK_SAVED = 0x04
-        const val WCHK_NOT_FOUND = 0x10
-        const val WCHK_WRONG_PASSWORD = 0x11
-        const val WCHK_JOIN_FAILED = 0x12
-        const val WCHK_NO_ADDRESS = 0x13
-        const val WCHK_NO_DNS = 0x14
-        const val WCHK_NO_INTERNET = 0x15
-        const val WCHK_CAPTIVE = 0x16
-        const val WCHK_BUSY = 0x17
-        const val WCHK_SAVE_FAILED = 0x18
-        const val WCHK_NO_API = 0x19     // the internet works, the Feeder server does not answer (detail: HTTP status)
+        const val WIFI_CHK_IDLE = 0x00
+        const val WIFI_CHK_JOINING = 0x01
+        const val WIFI_CHK_ADDRESS = 0x02
+        const val WIFI_CHK_INTERNET = 0x03
+        const val WIFI_CHK_SAVED = 0x04
+        const val WIFI_CHK_NOT_FOUND = 0x10
+        const val WIFI_CHK_WRONG_PASSWORD = 0x11
+        const val WIFI_CHK_JOIN_FAILED = 0x12
+        const val WIFI_CHK_NO_ADDRESS = 0x13
+        const val WIFI_CHK_NO_DNS = 0x14
+        const val WIFI_CHK_NO_INTERNET = 0x15
+        const val WIFI_CHK_CAPTIVE = 0x16
+        const val WIFI_CHK_BUSY = 0x17
+        const val WIFI_CHK_SAVE_FAILED = 0x18
+        const val WIFI_CHK_NO_API = 0x19     // the internet works, the Feeder server does not answer (detail: HTTP status)
         const val TAG = "FeederSetup"
         const val MTU = 247              // the longest value, a 63-byte passphrase, in one write
         const val SCAN_MS = 10_000L           // no board by then: the setup screen says how to bring one
@@ -164,7 +164,14 @@ class MainActivity : Activity() {
     private lateinit var mineList: LinearLayout
     private lateinit var pendingList: TextView
     private lateinit var more: android.widget.ImageButton
-    private lateinit var changeWifi: Button
+    private lateinit var feedNowButton: Button
+    // the History screen: the picked board's latest feedings (server), read again every 10 s while it is open
+    private lateinit var historyPanel: View
+    private lateinit var historyList: LinearLayout
+    private lateinit var historyStatus: StatusBlock
+    private val historian = Handler(Looper.getMainLooper())
+    private var historyFor = ""          // the board whose feedings are shown ("": the screen is closed)
+    private var historyShown = ""        // what the list shows: rebuilt only for a change
     private lateinit var scheduleButton: Button
     // the Schedule screen (DESIGN.md 9.1, 11): its four rows (time, switch), Save, its status block
     private lateinit var schedulePanel: View
@@ -214,6 +221,18 @@ class MainActivity : Activity() {
     private val nextAt = HashMap<String, Long>()      // device ID -> its next check-in due (unix s, server), 0 unknown
     private val pend = HashMap<String, org.json.JSONArray>()   // device ID -> what waits for its check-ins (server)
     private val alarms = HashMap<String, Pair<String, Long>>() // device ID -> its open alarm: reason, when (server)
+    private val offlineSince = HashMap<String, Long>()  // device ID -> its last contact once a check-in is overdue (server)
+    private val missedFeeds = HashMap<String, Int>()    // device ID -> feedings in a row not given (server)
+    private val batteryLow = HashMap<String, Boolean>() // device ID -> its battery low on the cell (server)
+    // The server's state machine per device (DESIGN.md 9.4; user 2026-11-27: "drive UI buttons from server", "base on
+    // device state machine"): its state (shutdown, empty, stuck, offline, battery_low, ok, new) and the actions it
+    // offers there (feed, dismiss, setup). The card, the buttons and the notifications follow these, nothing is
+    // worked out here; absent (an older server): the app's own reading of the alarm, as before
+    private val devState = HashMap<String, String>()
+    private val devActions = HashMap<String, Set<String>>()
+
+    private fun may(id: String, action: String) = devActions[id]?.contains(action)
+    private var resetup = ""                         // an offline board of mine the setup screen may list (Set up again)
     private var shown = ""                           // what the list shows now: rebuilt only when it changes
     private var scanning = false
     private var step = STEP_PLUG
@@ -278,8 +297,11 @@ class MainActivity : Activity() {
         mineList = findViewById(R.id.mine_list)
         pendingList = findViewById(R.id.pending_list)
         more = findViewById(R.id.more)
-        changeWifi = findViewById(R.id.change_wifi)
-        changeWifi.setOnClickListener { if (selected.isNotEmpty()) openSetup(selected) }
+        feedNowButton = findViewById(R.id.feed_now)
+        feedNowButton.setOnClickListener { if (selected.isNotEmpty()) feedNow(selected) }
+        historyPanel = findViewById(R.id.history_panel)
+        historyList = findViewById(R.id.history_list)
+        historyStatus = StatusBlock(findViewById(R.id.history_status))
         scheduleButton = findViewById(R.id.schedule)
         scheduleButton.setOnClickListener { if (selected.isNotEmpty()) openSchedule(selected) }
         schedulePanel = findViewById(R.id.schedule_panel)
@@ -299,15 +321,22 @@ class MainActivity : Activity() {
         scheduleSave = findViewById(R.id.schedule_save)
         scheduleSave.setOnClickListener { saveSchedule() }
         scheduleStatus = StatusBlock(findViewById(R.id.schedule_status))
-        findViewById<View>(R.id.feed_again).setOnClickListener { if (selected.isNotEmpty()) alarmAction(selected, true) }
+        findViewById<View>(R.id.feed_again).setOnClickListener {
+            if (selected.isNotEmpty()) {
+                if (problemOf(selected) == "offline") setupAgain(selected) else alarmAction(selected, true)
+            }
+        }
         findViewById<View>(R.id.all_clear).setOnClickListener { if (selected.isNotEmpty()) alarmAction(selected, false) }
-        // the rare action, one menu next to the action button (user 2026-11-07: no button or menu in the rows); a new
-        // board: the app menu's Setup
+        // the rare actions, one menu next to the action buttons (user 2026-11-07: no button or menu in the rows): the
+        // feedings so far, a Wi-Fi change (through the server, at its next check-in), Delete; a new board: the app
+        // menu's Setup
         more.setOnClickListener { v ->
             val id = selected
             android.widget.PopupMenu(this, v).apply {
                 if (id.isEmpty())
                     return@setOnClickListener
+                menu.add(R.string.history).setOnMenuItemClickListener { openHistory(id); true }
+                menu.add(R.string.setup_change).setOnMenuItemClickListener { openSetup(id); true }
                 menu.add(R.string.delete).setOnMenuItemClickListener { forget(id); true }
                 show()
             }
@@ -371,6 +400,16 @@ class MainActivity : Activity() {
             intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED -> openSetup(null)
             else -> showStatus()
         }
+    }
+
+    /** Back from a screen opened from Feeders (Schedule, History, Change Wi-Fi) goes back to Feeders; from Feeders and
+     *  from the setup it leaves the app as before */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (!sending && (scheduleFor.isNotEmpty() || historyFor.isNotEmpty() || changeOnly))
+            showStatus()
+        else
+            @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -663,6 +702,8 @@ class MainActivity : Activity() {
         val icons = mutableListOf<RowIcon>()
         if (known().has(id) && online[id] == true)
             icons.add(RowIcon(getDrawable(R.drawable.ic_wifi)!!, getString(R.string.icon_wifi)))
+        if (address == null && problemOf(id) != null)   // on Feeders: something to do about it (its card says what)
+            icons.add(RowIcon(getDrawable(R.drawable.ic_alert)!!, getString(R.string.icon_problem)))
         if (address == USB_TAG)
             icons.add(RowIcon(getDrawable(R.drawable.ic_usb)!!, getString(R.string.icon_usb)))   // the link implies its power
         else if (address != null) {
@@ -727,7 +768,7 @@ class MainActivity : Activity() {
                 batteryMv[devId] = b * 20
             charging[devId] = usbPower[d.address] == true
         }
-        if (devId != null && !known().has(devId)) {
+        if (devId != null && !isMine(devId)) {
             // the setup row's power and signal, logged when they change (test108)
             val power = if (usbPower[d.address] == true) "plug" else "battery"
             val key = "$power ${barCount(r.rssi)}"
@@ -760,7 +801,7 @@ class MainActivity : Activity() {
         // only new devices: a board set up from this phone is never listed (user 2026-11-07, DESIGN.md 9.1)
         if (devId != null && devId == usbId)
             return                          // on the cable: set up over USB, not listed twice
-        if (devId != null && known().has(devId))
+        if (devId != null && isMine(devId))
             return
         // one setup at a time, the nearest board (user 2026-11-08: "take strongest signal"): one row only; a new
         // board clearly stronger (SWAP_DB, against flapping) than the shown one takes its place before a send; the
@@ -834,6 +875,9 @@ class MainActivity : Activity() {
         stopScan()
         stopUsb()
         closeSchedule()
+        closeHistory()
+        changeFor = ""
+        resetup = ""
         setupPanel.visibility = View.GONE
         statusPanel.visibility = View.VISIBLE
         findViewById<TextView>(R.id.screen_title).setText(R.string.mine_title)
@@ -851,7 +895,8 @@ class MainActivity : Activity() {
     }
 
     /** the status list: this phone's Feeders as the server sees them, one radio each (presence, network, battery
-     *  icons); the action row acts on the picked one: Change Wi-Fi, Delete in the three dots */
+     *  icons); the action row acts on the picked one: Feed now, Schedule; History, Change Wi-Fi and Delete in the
+     *  three dots */
     private fun render() {
         val k = known()
         val all = rows.filter { k.has(it.first) }
@@ -860,7 +905,8 @@ class MainActivity : Activity() {
         // every presence refresh lands here: the views are rebuilt only for a change, a rebuild under a finger lost
         // the tap (test110's Delete, 2026-11-01)
         val now = all.joinToString("|") {
-            "${it.first},${it.third},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}"
+            "${it.first},${it.third},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
+            "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]}"
         } + "|$selected"
         if (now == shown)
             return
@@ -883,7 +929,7 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(-2, -2))     // the icons right after the name, not at the far end
                 val pct = batteryMv[id]?.let { BatteryIcon.percent(it) }
                 Log.i(TAG, "row $id wifi ${if (up) 1 else 0} red ${if (up) 0 else 1}" +
-                      " bat ${pct ?: -1} chg ${if (onUsbPower(id, null)) 1 else 0}")   // the tests read the rows
+                      " bat ${pct ?: -1} chg ${if (onUsbPower(id, null)) 1 else 0} name ${deviceText(id)}")   // the tests read the rows
                 val gap = (6 * resources.displayMetrics.density).toInt()   // the icons a little apart from the name
                 for (icon in rowIcons(id, null))
                     addView(android.widget.ImageView(context).apply {
@@ -916,9 +962,15 @@ class MainActivity : Activity() {
         mainStatus.text.text = status
         mainStatus.text.movementMethod = android.text.method.LinkMovementMethod.getInstance()
         drawAlarm()
-        changeWifi.isEnabled = selected.isNotEmpty()      // a new change replaces one that still waits (server)
+        // one asked feeding waits at most (the server keeps one): off until the board took it
+        // off for a feeder that cannot take it: switched itself off for its battery, or not present at the server (user
+        // 2026-11-27: "feed now should be disabled if feeder self-shutdown and not presence")
+        // (the server's "feed" action says so: not switched off, present, no feeding ordered or in progress)
+        feedNowButton.isEnabled = selected.isNotEmpty() && !feedSending &&
+            (may(selected, "feed") ?: (!feedWaits(selected) && online[selected] == true && problemOf(selected) != "shutdown"))
         scheduleButton.isEnabled = selected.isNotEmpty()
-        // what waits for its check-ins, in the server's order (user 2026-11-07): one Wi-Fi change at most
+        // what waits for its check-ins, in the server's order (user 2026-11-07): one Wi-Fi change and one asked
+        // feeding at most
         val waits = pend[selected] ?: org.json.JSONArray()
         pendingList.visibility = if (waits.length() == 0) View.GONE else View.VISIBLE
         pendingList.text = (listOf(getString(R.string.pending_title, checkinAt(nextAt[selected] ?: 0))) +
@@ -927,6 +979,7 @@ class MainActivity : Activity() {
                 val what = when (w.getString("kind")) {
                     "wifi" -> getString(if (w.optString("state") == "sent") R.string.pending_wifi_sent else R.string.pending_wifi,
                                         w.optString("ssid"))
+                    "feed" -> getString(R.string.pending_feed)
                     else -> w.getString("kind")
                 }
                 getString(R.string.pending_item, n + 1, what, android.text.format.DateUtils.formatDateTime(this,
@@ -941,6 +994,7 @@ class MainActivity : Activity() {
         onStatus = false
         ticker.removeCallbacksAndMessages(null)
         closeSchedule()
+        closeHistory()
         statusPanel.visibility = View.GONE
         setupPanel.visibility = View.VISIBLE
         anywayOffered = false
@@ -1533,7 +1587,7 @@ class MainActivity : Activity() {
         val id = if (v.size >= 7) (3..6).fold(0) { a, i -> a or ((v[i].toInt() and 0xff) shl (8 * (i - 3))) } else 0
         if (id != attempt) {
             if (reconciling && firstRead)        // after a lost link: the board never took this commit, or restarted
-                fail(if (id == 0 && state == WCHK_IDLE) R.string.err_unconfirmed else R.string.err_not_sent, boardName)
+                fail(if (id == 0 && state == WIFI_CHK_IDLE) R.string.err_unconfirmed else R.string.err_not_sent, boardName)
             return
         }
         if (reconciling) {                       // reconnected: the board answers for this attempt
@@ -1542,30 +1596,30 @@ class MainActivity : Activity() {
             lastState = -1
         }
         firstRead = false
-        if (state == WCHK_IDLE || state == lastState) return
+        if (state == WIFI_CHK_IDLE || state == lastState) return
         lastState = state
         armTimeout()
         when (state) {
-            WCHK_JOINING -> show(STEP_SAVE, R.string.help_check_join, ssidText)
-            WCHK_ADDRESS -> show(STEP_SAVE, R.string.help_check_address)
-            WCHK_INTERNET -> show(STEP_SAVE, R.string.help_check_internet)
-            WCHK_SAVED -> saved()
+            WIFI_CHK_JOINING -> show(STEP_SAVE, R.string.help_check_join, ssidText)
+            WIFI_CHK_ADDRESS -> show(STEP_SAVE, R.string.help_check_address)
+            WIFI_CHK_INTERNET -> show(STEP_SAVE, R.string.help_check_internet)
+            WIFI_CHK_SAVED -> saved()
             else -> {
                 // where the board is now may be the only problem: offer to store unchecked
-                val placeOnly = state in setOf(WCHK_NOT_FOUND, WCHK_NO_ADDRESS, WCHK_NO_DNS, WCHK_NO_INTERNET, WCHK_CAPTIVE, WCHK_NO_API)
+                val placeOnly = state in setOf(WIFI_CHK_NOT_FOUND, WIFI_CHK_NO_ADDRESS, WIFI_CHK_NO_DNS, WIFI_CHK_NO_INTERNET, WIFI_CHK_CAPTIVE, WIFI_CHK_NO_API)
                 takeBack()                // nothing stored: the board stays new
                 finishSend {
                     when (state) {
-                        WCHK_NOT_FOUND -> problem(STEP_WIFI, R.string.chk_not_found, ssidText)
-                        WCHK_WRONG_PASSWORD -> problem(STEP_WIFI, R.string.chk_wrong_password, ssidText, detail)
-                        WCHK_JOIN_FAILED -> problem(STEP_SAVE, R.string.chk_join_failed, detail)
-                        WCHK_NO_ADDRESS -> problem(STEP_SAVE, R.string.chk_no_address)
-                        WCHK_NO_DNS -> problem(STEP_SAVE, R.string.chk_no_dns)
-                        WCHK_NO_INTERNET -> problem(STEP_SAVE, R.string.chk_no_internet)
-                        WCHK_CAPTIVE -> problem(STEP_WIFI, R.string.chk_captive, detail)
-                        WCHK_BUSY -> problem(STEP_SAVE, R.string.chk_busy)
-                        WCHK_SAVE_FAILED -> problem(STEP_SAVE, R.string.chk_save_failed)
-                        WCHK_NO_API -> problem(STEP_SAVE, R.string.chk_no_api, detail)
+                        WIFI_CHK_NOT_FOUND -> problem(STEP_WIFI, R.string.chk_not_found, ssidText)
+                        WIFI_CHK_WRONG_PASSWORD -> problem(STEP_WIFI, R.string.chk_wrong_password, ssidText, detail)
+                        WIFI_CHK_JOIN_FAILED -> problem(STEP_SAVE, R.string.chk_join_failed, detail)
+                        WIFI_CHK_NO_ADDRESS -> problem(STEP_SAVE, R.string.chk_no_address)
+                        WIFI_CHK_NO_DNS -> problem(STEP_SAVE, R.string.chk_no_dns)
+                        WIFI_CHK_NO_INTERNET -> problem(STEP_SAVE, R.string.chk_no_internet)
+                        WIFI_CHK_CAPTIVE -> problem(STEP_WIFI, R.string.chk_captive, detail)
+                        WIFI_CHK_BUSY -> problem(STEP_SAVE, R.string.chk_busy)
+                        WIFI_CHK_SAVE_FAILED -> problem(STEP_SAVE, R.string.chk_save_failed)
+                        WIFI_CHK_NO_API -> problem(STEP_SAVE, R.string.chk_no_api, detail)
                         else -> problem(STEP_SAVE, R.string.chk_unknown, state)
                     }
                     anywayOffered = placeOnly
@@ -1610,7 +1664,7 @@ class MainActivity : Activity() {
     /** the board on the cable as the one picked in the setup list (once): the cable first (DESIGN.md 3.4a), the
      *  list adjusted on the fly; one of mine is not listed (new devices only, user 2026-11-07) */
     private fun addUsbRadio() {
-        if (known().has(usbId))
+        if (isMine(usbId))
             return
         if (devices.findViewWithTag<View>(USB_TAG) == null)
             devices.addView(RadioButton(this).apply {
@@ -1772,6 +1826,10 @@ class MainActivity : Activity() {
 
     private fun known() = mine
 
+    /** one of mine as the setup list sees it: never listed (new boards only), but the offline one whose card's Set up
+     *  again opened the setup */
+    private fun isMine(id: String) = known().has(id) && id != resetup
+
     /** this phone's boards from the server (GET /v1/phones/<phone>/devices): the list and each one's presence and
      *  network. No server: the list unchanged, said so per row */
     private fun loadMine() {
@@ -1801,10 +1859,32 @@ class MainActivity : Activity() {
                         j.optJSONObject("alarm")?.takeIf { it.optBoolean("open") }
                             ?.let { alarms[j.getString("id")] = it.optString("reason") to it.optLong("since") }
                             ?: alarms.remove(j.getString("id"))
+                        offlineSince[j.getString("id")] = j.optLong("offline_since", 0)
+                        missedFeeds[j.getString("id")] = j.optInt("missed_feeds", 0)
+                        batteryLow[j.getString("id")] = j.optBoolean("battery_low")
+                        val id = j.getString("id")
+                        if (j.has("state")) {
+                            devState[id] = j.getString("state")
+                            devActions[id] = j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
+                            // the notifications follow the state too: one whose cause is over at the server goes,
+                            // whoever ended it (another phone, the feeder's next OK feeding, the charger)
+                            val nm = getSystemService(android.app.NotificationManager::class.java)
+                            if (devState[id] !in setOf("stuck", "empty", "shutdown") && alarms[id] == null)
+                                FeedAlarm.acknowledge(this, id)
+                            if (devState[id] != "battery_low")
+                                nm.cancel(("battery$id").hashCode())
+                            // only the "is offline" notice: "is back online" shares its place and stays until read
+                            if (devState[id] != "offline" && nm.activeNotifications.any {
+                                    it.id == ("presence$id").hashCode() && it.notification.extras.getBoolean(PushService.EXTRA_OFFLINE) })
+                                nm.cancel(("presence$id").hashCode())
+                        } else {
+                            devState.remove(id)
+                            devActions.remove(id)
+                        }
                     }
                 }
                 rows = (list?.map { j -> Triple(j.getString("id"), j.getString("id"), line(j)) }
-                        ?: mine.keys().asSequence().map { Triple(it, it, getString(R.string.mine_unknown, it)) }.toList())
+                        ?: mine.keys().asSequence().map { Triple(it, it, getString(R.string.mine_unknown)) }.toList())
                 for (r in rows)
                     Log.i(TAG, "mine ${r.first}: ${r.third}")
                 // an empty status list is no screen: straight to the setup (user 2026-11-07)
@@ -1816,34 +1896,35 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /** the picked board's status (user 2026-11-26: no "online", nothing the row already says, no next check-in;
+     *  "maybe leave last checkin as well", "more important info to the bottom"): "Last check-in: 17:52",
+     *  "Last feed: 17:40" (or what failed), "Next feed: 22:00" */
     private fun line(j: JSONObject): String {
-        val name = j.getString("id")
         val seen = j.getLong("last_seen_s")
-        val ssid = j.optString("ssid")
-        val state = when {
-            j.getBoolean("online") -> getString(R.string.mine_online, name)
-            seen < 0 -> getString(R.string.mine_never, name)
-            seen < 60 -> getString(R.string.mine_offline_s, name, seen.toInt())
-            else -> getString(R.string.mine_offline, name, (seen / 60).toInt())
-        }
-        // its next check-in always said (user 2026-11-07): when a Wi-Fi change reaches it
-        val line = getString(R.string.mine_next, getString(R.string.mine_ssid, state, ssid.ifEmpty { getString(R.string.mine_ssid_unknown) }),
-                             checkinAt(j.optLong("next_checkin", 0)))
+        val zone = java.time.ZoneId.systemDefault()
+        val checkin = if (seen < 0) getString(R.string.mine_never)
+                      else getString(R.string.mine_checkin, feedAt(java.time.ZonedDateTime.now(zone).minusSeconds(seen)))
+        val last = j.optJSONObject("last_feed")?.let {
+            val at = feedAt(java.time.Instant.ofEpochSecond(it.optLong("at")).atZone(zone))
+            if (it.optString("result") == "ok") getString(R.string.mine_last_ok, at)
+            else getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
+        } ?: getString(R.string.mine_last_none)
         // the next feeding as the server works it out from the schedule (unix s, 0: none planned)
-        if (!j.has("next_feed"))
-            return line
         val feed = j.optLong("next_feed", 0)
-        return if (feed <= 0) getString(R.string.mine_no_feed, line)
-               else getString(R.string.mine_feed, line, feedAt(java.time.Instant.ofEpochSecond(feed).atZone(java.time.ZoneId.systemDefault())))
+        val next = if (feed <= 0) getString(R.string.mine_no_feed)
+                   else getString(R.string.mine_feed, feedAt(java.time.Instant.ofEpochSecond(feed).atZone(zone)))
+        return listOf(checkin, last, next).joinToString("\n")   // the most important last (user)
     }
 
-    /** a feeding's time in the phone's format: "17:00", "tomorrow 07:00", or with its date further out */
+    /** a feeding's time in the phone's format: "17:00", "tomorrow 07:00", "yesterday 22:00", or with its date
+     *  further away */
     private fun feedAt(at: java.time.ZonedDateTime): String {
         val ms = at.toInstant().toEpochMilli()
         val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(ms))
         return when (Schedule.dayOffset(at, java.time.ZonedDateTime.now(at.zone))) {
             0L -> time
             1L -> getString(R.string.feed_tomorrow, time)
+            -1L -> getString(R.string.feed_yesterday, time)
             else -> android.text.format.DateUtils.formatDateTime(this, ms, android.text.format.DateUtils.FORMAT_SHOW_TIME or
                 android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
         }
@@ -1851,18 +1932,112 @@ class MainActivity : Activity() {
 
     // ---------------- the alarm panel (DESIGN.md 11, tests/test125) ----------------
 
-    /** the picked board's open alarm on top of the Feeders screen, as the server has it (read with the list every
-     *  10 s: it goes when the server closes it, by an OK feeding, All clear or another phone) */
+    /** what is wrong with a board, the most important first (DESIGN.md 9.3): the server's open alarm by its reason
+     *  (switched off for its battery, out of food, stuck, a feeding never reported), else offline (not for a minute
+     *  after an action's answer for that board), else battery low;
+     *  null: nothing */
+    private fun problemOf(id: String): String? {
+        val a = alarms[id]
+        val fresh = note?.takeIf { it.first == id && SystemClock.elapsedRealtime() < it.third } != null
+        when (devState[id]) {                // the server's state machine decides (see devState)
+            "shutdown" -> return "shutdown"
+            "empty" -> return "empty"
+            "stuck" -> return "stuck"
+            "offline" -> return if (a == null && fresh) null else "offline"   // not over a fresh answer (below)
+            "battery_low" -> return "battery"
+            "ok", "new" -> return null
+        }
+        return when {
+            a != null -> when (a.first) {
+                "shutdown", "battery" -> "shutdown"
+                "empty" -> "empty"
+                "noreport" -> "offline"
+                else -> "stuck"
+            }
+            // not while the last action's answer for this board is fresh (a minute): just set up or its Wi-Fi changed,
+            // the server still counts it offline until its next check-in, and the tall card pushed the row and the
+            // answer off the screen (seen in test106 with a server that calls a board offline after 6 s, 2026-11-27)
+            (offlineSince[id] ?: 0) > 0 && note?.takeIf { it.first == id && SystemClock.elapsedRealtime() < it.third } == null -> "offline"
+            batteryLow[id] == true -> "battery"
+            else -> null
+        }
+    }
+
+    /** the picked board's problem card on top of the Feeders screen, as the server has it (read with the list every
+     *  10 s: it goes when the server's state does): a title, what happened, what to do, and the one thing to tap:
+     *  Retry / Feed now (one serving at its next check-in), Set up again (the setup screen, this board allowed);
+     *  Dismiss only where it means something (stuck, a feeding never reported). Out of food, switched off and battery
+     *  low stay until the feeder itself is fine again */
     private fun drawAlarm() {
         val panel = findViewById<View>(R.id.alarm_panel)
-        val a = alarms[selected]
-        panel.visibility = if (a == null) View.GONE else View.VISIBLE
-        if (a == null)
+        val kind = problemOf(selected)
+        panel.visibility = if (kind == null) View.GONE else View.VISIBLE
+        if (kind == null)
             return
-        findViewById<TextView>(R.id.alarm_title).text = getString(R.string.alarm_title, selected)
-        val at = if (a.second > 0) android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(a.second * 1000))
-                 else getString(R.string.checkin_unknown)
-        findViewById<TextView>(R.id.alarm_text).text = getString(R.string.alarm_panel_text, FeedAlarm.reason(this, a.first), at)
+        val a = alarms[selected]
+        val time = { s: Long -> if (s > 0) feedAt(java.time.Instant.ofEpochSecond(s).atZone(java.time.ZoneId.systemDefault()))
+                                else getString(R.string.checkin_unknown) }
+        val missed = missedFeeds[selected] ?: 0
+        val notGiven = a?.let { if (missed > 1) getString(R.string.problem_missed, missed, time(it.second))
+                                else getString(R.string.problem_missed_one, time(it.second)) }
+        val title: String; val text: String; val steps: Int; val primary: Int?; val dismiss: Boolean
+        when (kind) {
+            "shutdown" -> {
+                title = getString(R.string.shutdown_title, selected)
+                text = listOfNotNull(getString(if (a?.first == "battery") R.string.battery_feed_text else R.string.shutdown_text,
+                                               time(a?.second ?: 0)), notGiven.takeIf { missed > 0 }).joinToString(" ")
+                steps = R.string.shutdown_steps; primary = null; dismiss = false
+            }
+            "empty" -> {
+                title = getString(R.string.empty_title, selected)
+                text = notGiven.orEmpty()
+                steps = R.string.empty_steps; primary = R.string.feed_now; dismiss = false
+            }
+            "offline" -> {
+                title = getString(R.string.offline_card_title, selected)
+                val since = offlineSince[selected]?.takeIf { it > 0 } ?: (System.currentTimeMillis() / 1000 - 0)
+                text = listOfNotNull(getString(R.string.offline_since_text, if ((offlineSince[selected] ?: 0) > 0) time(since)
+                                                                            else getString(R.string.checkin_unknown)),
+                                     notGiven.takeIf { a != null }).joinToString(" ")
+                steps = R.string.offline_steps; primary = R.string.setup_again; dismiss = a != null
+            }
+            "battery" -> {
+                title = getString(R.string.battery_title, selected)
+                val mv = batteryMv[selected]
+                text = if (mv != null) getString(R.string.battery_low_text, BatteryIcon.percent(mv),
+                                                 String.format(java.util.Locale.US, "%.2f", mv / 1000.0))
+                       else getString(R.string.battery_low_unknown)
+                steps = R.string.battery_steps; primary = null; dismiss = false
+            }
+            else -> {
+                title = getString(R.string.stuck_title, selected)
+                text = listOfNotNull(FeedAlarm.reason(this, a?.first.orEmpty()), notGiven).joinToString(" ")
+                steps = R.string.stuck_steps; primary = R.string.retry; dismiss = true
+            }
+        }
+        Log.i(TAG, "problem $selected $kind")           // the tests read the card's kind
+        findViewById<TextView>(R.id.alarm_title).text = title
+        findViewById<TextView>(R.id.alarm_text).text = text
+        findViewById<TextView>(R.id.alarm_steps).setText(steps)
+        val first = findViewById<Button>(R.id.feed_again)
+        val second = findViewById<Button>(R.id.all_clear)
+        findViewById<View>(R.id.alarm_buttons).visibility = if (primary == null && !dismiss) View.GONE else View.VISIBLE
+        first.visibility = if (primary == null) View.GONE else View.VISIBLE
+        primary?.let { first.setText(it) }
+        // one asked feeding waits at most: Retry / Feed now off until the board took it
+        first.isEnabled = if (kind == "offline") may(selected, "setup") ?: true
+                          else !feedSending && (may(selected, "feed") ?: !feedWaits(selected))
+        second.visibility = if (may(selected, "dismiss") ?: dismiss) View.VISIBLE else View.GONE
+        second.setText(R.string.dismiss)
+        second.isEnabled = !feedSending
+    }
+
+    /** the offline card's Set up again: the setup screen (Bluetooth near the feeder, or the USB cable), this board
+     *  listed although it is one of mine */
+    private fun setupAgain(id: String) {
+        Log.i(TAG, "set up again $id")
+        resetup = id
+        openSetup(null)
     }
 
     /** Feed again (POST /v1/devices/<id>/feed-again): the board feeds at its next check-in, which the open alarm keeps
@@ -1870,6 +2045,8 @@ class MainActivity : Activity() {
      *  the server answered; no answer: said so, nothing shown as done */
     private fun alarmAction(id: String, again: Boolean) {
         mainStatus.busy(getString(R.string.busy_sending))
+        feedSending = true
+        feedNowButton.isEnabled = false
         findViewById<View>(R.id.feed_again).isEnabled = false
         findViewById<View>(R.id.all_clear).isEnabled = false
         Thread {
@@ -1889,8 +2066,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 Log.i(TAG, "${if (again) "feed again" else "all clear"} $id: $code")   // test125
                 mainStatus.busy(null)
-                findViewById<View>(R.id.feed_again).isEnabled = true
-                findViewById<View>(R.id.all_clear).isEnabled = true
+                feedSending = false
                 val text = when {
                     code != 200 -> getString(R.string.err_alarm_action)
                     again -> j?.optInt("within_s", -1)?.takeIf { it >= 0 }?.let { getString(R.string.feed_again_within, id, it) }
@@ -1898,13 +2074,133 @@ class MainActivity : Activity() {
                     else -> getString(R.string.all_clear_done, id, checkinAt(nextAt[id] ?: 0))
                 }
                 note = Triple(id, text, SystemClock.elapsedRealtime() + 60_000L)
-                if (code == 200 && !again)
-                    alarms.remove(id)            // closed on the server: the panel goes now, the list confirms it
+                if (code == 200) {
+                    // the server took the command: the card and the notification go at once, for Retry / Feed now as
+                    // for Dismiss (user 2026-11-27: "pressing retry should hide popup", "pressing dismiss also",
+                    // "same problem with feed now"); the server closed the alarm with it, the board gets the order at
+                    // its next contact and acknowledges with its report; a feeding that fails again is a new alarm
+                    alarms.remove(id)
+                    FeedAlarm.acknowledge(this, id)
+                    // the state after the command, from its answer: the card and the buttons at once, not at the
+                    // next refresh (tests/test135: the card stayed as "The feeding failed ()" until then)
+                    j?.optString("state")?.takeIf { it.isNotEmpty() }?.let { st ->
+                        devState[id] = st
+                        devActions[id] = j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
+                    }
+                }
                 shown = ""
                 render()
                 loadMine()
             }
         }.start()
+    }
+
+    // ---------------- Feed now and the History screen ----------------
+
+    private var feedSending = false      // a Feed now / Feed again / All clear on its way to the server
+
+    /** an asked feeding still waits for the board's check-in (the server's pending list) */
+    private fun feedWaits(id: String): Boolean {
+        val p = pend[id] ?: return false
+        return (0 until p.length()).any { p.getJSONObject(it).optString("kind") == "feed" }
+    }
+
+    /** Feed now: one serving at the board's next check-in, asked first (a tap by mistake would feed the cat); the
+     *  same request as the alarm panel's Feed again, shown in the pending list until the board took it */
+    private fun feedNow(id: String) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.feed_now_ask, id, checkinAt(nextAt[id] ?: 0)))
+            .setPositiveButton(R.string.feed_now_yes) { _, _ -> alarmAction(id, true) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** the picked board's latest feedings (GET /v1/devices/<id>/feeds), the newest first: read again every 10 s
+     *  while the screen is open, a failed read tries again by itself */
+    private fun openHistory(id: String) {
+        onStatus = false
+        ticker.removeCallbacksAndMessages(null)
+        stopScan()
+        stopUsb()
+        closeSchedule()
+        statusPanel.visibility = View.GONE
+        setupPanel.visibility = View.GONE
+        historyPanel.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.screen_title).text = getString(R.string.history_title, id)
+        Log.i(TAG, "screen history $id")
+        historyFor = id
+        historyShown = ""
+        historyList.removeAllViews()
+        historyStatus.error(false)
+        historyStatus.text.text = ""
+        historyStatus.busy(getString(R.string.history_loading))
+        readHistory()
+    }
+
+    private fun closeHistory() {
+        historian.removeCallbacksAndMessages(null)
+        historyFor = ""
+        historyPanel.visibility = View.GONE
+    }
+
+    private fun readHistory() {
+        val id = historyFor
+        if (id.isEmpty())
+            return
+        Thread {
+            val got = try {
+                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/feeds?n=30").openConnection() as HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 5000
+                val a = if (c.responseCode == 200) org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() }) else null
+                c.disconnect()
+                a?.let { (0 until it.length()).map { n -> it.getJSONObject(n) } }
+            } catch (e: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (historyFor != id)
+                    return@runOnUiThread                  // left meanwhile
+                historyStatus.busy(null)
+                Log.i(TAG, "history $id read: ${got?.size ?: -1}")
+                if (got == null) {
+                    if (historyShown.isEmpty()) {         // nothing to show yet: said so; else the list stays
+                        historyStatus.text.text = getString(R.string.history_load_failed)
+                        historyStatus.error(true)
+                    }
+                    historian.postDelayed({ readHistory() }, 3000L)
+                    return@runOnUiThread
+                }
+                drawHistory(got)
+                historian.postDelayed({ readHistory() }, TICK_MS / timeScale)
+            }
+        }.start()
+    }
+
+    /** one line per feeding: when it ran (the phone's time zone and format) and "Fed" or what failed (red) */
+    private fun drawHistory(feeds: List<JSONObject>) {
+        val now = feeds.joinToString("|") { "${it.optLong("at")},${it.optString("result")}" } + "|"
+        if (now == historyShown)
+            return
+        historyShown = now
+        historyStatus.error(false)
+        historyStatus.text.text = if (feeds.isEmpty()) getString(R.string.history_none)
+                                  else getString(R.string.history_shown, feeds.size)
+        historyList.removeAllViews()
+        val pad = (12 * resources.displayMetrics.density).toInt()
+        for (f in feeds) {
+            val ok = f.optString("result") == "ok"
+            val at = android.text.format.DateUtils.formatDateTime(this, f.optLong("at") * 1000,
+                android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_SHOW_DATE or
+                android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_ALL)
+            historyList.addView(TextView(this).apply {
+                text = "$at · ${if (ok) getString(R.string.history_ok) else FeedAlarm.reason(context, f.optString("result"))}"
+                textSize = 16f
+                setPadding(pad, pad / 2, pad, pad / 2)
+                if (!ok)
+                    setTextColor(0xFFC62828.toInt())
+            })
+        }
     }
 
     // ---------------- the Schedule screen (DESIGN.md 9.1, 11) ----------------
@@ -1917,6 +2213,7 @@ class MainActivity : Activity() {
         ticker.removeCallbacksAndMessages(null)
         stopScan()
         stopUsb()
+        closeHistory()
         statusPanel.visibility = View.GONE
         setupPanel.visibility = View.GONE
         schedulePanel.visibility = View.VISIBLE

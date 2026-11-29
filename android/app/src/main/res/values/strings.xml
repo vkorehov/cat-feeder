@@ -22,24 +22,21 @@
     <string name="nav_setup">Setup</string>
     <string name="help_server_sending">Sending the new network for %1$s to the Feeder server…</string>
     <string name="err_wifi_server">The Feeder server did not take the new network for %1$s. Check the phone\'s network, then try again.</string>
-    <string name="wifi_pending">%1$s takes \"%2$s\" at its next check-in (%3$s). If it cannot join it, it keeps its old network.</string>
+    <!-- the status notes on Feeders do not name the feeder: the picked row says which one (user 2026-11-27: "no need
+         to repeat same board id in status report, it is clear by selected radio already"); %1$s stays unused -->
+    <string name="wifi_pending">Takes \"%2$s\" at the next check-in (%3$s). If it cannot join it, it keeps its old network.</string>
     <string name="setup_change">Change Wi-Fi</string>
     <string name="delete">Delete</string>
     <string name="delete_ask">Remove %1$s from this phone? With no phone left it goes back to setup mode.</string>
     <string name="help_change">Enter the new Wi-Fi for %1$s. It switches at its next check-in (%2$s); if it cannot join the new network, it keeps its old one.</string>
     <string name="hidden_password">••••••••</string>
     <string name="err_password_retype">The Feeder keeps its password hidden (••••••••): type it to save this network again.</string>
-    <string name="mine_online">%1$s: online</string>
-    <string name="mine_offline">%1$s: offline, last seen %2$d min ago</string>
-    <string name="mine_offline_s">%1$s: offline, last seen %2$d s ago</string>
-    <string name="mine_never">%1$s: not seen yet</string>
-    <string name="mine_unknown">%1$s: status unknown (server not reached)</string>
-    <string name="mine_ssid">%1$s, Wi-Fi \"%2$s\"</string>
-    <string name="mine_next">%1$s · next check-in %2$s</string>
+    <string name="mine_never">Last check-in: none yet</string>
+    <string name="mine_checkin">Last check-in: %1$s</string>
+    <string name="mine_unknown">Status unknown: the Feeder server was not reached.</string>
     <string name="checkin_at">about %1$s</string>
     <string name="checkin_now">any moment now</string>
     <string name="checkin_unknown">not known yet</string>
-    <string name="mine_ssid_unknown">not reported yet</string>
     <string name="icon_wifi">present at the server over Wi-Fi</string>
     <string name="icon_bluetooth">in Bluetooth range</string>
     <string name="icon_signal">signal strength (long press: dBm)</string>
@@ -55,6 +52,7 @@
     <string name="pending_title">Waiting for the next check-in (%1$s):</string>
     <string name="pending_item">%1$d. %2$s, asked %3$s</string>
     <string name="pending_wifi">Change Wi-Fi to \"%1$s\"</string>
+    <string name="pending_feed">Feed one serving</string>
     <string name="pending_wifi_sent">Change Wi-Fi to \"%1$s\" (sent, its answer comes next)</string>
     <string name="busy_sending">Sending…</string>
     <string name="looking">Looking for Feeders nearby…</string>
@@ -72,8 +70,8 @@
     <string name="help_check_internet">Connected to the router. Checking that the internet can be reached…</string>
     <string name="help_done">Done. %1$s joined \"%2$s\" and stored it. Another one? Plug it in or bring it near.</string>
     <string name="help_done_unchecked">Saved without checking. %1$s stored \"%2$s\" and tries it at its next check-in.</string>
-    <string name="done_note">Done. %1$s joined \"%2$s\".</string>
-    <string name="done_unchecked_note">Saved without checking. %1$s stored \"%2$s\" and tries it at its next check-in.</string>
+    <string name="done_note">Done. Joined \"%2$s\".</string>
+    <string name="done_unchecked_note">Saved without checking. Stored \"%2$s\"; tried at the next check-in.</string>
 
     <!-- problems -->
     <string name="err_no_bluetooth">This phone has no Bluetooth, which the setup needs.</string>
@@ -137,29 +135,73 @@
     <string name="schedule_load_failed">No answer from the Feeder server. Trying again…</string>
     <string name="schedule_not_saved">Not saved: the Feeder server is not reachable. Check the phone\'s network, then tap Save again.</string>
     <string name="schedule_refused">Not saved: the Feeder server refused the schedule (answer %1$d).</string>
-    <string name="schedule_saved">Schedule saved. %1$s takes it at its next check-in (%2$s).</string>
-    <string name="mine_feed">%1$s · next feeding %2$s</string>
-    <string name="mine_no_feed">%1$s · no feeding planned</string>
+    <string name="schedule_saved">Schedule saved. Taken at the next check-in (%2$s).</string>
+    <string name="mine_feed">Next feed: %1$s</string>
+    <string name="mine_no_feed">Next feed: none planned</string>
     <string name="feed_tomorrow">tomorrow %1$s</string>
+    <string name="mine_last_ok">Last feed: %1$s</string>
+    <string name="mine_last_failed">Last feed: %1$s failed. %2$s</string>
+    <string name="mine_last_none">Last feed: none yet</string>
+    <string name="feed_yesterday">yesterday %1$s</string>
+
+    <!-- Feed now (the action row) and the History screen (the three dots) -->
+    <string name="feed_now">Feed now</string>
+    <string name="feed_now_ask">Feed one serving from %1$s? It feeds at its next check-in (%2$s).</string>
+    <string name="feed_now_yes">Feed</string>
+    <string name="history">History</string>
+    <string name="history_title">Feedings of %1$s</string>
+    <string name="history_loading">Loading the feedings…</string>
+    <string name="history_none">No feeding reported yet.</string>
+    <string name="history_load_failed">No answer from the Feeder server. Trying again…</string>
+    <string name="history_ok">Fed</string>
+    <string name="history_shown">The latest %1$d feedings, the newest first.</string>
 
     <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->
     <string name="alarm_channel">Feeding alarms</string>
     <string name="alarm_channel_about">A feeding failed: full screen and alarm sound, also in silent mode</string>
     <string name="alarm_title">Feeding failed — Feeder %1$s</string>
+    <!-- the five failure cases (DESIGN.md 9.3, APP.txt 7): the alarm's and the problem card's title, what happened, what to do -->
+    <string name="stuck_title">Feeder stuck — %1$s</string>
+    <string name="empty_title">Out of food — %1$s</string>
+    <string name="offline_card_title">Feeder offline — %1$s</string>
+    <string name="shutdown_title">Feeder switched off: battery empty — %1$s</string>
+    <string name="battery_title">Battery low — %1$s</string>
+    <string name="problem_missed_one">The feeding at %1$s was not given.</string>
+    <string name="problem_missed">%1$d feedings in a row were not given, the last at %2$s.</string>
+    <string name="stuck_steps">1. Take the food container off and tip the granules out.\n2. Clear granules and crumbs jammed between the two discs and in the outlet.\n3. Put the container back and tap Retry: the feeder finds its home position and feeds one serving.</string>
+    <string name="empty_steps">1. Fill the food container.\n2. Tap Feed now.\nUntil then the feeder tries again at every feeding time and tells you each time.</string>
+    <string name="offline_since_text">No check-in since %1$s. It may still feed by itself: without the server it gives one serving every 7 hours.</string>
+    <string name="offline_steps">1. Check that the Wi-Fi router is on and the feeder is in its range.\n2. Wi-Fi name or password changed? Bring the phone to the feeder, or plug the feeder into the phone with a USB-C cable, and tap Set up again.\n3. No light on the feeder at all: charge it with a USB-C charger.</string>
+    <string name="shutdown_text">It switched itself off at %1$s to protect the battery. It does not feed until it is charged.</string>
+    <string name="battery_feed_text">The battery was too low to turn the motor at %1$s. It does not feed until it is charged.</string>
+    <string name="shutdown_steps">1. Plug a USB-C charger (any phone charger) into the feeder.\n2. It starts by itself and shows here again within a minute.\n3. Tap Feed now then, if a feeding was missed.\nA full charge takes about 1.5 hours.</string>
+    <string name="battery_low_text">%1$d %% left (%2$s V). It switches itself off when the battery gets too low to turn the motor; you are told again with every serving until it is charged.</string>
+    <string name="battery_low_unknown">The battery is low. It switches itself off when the battery gets too low to turn the motor; you are told again with every serving until it is charged.</string>
+    <string name="battery_steps">Plug a USB-C charger (any phone charger) into the feeder. It keeps feeding while it charges; a full charge takes about 1.5 hours.</string>
+    <string name="retry">Retry</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="setup_again">Set up again</string>
+    <string name="icon_problem">needs attention</string>
+    <string name="battery_channel">Feeder battery</string>
+    <string name="battery_note_title">Feeder %1$s: battery low</string>
+    <string name="battery_note_text">%1$d %% left. Plug in a USB-C charger: it switches itself off when the battery is empty.</string>
+    <string name="battery_note_text_unknown">Plug in a USB-C charger: it switches itself off when the battery is empty.</string>
+    <string name="alarm_why_shutdown">It switched itself off: the battery is empty. Charge it with a USB-C charger.</string>
     <string name="alarm_why_stall">The motor stalled.</string>
     <string name="alarm_why_home">The disc did not get back to its home position.</string>
     <string name="alarm_why_empty">Out of food.</string>
     <string name="alarm_why_battery">The battery is too low to run the motor.</string>
     <string name="alarm_why_nofood">Nothing dropped: the chamber did not empty.</string>
+    <string name="alarm_why_reset">The feeder restarted during the feeding.</string>
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>
     <string name="alarm_panel_text">%1$s The feeding at %2$s.</string>
     <string name="alert_ack">I see it</string>
     <string name="feed_again">Feed again</string>
     <string name="all_clear">All clear</string>
-    <string name="feed_again_within">%1$s feeds at its next check-in (within %2$d s).</string>
-    <string name="feed_again_at">%1$s feeds at its next check-in (%2$s).</string>
-    <string name="all_clear_done">All clear. %1$s is back to its normal check-ins (next %2$s).</string>
+    <string name="feed_again_within">Feeds at the next check-in (within %2$d s).</string>
+    <string name="feed_again_at">Feeds at the next check-in (%2$s).</string>
+    <string name="all_clear_done">All clear. Back to the normal check-ins (next %2$s).</string>
     <string name="err_alarm_action">The Feeder server could not be reached. Check the phone\'s internet and try again.</string>
     <string name="err_notify_permission">Feeding alarms need notifications.</string>
     <string name="notify_off">Feeding alarms are off: notifications are not allowed.</string>

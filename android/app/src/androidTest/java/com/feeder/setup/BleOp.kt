@@ -417,7 +417,7 @@ class BleOp {
                     // done: the Feeders screen (saved), or Save back on with a new text (not saved)
                     val until = SystemClock.elapsedRealtime() + 20000
                     while (SystemClock.elapsedRealtime() < until) {
-                        if (safe(false) { ui.findObject(By.res(pkg, "change_wifi")) != null })
+                        if (safe(false) { ui.findObject(By.res(pkg, "feed_now")) != null })
                             break
                         val save = safe(null) { ui.findObject(By.res(pkg, "schedule_save")) }
                         val text = safe("") { ui.findObject(By.res(pkg, "status_text"))?.text ?: "" }
@@ -464,10 +464,10 @@ class BleOp {
         /* two screens (2026-11-07): Feeders (status, no search) and Feeder setup (new devices only, it keeps looking);
          * with boards the app opens on the status screen: the three-lines menu's Setup opens the setup screen */
         val shown = SystemClock.elapsedRealtime() + 5000
-        while (SystemClock.elapsedRealtime() < shown && safe(null) { ui.findObject(By.res(pkg, "change_wifi")) } == null &&
+        while (SystemClock.elapsedRealtime() < shown && safe(null) { ui.findObject(By.res(pkg, "feed_now")) } == null &&
                safe(null) { ui.findObject(By.res(pkg, "send")) } == null)
             SystemClock.sleep(100)
-        if (safe(null) { ui.findObject(By.res(pkg, "change_wifi")) } != null) {
+        if (safe(null) { ui.findObject(By.res(pkg, "feed_now")) } != null) {
             out.put("status_screen", true)
             for (attempt in 1..3) {
                 safe(Unit) { ui.findObject(By.res(pkg, "nav_menu"))?.click() }

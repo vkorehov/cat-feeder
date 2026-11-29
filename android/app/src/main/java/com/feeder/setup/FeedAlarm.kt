@@ -81,9 +81,20 @@ object FeedAlarm {
         "empty" -> context.getString(R.string.alarm_why_empty)
         "battery" -> context.getString(R.string.alarm_why_battery)
         "nofood" -> context.getString(R.string.alarm_why_nofood)
+        "reset" -> context.getString(R.string.alarm_why_reset)
         "noreport" -> context.getString(R.string.alarm_why_noreport)
+        "shutdown" -> context.getString(R.string.alarm_why_shutdown)
         else -> context.getString(R.string.alarm_why_other, reason)
     }
+
+    /** the alarm's and the problem card's title for a reason: stuck, out of food, switched off, offline */
+    fun title(context: Context, reason: String, id: String): String = context.getString(when (reason) {
+        "stall", "home", "nofood" -> R.string.stuck_title
+        "empty" -> R.string.empty_title
+        "battery", "shutdown" -> R.string.shutdown_title
+        "noreport" -> R.string.offline_card_title
+        else -> R.string.alarm_title
+    }, id)
 
     /** the alarm for one board from the server's message `{"type":"feed_failed","id","reason","at"}`: which feeder,
      *  what failed, when */
@@ -91,7 +102,7 @@ object FeedAlarm {
         val id = data["id"] ?: "?"
         val at = data["at"]?.toLongOrNull()?.let { it * 1000 } ?: System.currentTimeMillis()
         val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
-        val title = context.getString(R.string.alarm_title, id)
+        val title = title(context, data["reason"].orEmpty(), id)
         val text = listOf(reason(context, data["reason"].orEmpty()), time).joinToString("\n")
         channel(context)
         val open = Intent(context, AlertActivity::class.java).apply {
@@ -145,7 +156,7 @@ object FeedAlarm {
                 context.sendBroadcast(Intent(ACTION_CLOSE).setPackage(context.packageName))
                 return
             }
-            PushService.handle(context, listOf("type", "id", "reason", "at", "since")
+            PushService.handle(context, listOf("type", "id", "reason", "at", "since", "mv")
                 .mapNotNull { k -> intent.getStringExtra(k)?.let { k to it } }.toMap() +
                 ("type" to (intent.getStringExtra("type") ?: "feed_failed")))
         }

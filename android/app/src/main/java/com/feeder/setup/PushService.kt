@@ -29,13 +29,16 @@ class PushService : FirebaseMessagingService() {
     companion object {
         const val TAG = "FeederPush"
         const val PRESENCE_CHANNEL = "presence"
+        const val BATTERY_CHANNEL = "battery"
         const val EXTRA_BOARD = "board"         // MainActivity: this board picked on the Feeders screen
+        const val EXTRA_OFFLINE = "offline"     // on a presence notice: it says "is offline" (MainActivity takes only that one back)
 
         /** one message, from FCM or the bench's trigger */
         fun handle(context: Context, data: Map<String, String>) {
             Log.i(TAG, "push ${data["type"]} ${data["id"]} ${data["reason"].orEmpty()}")
             when (data["type"]) {
                 "feed_failed" -> FeedAlarm.show(context, data)
+                "battery_low" -> batteryLow(context, data["id"].orEmpty(), data["mv"]?.toIntOrNull() ?: -1)
                 "offline", "online" -> presence(context, data["type"] == "online", data["id"].orEmpty(),
                                                 data["since"]?.toLongOrNull() ?: 0)
             }
@@ -79,6 +82,30 @@ class PushService : FirebaseMessagingService() {
             }.start()
         }
 
+        /** the battery low on the cell (the server: once, and again with each serving until it charges): a normal
+         *  high-priority notification, one per feeder; a tap opens the Feeders screen with that feeder picked, where
+         *  the card says how to charge it */
+        fun batteryLow(context: Context, id: String, mv: Int) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(BATTERY_CHANNEL, context.getString(R.string.battery_channel),
+                                                             NotificationManager.IMPORTANCE_HIGH))
+            val open = android.app.PendingIntent.getActivity(context, ("battery$id").hashCode(),
+                android.content.Intent(context, MainActivity::class.java).putExtra(EXTRA_BOARD, id)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val text = if (mv >= 0) context.getString(R.string.battery_note_text, BatteryIcon.percent(mv))
+                       else context.getString(R.string.battery_note_text_unknown)
+            nm.notify(("battery$id").hashCode(), Notification.Builder(context, BATTERY_CHANNEL)
+                .setSmallIcon(R.drawable.ic_alert)
+                .setContentTitle(context.getString(R.string.battery_note_title, id))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build())
+            Log.i(TAG, "battery low $id $mv mV")
+        }
+
         /** a feeder silent past its check-in, or back: a normal notification (no alarm screen, no alarm sound), one per
          *  feeder (online replaces offline); a tap opens the Feeders screen with that feeder picked */
         fun presence(context: Context, online: Boolean, id: String, since: Long) {
@@ -97,6 +124,7 @@ class PushService : FirebaseMessagingService() {
                 .setContentText(context.getString(if (online) R.string.online_text else R.string.offline_text, time))
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                .addExtras(android.os.Bundle().apply { putBoolean(EXTRA_OFFLINE, !online) })
                 .build())
             Log.i(TAG, "presence $id ${if (online) "online" else "offline"} since $since")
         }
