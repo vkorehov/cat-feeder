@@ -1,0 +1,244 @@
+FREQ.txt - the feeder's noise as a resonance problem: everything studied and changed, 2026-11-28 .. 29
+
+Files: mechanical/study/ (scripts cwlib.py, cwrun.py, holder_run.py, asm_run.py, shake_plot.py, deck_plan.py; curves
+shake_deck_*.csv; graph shake_response.png; mode animations sw_deck_base_mode*.gif (the base as it was) and
+sw_deck_v1_review_mode*.gif (the form printed); plan deck_ribs_plan.png (deck_plan.py)). Pictures of the forms in
+between (wall screw holes in the lower part, low honeycomb, the first honeycomb) were deleted on 2026-11-29. Built parts and logs are on
+the PC only: C:\hw\feeder_try\study (version 2 decks), C:\hw\feeder_try\v1 (version 1 base, assembly),
+C:\hw\feeder_try\holder. The repo's .SLDPRT files are still the old printed parts.
+
+WHY
+The feeder is loud while the stepper runs at 184 full steps/s. Knock test by microphone on the assembled feeder
+(2026-11-28): the base beside the motor rings 30-250 ms (tones 167, 233, 358, 425, 467 Hz); the middle gear and its
+trapezoid holder die out in 7-15 ms. So the base is the sounding board. The user's limits: no half steps, no loss
+of torque, the speed stays 184 steps/s, no hand pressing on the gear.
+
+WHAT WAS DONE, IN ORDER
+ 1. Open-source solver on Linux (modal_fem.py, modes.txt), then SolidWorks Simulation (trusted more by the user);
+    the two agree within 0.7 %. The first comparison was between two different designs by mistake (DETAIL 1, WRONG).
+ 2. A fair rule: every variant built from the same script by switches, held on the chamber's cylinders only, one
+    body, the same mesh. Compared by frequency, by static push and by shaking (1 N at the motor's seat, 50-700 Hz).
+ 3. Changes to the base, each measured: root ribs from the chamber, the bearing block run on to the motor, a second
+    wall beside the motor with ties, edge and inner ribs, webs to the vibrator's ring, then a honeycomb of thin walls
+    (1.2 mm, 14 mm cells, 8 mm high) over the whole base with every cell closed, the vibrator ring's gap closed.
+    Tried and dropped: a solid honeycomb field (lowered the first mode), two ribs on the tongue (no effect), the
+    bearing block as walls (its third mode landed 15 Hz above twice the step rate).
+ 4. The same design ported to version 1 (the feeder on the bench) and checked in the V1 assembly with the real
+    boards; two rib ends lowered under the controller board's corners.
+ 5. Review by the user in SolidWorks, 2026-11-29 (DETAIL 2): the base's wall screw holes and every cut made for
+    their screwdriver removed, the vibrator's ring raised to the honeycomb, an ugly rib end removed, stray beam
+    holes through the ribs closed, one 3 mm screwdriver hole to the -Z sensor board's screw.
+ 6. The base printed in that form: catfeeder_v1_mid_lower_honeycomb_abs.gcode, started 2026-11-29, 14 h 39 min,
+    76.0 g, the proven ABS presets.
+ 7. The trapezoid holder studied (DETAIL 3): already 10-25 times stiffer than the base in the gears' plane; walls
+    between its leg pairs added to the design all the same, not printed.
+ 8. The stepper weighed by the user: 103 g (MOTOR_G in both scripts). The drive as an assembly (base + stepper +
+    pinion + middle gear on its bearings + holder) studied with that weight: FINAL STUDY below.
+
+THE NUMBERS THAT COUNT (held at the chamber; ABS 2.0 GPa; 2 % damping ASSUMED for the shaken values)
+                                   base as it was   honeycomb base before the review (version 2)
+  modes 1-3, Hz                    145  167  277    218  276  415
+  static push at the seat, um/N    16.3             6.1
+  highest peak seat/corner/tongue  154 / 476 / 449  67 / 193 / 141   um/N
+  at 184 Hz seat/corner/tongue     22.6 / 71 / 74   12.4 / 21 / 4.1
+  at 368 Hz seat/corner/tongue     6.6 / 2.7 / 1.7  6.6 / 18 / 18    (worse: between the new 276 and 415 Hz modes)
+The resonances are moved up and lowered, not removed.
+
+FINAL STUDY (2026-11-29): the base as printed, and the drive as an assembly
+  RUNNING - results are written here when the runs end.
+
+OPEN
+- Nothing is measured on a printed honeycomb base yet: knock test and speed sweep by microphone when the print is done.
+- Damping of printed ABS is assumed (2 %): the peaks' heights scale with it, the comparison between designs does not.
+- Not modelled anywhere: the upper half screwed on, wires, the controller board and the battery on the tongue.
+
+DETAIL 1: THE BASE (mid_lower), studies of 2026-11-28
+
+Why: the deck rings like a sounding board under the stepper (knock test by microphone on the assembled feeder: the
+deck beside the motor rings 30-250 ms, tones 167, 233, 358, 425, 467 Hz; the holder and the middle gear die out in
+7-15 ms). TODO.txt, DESIGN.md 10.
+
+Set-up: SolidWorks 34.4.1 (2026), Simulation add-in, study type Frequency, solid mesh 4.078 mm (tolerance 0.204,
+blended curvature-based, high quality), ABS from the SolidWorks library (E 2.0e9 Pa, Poisson 0.394, 1020 kg/m3),
+NO fixtures (the bare part free in the air: the first 6 modes are rigid-body, 0 Hz), 16 modes asked.
+The licence: the frequency solve was refused (RunAnalysis 22, authorization failed) until the licence order was
+changed in the SolidNetWork License Manager client AND Apply pressed (user); a static study was never refused.
+
+RESULT (the comparison that counts), 2026-11-28 evening: the SAME current design built five ways from build_feeder.py
+(switches NEW_RIBS, ROOT_RIBS, HONEYCOMB), held on the chamber's cylinders only (the bore R 23.2 and the wall's
+outside R 26.2: 9 faces, the same on every variant; cwrun.py fixed_study(cyl=True)), mesh 4.078 mm, 10 modes.
+Logs on the PC, C:\hw\feeder_try\study\cyl.log and hexrim3.log.
+
+  mode   deck as     + root ribs A B C,    + edge rib, inner    + honeycomb over the     the same, every cell
+         it was      block to the motor,   rib, ring webs       whole deck, cut cells    closed (rim + frames)
+                     second wall + ties                         left open
+         deck_base   deck_root             deck_root_ribs       deck_hexall              deck_hexrim = the design
+   1      144.7       203.9 (+41 %)         196.6 (+36 %)        209.6 (+45 %)            217.5 (+50 %)
+   2      167.5       219.1                 227.0                249.4                    269.3 (+61 %)
+   3      276.6       363.5                 376.6                400.3                    412.8 (+49 %)
+   4      498.2       555.1                 617.0                639.1                    654.2 (+31 %)
+   5      813.6       838.9                 867.1                866.5                    875.5
+   6      866.2       920.0                 1058.5               1105.7                   1105.6
+   weight (ABS 1.04)                        108.7 g              114.1 g                  116.5 g
+
+- Mode 1 of the deck as it was is the whole deck beyond the chamber swinging on the chamber like a diving board
+  (the plate's movement 0 round the chamber, largest at the far motor-side corner). Stiffness at the root is what
+  raises it: the root ribs alone +41 %.
+- The edge and inner ribs, far out, lower mode 1 a little again (204 -> 197 Hz: mass out there) and raise modes 2..6.
+- The honeycomb in its first form (a solid field with 11 small pockets beside the vibrator, 7.5 mm cells, 1.6 walls,
+  to the vibrator ring's height) LOWERED mode 1 (the earlier table: 136 -> 121 Hz; with the root ribs 205 -> 186 Hz,
+  root.log, held by the older rule): much plastic far out. The user: "i meant to put honeycomb across whole board",
+  "you are wasting too much plastic, honeycomb should be just thick lines", "honeycomb to be same level as bearing
+  holder for middle gear". As thin walls (1.2 mm, 14 mm cells, 8 mm high) over the whole deck it RAISES every mode:
+  mode 1 197 -> 210 Hz for 5.4 g; with every cell closed by a wall along the deck's outline and round each
+  kept-free place 218 Hz for 2.4 g more.
+- No honeycomb under the controller board and on the tongue (the board's lower face is 6.7 over the deck, its parts
+  and plugs face the deck), on the motor's seat, inside the chamber, under the sensor boards, round the coupling.
+- The knock test's deck tones on the assembled feeder (167, 233, 358 Hz) lie in the range of the old deck's modes
+  (145, 168, 277 Hz); not a match claimed: the real deck is screwed to the upper half and carries the stepper.
+- The vibrator ring's wire gap was closed after these runs (user: "close vibration motor gap"; the honeycomb's cut
+  for the wires went with it): deck_final, 116.6 g, one body: 217.6 / 276.1 / 414.6 / 658.7 / 875.4 / 1106.4 Hz.
+- The stepper's mass and the upper half screwed on are not in these part studies (the stepper: see the drive's
+  assembly study at the top); the base in its reviewed form is printing since 2026-11-29.
+
+MAGNITUDE (user 2026-11-28: "dont compare just freq. compare magnitude"). The same fixture (the chamber's cylinders),
+1 N along the deck's normal on one small face at the motor's seat (the 2 x 4 mm flat of the motor's pilot slot on the
+chamber side); cwrun.py push_study / shake_study, graph shake_response.png (shake_plot.py, curves shake_deck_*.csv).
+
+Static push, movement at the motor's seat (mean of the deck's nodes within 14 mm of the motor's axis) / largest
+anywhere (the back rib's top at the motor-side ear, X -35 Z -110):
+  deck as it was      16.3 / 26.6 um per N
+  + root ribs etc.     8.9 / 15.1
+  + edge, inner ribs   8.1 / 13.8
+  + honeycomb, closed  6.1 / 10.2     (deck_final, gap closed: 6.1 / 10.1)      2.7 times stiffer than it was
+
+Shaken (SolidWorks harmonic study, 50..700 Hz, 12 modes, Rayleigh damping set for 2 % at 150 and 400 Hz: the damping
+of printed ABS is ASSUMED, the peaks' heights scale with 1 / damping, the comparison between decks does not):
+                          at 50 Hz    peaks, um per N at Hz
+  motor's seat   was        16.2      154 at 145, 114 at 167.5, 104 at 277
+                 final       5.3       67 at 218,  20 at 276,    44 at 415
+  far corner     was        18.7      476 at 145, 169 at 169,   212 at 277, 13 at 498
+  (X 80, Z -95)  final       4.3      193 at 218,  65 at 415
+  tongue's end   was         4.2      236 at 145, 449 at 167,   108 at 277
+  (X 98, Z 0)    final       2.3       22 at 220, 141 at 276,    48 at 413
+- Below its first resonance the final deck moves 3..4 times less; its highest peak is 2.3 (seat), 2.5 (corner) and
+  3.2 (tongue) times lower than the old deck's highest.
+- The resonances are moved up and lowered, not removed: the old deck's were at 145, 167 and 277 Hz, the final
+  deck's are at 218, 276 and 415 Hz. Between 200 and 230 Hz and from about 330 Hz up the final deck moves MORE than
+  the old one at the same frequency (its peaks stand there). The 276 Hz mode of the tongue is not lowered at the
+  tongue's end (141 against 108): the tongue under the board has no honeycomb.
+- The drive at 184 full steps/s pushes at 184 Hz and its multiples (368, 552). Read off the curves (interpolated
+  between SolidWorks' points, sparse there; not measured on a feeder), um per N, was -> final:
+    184 Hz   seat 22.6 -> 12.4    corner 71 -> 21     tongue 74 -> 4.1     (34 Hz under the new first resonance)
+    368 Hz   seat  6.6 ->  6.6    corner 2.7 -> 18    tongue 1.7 -> 18     (WORSE: between the new 276 and 415 Hz modes)
+    552 Hz   seat  1.0 ->  2.7    corner 1.7 -> 1.5   tongue 2.3 -> 0.6
+  So the stiffer deck is quieter at the step rate itself and louder at its second multiple; which of the two the ear
+  gets depends on how strong the motor's push is at each, which only a recording on a printed deck tells.
+- The in-between decks, highest peak at the seat / corner / tongue, um per N: root ribs alone 133 / 333 / 229
+  (at 204, 204, 219 Hz), + edge and inner ribs 96 / 259 / 219 (197, 197, 227 Hz), + honeycomb 67 / 193 / 141.
+- The bearing block as walls (user: "maybe remove that solid plastic, where middle gear bearing is, it is waste of
+  material? can we also just honeycomb?"): only the bearing's square seat solid, round it honeycomb and three walls
+  (deck_seat, SOLID_BLOCK = False): 111.1 g against 116.6 g; 220.9 / 275.3 / 383.1 / 643.0 Hz; static push 6.4 / 10.9
+  um per N (6.1 / 10.1 solid). Shaken: seat 46 at 221 Hz, 24 at 275, 62 at 383; corner 166 at 221, 72 at 383;
+  tongue 150 at 275, 64 at 382. At the drive's frequencies, solid -> walls: 184 Hz seat 12.4 -> 10.9, corner 21 ->
+  17, tongue 4.1 -> 4.4; 368 Hz seat 6.6 -> 27, corner 18 -> 37, tongue 18 -> 35. The third mode comes down from 415
+  to 383 Hz, 15 Hz above twice the step rate. NOT taken: the block stays solid (5.5 g).
+- SolidWorks puts its frequency points close round each mode and few between: the straight stretches between the
+  peaks in the graph are interpolation.
+
+The first table (kept: its conclusions led to the root ribs), held by the older rule "every face within 26.5 mm of
+the pipe axis standing 5 mm or taller" (18 faces; three_decks_bore_fixed.log). That rule also takes the ends of ribs
+and walls that reach the chamber (20 faces with the root ribs, 30 with the honeycomb), so it must not be used to
+compare those; the numbers above are all on the cylinders alone (deck_base 145.5 -> 144.7 Hz by the rule's change).
+
+  mode   no new ribs   edge + inner rib + ring webs   + honeycomb field (first form)
+   1       145.5            136.1  (-6 %)                121.4  (-17 %)
+   2       167.8            173.6  (+3 %)                190.4  (+13 %)
+   3       276.9            289.2  (+4 %)                316.1  (+14 %)
+   4       498.7            573.7  (+15 %)               597.2  (+20 %)
+
+VERSION 1 (the feeder on the bench, V1 boards; user 2026-11-28: "shutdown pc once found best design and assaemble
+check it with V1 boards"). The same ribs, honeycomb, closed vibrator ring and solid bearing block ported into
+mechanical/v1_gear2/build_feeder_v1.py (the definitions, checks and build lines taken over from build_feeder.py; the
+script's checks pass). mid_lower built from it in SolidWorks: one body, 115.6 g ABS. Assembly of the 35 V1 parts
+with the real boards (pcb_real, sensor_emitter, sensor_receiver, usb_plug, ntc; v1_gear2/assemble.py), interference
+check 2026-11-29:
+- first run: the new base into the controller board at two corners: rib C's end (it stood to the board's UPPER face,
+  3.6 mm3) and the inner rib's low end (the V1 board's underside is 0.6 below the vibrator ring's top, 1.3 mm3).
+  Both ends lowered to the board's underside (ROOT_C_H = PCB_POST_H, INNER_RIB_LOW_H) in both scripts, a check added.
+- second run: clean but for the two touches known before this work (USB plug in its receptacle 24.0 mm3, board /
+  battery tray 0.012 mm3).
+Not in the model, so not checked: wires (the motor's, the vibrator's over its ring, the plugs' over the 8 mm
+honeycomb). The frequency / push / shake studies were run on the version 2 deck before rib C was lowered by 1.6 mm
+at its end; not rerun. Files on the PC only: C:\hw\feeder_try\v1 (mid_lower.SLDPRT, feeder_v1_gear2.SLDASM); the
+repo's v1_gear2/mid_lower.SLDPRT is still the printed part.
+
+DETAIL 2: AFTER THE REVIEW (user 2026-11-29, both scripts; the studies of this form are at the top, every number
+in DETAIL 1 is the form before):
+- the lower part's two wall screw holes are gone ("remove bottom base assembly holes, and remove all extra cuts you
+  did for them"): root ribs A and B full height all along (they were ring height where the screwdriver crossed), the
+  honeycomb no longer lowered in two strips, the inner rib full height up to 1 mm outside the stop arm's sweep
+  (Z -25.0 in V1; it was low from Z -41.5). The feeder hangs on the upper part's two wall screws.
+- the vibration motor's ring and its two webs as high as the honeycomb, 8 mm ("bring vibration motor rib to be same
+  height as honeycomb"); the motor is 6.3 high, so its wires leave over a rim 1.7 above it.
+- root rib B ends in the motor's second wall: its last 10 mm, slanting full height through the cell between the
+  motor's two walls to the idler's block, removed (marked by the user with a sketch in the assembly: "it looks ugly").
+- the sensors' beam holes (V1: two of 3.2 mm at X 0; V2: the apertures) were cut through all along Z and so also
+  through every rib and wall crossing their line further out ("round holes in ribs"): now blind, from the bore to
+  the sensor board's face, each side. Every study above was run on parts WITH those stray holes.
+- instead, a 3 mm round hole along Z on each sensor board screw's own axis (the lower part's two screws), from the
+  board's back outwards: +Z nothing to cut (that board's honeycomb-free place runs out to the deck's edge), -Z
+  through the honeycomb and every wall in the line, both sides of the motor, out of the deck's -Z end ("you did not
+  cut rib after motor"); the motor's body stands in that line, so the lane is clear only with the motor out; the
+  part's last feature ("put thin screwdriver cut instead, 3mm", "holes only",
+  "make it last cut during modelling").
+
+WRONG, kept so nobody repeats it:
+- "as printed 260 Hz -> ribs 225 Hz, modes 2..6 +7..+42 %" (free-free): the "as printed" part was the repo's
+  mid_lower.SLDPRT of 2026-11-20, an OLDER design (67 g against 98 g, no plate under the moved motor), not the
+  current design without ribs. Its free-free modes: 259.7 274.8 346.7 559.1 824.0 859.4 1127.2 1288.4 1392.2 1542.3;
+  the current design with the first ribs, free-free: 224.5 336.8 491.1 629.1 880.9 980.7 1139.1 1398.5 1477.7 1608.0.
+  The open-source run (modes.txt, modal_fem.py) has the same two files and the same flaw; it agrees with
+  SolidWorks within 0.7 %, so the solvers are right and the comparison was not.
+- "held at the parting face": SolidWorks makes ONE face of the chamber's top, the flange, the motor walls' tops and a
+  new rib's top; holding it held the ribs themselves (175 Hz without ribs, 357 Hz with: not a result).
+- RunAnalysis 19 on the first closed-cell build: the cut that trims the grid outside the deck reached 2 mm beyond
+  the grid's box and two frames 2.2 mm: a 0.2 mm strip of each stayed as a loose body (0.10 g and 0.05 g, three
+  bodies in the part). Count the bodies before a study.
+- Two ribs on the tongue, placed on a reading of a picture ("the tongue flaps"), changed nothing (224.5 -> 220.1 Hz
+  free-free) and were taken out; the free part's first mode is a twist (saddle) of the whole plate.
+
+Animations of the decks (the old one held inside the chamber) (12 frames, deformation scale 0.002, red = moves most; frames
+made by stepping the plot's user-defined deformation scale through a sine and saving the view, the API has no
+animation export): sw_deck_base_mode1_146Hz.gif .. mode3 (the base as it was) and, held on the cylinders,
+sw_deck_v1_review_mode1_253Hz.gif, mode2_284Hz, mode3_442Hz (the form printed); plan deck_ribs_plan.png. The
+animations and pictures of the rib trial, the honeycomb's first form and the honeycomb before the review, and the
+free-free animations of the wrong comparison, were deleted (2026-11-29: they showed forms that no longer exist).
+
+API calls that work (solidworks-mcp run_python; helper mechanical/study/cwlib.py, more in mechanical/study/study.txt):
+  st.CreateMesh(0, 4.078, 0.204); get(st, "RunAnalysis") -> 0; res = get(st, "Results")
+  res.GetResonantFrequencies(err) -> per mode [number, rad/s, Hz, period]
+  p = res.GetPlot("Amplitude7", err) (mode 7 = the first elastic one); p.ShowDeformedPlot(True, 2, scale, True);
+  get(p, "ActivatePlot"); model.GraphicsRedraw2(); model.SaveBMP(path, w, h)   (re-activate after every scale)
+  mesh.GetNodes -> [id, x, y, z] in m; res.GetTranslationalDisplacement(mode, Nothing, 0, err) -> [id, ux, uy, uz, ures]
+
+DETAIL 3: THE MIDDLE GEAR'S HOLDER (idler_holder, the trapezoid plate on four legs; user 2026-11-29: "i have feeling similar
+honeycomb need to be alied to support trapezoidal support. can you perform study of it and apply simihar rigidity
+fixes?"). Script study/holder_run.py; ABS, mesh 2.5 mm; 1 N on the bearing pocket's wall; on the PC C:\hw\feeder_try\holder.
+                                        as it is (37.6 g)    + full-height walls between each leg pair (45.2 g)
+held on the four screw pilots' walls:
+  modes 1-4, Hz                         612 1150 1475 1920   710 1193 1610 2419
+  pocket moves, um/N: X / Z / Y (bolt)  0.23 / 0.37 / 5.17   0.18 / 0.29 / 4.15
+held on the four legs' end faces (as it is only): 594 1126 1134 1266 Hz; 0.55 / 0.65 / 5.42 um/N.
+- Mode 1 is the plate bouncing along the bolt (Y), largest at the middle of the long -Z edge; the gears' forces lie
+  in the plate's plane (X, Z), where the holder gives 0.2-0.65 um/N: 10-25 times less than the new deck at the
+  motor's seat (6.1 um/N), and its first mode is 2.8 times the deck's (218 Hz), above 184 and 368 Hz.
+- So the holder is not the soft part; in the feeder it stands on the deck and moves with it (knock test 2026-11-28:
+  holder 208, 292, 358 Hz on the old deck, dying out in 7-15 ms). The walls were taken into the design all the same
+  (user 2026-11-29: "sounds good", "shoudl be added to design, but dont yet reprint"): HOLDER_WALLS in both
+  scripts, ending 0.6 short of the deck (the motor's screw heads lie under the -X wall). As built: 44.9 g, modes
+  708 1193 1606 2417 Hz, 0.19 / 0.29 / 4.15 um/N: the same as the full-height trial. V1 assembly clean with it.
+  NOT printed. A honeycomb on the plate has no place on the gear side (the 48 teeth run 1 mm under it) and on the outer
+  side it would be the print's first layers under the plate (the plate then bridges every cell).
+- Two fixtures tried because the first (legs' end faces) cannot be used with walls: a wall makes one face of two leg
+  ends. Not modelled: the M3 screws' own give, the deck under the legs, the bolt and the gear's mass.

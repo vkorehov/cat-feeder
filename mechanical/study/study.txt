@@ -1,0 +1,55 @@
+mid_lower modal (frequency) study, SolidWorks Simulation - 2026-11-28
+
+RESULT of the first attempt (the licence then refused; solved later the same day, see FREQ.txt): NOT RUN. RunAnalysis on the frequency study returned 22 =
+swsRunAnalysisErrorAuthorizationFailed (licence refused). No frequencies, no mode shapes,
+no animations exist. Stopped there as agreed; no workaround tried, the RIB part was not opened.
+
+Setup that was reached (OLD part, C:\hw\feeder_try\study\mid_lower_old.SLDPRT, a copy of
+C:\hw\cat-feeder\mechanical\mid_lower.SLDPRT)
+  SolidWorks          34.4.1 (2026); Simulation add-in VersionNumber 891107;
+                      sw.GetCurrentLicenseType = 7
+  Study               "modal", frequency (type 1), solid mesh (0): created, error 0
+  Material            ABS from
+                      C:\SOLIDW~4\SOLIDW~1\lang\english\sldmaterials\solidworks materials.sldmat
+                      E (EX) 2.0e9 Pa, Poisson (NUXY) 0.394, density (DENS) 1020 kg/m3,
+                      shear (GXY) 3.189e8 Pa  (read back from the study's body, SI)
+  Boundary condition  free-free (no fixtures), 16 frequencies asked (default was 5)
+  Mesh                blended curvature-based mesher (MesherType 2, the default), high quality,
+                      default size 4.078 mm, tolerance 0.204 mm: 44091 nodes, 24360 elements,
+                      5.5 s, not failed
+  Solve               RunAnalysis -> 22 at once (0.0 s); study.Results is None
+The study was not saved (documents closed without saving).
+
+Frequencies (Hz)      OLD: none      RIB: none
+
+API calls that worked (plain late binding in the solidworks-mcp run_python tool; helper
+cwlib.py in this folder: exec(open(r"C:\hw\feeder_try\study\cwlib.py").read()))
+  sw.LoadAddIn(r"C:\SOLIDW~4\SOLIDW~1\Simulation\cosworks.dll")
+        first call after the part was opened returned -1 and GetAddInObject threw
+        "The server threw an exception"; the second call returned 0 and it worked
+  cw = get(sw.GetAddInObject("SldWorks.Simulation"), "COSMOSWORKS")
+  doc = get(cw, "ActiveDoc"); sm = get(doc, "StudyManager"); get(sm, "StudyCount")
+  e = byref_int(); st = sm.CreateNewStudy3("modal", 1, 0, e)      (later: sm.GetStudy(0))
+  som = get(st, "SolidManager"); comp = som.GetComponentAt(0, byref_int())
+  body = comp.GetSolidBodyAt(0, byref_int())
+  body.SetLibraryMaterial(<sldmat path>, "ABS") -> True
+  m = get(body, "GetSolidBodyMaterial"); m.GetPropertyByName(0, "EX", out_bool())
+        (also NUXY, DENS, GXY; unit 0 gave SI values)
+  fo = get(st, "FrequencyStudyOptions"); fo.NoOfFrequencies = 16
+  mesh = get(st, "Mesh"); mesh.GetDefaultElementSizeAndTolerance(0, out_double(), out_double())
+  st.CreateMesh(0, size_mm, tol_mm) -> 0; get(mesh, "NodeCount"/"ElementCount"/"MeshState")
+  get(st, "RunAnalysis") -> 22   (zero-argument member: late binding runs it as a property,
+                                  st.RunAnalysis() fails with "'int' object is not callable")
+
+Found on the way
+  - Simulation objects publish no type info, yet answer by name. Binding them to cosworks.tlb
+    type info (dynamic.Dispatch(raw, name, None, typeinfo)) shifted ICWMaterial and ICWMesh
+    members by one and turned [out] arguments into return tuples: do not use it. cwlib.py
+    reads the tlb only to list names (mem) and constants (enum).
+  - cosworks.tlb has NO animation export: ICWPlot has no SaveAsAVI/Animate member, the only
+    "Animate" is ICwAddincallback.ResultToolsAnimate (opens the UI panel). Not tried. Members
+    that would serve for pictures and own-made animations once the solve works (NOT tried):
+    ICWResults.GetResonantFrequencies(err), GetMassParticipation(err),
+    CreatePlot(1 displacement, 3 URES, units, False, err), GetTranslationalDisplacement(mode,
+    plane, units, err); ICWPlot.SetModeShape(n), ShowDeformedPlot(...); ICWMesh.GetNodes(),
+    GetElements().

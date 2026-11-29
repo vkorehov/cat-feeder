@@ -13,7 +13,8 @@ exec(open(r"C:\hw\cat-feeder\mechanical\build_feeder.py").read().split("# ------
 ASM = "feeder"
 PARTS = ["mid_lower", "mid_upper", "disc_plain", "disc", "coupling", "cap", "cap", "spacer", "spacer", "spacer", "spacer",
          "motor_16HS2405L20", "pinion", "bearing_625", "bearing_625", "pipe_ht50", "pipe_ht50", "vibrator", "magnet",
-         "axle_spacer", "axle_spacer"]
+         "axle_spacer", "axle_spacer", "idler", "idler_spacer", "bearing_625", "bearing_625", "idler_holder",
+         "idler_spacer_outer"]
 FINAL = ["pcb_real", "battery_tray", "battery", "battery_clip", "sensor_emitter", "sensor_receiver", "usb_plug"]   # Hall sensor on the controller board, fill sensor boards
 SAME, FLIP = [1, 0, 0, 0, 1, 0, 0, 0, 1], [1, 0, 0, 0, -1, 0, 0, 0, -1]
 LYING = [0, 1, 0, 0, 0, 1, 1, 0, 0]            # coupling: its X (shaft) -> Y, its Y -> Z, its Z (arm) -> X
@@ -30,6 +31,8 @@ def compose(rs, ts, a, c):
     r9 = sum((app(rs, a[3 * i:3 * i + 3]) for i in range(3)), [])
     t = [p - q for p, q in zip([0, SENS_PCB_T, 0], app(a, c))]
     return r9, tuple(p + q for p, q in zip(app(rs, t), ts))
+import math as _m
+HALF_TOOTH = [_m.cos(_m.radians(15)), 0, -_m.sin(_m.radians(15)), 0, 1, 0, _m.sin(_m.radians(15)), 0, _m.cos(_m.radians(15))]
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
 FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
@@ -46,7 +49,14 @@ PLACE = {
     "spacer-3": (SAME, (BACK_X, -CAP_Y, BACK_Z)),
     "spacer-4": (SAME, (BACK_X, -CAP_Y, -BACK_Z)),
     "motor_16HS2405L20-1": (FLIP, (PINION_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
-    "pinion-1": (FLIP, (PINION_X, -DISC_Y, -PINION_Z)),
+    "pinion-1": (HALF_TOOTH, (PINION_X, -MID_H - PIN_S0 - PINION_FACE, -PINION_Z)),   # turned over: hub towards the deck, teeth out,
+                                                # turned half a tooth (15 deg) so its teeth fall in the 48 teeth's gaps
+    "idler-1": (SAME, (IDLER_X, -MID_H - IDLER_S1, -IDLER_Z)),          # 48 teeth outside, 12 teeth in the disc's plane
+    "idler_spacer-1": (SAME, (IDLER_X, -MID_H - IDLER_S0, -IDLER_Z)),   # up through the deck to the inner bearing
+    "bearing_625-3": (SAME, (IDLER_X, -MID_H + IDLER_BLOCK_Y - BRG_W, -IDLER_Z)),   # in the block's pocket
+    "bearing_625-4": (SAME, (IDLER_X, -MID_H - HOLDER_S0 - HOLDER_T, -IDLER_Z)),    # in the pocket on the holder's outer face
+    "idler_spacer_outer-1": (SAME, (IDLER_X, -MID_H - HOLDER_S0 - HOLDER_T + BRG_W, -IDLER_Z)),   # idler to that bearing
+    "idler_holder-1": (SAME, (0, -MID_H - HOLDER_S0 - HOLDER_T, 0)),   # outer face down, legs up against the deck
     "axle_spacer-1": (SAME, (PIVOT_X, BAR_L / 2, 0)),            # between the shaft's end and the bearing
     "axle_spacer-2": (FLIP, (PIVOT_X, -BAR_L / 2, 0)),
     "bearing_625-1": (SAME, (PIVOT_X, CAP_Y + CAP_T, 0)),

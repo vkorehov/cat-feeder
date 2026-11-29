@@ -1,0 +1,161 @@
+NOTE 2026-11-28: "old" in this file is the repo's mid_lower.SLDPRT of 2026-11-20, an OLDER design (67 g against 98 g),
+not the current design without ribs: its old-vs-ribs columns do not show what the ribs do. The fair comparison is in
+FREQ.txt. The solver itself agrees with SolidWorks within 0.7 %.
+
+Lower deck modal (resonance) study, FEM on Linux - written by modal_fem.py on 2026-11-28 18:26 UTC
+
+TOOLS (all computed here, no SolidWorks)
+  Python 3.12.3, cadquery-ocp 8.0.1.1.0 (OpenCASCADE: STEP read, surface triangles, CAD volume),
+  wildmeshing 2.0.0 (fTetWild tetra mesher; gmsh has no aarch64 wheel on PyPI or gmsh.info),
+  scikit-fem 12.0.2, scipy 1.18.1 (eigsh shift-invert, SuperLU, shift at -(2 pi 30 Hz)^2), numpy 2.5.5, matplotlib 3.11.2, pillow 13.0.0
+
+MATERIAL  printed ABS, linear elastic, isotropic: E = 2.00e+09 Pa, Poisson 0.39, density 1020 kg/m3
+  (the values SolidWorks' library gave, 0.394 rounded to 0.39). A printed part is less stiff and less dense than
+  solid ABS and not isotropic, so absolute frequencies are indicative; the comparison between versions is the point.
+
+ELEMENTS  10-node (second order, P2) tetrahedra on straight-sided tetras, target edge 3.5 mm, fTetWild envelope 0.05 mm
+
+BOUNDARY CONDITIONS
+  free  free-free: no supports; the 6 rigid-body modes are skipped
+  ring  ring footprint fixed: bed-face nodes (Y = 0) within 26 mm of X=0, Z=0 fixed in X, Y, Z. A SIMPLIFICATION chosen for the study, not the real mounting
+
+MESH AND MASS
+  part      nodes   tetras     dofs     CAD mm3   mesh mm3    diff     CAD kg   mesh kg
+  old       62054    33803   186162       65887      65916  +0.04%     0.0672    0.0672   (mid_lower_old.step, meshed in 41 s)
+  ribs      83749    46053   251247       95772      95813  +0.04%     0.0977    0.0977   (mid_lower_ribs.step, meshed in 68 s)
+  mesh mass = sum of the mass matrix for a unit translation
+
+GEOMETRY as meshed (mm): compare these before reading a frequency change as the effect of one feature
+  old    X -42.0..100.9  Y 0.0..17.4  Z -99.6..42.0   bed face (Y = 0) area 10053 mm2
+  ribs   X -42.0..100.9  Y 0.0..17.4  Z -110.0..42.0   bed face (Y = 0) area 13759 mm2
+
+FREE-FREE CHECK: the 6 rigid-body modes must be near 0 Hz (negative = below zero within rounding)
+  old    0.000 0.001 0.001 0.001 0.001 0.001 Hz
+  ribs   0.001 0.001 0.001 0.001 0.001 0.002 Hz
+  ring: fixed nodes old 373, ribs 386
+
+MODE FREQUENCIES, Hz - free-free (solve old 71 s, ribs 137 s)
+  mode       old     ribs   ribs/old
+     1     258.6    223.4    0.86
+     2     273.7    335.0    1.22
+     3     345.1    488.4    1.42
+     4     557.0    625.8    1.12
+     5     818.6    876.1    1.07
+     6     856.1    975.5    1.14
+     7    1121.9   1136.4    1.01
+     8    1282.4   1390.1    1.08
+     9    1390.3   1469.0    1.06
+    10    1531.8   1601.0    1.05
+  The ratio compares modes of the same NUMBER; the shapes of equal numbers need not be the same.
+
+MODE FREQUENCIES, Hz - ring footprint fixed (solve old 57 s, ribs 129 s)
+  mode       old     ribs   ribs/old
+     1     125.7    126.6    1.01
+     2     152.6    167.9    1.10
+     3     321.4    278.3    0.87
+     4     563.8    566.0    1.00
+     5     855.3    817.1    0.96
+     6     885.3    873.8    0.99
+     7    1107.4    995.0    0.90
+     8    1128.9   1077.8    0.95
+     9    1231.0   1237.1    1.00
+    10    1246.4   1275.6    1.02
+  The ratio compares modes of the same NUMBER; the shapes of equal numbers need not be the same.
+
+KNOCK TEST for comparison: tones at 167, 233, 358, 425, 467 Hz, long ring.
+  Measured with a microphone on the ASSEMBLED feeder (old part, with motor, board, other shells screwed on), so they
+  are not expected to match the modes of a bare part: added mass lowers, screwed-on parts raise the frequencies.
+
+WHERE EACH MODE MOVES (free-free, first 6 elastic modes; plate = nodes with Y <= 4.2 mm; STEP coordinates, mm)
+  antinode 1 = largest out-of-plane (Y) displacement on the plate; antinode 2 = the next local peak at least 25 mm away
+  (its Y displacement relative to antinode 1: + moves with it, - against it). "Y share" = part of the plate's motion that is out of plane.
+  Maps with the nodal lines: <part>_plate_modes.png
+  old   mode 1   258.6 Hz  antinode 1 at X  100.9, Z  -26.9; antinode 2 at X   13.9, Z  -99.6 (-0.88); Y share 0.99
+  old   mode 2   273.7 Hz  antinode 1 at X  -42.0, Z  -42.0; antinode 2 at X  -36.0, Z   42.0 (-0.94); Y share 0.98
+  old   mode 3   345.1 Hz  antinode 1 at X  100.9, Z   26.9; antinode 2 at X   13.9, Z  -99.6 (+0.92); Y share 0.99
+  old   mode 4   557.0 Hz  antinode 1 at X  100.9, Z  -26.9; antinode 2 at X   60.6, Z  -95.7 (-0.88); Y share 0.98
+  old   mode 5   818.6 Hz  antinode 1 at X  -42.0, Z   42.0; antinode 2 at X  -42.0, Z  -42.0 (-0.95); Y share 0.98
+  old   mode 6   856.1 Hz  antinode 1 at X  100.9, Z   14.9; antinode 2 at X   57.7, Z   26.9 (-0.99); Y share 0.97
+  ribs  mode 1   223.4 Hz  antinode 1 at X  100.9, Z   26.9; antinode 2 at X  -35.1, Z -110.0 (+0.83); Y share 1.00
+  ribs  mode 2   335.0 Hz  antinode 1 at X  100.9, Z   -7.8; antinode 2 at X   35.8, Z   28.4 (-0.93); Y share 0.99
+  ribs  mode 3   488.4 Hz  antinode 1 at X  100.9, Z   26.9; antinode 2 at X  100.9, Z  -26.9 (-0.49); Y share 0.99
+  ribs  mode 4   625.8 Hz  antinode 1 at X  100.9, Z  -26.9; antinode 2 at X   92.4, Z   26.9 (-0.88); Y share 0.99
+  ribs  mode 5   876.1 Hz  antinode 1 at X  -42.0, Z   42.0; antinode 2 at X   86.0, Z  -98.6 (-0.82); Y share 0.98
+  ribs  mode 6   975.5 Hz  antinode 1 at X  100.9, Z   26.9; antinode 2 at X   62.7, Z   26.9 (-0.96); Y share 0.97
+
+MESH CONVERGENCE CHECK (old, free-free): target edge 3.5 mm (62054 nodes) against 2.8 mm (82747 nodes, 46671 tetras, solve 106 s)
+  mode   3.5 mm   2.8 mm   change
+     1    258.6    258.1   +0.22%
+     2    273.7    272.9   +0.28%
+     3    345.1    344.5   +0.17%
+     4    557.0    555.0   +0.36%
+     5    818.6    815.9   +0.33%
+     6    856.1    853.0   +0.36%
+     7   1121.9   1118.4   +0.32%
+     8   1282.4   1278.7   +0.29%
+     9   1390.3   1388.8   +0.11%
+    10   1531.8   1527.4   +0.29%
+
+(2026-11-29: the two STEP inputs, the maps and the animations below were deleted - both parts are forms that no
+longer exist; the numbers stay as the record.)
+FILES written by the script: modes.txt, modes_compare.png, old_plate_modes.png, old_free_mode1_259Hz.gif, old_free_mode2_274Hz.gif, old_free_mode3_345Hz.gif, old_free_mode4_557Hz.gif, ribs_plate_modes.png, ribs_free_mode1_223Hz.gif, ribs_free_mode2_335Hz.gif, ribs_free_mode3_488Hz.gif, ribs_free_mode4_626Hz.gif
+  GIFs: free-free, 4 lowest elastic modes, 20 frames, largest displacement drawn as 8 mm, colour = displacement magnitude
+  (blue none ... red largest), seen from above the ribbed face (+Y), plot axes X, -Z, Y up.
+READING (hand-written 2026-11-28 from the tables and the maps above; a rerun of modal_fem.py rewrites this file
+WITHOUT this section - write it again from the new numbers)
+
+Shapes, free-free, read from <part>_plate_modes.png (X, Z in STEP mm; the maps show -Z upward). "Corner" positions are
+the computed antinodes of the table above; the nodal lines are read off the maps by eye, +-5 mm.
+  old 1  259 Hz  twist (saddle) of the whole plate: tongue corner X 101, Z -27 against the arm's corner X 14, Z -100.
+                 Nodal line from X 50, Z -100 in a bow to X 88, Z 27; a short one near X -15, Z 25.
+  old 2  274 Hz  twist the other way: the back flange's two ends X -42, Z -42 and X -36, Z 42 against each other (the
+                 flange rocks about the X axis), the arm's outer corner X 75, Z -90 goes with the Z 42 end.
+                 Nodal lines: along Z 0 from X -42 to X 40; from X 20, Z -100 in a bow to X 100, Z -27.
+  old 3  345 Hz  bending along the diagonal: arm corner X 14, Z -100 and tongue corner X 101, Z 27 together, the
+                 middle against them. Nodal lines: X 14, Z -55 to X 55, Z -85; X 65, Z 27 to X 100, Z -25.
+  old 4  557 Hz  the tongue twists about the X axis (corner X 101, Z -27 against X 101, Z 27, nodal line along Z 5 from
+                 X 45 to X 100) and the arm twists (corner X 61, Z -96 against X 14, Z -100, nodal line near X 35).
+  old 5  819 Hz  the panel between chamber and vibrator ring (X 15..55, Z -25..-65) drums against the flange ends
+                 (X -42, Z +-42, themselves against each other) and the tongue's Z -27 edge.
+  old 6  856 Hz  the tongue bends across X: its end edge X 101 against the strip at X 58, Z 27. Nodal lines near
+                 X 88 and X 40.
+  ribs 1 223 Hz  twist (saddle) of the whole plate: corners X 101, Z 27 and X -35, Z -110 together, against the corners
+                 X 86, Z -99 and X -42, Z 42. Nodal lines: near X 15..35 (along Z) and near Z -25..-30 (along X).
+  ribs 2 335 Hz  bending across X: the tongue's end edge (X 101, largest at Z -8) and the back flange edge X -42 together,
+                 against the bed edge between chamber and board at X 36, Z 28. Nodal lines near X -10 and X 70.
+  ribs 3 488 Hz  bending across Z, mostly the tongue's front corner X 101, Z 27 (with its posts) flapping; the back
+                 edge Z -100 goes with it weakly, the band Z -10..-65 and the corner X 101, Z -27 against it.
+                 Nodal lines near Z -2 and Z -70.
+  ribs 4 626 Hz  the tongue twists about the X axis: corner X 101, Z -27 against X 92..101, Z 27. Nodal line along
+                 Z 3 through the tongue; a second from X 60, Z -80 in a bow to X 55, Z -10.
+  ribs 5 876 Hz  the middle (X 15..60, Z -15..-70) drums against the flange end X -42, Z 42 on one side and the corner
+                 X 86, Z -99 with the tongue's Z -27 edge on the other. Nodal lines run diagonally either side of it.
+  ribs 6 976 Hz  the tongue bends across X: end edge X 101 against the strip at X 63, Z 27. Nodal lines near X 88
+                 and X 40 (the same shape as old 6).
+
+What the ribs change
+- COMPUTED: free-free the first mode falls, 259 -> 223 Hz (-14 %), modes 2..6 rise 7..42 % (274 -> 335, 345 -> 488,
+  557 -> 626, 819 -> 876, 856 -> 976). With the chamber footprint held, the lowest modes hardly move: 126 -> 127,
+  153 -> 168, 321 -> 278 (-13 %), 564 -> 566 Hz. No mode is removed and in both versions modes stay inside the
+  knock-test range (167..467 Hz).
+- COMPUTED, and a caution for the comparison: the two STEP files differ in far more than ribs. The "ribs" file's plate
+  is 37 % larger (bed face 13759 against 10053 mm2 as meshed), reaches Z -110 instead of -99.6, has plate over
+  X -32..14, Z -45..-110 where the "old" file has none, and weighs 97.7 g against 67.2 g (+45 %). The recessed
+  pockets sit at X 20.6/51.3 in the old file and at X -24.4/6.3 in the ribs file. So "ribs/old" above compares two
+  different deck outlines, not one deck with and without ribs.
+- INFERRED: the lowest modes of both versions are twists and bendings of the whole plate with the largest motion at
+  the free corners and on the tongue (X 60..101, Z -27..27, an antinode in 5 of 6 modes of each version). Open ribs
+  add mass at corners and little twist stiffness, which fits the first mode falling. Stiffening that would count
+  is whatever holds those corners and the tongue (screws to the neighbouring shells, a closed section); the bare
+  free part cannot show that.
+- INFERRED: none of the computed frequencies should be matched one to one with a knock-test tone; the nearest pairs
+  (ring-fixed old 153 Hz / tone 167, old 321 / 358, free old 345 / 358) are coincidence until a model with the real
+  screw points and the motor's mass is run.
+
+Cross-check (not made by this script): SolidWorks Simulation on the same two parts, free-free, FREQ.txt in
+this folder: old 259.7 274.8 346.7 559.1 824.0, ribs 224.5 336.8 491.1 629.1 880.9 Hz - within 0.7 % of the table above.
+
+Not done
+- The real mounting (screw bosses fixed): the fixing faces could not be told from the STEP with confidence, so the
+  second boundary condition is the chamber-ring footprint, a simplification.
+- gmsh: not installable here (no aarch64 wheel); fTetWild (wildmeshing) used instead. First-order elements not needed.
