@@ -75,6 +75,46 @@ Mechanics, version 2 (SolidWorks)
 - DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
   user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
 - NEXT: feed test with cat food at 184 steps/s.
+- OPEN (user, 2026-11-27): the main noise is the motor's pinion against the middle gear; it is quiet only when the
+  pinion is pressed tight into that gear (the 2026-11-24 note below loosened it against chatter: the opposite of what is
+  heard now). The motor's slots set that mesh by hand and nothing holds it tight. To decide: a fixed centre distance
+  The user's limits (2026-11-27): no pressing the gear hard into the mesh just to stop the noise ("i dont want to
+  press gear harg just to sto noise"), no half steps ("no halfsteps please"); "audible noise is very annoying".
+  Plan: full steps drive the rotor in 1.8 deg jerks (0.28 mm at the pinion's pitch circle, 184 times a second) and
+  the teeth rattle in the play; first sine microstepping by PWM on the DRV8833's four inputs (IO0, IO1, IO10, IO15:
+  whether each has its own PWM channel is to confirm on the bench) behind a console switch, full steps kept as the
+  fallback; then grease; then the tooth form (12 teeth at module 1.5 are undercut: module 1 with 18 / 72 teeth, or
+  herringbone); soft feet last.
+  2026-11-28 (user): silicone spray on the two gears, "seems ok"; DESIGN.md 10 has what to watch.
+  2026-11-28: 8 microsteps by PWM built and made the default (DESIGN.md 10: -50 dB against -39 dB at 184 steps/s by
+  microphone). Speed sweep: 80 steps/s the best by ear (user) but "it is slow, so better to eliminate board
+  resonance, it is behaving like piano sound board"; the speed stays 184. The lower deck (mechanical/build_feeder.py, the script's
+  checks pass, built in SolidWorks on the PC's scratch folder C:\hw\feeder_try only; the repo's mid_lower.SLDPRT is
+  still the 2026-11-20 part; NOT printed, no interference check in the assembly yet, the wires' paths over the 8 mm
+  honeycomb not checked): edge rib from the motor's wall along the edge into the tray's screw column, inner rib,
+  root ribs A B C from the chamber, the bearing block run on to the motor, a second wall beside the motor with two
+  ties, a honeycomb of 1.2 mm walls over the whole deck level with the bearing block (not under the board), the
+  vibrator ring closed (user's requests of 2026-11-28). SolidWorks studies, FREQ.txt and
+  shake_response.png: first mode 145 -> 218 Hz, 1 N at the motor's seat moves it 16.3 -> 6.1 um, the highest
+  resonance peak there 154 -> 67 um/N (2 % damping assumed); the resonances move up, they do not vanish; 108.7 ->
+  116.6 g of ABS with the honeycomb (the deck as it was: not weighed in SolidWorks).
+  2026-11-29: the same design in the V1 script (v1_gear2/build_feeder_v1.py), built and checked in the V1 assembly
+  with the real V1 boards: clean after two rib ends were lowered under the board's corners (FREQ.txt).
+  The bearing block as walls + honeycomb (user's question) was built and measured and NOT taken: its third mode
+  lands 15 Hz above twice the step rate. Review 2026-11-29: the lower part's wall screw holes and their cuts
+  removed, the vibrator's ring raised to the honeycomb's height (FREQ.txt, AFTER THE REVIEW; studies not
+  rerun on it). PRINT started 2026-11-29 (user's go; new spool, glue): catfeeder_v1_mid_lower_honeycomb_abs.gcode,
+  proven ABS presets, 14 h 39 min, 76.0 g; STL C:\hw\prints\cat-feeder\mid_lower_v1_honeycomb.STL. Result pending.
+  Was NEXT: the user's go for a print of C:\hw\feeder_try\v1\mid_lower.SLDPRT
+  (PC), then the knock test and the speed sweep by microphone on the printed deck. Before
+  and after it: a knock test by microphone (tools: scratchpad listen.py's recorder) on the middle gear, the holder
+  and the deck, to name the part that rings (loud bands at 115 / 160 steps/s near 125 Hz and at 220-300).
+  Knock test BEFORE the rib, 2026-11-28 (user knocks, the bench PC's microphone, hum under 150 Hz filtered out,
+  8 Hz resolution; the knocks' strength differs, the ring's length does not depend on it): the DECK beside the motor
+  rings longest by far (to 1/10 in 30-250 ms and more; tones 167, 233, 358, 425, 467 Hz), the trapezoid holder and
+  the middle gear die out in 7-15 ms (holder 208, 292, 358 Hz; gear 242, 325, 492 Hz). The deck's tones lie on the
+  series the motor made loudest at 160 steps/s (122, 246, 375, 498 Hz). So the deck is the sounding board (user:
+  "it is behaving like piano sound board"); the same knocks again on the ribbed deck.
 - DONE 2026-11-24: V1 boards soldered by hand (user) from docs/v1-soldering-top.png / -bottom.png (polarity checked against
   the V1 schematic and the Everlight drawings). Motor mesh loosened a little by hand against the middle gear's chatter.
 - NEXT (2026-11-25): first programming through PR1, then the firmware with OTA re-flash, built like the LEAKCAM setup firmware.
