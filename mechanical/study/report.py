@@ -107,6 +107,7 @@ battery in its tray, controller board, vibrator.</p>
 <div class="three">%(pic_a_b)s%(pic_a_n)s%(pic_a_f)s</div>
 <div class="two">%(pic_u_o)s%(pic_u_i)s</div>
 %(pic_u_t)s
+%(pic_asm)s
 <h2 class="pb">Resonances</h2>
 <p>A resonance is a frequency at which the unit swings by itself when pushed; pushed at that frequency it moves many times more than
 elsewhere. The stepper pushes %(step)d times per second and, weaker, at 2 and 3 times that (368 and 552 Hz). A resonance near one of these is bad.</p>
@@ -153,6 +154,7 @@ M3 x 16 screws, the base's four M3 holes drilled out to 4.4 mm and the holder's 
            f552n=ratio(N, 3 * STEP, inv=True), f552b=ratio(B, 3 * STEP, inv=True), m4f=MODES["full"][3], wf=num(worst(F)), wn=num(worst(N)), wb=num(worst(B)),
            nb=NODES["before"], nn=NODES["now"], nf=NODES["full"],
            pic_a_b=pic("whole_before_iso.png", "Before"), pic_a_n=pic("whole_now_iso.png", "Now: printed base, short top part"), pic_a_f=pic("whole_full_iso.png", "With the full top part and the four rods"),
+           pic_asm=pic("feeder_full_assembled_iso.png", "The whole feeder with the full top part, assembled 2026-11-30: chamber, both discs, caps, pipes, motor, middle gear, board, sensor boards (the vibration study uses only the parts without the discs, caps and pipes)").replace("<figure>", '<figure class="chart">'),
            pic_u_o=pic("mid_upper_full_iso.png", "The full top part, outside"), pic_u_i=pic("mid_upper_full_inside.png", "The full top part, inside: honeycomb, locks, rod pillars"),
            pic_u_t=pic("mid_upper_full_top.png", "The full top part seen from its inside: the window behind the sensor board, the lock rings beside the motor, the battery fence").replace("<figure>", '<figure class="chart" style="--h:1">').replace('<img ', '<img style="height:95mm" '),
            pic_m1_b=pic("sw_drive_whole_orig_mode1_83Hz.png", "Before, resonance 1 at 83 Hz"), pic_m1_n=pic("sw_drive_whole_mode1_144Hz.png", "Now, resonance 1 at 144 Hz"), pic_m1_f=pic("sw_drive_whole_full_mode1_270Hz.png", "Full top part, resonance 1 at 270 Hz"),
