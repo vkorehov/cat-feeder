@@ -548,6 +548,161 @@ HEX_RIM = _inset(DECK_LOWER, HEX_WALL)                # the honeycomb's closing 
 # upper middle part's deck (as printed: turned over in use): chamber ring + back flange + pivot. The shelf under the
 # disc's opening is cut off along the user's sketch (2026-11-14): a 2 mm disc carries no granules in its opening
 DECK_UPPER = back + [(30.09, -42), (50, -20.67), (50, 14)]
+# THE UPPER PART RUN OUT OVER THE WHOLE LOWER PART (user 2026-11-29, after the whole unit's frequency study, FREQ.txt:
+# "extend upper part to follow same rib, with some lock in, and tighting screws across whole unit", "top base can run
+# same pereimeter as lower base", "use similar honeycomb idea", "extend it to hold battery side as well", "make sure top
+# base will have edge lock in bottom base, so there is offset edge towards center where obviously it is possible",
+# "overlap of 3mm should be enough to lock in, + screews runnign trhu all", "we can use same 4mm rod with threads",
+# "try not to change bottom part, maybe enlarge only holes a bit", "we have now double batteries", stacked, two of the
+# same cell). The two halves then make one closed box round the motor's arm and the tongue. All of it below is given
+# in the LOWER part's plan (assembly X, Z); the upper part as printed is its mirror in Z (_mz). UPPER_FULL = False
+# builds the short upper part as printed 2026-11-15.
+#   deck      the lower part's outline; over the tongue wider, out round the tray
+#   battery   a fence round the tray (user, seeing the deck over the cells stand out as a bare shelf: "it is ugly to
+#             keep one side of battery console ontop cover", "also nave edge runnign along battery perimeter", "just
+#             add fence rib on perimeter of battery"): a full-height wall, deck to parting face, on the tray's -Z, +X
+#             and +Z sides and down its -X side on +Z (UP_TRAY_GAP beside the tray), one with the edge wall and with
+#             the two columns. Not along the tray's -X side between the cells and the pivot: the stop arm sweeps
+#             there (the grid's frame, 8 high, is the fence there). The corner between the +X edge and the battery
+#             end is NOT filled (built once, 140.9 g; user: "remove that corner you have added around battery, simple
+#             rib perimeter to match base would be enough", "leave it as it was")
+#   honeycomb the lower part's grid, as high (8), hanging from the deck; lower over the stepper (it stands 6.6 above
+#             the parting face), none over the cells and their tray
+#   walls     on every full-height wall of the lower part (edge rib, back rib, the motor's walls, inner rib, root ribs
+#             A and B), down to the parting face: wall stands on wall
+#   lock      a lip UP_LIP_W thick inside the lower part's edge rib (UP_GAP free), UP_LOCK below the parting face, along
+#             the -Z edge from beside the stepper to the +X corner and up the +X edge to the tray (elsewhere the
+#             stepper, its sliding gap or the tray stand against the edge: no room)
+#             Rib locks (user: "also make sure bigger ribs are also locked in between top and bottom", "dont put locks
+#             on ribs from both sides, it is enough to have only inner"). As the user drew them in the assembly on
+#             2026-11-29 ("cut ribs where i have marked with sketches, and use full perimeter locks"): the single
+#             cheeks on the inner rib, root rib B and the motor's second wall are gone; the two pockets between the
+#             motor's +Z wall and its second wall (rod pillar to tie, tie to tie) carry a closed ring each, UP_LIP_W
+#             thick, UP_LOCK below the parting face, UP_GAP from the lower walls: the +Z wall's cheek over the
+#             pocket's whole width (UP_SADDLES) and a U along the two ties and the second wall (UP_RINGS). The third
+#             stretch of the +Z wall (tie to the idler) keeps its cheek. The edge lip locks the -Z and +X edges
+#   rods      four M4 threaded rods with nuts, at the holder's four legs: through the upper deck, a pillar, the lower
+#             deck (its M3 holes drilled out to 4.4), the holder's leg and plate. They clamp upper part, lower part
+#             and holder into one stack; all four lie outside both discs. Each pillar ends in a spigot that enters
+#             the lower honeycomb's round opening at the leg (dia HEX_SCREW_D) by UP_LOCK: four more locks
+#   wires     (user: "dont foreget about wires, they need some way to go from stepper to board") between the two grids a
+#             layer 10.9 high is free all over (lower grid's top to upper grid's edge); only where wall stands on wall
+#             is it shut. Gates UP_GATE_H high from the parting face in the upper walls (the lower part unchanged):
+#             in the inner wall (stepper's open +X end, over the idler's block, through it to the board's plugs on
+#             its -Z edge), in the motor's second wall and in root wall A (the -Z sensor board's wires, the vibrator's).
+#             2026-11-29: the user closed the gates in the inner wall and in root wall A and the gap beside the
+#             motor wall's end (UP_CLOSE); only the second wall's gate is left. The user looked at the wires' way in
+#             the assembly after that: "wires can escape now, all good" (2026-11-30)
+#   drivers   the sensor boards' screws in this part: the same 3 mm lanes as in the lower part (user: "cut same 3mm hole
+#             for screwdriver of sensor board"). NO wall screw holes in the full upper part and no lane for their
+#             screwdriver (user 2026-11-29, seeing the lane through the walls: "remove mounting cuts and remove monting
+#             hole"; "mounting can be done using top and bottom fittings which fit pipe now"): neither middle part is
+#             screwed to a wall, the feeder is held by its two pipe fittings
+#   window    ONE, over the place behind the -Z sensor board (the +Z one, opened on "open windows", is sealed again: user
+#             2026-11-30); it lies between the ribs round it
+#             (root rib B, the motor's second wall, the tie screw block): that board stands inside the closed box now (user: "there is a problem how i
+#             will fit sensor board now", "need to open window from top?", "to fit and slide in sensors into holes",
+#             "joust open around ribs one window", "i will fit with screws and fasten with screwdriver"). Through deck
+#             and grid: the board goes down through it behind its seat and is slid towards the chamber, its optics
+#             into their pockets; its screws are reached through it
+#   cells     two, stacked on the tray, which stays as printed (user: "from battery top part grow columns to join
+#             with existing small column to hold battery in place"): two columns from the upper deck down onto the
+#             tray's two blocks, the blocks' outline, a countersunk M3 x 16 from the deck through each into the block's
+#             pilot (the clip's): the columns stand at the upper cell's two ends, the deck is the clip. 1 mm relief in
+#             the deck's underside over the cells
+UPPER_FULL = globals().get("UPPER_FULL", True)
+N_CELLS = 2 if UPPER_FULL else 1
+def _mz(poly): return [(x, -z) for x, z in poly]
+def _mzr(r): return (r[0], -r[3], r[2], -r[1])
+UP_GAP, UP_LOCK, UP_LIP_W = 0.2, 3.0, 1.6
+UP_TRAY_GAP = UP_GAP + 0.1
+UP_TZ = TRAY[3] + UP_TRAY_GAP + MOTOR_RIB_T      # the wall round the tray: beside it, the edge wall's thickness
+UP_X1 = TRAY_PLATE[2] + UP_TRAY_GAP + MOTOR_RIB_T
+UP_XIN = TRAY[0] - UP_TRAY_GAP - MOTOR_RIB_T      # the battery end's -X edge on +Z: the wall beside the tray's -X side
+UP_BAT_WALL = [(EDGE_X - MOTOR_RIB_T, -UP_TZ), (UP_X1, -UP_TZ), (UP_X1, UP_TZ), (UP_XIN, UP_TZ), (UP_XIN, TONGUE_Z_IN), (UP_XIN + MOTOR_RIB_T, TONGUE_Z_IN),
+               (UP_XIN + MOTOR_RIB_T, UP_TZ - MOTOR_RIB_T), (UP_X1 - MOTOR_RIB_T, UP_TZ - MOTOR_RIB_T), (UP_X1 - MOTOR_RIB_T, -UP_TZ + MOTOR_RIB_T), (EDGE_X - MOTOR_RIB_T, -UP_TZ + MOTOR_RIB_T)]
+UP_COLUMNS = [(r[0], r[1] if r[1] > 0 else -UP_TZ + 0.5, r[2], r[3] if r[3] < 0 else UP_TZ - 0.5) for r in TRAY_BLOCKS]   # the blocks' outline, run out into the wall
+UP_DECK = [(BACK, FLANGE_Z), (BACK, -FLANGE_Z), (MOTOR_END_X, -FLANGE_Z), (MOTOR_END_X, _D[1] - 6), (_D[0] + 6, _D[1] - 6), (_D[0] + 6, MOTOR_TAB_END),
+           (EDGE_X, MOTOR_TAB_END), (EDGE_X, -UP_TZ), (UP_X1, -UP_TZ), (UP_X1, UP_TZ), (UP_XIN, UP_TZ), (UP_XIN, TONGUE_Z_IN),
+           (DECK_UPPER[-2][0], -DECK_UPPER[-2][1]), (DECK_UPPER[-3][0], -DECK_UPPER[-3][1])]     # ... and the short part's shelf edge on +Z
+UP_HEX_Y = IDLER_BLOCK_Y                        # the grid's free edge above the bed: 8 high, as the lower part's
+UP_MOTOR_Y = 2 * MID_H - DECK_T - MOTOR_H - 0.7  # over the stepper's back: 0.7 free
+UP_KEEP_RECTS = {
+    "the cells and their tray": (TRAY[0] - 0.5, -UP_TZ - 1.0, UP_X1 + 1.0, UP_TZ + 1.0),
+    "the -Z sensor board": HEX_KEEP_RECTS["the -Z sensor board"],
+    "the +Z sensor board": HEX_KEEP_RECTS["the +Z sensor board"],
+}
+UP_KEEP_CIRCLES = {"the chamber": HEX_KEEP_CIRCLES["the chamber"], "the coupling's hole": HEX_KEEP_CIRCLES["the coupling's hole"]}
+UP_FRAME_RECTS = [(r[0] - HEX_WALL, r[1] - HEX_WALL, r[2] + HEX_WALL, r[3] + HEX_WALL) for r in UP_KEEP_RECTS.values()]
+UP_WALLS = {"Edge wall": EDGE_RIB, "Motor walls": MOTOR_RIBS, "Inner wall": INNER_RIB, "Root wall A": ROOT_FULL[0], "Root wall B": ROOT_FULL[1],
+            "Motor's second wall": [(MOTOR_WALL2[0], MOTOR_WALL2[1]), (MOTOR_WALL2[2], MOTOR_WALL2[1]), (MOTOR_WALL2[2], MOTOR_WALL2[3]), (MOTOR_WALL2[0], MOTOR_WALL2[3])]}
+_lz, _lx, _le = MOTOR_TAB_END + MOTOR_RIB_T + UP_GAP, EDGE_X - MOTOR_RIB_T - UP_GAP, EDGE_RIB_FULL_Z - 0.6
+UP_LIP_X0 = IDLER_BLOCK_EXT[0] + 0.5            # from beside the stepper slid fully towards the idler
+UP_LIP = [(UP_LIP_X0, _lz), (_lx, _lz), (_lx, _le), (_lx - UP_LIP_W, _le), (_lx - UP_LIP_W, _lz + UP_LIP_W), (UP_LIP_X0, _lz + UP_LIP_W)]
+UP_LIP_ROOT = [(UP_LIP_X0, _lz - 1.0), (_lx + 1.0, _lz - 1.0), (_lx + 1.0, _le), (_lx - UP_LIP_W, _le), (_lx - UP_LIP_W, _lz + UP_LIP_W), (UP_LIP_X0, _lz + UP_LIP_W)]   # above the parting face it is one with the edge wall
+def _along(seg, t0, t1): return tuple((seg[0][0] + (seg[1][0] - seg[0][0]) * t, seg[0][1] + (seg[1][1] - seg[0][1]) * t) for t in (t0, t1))
+def _side_strip(a, b, o0, o1):                  # strip beside the line a -> b, between the offsets o0 and o1 to its left
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dz)
+    nx, nz = -dz / n, dx / n
+    return [(a[0] + nx * o0, a[1] + nz * o0), (b[0] + nx * o0, b[1] + nz * o0), (b[0] + nx * o1, b[1] + nz * o1), (a[0] + nx * o1, a[1] + nz * o1)]
+_w2z = (MOTOR_WALL2[1] + MOTOR_WALL2[3]) / 2
+UP_GATE_H = 5.0
+UP_GATES = {"motor's second wall": (MOTOR_TIES[1][2] + 1.0, MOTOR_WALL2[1] - 0.5, MOTOR_TIES[1][2] + 11.0, MOTOR_WALL2[3] + 0.5)}       # the gates in the inner wall and in root wall A are closed (user 2026-11-29, sketches on them: "new sketches where to close gaps"; asked about the wires: "Close all three fully", "i will mark where to open in case it is needed")
+UP_CLOSE = [(MOTOR_RIBS[0][0], _zi), (ROOT_FULL[0][2][0], ROOT_FULL[0][2][1]), (ROOT_FULL[0][2][0] + (_zi + MOTOR_RIB_T - ROOT_FULL[0][2][1]) * (ROOT_FULL[0][3][0] - ROOT_FULL[0][2][0]) / (ROOT_FULL[0][3][1] - ROOT_FULL[0][2][1]), _zi + MOTOR_RIB_T), (MOTOR_RIBS[0][0], _zi + MOTOR_RIB_T)]   # the gap between the motor's +Z wall's end and root wall A, closed in this part (the same user sketch; the lower part keeps it)
+UP_PILLAR = 10.0
+_mwz = _zi + MOTOR_RIB_T / 2                      # the motor's +Z wall's middle
+UP_SADDLES = {                                  # the lower rib's centre line where it gets a cheek
+    "motor's +Z wall 1": ((HOLDER_LEGS[0][0] + UP_PILLAR / 2, _mwz), (MOTOR_TIES[0][0] - UP_GAP, _mwz)),      # pillar to tie: the ring's fourth side
+    "motor's +Z wall 2": ((MOTOR_TIES[0][2] + UP_GAP, _mwz), (MOTOR_TIES[1][0] - UP_GAP, _mwz)),                 # tie to tie: the ring's fourth side
+    "motor's +Z wall 3": ((MOTOR_TIES[1][2] + 1.5, _mwz), (IDLER_X - 3.0, _mwz)),
+}
+_c0, _c1 = MOTOR_RIB_T / 2 + UP_GAP, MOTOR_RIB_T / 2 + UP_GAP + UP_LIP_W
+def _inner(a, b):                               # +1 if the pipe axis lies to the left of a -> b, else -1
+    return 1 if (b[0] - a[0]) * (0 - a[1]) - (b[1] - a[1]) * (0 - a[0]) > 0 else -1
+UP_CHEEKS = {n: (_side_strip(a, b, _inner(a, b) * _c0, _inner(a, b) * _c1), _side_strip(a, b, _inner(a, b) * (MOTOR_RIB_T / 2 - 0.5), _inner(a, b) * _c1)) for n, (a, b) in UP_SADDLES.items()}
+def _ring_u(x0, x1, g0, out):                   # the U of a pocket's lock ring: along its two X sides and the second wall; out: its outer side moved into the walls (the root)
+    a, b, zs, zt = x0 + g0 - (out if g0 else (0.5 if out else 0.0)), x1 - UP_GAP + out, _zi + MOTOR_RIB_T + UP_GAP + UP_LIP_W, MOTOR_WALL2[1] - UP_GAP + out
+    ai, bi = x0 + g0 + UP_LIP_W, x1 - UP_GAP - UP_LIP_W
+    return [(a, zs), (a, zt), (b, zt), (b, zs), (bi, zs), (bi, MOTOR_WALL2[1] - UP_GAP - UP_LIP_W), (ai, MOTOR_WALL2[1] - UP_GAP - UP_LIP_W), (ai, zs)]
+_rings = {"pillar to tie": (HOLDER_LEGS[0][0] + UP_PILLAR / 2, MOTOR_TIES[0][0], 0.0), "tie to tie": (MOTOR_TIES[0][2], MOTOR_TIES[1][0], UP_GAP)}   # the pillar is this part's own: no gap to it
+UP_RINGS = {n: (_ring_u(x0, x1, g0, 0.0), _ring_u(x0, x1, g0, MOTOR_RIB_T / 2 - 0.5 + UP_GAP)) for n, (x0, x1, g0) in _rings.items()}
+# two more locks, drawn by the user in the assembly on 2026-11-29 ("new skeches where to add locks"): in the pocket behind root wall A
+# (along the second wall's -Z face from its wire gate and down root wall A's face to the motor's wall line) and in the three-sided
+# pocket between root wall A, the second wall and the inner rib (along all three; its end at the inner rib stays 1.5 short of the rib's
+# low end: the stop arm sweeps past there)
+def _zx(a, b, o, z):                            # X at height z on the line a -> b moved o to its left
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dz)
+    return a[0] - dz / n * o + (z - (a[1] + dx / n * o)) * dx / dz
+def _lock_a(out):                               # behind root wall A: its face ROOT_FULL[0][3] -> [2], the pocket to its right
+    a, b = ROOT_FULL[0][3], ROOT_FULL[0][2]
+    o0, o1, z0, z1, ze = -(UP_GAP - out), -(UP_GAP + UP_LIP_W), MOTOR_WALL2[1] - UP_GAP + out, MOTOR_WALL2[1] - UP_GAP - UP_LIP_W, _zi + MOTOR_RIB_T + UP_GAP
+    x0 = UP_GATES["motor's second wall"][2]
+    return [(x0, z0), (_zx(a, b, o0, z0), z0), (_zx(a, b, o0, ze), ze), (_zx(a, b, o1, ze), ze), (_zx(a, b, o1, z1), z1), (x0, z1)]
+def _lock_tri(out):                             # between root wall A (face [0] -> [1], the pocket to its left), the second wall and the inner rib
+    a, b = ROOT_FULL[0][0], ROOT_FULL[0][1]
+    o0, o1, z0, z1 = UP_GAP - out, UP_GAP + UP_LIP_W, MOTOR_WALL2[3] + UP_GAP - out, MOTOR_WALL2[3] + UP_GAP + UP_LIP_W
+    xr0, xr1, zs, ze = INNER_RIB_X - UP_GAP + out, INNER_RIB_X - UP_GAP - UP_LIP_W, a[1] - 0.3, INNER_RIB_LOW_Z - 1.5
+    return [(_zx(a, b, o0, zs), zs), (_zx(a, b, o0, z0), z0), (xr0, z0), (xr0, ze), (xr1, ze), (xr1, z1), (_zx(a, b, o1, z1), z1), (_zx(a, b, o1, zs), zs)]
+UP_RINGS["behind root wall A"] = (_lock_a(0.0), _lock_a(MOTOR_RIB_T / 2 - 0.5 + UP_GAP))
+UP_RINGS["root wall A, second wall, inner rib"] = (_lock_tri(0.0), _lock_tri(MOTOR_RIB_T / 2 - 0.5 + UP_GAP))
+UP_SPIGOT_D, UP_SPIGOT_L = HEX_SCREW_D - 2 * UP_GAP, (MID_H - IDLER_BLOCK_Y) + UP_LOCK
+UP_CELL_RELIEF = 1.0
+# sensor windows (user 2026-11-29, a sketch in the assembly: "widen window to not produce thin features and align with ribs"): from the
+# board's seat face (the board drops straight in) out to the ribs: the grid's frame walls beside the board's place (X +-14.5), on -Z the
+# motor's second wall and root rib B's face
+UP_WIN_X = HEX_KEEP_RECTS["the -Z sensor board"][2]
+def _rbx(z): return ROOT_FULL[1][0][0] + (z - ROOT_FULL[1][0][1]) / (ROOT_FULL[1][1][1] - ROOT_FULL[1][0][1]) * (ROOT_FULL[1][1][0] - ROOT_FULL[1][0][0])   # root rib B's face towards the board
+UP_WINDOWS = {"-Z": [(UP_WIN_X, -SENS_SEAT_Z), (UP_WIN_X, MOTOR_WALL2[3]), (_rbx(MOTOR_WALL2[3]), MOTOR_WALL2[3]), (_rbx(-SENS_SEAT_Z), -SENS_SEAT_Z)]}
+# ONE window, behind the -Z board. The +Z one is sealed again (user 2026-11-30, a sketch on it: "you opened second window i have not
+# asked for, seal it back"): that board stands at the part's open +Z edge
+ROD_NUT_D, ROD_NUT_H = 7.0, 3.2                 # M4 nut: across flats, height (the model's nuts are round)
+UP_RELIEF = (BAT_X0 - 0.5, -BAT_L / 2 - 0.2, BAT_X0 + BAT_W + 0.5, BAT_L / 2 + 0.2)
+TRAY_BLOCK_H = BAT_T + 0.2                      # the tray's blocks: as high as one cell
+UP_COL_H = (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + TRAY_BLOCK_H)     # upper deck's underside down to the blocks' tops
+HOLDER_HOLE_D = BOLT_D if UPPER_FULL else 3.4
+ROD_L = 2 * MID_H + HOLDER_S0 + HOLDER_T        # upper deck's face to the holder's outer face: the rod's length between the nuts
 # cap's plate: socket + back bolts + pivot bolt
 BRG_BLOCK = (PIPE_ID / 2 + 1.0, -BRG_OD / 2 - 3, PIVOT_X + BRG_OD / 2 + 3, BRG_OD / 2 + 3)     # runs into the shoulder
 SHOULDER_H = BRG_W + 2.5                        # shoulder top above the cap plate: the fitting's seal bulge clears the axle's lock nut
@@ -668,7 +823,35 @@ checks = {
     "USB-C receptacle to the board post at the inner end": (USB_X - USB_W / 2) - (PCB_HOLE_INSET + PCB_POST / 2),
     "magnet to the sensor (under the board since 2026-11-15, its element 0.5 below it), must be under 8": 8.0 - ((MID_H + ARM_Y0) - (DECK_T + PCB_POST_H - 0.5)),
     "arm to the upper deck": (MID_H - DECK_T) - (ARM_Y0 + ARM_T),
-    "battery to the upper deck": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + BAT_T),
+    "cells to the upper deck (its relief over them)": (2 * MID_H - DECK_T) - (TRAY_Y + TRAY_T + N_CELLS * BAT_T) + (UP_CELL_RELIEF if UPPER_FULL else 0),
+    "upper deck left over the cells": DECK_T - UP_CELL_RELIEF,
+    "upper honeycomb over the stop arm": (MID_H - UP_HEX_Y) - (ARM_Y0 + ARM_T),
+    "upper honeycomb over the stepper's back": (2 * MID_H - DECK_T - MOTOR_H) - UP_MOTOR_Y,
+    "upper honeycomb left over the stepper": UP_MOTOR_Y - DECK_T,
+    "rod nuts (washer dia 9) outside the geared disc": min(math.hypot(x - PIVOT_X, z) for x, z in HOLDER_LEGS) - RA_DISC - 4.5,
+    "rod pillar's wall round the M4 hole": (UP_PILLAR - BOLT_D) / 2,
+    "rod spigot's wall round the M4 hole": (UP_SPIGOT_D - BOLT_D) / 2,
+    "holder leg's wall round the M4 hole": (HOLDER_LEG - BOLT_D) / 2,
+    "lock lip's thickness": UP_LIP_W - 0.4,
+    "sensor windows wider than the board (each side)": UP_WIN_X - SENS_PCB_W / 2 - 1.0 + 0.6,
+    "sensor windows' depth from the seat (9.6 wanted: board, optics, header)": -MOTOR_WALL2[3] - SENS_SEAT_Z - 9.6 + 0.6,
+    "-Z sensor window's wedge beside root rib B at the seat (not a sliver)": -UP_WIN_X - _rbx(-SENS_SEAT_Z) - 0.6,
+    "sensor windows clear of the tie screw blocks": TIE_BLOCK[0] - UP_WIN_X + 0.6,
+    "lock behind root wall A: its length along the second wall": UP_RINGS["behind root wall A"][0][1][0] - UP_RINGS["behind root wall A"][0][0][0] - 3.0,
+    "lock rings' free inside (across the pocket)": min(x1 - x0 for x0, x1, g0 in _rings.values()) - 2 * UP_LIP_W - 2 * UP_GAP - 3.0,
+    "lock rings outside the stop arm's sweep": min(math.hypot(x - PIVOT_X, z) for c, r in UP_RINGS.values() for x, z in c) - ARM_L,
+    "rib cheeks outside the stop arm's sweep": min(math.hypot(x - PIVOT_X, z) for c, r in UP_CHEEKS.values() for x, z in c) - ARM_L,
+    "every rib cheek on its rib's side towards the pipe axis": min(math.hypot(sum(x for x, z in UP_SADDLES[n]) / 2, sum(z for x, z in UP_SADDLES[n]) / 2) - math.hypot(sum(x for x, z in c) / 4, sum(z for x, z in c) / 4) for n, (c, r) in UP_CHEEKS.items()) + 0.6,
+    "motor's +Z wall's cheeks clear of the second wall": MOTOR_WALL2[1] - max(z for n, (c, r) in UP_CHEEKS.items() if "+Z wall" in n for x, z in c),
+    "wire gates' height under the upper grid's edge": (MID_H - UP_HEX_Y) - UP_GATE_H + 0.6,
+    "lock lip below the lower honeycomb's top?  (lip's end above it)": (MID_H - UP_LOCK) - IDLER_BLOCK_Y,
+    "upper deck round the tray block screws' heads": UP_TZ - abs(CLIP_HOLES[0][1]) - 3.2,
+    "tray block round its screw pilot": TRAY_BLOCK[1] / 2 - PILOT_D / 2,
+    "upper column's wall round its M3 hole (1.0 wanted)": (TRAY_BLOCK[1] - 3.4) / 2 - 1.0 + 0.6,
+    "upper columns beside the cells' relief": TRAY_BLOCKS[1][1] - UP_RELIEF[3] + 0.6,
+    "battery wall beside the tray (0.3 wanted)": min(UP_TZ - MOTOR_RIB_T - TRAY[3], UP_X1 - MOTOR_RIB_T - TRAY_PLATE[2]) + 0.31,
+    "battery wall's -Z leg starts in the edge wall (overlap along Z)": EDGE_RIB_FULL_Z + UP_TZ,
+    "battery wall on the tray's -X side (+Z) outside the stop arm's sweep": math.hypot(UP_XIN - PIVOT_X, TONGUE_Z_IN) - ARM_L,
     "tray's countersunk heads (1.8) in the plate": TRAY_T - 1.8,
     "prototype Hall board's stand on the deck": margin(DECK_LOWER, HALL_PADS[0][2], HALL_W / 2),
     "prototype Hall board's stand clear of the board's posts": min(max(HALL_PADS[1][0] - x1, x0 - HALL_PADS[0][2], abs((z0 + z1) / 2) - (z1 - z0) / 2 - HALL_W / 2) for x0, z0, x1, z1 in PCB_POSTS),
@@ -745,6 +928,7 @@ checks = {
 for k, v in checks.items():
     print(f"{k:66s} {v:7.2f}")
     assert k in ("chamber height", "middle half height", "ratio") or v >= 0.6, k
+print(f"NOTE upper part: rods M4 x {ROD_L:.1f} between the nuts (cut {ROD_L + 12:.0f}); spigot dia {UP_SPIGOT_D} x {UP_SPIGOT_L:.2f}; spigot to the lower edge rib {(EDGE_X - MOTOR_RIB_T) - (HOLDER_LEGS[2][0] + UP_SPIGOT_D / 2):.2f}; columns onto the tray's blocks {UP_COL_H:.2f} long")
 print(f"motor/pinion at X {PINION_X:.2f} Z {-PINION_Z:.2f}, idler at X {IDLER_X:.2f} Z {-IDLER_Z:.2f}; disc hole (disc axes) X {HOLE_X:.2f} Z {HOLE_Z:.2f}")
 
 # ---------------------------------------------------------------- SolidWorks helpers
@@ -920,7 +1104,20 @@ elif PART == "coupling":      # square shaft through both discs + stop arm; prin
 
 elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it), walls up; the two make the chamber
     lower = PART == "mid_lower"                 # lower: motor tab; upper (turned over in use): shelf under the disc's opening
-    boss("Deck", 0, DECK_T, polys=[DECK_LOWER if lower else DECK_UPPER])
+    full = UPPER_FULL and not lower
+    boss("Deck", 0, DECK_T, polys=[DECK_LOWER if lower else _mz(UP_DECK) if full else DECK_UPPER])
+    if full:                                    # the grid first, as in the lower part
+        boss("Honeycomb walls", DECK_T, UP_HEX_Y, rects=[_mzr(HEX_BOX)], polys=[_mz(c) for c in HEX_CELLS])
+        boss("Honeycomb rim along the deck's outline", DECK_T, UP_HEX_Y, polys=[_mz(UP_DECK), _inset(_mz(UP_DECK), HEX_WALL)])
+        for i, r in enumerate(UP_FRAME_RECTS):
+            boss(f"Honeycomb frame {i + 1}", DECK_T, UP_HEX_Y, rects=[_mzr(r)])
+        boss("Honeycomb ring round the coupling's hole", DECK_T, UP_HEX_Y, circles=[(PIVOT_X, 0, BAR_HOLE_D + 1.0 + 2 * HEX_WALL)])
+        cut("Honeycomb outside the deck", DECK_T, UP_HEX_Y, rects=[_mzr((HEX_BOX[0] - 10, HEX_BOX[1] - 10, HEX_BOX[2] + 10, HEX_BOX[3] + 10))], polys=[_mz(UP_DECK)])
+        for n, r in UP_KEEP_RECTS.items():
+            cut(f"No honeycomb: {n}", DECK_T, UP_HEX_Y, need=False, rects=[_mzr(r)])
+        for n, (x, z, d) in UP_KEEP_CIRCLES.items():
+            cut(f"No honeycomb: {n}", DECK_T, UP_HEX_Y, need=False, circles=[(x, -z, d)])
+        cut("Honeycomb lower over the stepper", UP_MOTOR_Y, UP_HEX_Y, need=False, rects=[_mzr(HEX_KEEP_RECTS["the motor's seat"])])
     if lower and HONEYCOMB:                     # the grid first: everything after it grows through it
         boss("Honeycomb walls", DECK_T, IDLER_BLOCK_Y, rects=[HEX_BOX], polys=HEX_CELLS)
         boss("Honeycomb rim along the deck's outline", DECK_T, IDLER_BLOCK_Y, polys=[DECK_LOWER, HEX_RIM])
@@ -1000,7 +1197,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         cut("Inner bearing pocket (625)", IDLER_BLOCK_Y - BRG_W, IDLER_BLOCK_Y, circles=[(IDLER_X, -IDLER_Z, BRG_OD + BRG_FIT)])
         cut("Hole under the bearing", 0, IDLER_BLOCK_Y - BRG_W, circles=[(IDLER_X, -IDLER_Z, BRG_HOLE)])
         # the holder's two legs: countersunk M3 from the chamber side through the deck into the legs
-        cut("Holder screw holes M3", 0, DECK_T, circles=[(x, z, 3.4) for x, z in HOLDER_LEGS])
+        cut("Holder screw holes (M3; 4.4 for the M4 rods of the full upper part: drilled out in a printed base)", 0, DECK_T, circles=[(x, z, HOLDER_HOLE_D) for x, z in HOLDER_LEGS])
         cut("Holder screw heads (countersunk M3)", DECK_T - 1.8, DECK_T, circles=[(x, z, 6.4) for x, z in HOLDER_LEGS])
         boss("Vibrator ring", DECK_T, DECK_T + VIB_RING_H, circles=[(VIB_X, VIB_Z, VIB_RING_OD), (VIB_X, VIB_Z, VIB_D + VIB_FIT)])
         # the ring closed all round (user 2026-11-28: "close vibration motor gap"): the wires leave over its top
@@ -1021,7 +1218,36 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         for side, x, z1 in ((1, sxs[0], HEX_BOX[3] + 1.0), (-1, sxs[1], -HEX_BOX[1] + 1.0)):
             blind_z(f"Sensor board screwdriver lane {'+' if side > 0 else '-'}Z", side, SENS_SEAT_Z + SENS_PCB_T, z1,
                     [(x, MID_H - SENS_SCREW_Y, SENS_DRIVER_D)], check=False, need=side < 0)
-    if not lower:                               # wall screws: the upper part only
+    if full:
+        for n, q in UP_WALLS.items():
+            boss(n, DECK_T, MID_H, polys=[_mz(q)])
+        boss("Ties between the motor's two walls", DECK_T, MID_H, rects=[_mzr(r) for r in MOTOR_TIES])
+        boss("Back wall", 0, MID_H, polys=[_mz(BACK_RIB)])
+        boss("Edge wall's inner side, the lip's root", DECK_T, MID_H, polys=[_mz(UP_LIP_ROOT)])
+        boss("Lock lip into the lower part", MID_H, MID_H + UP_LOCK, polys=[_mz(UP_LIP)])
+        boss("Rod pillars", DECK_T, MID_H, rects=[sq(x, -z, UP_PILLAR) for x, z in HOLDER_LEGS])
+        boss("Rod spigots into the lower honeycomb", MID_H, MID_H + UP_SPIGOT_L, circles=[(x, -z, UP_SPIGOT_D) for x, z in HOLDER_LEGS])
+        cut("Rod holes M4", 0, MID_H + UP_SPIGOT_L, circles=[(x, -z, BOLT_D) for x, z in HOLDER_LEGS])
+        cut("Relief over the cells", DECK_T - UP_CELL_RELIEF, DECK_T, rects=[_mzr(UP_RELIEF)])
+        boss("Fence round the cells' tray", DECK_T, MID_H, polys=[_mz(UP_BAT_WALL)])
+        boss("Columns onto the tray's blocks", DECK_T, DECK_T + UP_COL_H, rects=[_mzr(r) for r in UP_COLUMNS])
+        cut("Tray block screw holes M3", 0, DECK_T + UP_COL_H, circles=[(x, -z, 3.4) for x, z in CLIP_HOLES])
+        cut("Tray block screw heads (countersunk M3)", 0, 1.8, circles=[(x, -z, 6.4) for x, z in CLIP_HOLES])
+        for n, (cheek, root) in UP_CHEEKS.items():
+            boss(f"Rib lock's root: {n}", DECK_T, MID_H, polys=[_mz(root)])
+            boss(f"Rib lock's cheek: {n}", MID_H, MID_H + UP_LOCK, polys=[_mz(cheek)])
+        boss("Wall closing the gap between the motor's wall and root wall A", DECK_T, MID_H, polys=[_mz(UP_CLOSE)])
+        for n, (ring, root) in UP_RINGS.items():
+            boss(f"Lock ring's root: {n}", DECK_T, MID_H, polys=[_mz(root)])
+            boss(f"Lock ring: {n}", MID_H, MID_H + UP_LOCK, polys=[_mz(ring)])
+        for n, q in UP_WINDOWS.items():
+            cut(f"Window behind the {n} sensor board", 0, UP_HEX_Y, polys=[_mz(q)])
+        for n, r in UP_GATES.items():
+            cut(f"Wire gate in the {n}", MID_H - UP_GATE_H, MID_H, rects=[_mzr(r)])
+        for side, x, z1 in ((1, SENS_SCREW_X, -HEX_BOX[1] + 1.0), (-1, -SENS_SCREW_X, HEX_BOX[3] + 1.0)):   # last, as in the lower part
+            blind_z(f"Sensor board screwdriver lane {'+' if side > 0 else '-'}Z", side, SENS_SEAT_Z + SENS_PCB_T, z1,
+                    [(x, MID_H - SENS_SCREW_Y, SENS_DRIVER_D)], check=False, need=side > 0)
+    if not lower and not full:                  # wall screws: the short upper part only (none in the full one)
         model.ClearSelection2(True)                 # wall screw holes along X, from the Right Plane (sketch x = Z, y = Y)
         assert ext.SelectByID2("Right Plane", "PLANE", 0, 0, 0, False, 0, nothing(), 0)
         sm.InsertSketch(True)
@@ -1032,7 +1258,10 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
                            False, False, False, False, False, True, True, False, False, False, 0, 0, False, False)
         assert f is not None
         f.Name = "Wall screw holes"
-    finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {HOLDER_LEGS[1][1] - 6 if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
+    if full:
+        finish(PART, f"X {BACK}..{UP_X1:.1f} Z {-FLANGE_Z}..{-(HOLDER_LEGS[1][1] - 6)} Y 0..{MID_H + UP_SPIGOT_L:.2f}")
+    else:
+        finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {HOLDER_LEGS[1][1] - 6 if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
 elif PART == "idler":         # V1 retrofit: 48 + 12 teeth, plain 5 mm bore on the turning M5 bolt. As printed: the 48 teeth on
                               # the bed (outer face), the 12 teeth on top (towards the deck in use)
@@ -1062,7 +1291,8 @@ elif PART == "idler_holder":  # V1 retrofit: bridge over the idler holding its b
     cut("Outer bearing pocket (625)", 0, BRG_W, circles=[(IDLER_X, -IDLER_Z, BRG_OD + BRG_FIT)])   # outer face (user 2026-11-22)
     cut("Hole for the washer", BRG_W, HOLDER_T, circles=[(IDLER_X, -IDLER_Z, BRG_HOLE)])
     cut("Hole over the motor shaft", 0, HOLDER_T, circles=[(PINION_X, -PINION_Z, 6.0)])     # user 2026-11-22
-    cut("Leg screw pilots M3", top - 10.0, top, circles=[(x, z, PILOT_D) for x, z in HOLDER_LEGS])
+    if UPPER_FULL: cut("Leg rod holes M4", 0, top, circles=[(x, z, BOLT_D) for x, z in HOLDER_LEGS])    # the rods of the full upper part pass through, nuts on the plate's outer face
+    else: cut("Leg screw pilots M3", top - 10.0, top, circles=[(x, z, PILOT_D) for x, z in HOLDER_LEGS])
     finish("idler_holder", f"Y 0..{top:.2f}")
 
 elif PART == "spacer":        # between a middle half and a cap at each back bolt, as thick as the disc's slot
@@ -1138,16 +1368,23 @@ elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 h
     cut("LED lead holes", 0, SENS_PCB_T, circles=[(sx * 1.27, sy * y, 1.0) for y in SENS_Y for sy in (-1, 1) for sx in (-1, 1)])
     finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
+elif PART == "rod_m4":        # one of the four M4 threaded rods of the full upper part with its two nuts, for the assembly and the study:
+                              # axis at X 0, Z 0; Y 0 = the lower nut's outer face, the nuts' inner faces ROD_L apart (round nuts)
+    boss("Rod", 0, ROD_L + 2 * ROD_NUT_H, circles=[(0, 0, 4.0)])
+    boss("Lower nut", 0, ROD_NUT_H, circles=[(0, 0, ROD_NUT_D)])
+    boss("Upper nut", ROD_L + ROD_NUT_H, ROD_L + 2 * ROD_NUT_H, circles=[(0, 0, ROD_NUT_D)])
+    finish("rod_m4", f"X,Z +-{ROD_NUT_D / 2} Y 0..{ROD_L + 2 * ROD_NUT_H:.2f}")
+
 elif PART == "battery_tray":  # plate over the board carrying the cell; plan X, Z; countersunk M3 x 10 into the four tray posts
     boss("Plate", 0, TRAY_T, rects=[TRAY_PLATE])
-    boss("Blocks at the cell's ends", TRAY_T, TRAY_T + BAT_T + 0.2, rects=TRAY_BLOCKS)
+    boss("Blocks at the cells' ends", TRAY_T, TRAY_T + TRAY_BLOCK_H, rects=TRAY_BLOCKS)
     cut("Screw holes M3", 0, TRAY_T, circles=[(x, z, 3.4) for x, z in TRAY_POSTS])
     cut("Screw heads (countersunk M3)", TRAY_T - 1.8, TRAY_T, circles=[(x, z, 6.4) for x, z in TRAY_POSTS])
-    cut("Clip screw pilots M3", 0, TRAY_T + BAT_T + 0.2, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
+    cut("Clip screw pilots M3 (full upper part: the two screws through its columns)", 0, TRAY_T + TRAY_BLOCK_H, circles=[(x, z, PILOT_D) for x, z in CLIP_HOLES])
     x1 = NTC_X + NTC_SIDE + NTC_FILM_T + NTC_IN + 0.5
     cut("NTC film channel", TRAY_T - NTC_FILM_T, TRAY_T, rects=[(NTC_CHANNEL[0], NTC_CHANNEL[1], x1, NTC_CHANNEL[3])])
     cut("Red LED notch (D10 bent over, lying in it)", 0, TRAY_T, rects=[RED_LED_NOTCH])
-    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + BAT_T + 0.2}")
+    finish("battery_tray", f"X {TRAY[0]:.2f}..{TRAY_PLATE[2]:.2f} Z +-{TRAY[3]} Y 0..{TRAY_T + TRAY_BLOCK_H:.2f}")
 
 elif PART == "battery_clip":  # bar over the cell, screwed onto the tray's two blocks; plan X, Z
     boss("Clip", 0, CLIP_T, rects=[(TRAY_BLOCKS[0][0], TRAY[1], TRAY_BLOCKS[0][2], TRAY[3])])

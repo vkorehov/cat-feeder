@@ -1,4 +1,4 @@
-FREQ.txt - the feeder's noise as a resonance problem: everything studied and changed, 2026-11-28 .. 29
+FREQ.txt - the feeder's noise as a resonance problem: everything studied and changed, 2026-11-28 .. 30
 
 Files: mechanical/study/ (scripts cwlib.py, cwrun.py, holder_run.py, asm_run.py, shake_plot.py, deck_plan.py; curves
 shake_deck_*.csv; graph shake_response.png; mode animations sw_deck_base_mode*.gif (the base as it was) and
@@ -33,23 +33,150 @@ WHAT WAS DONE, IN ORDER
  7. The trapezoid holder studied (DETAIL 3): already 10-25 times stiffer than the base in the gears' plane; walls
     between its leg pairs added to the design all the same, not printed.
  8. The stepper weighed by the user: 103 g (MOTOR_G in both scripts). The drive as an assembly (base + stepper +
-    pinion + middle gear on its bearings + holder) studied with that weight: FINAL STUDY below.
+    middle gear on its bearings + holder; the pinion as 2.8 g on the stepper) studied with that weight: FINAL
+    STUDY below.
 
 THE NUMBERS THAT COUNT (held at the chamber; ABS 2.0 GPa; 2 % damping ASSUMED for the shaken values)
-                                   base as it was   honeycomb base before the review (version 2)
-  modes 1-3, Hz                    145  167  277    218  276  415
-  static push at the seat, um/N    16.3             6.1
-  highest peak seat/corner/tongue  154 / 476 / 449  67 / 193 / 141   um/N
-  at 184 Hz seat/corner/tongue     22.6 / 71 / 74   12.4 / 21 / 4.1
-  at 368 Hz seat/corner/tongue     6.6 / 2.7 / 1.7  6.6 / 18 / 18    (worse: between the new 276 and 415 Hz modes)
+The base alone, pushed with 1 N at the motor's seat:
+                                   base as it was   honeycomb before the review   after the review (the form printed)
+  modes 1-3, Hz                    145  167  277    218  276  415                 253  284  442
+  movement at 50 Hz at the seat    16.2             5.3                           4.0     um/N
+  highest peak seat/corner/tongue  154 / 476 / 449  67 / 193 / 140                37 / 118 / 126   um/N
+  at 184 Hz seat/corner/tongue     22.6 / 71 / 74   12.4 / 21 / 4.1               6.7 / 8.1 / 3.4
+  at 368 Hz seat/corner/tongue     6.6 / 2.7 / 1.7  6.6 / 18 / 18                 3.1 / 12 / 10.5
+  (368 Hz: corner and tongue worse than the old base, they lie between the new second and third modes.)
+The drive assembled, pushed with 1 N on the stepper's back: FINAL STUDY below. With the stepper's weight on the
+base every resonance is far lower than the bare base's: the bare-base numbers do not describe the feeder.
 The resonances are moved up and lowered, not removed.
 
-FINAL STUDY (2026-11-29): the base as printed, and the drive as an assembly
-  RUNNING - results are written here when the runs end.
+FINAL STUDY (2026-11-29): the drive as an assembly, original parts against fixed parts
+  What is in it: base + stepper + middle gear on its bearings + trapezoid holder, bonded where they touch, held on
+  the chamber's cylinders, ABS 2.0 GPa. The stepper is one block of 105.8 g (103 g weighed + the pinion's 2.8 g;
+  the pinion itself is left out, see the lesson below). Two assemblies: drive_orig (base and holder as first
+  printed) and drive_fixed (the reviewed honeycomb base, the holder with walls). asm_run.py; 1 N on the stepper's
+  back face along its axis, 50-700 Hz, 2 % damping ASSUMED. Mesh 98085 / 115576 nodes.
+                                   original         fixed
+  modes 1-5, Hz                    71 149 213 403 463    132 246 346 456 599
+  movement at 50 Hz seat/corner/tongue   39.7 / 52.9 / 10.8   6.2 / 7.2 / 3.2    um/N  (6.4 / 7.4 / 3.3 times less)
+  highest peak, seat               297 at 71 Hz     120 at 132 Hz   (2.5 times less)
+  highest peak, corner             435 at 71 Hz     185 at 132 Hz   (2.4 times less)
+  highest peak, tongue             147 at 149 Hz    64 at 246 Hz    (2.3 times less)
+  at 184 Hz seat/corner/tongue     3.1 / 5.5 / 28   5.3 / 12.9 / 1.7
+  at 368 Hz seat/corner/tongue     0.4 / 2.1 / 0.7  1.1 / 3.5 / 9.8
+  at 552 Hz seat/corner/tongue     0.3 / 0.8 / 0.6  0.2 / 0.4 / 0.25
+  (184, 368 and 552 Hz read between the study's frequency points, which are dense only near the modes.)
+  What the modes are, the same in both: mode 1 = the motor's end of the base nodding (largest at the far corner,
+  motor and middle gear's axis at about half of it); modes 2 and 3 = the tongue.
+  Reading:
+  - Better: the drive is 6-7 times stiffer at low frequency, every resonance is higher and its peak 2.3-2.5 times
+    lower. The tongue at the step rate (184 Hz) moves 17 times less: the original has tongue modes at 149 and
+    213 Hz on both sides of 184, the fixed one has none between 132 and 246.
+  - Not better: at 184 Hz the motor's seat and the far corner move about twice MORE in the fixed drive, because its
+    first mode (132 Hz) is now below the step rate and close to it, while the original's (71 Hz) is far below.
+    At 368 Hz (twice the step rate) the fixed drive is worse everywhere, the tongue 14 times: its third mode
+    (346 Hz) lies 6 % below 368.
+  - The ramp from 20 to 184 steps/s crosses 132 Hz in the fixed drive (in the original 71 and 149 Hz).
+  - So the calculation does not promise a quieter feeder at 184 steps/s by itself: lower peaks and a calm tongue
+    for it, more movement at the motor's seat and at 368 Hz against it. The printed base decides (knock test and
+    speed sweep, OPEN).
+  THE WHOLE FEEDER (user 2026-11-29: "ok measure whole assembly then"): the fixed drive plus the upper half, the
+  battery tray with the cell and its clip, the vibrator, and the controller board as one plate (drive_whole,
+  asm_run.py KEEP_WHOLE; 150091 nodes). Weights ASSUMED, none weighed: cell 20 g, board with parts 12 g, vibrator
+  12 g. The upper half bonded to the base over the whole touching face (stiffer than its screws). Left out: the
+  two discs and the coupling (they turn), caps, spacers, pipes, sensor boards, wires; held at the chamber as before.
+  The same whole feeder with the ORIGINAL base and holder was run too (drive_whole_orig, 132600 nodes): this pair,
+  whole before against whole now, is the comparison that counts (user 2026-11-29: "comarison only with whole unit
+  and what it was before and now"); report vibration_report.pdf (report.py), graph shake_whole.png.
+                                   whole, before          whole, now            (fixed drive only, for reference)
+  modes 1-5, Hz                    83 106 224 341 444     144 190 332 431 529   132 246 346 456 599
+  movement at 50 Hz seat/corner/tongue   20.1 / 32.0 / 1.5      4.9 / 6.0 / 1.3       6.2 / 7.2 / 3.2    um/N
+  highest peak seat/corner         204 / 384 at 83 Hz     101 / 164 at 144 Hz   120 / 185 at 132 Hz
+  highest peak, tongue             155 at 106 Hz          28 at 190 Hz          64 at 246 Hz
+  at 184 Hz seat/corner/tongue     2.6 / 12.9 / 5.3       6.0 / 15.8 / 12.3     5.3 / 12.9 / 1.7
+  at 368 Hz seat/corner/tongue     0.6 / 1.4 / 0.85       1.3 / 3.0 / 1.6       1.1 / 3.5 / 9.8
+  at 552 Hz seat/corner/tongue     0.5 / 1.3 / 0.17       0.3 / 0.7 / 0.1       0.2 / 0.4 / 0.25
+  - Before against now: 4-5 times stiffer at the motor and the corner, the highest peaks 2-5.5 times lower, every
+    mode 60-110 Hz higher. But at the step rate (184 Hz) the new unit moves MORE at all three points (2.3 / 1.2 /
+    2.3 times) and at 368 Hz too (about 2 times); less only at 552 Hz. Its modes at 144 and 190 Hz lie on both
+    sides of 184 and the one at 332 near 368; the old unit's 106 and 224 Hz lie further off. Stiffening moved the
+    problem, it did not remove it. (The drive-only study's "tongue 17 times calmer at 184 Hz" does not hold for
+    the whole unit.)
+  - The upper half lifts the motor end's mode only from 132 to 144 Hz: the motor hangs outside the area it covers.
+  - The cell and the board pull the new tongue's mode from 246 down to 190 Hz. This number hangs on the assumed
+    weights: weigh the cell, the board and the vibrator and rerun.
+  - Check against what was measured on the old feeder (knock test 2026-11-28, hum under 150 Hz filtered out): its
+    base tones 233, 358 and 467 Hz against the calculated 224, 341 and 444 Hz of whole-before: the calculation
+    lies about 4-5 % low on these three. The measured 167 and 425 Hz have no calculated partner, and the
+    calculated 83 and 106 Hz lie under the filter. Not more than that is claimed; the speed sweep by microphone
+    on both bases is the test (OPEN).
+  Files: shake_drive_whole_orig.csv, shake_drive_whole.csv, shake_whole.png, vibration_report.pdf;
+  sw_drive_whole_orig_mode1_83Hz.gif, mode2_106Hz, mode3_224Hz, sw_drive_whole_mode1_144Hz.gif, mode2_190Hz,
+  mode3_332Hz (stills of modes 1 and 2 as .png); pictures whole_before_iso.png, whole_now_iso.png,
+  base_before_iso.png.
+  Files (mechanical/study): shake_drive.png (shake_plot.py), shake_drive_orig.csv, shake_drive_fixed.csv,
+  sw_drive_orig_mode1_71Hz.gif, mode2_149Hz, mode3_213Hz, sw_drive_fixed_mode1_132Hz.gif, mode2_246Hz, mode3_346Hz.
+  The base in the form printed: v1_mid_lower_printed_iso.png, v1_mid_lower_printed_top.png, v1_mid_lower_printed.step;
+  in the version 1 assembly: v1_assembly_printed_iso.png (all from C:\hw\feeder_try\v1 on the PC, 2026-11-29).
+  mechanical/v1_gear2/mid_lower.SLDPRT in git is still the base printed 2026-11-21 (no honeycomb): the honeycomb
+  base is built by build_feeder.py and goes there when its print has passed the knock test.
+  Lesson (a run "running" 100 min with no result): the pinion touches no other part in the model (clearance on the
+  shaft), so it was a free body; the solver (dstar.exe) stopped with "matrices not positive definite" and showed
+  its own message box, which SolidWorks waits on for ever and the MCP's status tool cannot see (another process).
+  Fix: the pinion suppressed in the study, its weight on the stepper. Before a study, every body must touch
+  another or be fixed. A solver that uses no CPU: look for its box (on the PC: schtasks /run /tn feeder-dstar-ok,
+  text in C:\hw\feeder_try\dstar_ok.txt).
+  THE FULL TOP PART (2026-11-29/30; drive_whole_full, 209330 nodes; build_feeder_v1.py UPPER_FULL, assemble_full.py,
+  sweep_full.py; parts and assembly on the PC in C:\hw\feeder_try\v1_full, NOT the .SLDPRT in git): the same new base
+  and holder under a top part with the base's outline and honeycomb, a fence round the tray, locks 3 mm into the
+  base (edge lip, closed rings in the pockets beside the motor, strips along the big ribs: drawn by the user as
+  sketches in the assembly), the gaps beside the motor closed (user: "Close all three fully"), ONE window behind
+  the -Z sensor board (user: "you opened second window i have not asked for, seal it back"; "wires can escape now,
+  all good."), four M4 rods with nuts as steel bodies, two cells stacked. Hardware: 4 x M4 rod cut 67 mm + 8 nuts,
+  2 x M3x16 countersunk, the base's four M3 holes drilled 3.4 -> 4.4, the holder's legs drilled through 4.4; tray
+  unchanged, clip unused. Solid model 131.9 g; the print 89.4 g.
+  Tests of the final shape: fit clean (only the known pcb/usb_plug 24.04 mm3 and tray/pcb 0.01); stop arm -95..+95
+  deg in 5 deg steps free of the top part. Every touching face bonded in the study (a closed joint, no preload):
+  the resonances are upper limits.
+                                   whole, before          whole, now            whole, full top part
+  resonances 1-5, Hz               83/106/224/341/444     144/190/332/431/529   270/315/444/546/636
+  at 50 Hz seat/corner/tongue      20 / 32 / 1.47         4.9 / 6.0 / 1.26      0.79 / 0.83 / 0.09
+  at 184 Hz seat/corner/tongue     2.6 / 12.9 / 5.3       6.0 / 15.8 / 12.3     1.34 / 1.67 / (0.02-0.7, not resolved)
+  at 368 Hz seat/corner/tongue     0.62 / 1.42 / 0.85     1.28 / 3.0 / 1.62     1.60 / 2.0 / 1.88
+  at 552 Hz seat/corner/tongue     0.47 / 1.31 / 0.17     0.33 / 0.67 / 0.09    0.84 / 2.7 / 1.44
+  highest peak seat/corner/tongue  204 / 384 / 155        101 / 164 / 28        12.4 @315 / 19.7 @270 / 23 @315
+  step rate scan, worst of 1x 2x 3x with the rate +-10 %: 100: 146/28/23; 130: 29/157/17; 160: 15/163/16.5;
+  184: 14/27/6.5; 210: 39/25/3.0; 230: 32/6.8/6.0 (before/now/full).
+  (Values between the solver's points are read on a logarithmic line, as report.py does.)
+  - Gain at the step rate only: seat and corner 4.5-9.5 times less than now, 2-7.7 times less than before; no
+    resonance below 270 Hz. At 368 Hz about as now (0.7-1.25 times) and 1.4-2.6 times MORE than before. At 552 Hz
+    2.5-17 times MORE than now and 1.8-8 times more than before: resonance 4 (546 Hz) lies 6 Hz from 3 x 184.
+    By this calculation 210 steps/s is the calmest rate for the full top part (3 x 210 = 630 is 6 Hz from
+    resonance 5 at 636, yet the scan stays at 3.0: that mode barely shows at the three points).
+  - The solver's frequency points are dense near resonances and sparse between: for the full top part 184 Hz lies
+    between points at 160 and 230 Hz. Seat and corner rise evenly there; the tongue passes a dip (0.02 at 160 Hz),
+    so its 184 Hz value is not resolved.
+  Files: shake_drive_whole_full.csv, shake_whole.png (third curve), vibration_report.pdf (three designs),
+  sw_drive_whole_full_mode1_270Hz.gif, mode2_315Hz, mode3_445Hz (+ .png of 1 and 2), whole_full_iso.png,
+  mid_upper_full_iso.png, _inside.png, _top.png. Printing since 2026-11-30 07:13
+  (catfeeder_v1_mid_upper_full_abs.gcode, 17 h 10 min).
+  Lesson (2026-11-30, a harmonic run "running" 6 h): after the solution (24 min) the stress step (stres.exe) showed its
+  own box "Approximate disk space required is 24 GB, available 19 GB ... press OK" and waited; the helper watched
+  only dstar.exe. Fix: dstar_ok.py (copy in mechanical/study) now writes down every window of stres.exe / star.exe / dpost.exe and presses OK
+  on that disk space box; free the space first (each finished *-shake.CWR is 4-15 GB; the curves are in the .csv
+  files here: drive_orig and drive_fixed's were deleted for it). Before a harmonic run: 25 GB free on C:.
 
 OPEN
 - Nothing is measured on a printed honeycomb base yet: knock test and speed sweep by microphone when the print is done.
 - Damping of printed ABS is assumed (2 %): the peaks' heights scale with it, the comparison between designs does not.
+- The M5 bolt's weight is not measured and not in the study.
+- Step rate: the user's idea 120-130 steps/s, the calculation's 230 (whole-now: worst 6 um/N, 7 with the modes 10 %
+  off; 184: 16 / 27; 130: 34 / 157; about 4-5 % less torque than at 184, ESTIMATED from the motor's catalogue
+  roll-off). Not decided: the speed sweep 60-260 steps/s by microphone on the printed base decides.
+- Idea kept, NOT to be done now (user 2026-11-29: "it will be big waste of plastic, if honeycomb fixes vibration"):
+  a printed strut from the motor arm's free end to a cap (mechanical/study/brace_idea.png, a sketch on a side
+  view, not designed, not calculated; the lower route could share the holder's leg screws). Only if the printed
+  honeycomb base is still loud in the test.
+- Step rate with the full top part: the calculation's 210 (above); still decided by the speed sweep.
 - Not modelled anywhere: the upper half screwed on, wires, the controller board and the battery on the tongue.
 
 DETAIL 1: THE BASE (mid_lower), studies of 2026-11-28
