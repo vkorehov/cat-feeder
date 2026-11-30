@@ -134,6 +134,13 @@ FINAL STUDY (2026-11-29): the drive as an assembly, original parts against fixed
   all good."), four M4 rods with nuts as steel bodies, two cells stacked. Hardware: 4 x M4 rod cut 67 mm + 8 nuts,
   2 x M3x16 countersunk, the base's four M3 holes drilled 3.4 -> 4.4, the holder's legs drilled through 4.4; tray
   unchanged, clip unused. Solid model 131.9 g; the print 89.4 g.
+  Assembly put back and checked 2026-11-30 (reassemble_full.py; user: "assemble again and remove sketches also verify
+  contacts"): one part was out of place, the upper disc disc_plain-1 (78 mm aside, dragged by hand; it is not a body
+  of the study); the nine marking sketches deleted from the assembly and from the study's copy. Cutting into each
+  other: only pcb/usb_plug 24.04 mm3 and tray/pcb 0.01. Touching, face on face: top part on base, on all four rods,
+  on the tray (2 places), on both sensor boards and both back spacers; holder on base (4 legs) and on all four
+  rods; cells on each other and on the tray; motor, vibrator, board (4 posts), tray (3) on the base. NOT touching
+  anything in the model: the second cell against the top part's deck, the pinion, both discs, the magnet.
   Tests of the final shape: fit clean (only the known pcb/usb_plug 24.04 mm3 and tray/pcb 0.01); stop arm -95..+95
   deg in 5 deg steps free of the top part. Every touching face bonded in the study (a closed joint, no preload):
   the resonances are upper limits.
