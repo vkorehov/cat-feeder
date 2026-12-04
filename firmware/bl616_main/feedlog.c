@@ -25,7 +25,17 @@ static void load(void)
     size_t n = 0;
     if (loaded)
         return;
-    if (ef_get_env_blob(KEY, &lg, sizeof(lg), &n) != sizeof(lg) || lg.magic != MAGIC) {
+    /* the log before open_ms (2026-12-04): the records' first 24 bytes are the same, read them over (the numbers must
+     * go on: the server holds the highest it got) */
+    static struct { uint32_t magic; uint8_t r[FEEDLOG_N][24]; } old;
+    ef_get_env_blob(KEY, NULL, 0, &n);       /* the stored size only */
+    if (n == sizeof(old) && ef_get_env_blob(KEY, &old, sizeof(old), NULL) == sizeof(old) && old.magic == MAGIC) {
+        memset(&lg, 0, sizeof(lg));
+        lg.magic = MAGIC;
+        for (int i = 0; i < FEEDLOG_N; i++)
+            memcpy(&lg.r[i], old.r[i], sizeof(old.r[i]));
+        printf("feedlog: the log of the older size read over\r\n");
+    } else if (ef_get_env_blob(KEY, &lg, sizeof(lg), &n) != sizeof(lg) || lg.magic != MAGIC) {
         memset(&lg, 0, sizeof(lg));
         lg.magic = MAGIC;
     }
@@ -98,6 +108,7 @@ void feedlog_end(uint32_t seq, const char *result, const struct feed_result *r, 
             e->fill_after = r->fill_after;
             e->home_err = (int16_t)r->home_err;
             e->bat_min = (int16_t)r->bat_min;
+            memcpy(e->open_ms, r->open_ms, sizeof(e->open_ms));
         }
         store();
         return;

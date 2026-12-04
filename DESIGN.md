@@ -859,7 +859,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   vibration motor on during the opening and during the emptying"; the vibration motor dropped 2026-11-26, user: "it
   is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, 320 steps/s (`MOTOR_RATE`, section 10):
   1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
-  2. **Fill, the portion by the averaged beam** (user 2026-12-04: "lets try not measuring by time, but instead take
+  2. **Fill, the portion by the averaged beams** (user 2026-12-04: "lets try not measuring by time, but instead take
      averaging of beam tripping"; before it the same evening by time, 1 s / 2 s from the first granule: about half a
      spoon; "verify level reached after close", "cap at 1 topup", then "maybe raise topup amount to 2"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
      of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
@@ -869,13 +869,15 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      user: "maybe raise level to next beams"). While the disc is
      open a beam may also see the granules falling past (a few in the air must not end the fill, user 2026-12-04).
      So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly on until the first granule is seen, stays open from that
-     moment, reading the portion's beam every 20 ms, and closes once it was blocked in `FILL_AVG_PCT` 80 % of the last
-     `FILL_AVG_MS` 500 ms (the level standing in the beam, not single granules flicking past), at the latest
-     `FILL_OPEN_MAX_MS` 10 s after the first granule. Fully open (1700 steps) with no granule seen
+     moment, reading the beams from LEVEL0 up to the portion's together, and closes once all of them were blocked at the
+     same moment in `FILL_AVG_PCT` 80 % of the last `FILL_AVG_N` 25 readings (~0.55 s small, ~0.7 s big; user: "all
+     beams return tripped at the same time with averaging": the level blocks every beam below it at once, a falling
+     granule only one), at the latest `FILL_OPEN_MAX_MS` 10 s after the first granule. The report's `open_ms` gives
+     each round's open time (10000: the cap ended it). Fully open (1700 steps) with no granule seen
      after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: the portion's beam not blocked -> a top-up (open again, fast to
-     just before the gap found, slowly on, and close by the same averaged beam: its 500 ms window is also the
+     just before the gap found, slowly on, and close by the same averaged beams: their 25-reading window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading

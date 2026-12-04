@@ -62,6 +62,9 @@ type FeedTime struct {
 // Portions: a schedule time's portion -> the board's answer's "portion" (firmware/bl616_main/feed.c maps it to its
 // fill-stop beam); PortionDefault for a missing one and for Feed again (an alarm's retry); Feed now names its own
 // (POST .../feed-again?portion=small|big, user 2026-12-04: "feed now should offer size of feeding now")
+// OpenMsRe: a report's open_ms, the fill rounds' open times
+var OpenMsRe = regexp.MustCompile(`^[0-9]{1,5}(,[0-9]{1,5}){0,3}$`)
+
 var Portions = map[string]int{"small": 1, "big": 2}
 
 const PortionDefault = "big"
@@ -89,6 +92,9 @@ type Feed struct {
 	// the feeding's number in the board's own log (DESIGN.md 11.1): a report is stored once per number, and every
 	// answer's "ack" tells the board the highest one held; nil: a board without the log
 	Seq *int `json:"seq,omitempty"`
+	// per fill round, ms the upper disc stayed open after its first granule ("a,b,c"; 0 a round not run; 10000 the
+	// cap, else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
+	OpenMs string `json:"open_ms,omitempty"`
 	// the board's metrics as it sent the report (every board call carries them); not part of a report's identity
 	Metrics map[string]any `json:"metrics,omitempty"`
 }
@@ -98,7 +104,7 @@ type Feed struct {
 func sameFeed(a, b Feed) bool {
 	return a.Device == b.Device && a.Result == b.Result && a.Servings == b.Servings && a.Steps == b.Steps &&
 		a.FillBefore == b.FillBefore && a.FillAfter == b.FillAfter && a.At == b.At && sameInt(a.HomeErr, b.HomeErr) &&
-		sameInt(a.BatMin, b.BatMin)
+		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs
 }
 
 func sameInt(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -313,13 +319,17 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		bad = bad || err != nil || n < 1 || n > 1<<30
 		f.Seq = &n
 	}
+	if v := q.Get("open_ms"); v != "" {
+		bad = bad || !OpenMsRe.MatchString(v)
+		f.OpenMs = v
+	}
 	at, err := strconv.ParseInt(q.Get("at"), 10, 64)
 	if err == nil && at == 0 && f.Seq != nil {
 		at = f.Received // a board that does not know the time (no answer of the server yet): the server's
 	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|over|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV> and the metrics",
+		http.Error(w, "result=ok|over|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms,ms,ms> and the metrics",
 			http.StatusBadRequest)
 		return
 	}

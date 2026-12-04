@@ -456,7 +456,7 @@ func TestFeedMetrics(t *testing.T) {
 	withPhones(t)
 	at := time.Now().Unix() - 5
 	form := feedForm("empty", at)
-	for k, v := range map[string]string{"home_err": "-7", "bat_min": "3412", "bat": "3650", "chg": "0", "vdd": "3301", "up": "40",
+	for k, v := range map[string]string{"home_err": "-7", "bat_min": "3412", "open_ms": "640,10000,0", "bat": "3650", "chg": "0", "vdd": "3301", "up": "40",
 		"boots": "12", "rst": "30", "free": "245000"} {
 		form.Set(k, v)
 	}
@@ -475,8 +475,8 @@ func TestFeedMetrics(t *testing.T) {
 		t.Fatalf("%d reports stored, want 1", len(got))
 	}
 	f := got[0]
-	if f.HomeErr == nil || *f.HomeErr != -7 || f.BatMin == nil || *f.BatMin != 3412 {
-		t.Fatalf("home_err %v bat_min %v", f.HomeErr, f.BatMin)
+	if f.HomeErr == nil || *f.HomeErr != -7 || f.BatMin == nil || *f.BatMin != 3412 || f.OpenMs != "640,10000,0" {
+		t.Fatalf("home_err %v bat_min %v open_ms %q", f.HomeErr, f.BatMin, f.OpenMs)
 	}
 	if f.Metrics["bat"] != 3650 || f.Metrics["up"] != int64(40) || f.Metrics["rst"] != "30" || f.Metrics["boots"] != int64(12) {
 		t.Fatalf("metrics %v", f.Metrics)
@@ -488,13 +488,18 @@ func TestFeedMetrics(t *testing.T) {
 	mu.Lock()
 	f = feeds[TestID][1]
 	mu.Unlock()
-	if f.HomeErr != nil || f.BatMin != nil || f.Metrics != nil {
+	if f.HomeErr != nil || f.BatMin != nil || f.Metrics != nil || f.OpenMs != "" {
 		t.Fatalf("plain report: %+v", f)
 	}
 	bad := feedForm("ok", at+2)
 	bad.Set("bat_min", "x")
 	if code, _ := postFeed(t, s, bad); code != http.StatusBadRequest {
 		t.Fatalf("bad bat_min: %d", code)
+	}
+	bad = feedForm("ok", at+3)
+	bad.Set("open_ms", "1,x")
+	if code, _ := postFeed(t, s, bad); code != http.StatusBadRequest {
+		t.Fatalf("bad open_ms: %d", code)
 	}
 }
 

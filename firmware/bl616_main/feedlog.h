@@ -23,6 +23,7 @@ struct feedlog_rec {
     int16_t home_err, bat_min;
     uint8_t result;         /* feedlog_result() */
     uint8_t servings, fill_before, fill_after;
+    uint16_t open_ms[FEED_ROUNDS];  /* feed.h; added 2026-12-04 (a log of the older size is read over, load()) */
 };
 
 /* once at the start, after easyflash: a record still `started` becomes `reset` */

@@ -284,6 +284,7 @@ static bool send_reports(void)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&bat_min=%d", e.bat_min);
         if (e.order > 0)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&order=%ld", (long)e.order);
+        n += snprintf(form + n, sizeof(form) - (size_t)n, "&open_ms=%u,%u,%u", e.open_ms[0], e.open_ms[1], e.open_ms[2]);
         body[0] = 0;
         api_feed_target(&t, path, form, (size_t)n, body, sizeof(body));
         enum wifi_check_state st = wifi_check_run(ssid, sl, psk, ps ? pl : 0, &t, NULL, no_progress, &detail);
