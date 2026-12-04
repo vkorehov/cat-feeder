@@ -66,8 +66,8 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * most (FILL_TOPUPS; still short after it: what is in is dropped). The doses are
  * PLACEHOLDERS until real granules (test017): the close alone (the disc passing back over the gap, the gears' play
  * first) left 3-4 beams blocked in those feedings */
-#define FILL_DOSE_SMALL_MS 0
-#define FILL_DOSE_BIG_MS   1000
+#define FILL_DOSE_SMALL_MS 300      /* user 2026-12-04: 0.3 s small, 0.6 s big (placeholders until test017) */
+#define FILL_DOSE_BIG_MS   600
 #define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
                                      * while the disc closes) */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
