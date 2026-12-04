@@ -866,8 +866,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: the portion's beam not blocked -> ONE top-up (open again, fast to
-     just before the gap found, and close the instant a granule is seen: no second dose, "otherwise will produce too
-     much feeding"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
+     just before the gap found, and close `FILL_TOPUP_MS` after its first granule: "topup needs some minimum opening
+     time as well AFTER new beam trips"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
      blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
      feeding need no notification, just status report").
@@ -881,7 +881,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      open), then the report (`POST .../feed`).
   Any move whose Hall check fails (home not at the expected count +- the spread) -> stop, ramped back off, a few
   retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the doses, the timeouts, the margins) are
-  firmware constants set by tests/test017 (the doses: small 0 ms, big 200 ms for the first real runs, user 2026-12-04, to tune with real granules); the beams and their levels by tests/test011.
+  firmware constants set by tests/test017 (the doses: small 1000 ms, big 2000 ms, the top-up 300 ms, user 2026-12-04 after the first real small feeding with dose 0 gave "half of spoon"; to tune with real granules); the beams and their levels by tests/test011.
 - **Synchronisation of the feeder and the server: section 11.1 below** (user 2026-11-27).
 - **Commands are state at the server, acknowledged by the board** (user 2026-11-27: "board should ack all commands
   and eventually consistent state should be achieved"; the rule of LEAKCAM's protocols: state, not events). A Feed now

@@ -8,7 +8,7 @@
  *      held open the portion's dose from then (FILL_DOSE_*), fully open and nothing seen after FILL_TIMEOUT_MS ->
  *      close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam (small: 40 %,
- *      big: 60 %) not blocked -> one top-up: open again and close at the first granule seen; fill_before read;
+ *      big: 60 %) not blocked -> one top-up: open again, close FILL_TOPUP_MS after its first granule; fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
@@ -59,12 +59,15 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * "verify level reached after close"). While the upper disc is open a beam may see the granules falling past it as
  * well as the level (a few granules in the air must not end the fill: user), so the opening stops at the first granule seen, stays open the portion's dose from
  * that moment, closes, and only the closed chamber's settled reading counts: the portion's beam not blocked -> open
- * again (fast to just before the gap found) and close the instant a granule is seen, no dose ("dont measure time second
- * time, only stop as soon as sensor reached instantly. otherwise will produce too much feeding"), read again: one top-up at
+ * again (fast to just before the gap found) and close FILL_TOPUP_MS after its first granule (first "only stop as soon
+ * as sensor reached instantly", then "topup needs some minimum opening time as well AFTER new beam trips"), read again: one top-up at
  * most (FILL_TOPUPS; still short after it: what is in is dropped). The doses are
  * PLACEHOLDERS until real granules (test017); what falls while the disc closes is not measured yet */
-#define FILL_DOSE_SMALL_MS 0        /* user 2026-12-04: 0 s small, 0.2 s big for the first real runs (test017) */
-#define FILL_DOSE_BIG_MS   200
+#define FILL_DOSE_SMALL_MS 1000     /* the first real feeding (2026-12-04 21:49, small, dose 0: the close alone) gave
+                                     * "half of spoon" (user: "so increase times"); still guesses (test017) */
+#define FILL_DOSE_BIG_MS   2000
+#define FILL_TOPUP_MS      300      /* a top-up's open time after its first granule (user: "topup needs some minimum
+                                     * opening time as well AFTER new beam trips") */
 #define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
                                      * while the disc closes) */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
@@ -242,8 +245,8 @@ const char *feed_once(struct feed_result *r)
             flowed = true;
             if (!gap)
                 gap = -HOME_DIR * motor_position();
-            /* the dose, from the first granule seen; a top-up none: it closes at once */
-            uint32_t dose = round ? 0 : fill_beam == FILL_BEAM_SMALL ? FILL_DOSE_SMALL_MS : FILL_DOSE_BIG_MS;
+            /* the dose, from the first granule seen; a top-up FILL_TOPUP_MS */
+            uint32_t dose = round ? FILL_TOPUP_MS : fill_beam == FILL_BEAM_SMALL ? FILL_DOSE_SMALL_MS : FILL_DOSE_BIG_MS;
             t = bflb_mtimer_get_time_ms();
             while (since(t) < dose) {
                 move_poll();
