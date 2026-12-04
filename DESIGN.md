@@ -876,7 +876,10 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that second, at the latest
      `FILL_OPEN_MAX_MS` 10 s after the first granule (the first reading with the 60 % beam blocked). The report's
      `open_ms` gives each round's time from its first granule to the close (10000: the cap ended it; a big serving
-     reports its second cycle). Fully open (1700 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
+     reports its second cycle). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
+     the first granule, all four beams blocked after the close (`over`), **about two tablespoons in the bowl**; the
+     user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles.
+     Fully open (1700 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
      empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: the 60 % beam not blocked -> a top-up (open again, fast to
