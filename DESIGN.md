@@ -809,8 +809,9 @@ and the short homing of 2026-11-26 are compiled only.
   granules fell. Lost steps in the emptying show at the next feeding's homing.
   **The fill opens slowly since 2026-11-27 (user):** opened all the way at once the upper disc "would fill
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
-  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
-  15 degrees futher. otherwise too slow", "can be moved 15 degrees more"),
+  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 870 (learned from the real feedings 12-01 to 12-03: the stop beam
+  was blocked at 907-932 steps every time, so 37 steps before the earliest, user 2026-12-04; 780 before: the first
+  gap + 2 x 15 deg at the disc),
   then on in one slow move at `FILL_SLOW_RATE` 40 steps/s (35 s to fully open), the stop beam read all the
   while, and turns back the moment it is blocked. (First built as 20-step openings with 0.5 s after each: 23 start-stop
   moves put the count 27-41 steps off, at the edge of the return's +-40 check; one flat move does not.) The numbers are for real granules to confirm at the end (tests/test017).

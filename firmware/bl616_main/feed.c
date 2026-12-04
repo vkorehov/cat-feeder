@@ -45,9 +45,12 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
  * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
  * flat (35 s from the first gap to fully open) */
-#define FILL_START_STEPS 780          /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
-                                       * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
-                                       * degrees more") */
+#define FILL_START_STEPS 870          /* learned from the real feedings (user 2026-12-04: "learn it and store in
+                                       * firmware no need to overcomplicate"): with real granules the stop beam was
+                                       * blocked at 907-932 steps in every feeding 12-01 to 12-03 (feeds.jsonl, ~50
+                                       * of them, the earliest 907), so fast to 37 steps before that; ~2 s less slow
+                                       * creep. 780 before (280, the first gap, + 2 x 15 deg at the disc, user
+                                       * 2026-11-27) */
 #define FILL_SLOW_RATE   40.0f
 #define FILL_TIMEOUT_MS  20000      /* placeholder: test017 step 5 (the longest fill x 3) */
 #define EMPTY_TIMEOUT_MS 20000      /* placeholder: test017 step 7 */
