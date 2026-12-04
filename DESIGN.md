@@ -873,7 +873,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      feeding need no notification, just status report").
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1440 steps), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
-     Not empty after `EMPTY_TIMEOUT_MS` -> failure `nofood` (granules stuck).
+     Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
+     (granules stuck; the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in
+     the bowl: a slow drain or a crumb on a beam, not a jam).
   5. **Rest:** straight to the rest position by the step count, no homing (the next feeding homes; the upper disc
      stays sealed), LEVEL_ON off, the motor off (no holding current). The fill level read (`fill_after`, all beams
      open), then the report (`POST .../feed`).

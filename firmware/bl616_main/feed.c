@@ -11,7 +11,7 @@
  *      big: 60 %) not blocked -> one top-up: open again and close at the first granule seen; fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
- *      not empty after EMPTY_TIMEOUT_MS -> `nofood`;
+ *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
  *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
  *      off, fill_after read; dropped under the portion's beam -> `short`, the next beam up blocked -> `over`.
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
@@ -279,9 +279,10 @@ const char *feed_once(struct feed_result *r)
 
     /* 4. empty */
     printf("feed: empty open\r\n");
-    phase_t0 = bflb_mtimer_get_time_ms();
     motor_run(HOME_DIR * MOTOR_EMPTY_STEPS, MOTOR_RATE, false, move_poll, false, &m);
     r->empty_steps = m.done;
+    phase_t0 = bflb_mtimer_get_time_ms();  /* the wait counts from fully open, not from the move's start (2026-12-04:
+                                            * ~5 s of the 20 went on the move in the first real feeding) */
     bool empty = false;
     while (since(phase_t0) < EMPTY_TIMEOUT_MS && !(empty = beams() == 0))
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -296,8 +297,13 @@ const char *feed_once(struct feed_result *r)
     level_emitters(false);
     r->fill_after = beams();
     r->ms = since(t0);
-    if (!empty)
+    /* `nofood` only when the chamber is still blocked after the move to rest: the first real feeding (2026-12-04
+     * 21:49) timed out with a beam still blocked while the disc stood open, yet every beam was free at rest and the
+     * food was in the bowl (user: "it cut granule just ok") - a slow drain or a crumb on a beam is not a jam */
+    if (!empty && r->fill_after != 0)
         return finish("nofood");
+    if (!empty)
+        printf("feed: emptied late (all free only at rest)\r\n");
     r->servings = 1;
     return finish(!full ? "short" : over ? "over" : "ok");
 }
