@@ -328,6 +328,23 @@ func TestFeedAgainAndClear(t *testing.T) {
 	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(0) || ans["servings"] != float64(1) {
 		t.Errorf("Feed again without a schedule: %v", ans)
 	}
+	if ans, _ := checkIn(t, s, setupForm); ans["portion"] != float64(Portions[PortionDefault]) {
+		t.Errorf("Feed again: portion %v, want the default", ans["portion"])
+	}
+	// Feed now with its size (user 2026-12-04): small told until the order is done; a wrong size refused
+	if r := must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again?portion=small", "", nil)); r.StatusCode != http.StatusOK {
+		t.Fatal(r.Status)
+	}
+	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(0) || ans["portion"] != float64(Portions["small"]) {
+		t.Errorf("Feed now small: %v", ans)
+	}
+	if r := must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again?portion=huge", "", nil)); r.StatusCode != http.StatusBadRequest {
+		t.Errorf("portion huge: %s, want 400", r.Status)
+	}
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil)) // a retry after it: the default again
+	if ans, _ := checkIn(t, s, setupForm); ans["portion"] != float64(Portions[PortionDefault]) {
+		t.Errorf("Feed again after Feed now small: portion %v", ans["portion"])
+	}
 	// state, not an event: told again at every contact until the board's report names the order
 	ans, _ := checkIn(t, s, setupForm)
 	if ans["feed"] != float64(0) || ans["order"] == nil {

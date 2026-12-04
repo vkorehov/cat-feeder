@@ -69,7 +69,7 @@ def report(dev, after, secs):
 
 
 def order(dev, tap, secs, console=True):
-    """a feeding ordered from the app (tap: the button's res id; the confirm dialog's OK when one shows), taken by the
+    """a feeding ordered from the app (tap: the button's res id; the confirm dialog's right-hand button when one shows: Feed now's Big), taken by the
     board at its next check-in (`presence now` on the console when it has one); the report"""
     after = int(time.time()) - 1
     ui.tap_on(res=tap)

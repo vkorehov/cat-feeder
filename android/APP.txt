@@ -76,8 +76,8 @@ and turns red, until they are allowed.
 Pending list ([pending_title], [pending_item]): [pending_wifi], or [pending_wifi_sent] once the board has it;
 [pending_feed] for a Feed now / Feed again the board has not taken yet.
 
-Feed now: asks first ([feed_now_ask] with the board's next check-in, Feed / Cancel: a tap by mistake would feed the
-cat), then POST /v1/devices/<id>/feed-again, spinner [busy_sending], the answer as for the alarm's Feed again
+Feed now: asks first ([feed_now_ask] with the board's next check-in; Cancel / Small / Big, user 2026-12-04: a tap by
+mistake would feed the cat, and the size is picked there), then POST /v1/devices/<id>/feed-again?portion=small|big, spinner [busy_sending], the answer as for the alarm's Feed again
 ([feed_again_within] / [feed_again_at]; no answer: [err_alarm_action], nothing shown as done). The feeding shows in
 the pending list and the button stays off until the board's check-in took it (the server keeps one asked feeding).
 
@@ -256,7 +256,7 @@ in the phone's time zone, each with its portion and an on/off switch; nothing el
   [on ]  22:00      Small [ ●] Big      then the portion switch (user 2026-12-04: big the default; a tap
                                               flips it, a tap on Small or Big sets that)
   The portion is how full the board fills the dish: small to the 40 % beam, big to the 60 % one
-  (firmware feed.c, DESIGN.md 10). Feed now is always big.
+  (firmware feed.c, DESIGN.md 10). Feed now asks Small or Big; the alarm's Feed again is big.
   [ Save                                   ]               (the ⋮ place kept empty)
   [schedule_help] Next feeding 12:00.
 

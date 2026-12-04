@@ -2200,7 +2200,7 @@ class MainActivity : Activity() {
     /** Feed again (POST /v1/devices/<id>/feed-again): the board feeds at its next check-in, which the open alarm keeps
      *  at 15 s; All clear (POST /v1/devices/<id>/clear): the alarm closed, the normal check-in again. Each says what
      *  the server answered; no answer: said so, nothing shown as done */
-    private fun alarmAction(id: String, again: Boolean) {
+    private fun alarmAction(id: String, again: Boolean, portion: String? = null) {
         mainStatus.busy(getString(R.string.busy_sending))
         feedSending = true
         feedNowButton.isEnabled = false
@@ -2208,7 +2208,8 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.all_clear).isEnabled = false
         Thread {
             val (code, j) = try {
-                val c = Api.open("/v1/devices/$id/${if (again) "feed-again" else "clear"}")
+                val c = Api.open("/v1/devices/$id/${if (again) "feed-again" else "clear"}" +
+                    (portion?.let { "?portion=$it" } ?: ""))
                 c.requestMethod = "POST"
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
@@ -2264,11 +2265,14 @@ class MainActivity : Activity() {
 
     /** Feed now: one serving at the board's next check-in, asked first (a tap by mistake would feed the cat); the
      *  same request as the alarm panel's Feed again, shown in the pending list until the board took it */
+    /** Feed now asks the size too (user 2026-12-04: "feed now should offer size of feeding now"): Small or Big, as
+     *  the schedule's portions; the server tells the board with the order (POST .../feed-again?portion=) */
     private fun feedNow(id: String) {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.feed_now_ask, id, checkinAt(nextAt[id] ?: 0)))
-            .setPositiveButton(R.string.feed_now_yes) { _, _ -> alarmAction(id, true) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.portion_big) { _, _ -> alarmAction(id, true, Schedule.BIG) }
+            .setNegativeButton(R.string.portion_small) { _, _ -> alarmAction(id, true, Schedule.SMALL) }
+            .setNeutralButton(android.R.string.cancel, null)
             .show()
     }
 

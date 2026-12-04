@@ -28,6 +28,7 @@ type State struct {
 	Unreported   map[string]int
 	Shutdown     map[string]time.Time
 	BatLow       map[string]bool
+	FeedPortion  map[string]string
 }
 
 var (
@@ -62,6 +63,7 @@ func loadState() {
 	set(&unreported, s.Unreported)
 	set(&shutdown, s.Shutdown)
 	set(&batLow, s.BatLow)
+	set(&feedPortion, s.FeedPortion)
 	started = time.Now()
 	log.Printf("state: %d alarms, %d orders, %d boards seen from %s", len(alarms), len(feedNow), len(seen), stateFile)
 }
@@ -70,7 +72,7 @@ func loadState() {
 func saveState() {
 	mu.Lock()
 	b, err := json.Marshal(State{alarms, askedAt, feedNow, feedTold, intervals, seen, planned, missed, offlineSince,
-		unreported, shutdown, batLow})
+		unreported, shutdown, batLow, feedPortion})
 	mu.Unlock()
 	if err != nil || bytes.Equal(b, stateSaved) {
 		return

@@ -512,8 +512,8 @@ the board over Wi-Fi only (its check-ins and the server's feed-again), since a U
   offline board has been silent. This replaces LEAKCAM's "the status always names the next
   check-in" for the feeder: the next check-in is named only where something waits for it (the pending list, Feed
   now's question, the note after an action).
-- **Feed now** (2026-11-26): one serving at the board's next check-in, asked first (Feed / Cancel); the server's
-  `feed-again`, in the pending list ("Feed one serving") and the button off until the board took it.
+- **Feed now** (2026-11-26): one serving at the board's next check-in, asked first with its size (Cancel / Small / Big,
+  user 2026-12-04); the server's `feed-again?portion=`, in the pending list ("Feed one serving") and the button off until the board took it.
 - **History** (2026-11-26): the board's latest 30 feeding reports from the server (`GET .../feeds`), the newest
   first, one line each: when, "Fed" or what failed (red).
   **Schedule** (user, 2026-11-25; section 11): the four feeding times of the picked feeder, default 07:00 / 12:00 /

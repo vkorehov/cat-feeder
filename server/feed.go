@@ -54,7 +54,8 @@ type FeedTime struct {
 }
 
 // Portions: a schedule time's portion -> the board's answer's "portion" (firmware/bl616_main/feed.c maps it to its
-// fill-stop beam); PortionDefault for a missing one and for Feed now / Feed again
+// fill-stop beam); PortionDefault for a missing one and for Feed again (an alarm's retry); Feed now names its own
+// (POST .../feed-again?portion=small|big, user 2026-12-04: "feed now should offer size of feeding now")
 var Portions = map[string]int{"small": 1, "big": 2}
 
 const PortionDefault = "big"
@@ -120,6 +121,7 @@ var (
 	askedAt      = map[string]time.Time{} // per device the app's last request (Feed again): the fast pace again
 	feedNow      = map[string]bool{}      // per device a Feed now / Feed again, told at every answer until its report
 	feedTold     = map[string]bool{}      // ... an answer carried it already (the pending list says "sent")
+	feedPortion  = map[string]string{}    // ... its portion when Feed now named one (none: PortionDefault)
 	tokens       = map[string]string{}    // phone -> FCM token
 	tokenFile    = Tokens
 	notifying    sync.WaitGroup // the pushes on their way (the tests wait for them)
@@ -175,7 +177,7 @@ func boardAnswer(id string) map[string]any {
 	now := time.Now()
 	feed, portion := nextFeedTime(id, now)
 	if feedNow[id] {
-		portion = PortionDefault // Feed now / Feed again: the default serving
+		portion = cmp.Or(feedPortion[id], PortionDefault) // Feed now's own portion, Feed again: the default serving
 		// state, not an event (user 2026-11-27: "board should ack all commands and eventually consistent state should
 		// be achieved"): told at every contact until the board's feeding report acknowledges it (feedReport), so an
 		// answer the board never got loses nothing
@@ -336,6 +338,7 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		o := q.Get("order")
 		if o == strconv.FormatInt(askedAt[id].Unix(), 10) || (o == "" && f.At >= askedAt[id].Unix()-FeedAckSkewS) {
 			delete(feedNow, id)
+			delete(feedPortion, id)
 			log.Printf("%s: feed again done (%s)", id, f.Result)
 		}
 	}
@@ -564,9 +567,6 @@ func putSchedule(w http.ResponseWriter, r *http.Request) {
 	reply(w, sc)
 }
 
-// feedAgain: POST /v1/devices/{id}/feed-again (the app's Feed now, and the alarm panel's Feed again): the next answer
-// to the board (check-in or feeding report) says "feed":0 once, until then it is in the device's pending list; a
-// request: an open alarm's fast pace again
 // ackSeq: the highest feeding number held for the board (0 none): told in every answer, the board sends every record of
 // its log above it again (DESIGN.md 11.1); mu held
 func ackSeq(id string) int {
@@ -585,6 +585,7 @@ func ackSeq(id string) int {
 func checkInSync(id, fseq, ford string) {
 	if feedNow[id] && ford != "" && ford == strconv.FormatInt(askedAt[id].Unix(), 10) {
 		delete(feedNow, id)
+		delete(feedPortion, id)
 		log.Printf("%s: feed again done (the check-in names its order)", id)
 	}
 	if n, err := strconv.Atoi(fseq); err == nil && n > ackSeq(id) {
@@ -595,14 +596,28 @@ func checkInSync(id, fseq, ford string) {
 // FeedAckSkewS: a feeding report this much older than the order still acknowledges it (the two clocks)
 const FeedAckSkewS = 10
 
+// feedAgain: POST /v1/devices/{id}/feed-again[?portion=small|big] (the app's Feed now with the size picked, and the
+// alarm panel's Feed again with the default): every answer to the board (check-in or feeding report) says "feed":0
+// with that portion until its report or check-in names the order; until then it is in the device's pending list; a
+// request: an open alarm's fast pace again
 func feedAgain(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !idRe.MatchString(id) {
 		http.Error(w, "id: 12 upper-case hex digits", http.StatusBadRequest)
 		return
 	}
+	portion := r.URL.Query().Get("portion") // Feed now's size; none (Feed again, an alarm's retry): the default
+	if _, ok := Portions[portion]; portion != "" && !ok {
+		http.Error(w, "portion: small or big", http.StatusBadRequest)
+		return
+	}
 	mu.Lock()
 	feedNow[id] = true
+	if portion == "" {
+		delete(feedPortion, id)
+	} else {
+		feedPortion[id] = portion
+	}
 	delete(feedTold, id)
 	askedAt[id] = time.Now()
 	// the command accepted: the alarm it answers is closed at once, on every phone and at the feeder (its beeps stop

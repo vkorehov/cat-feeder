@@ -16,8 +16,8 @@ project settings). The google-services plugin is applied only when the file is t
 
 - **Feeders**: this phone's Feeders from the server, one radio each (serial · network, Wi-Fi and battery icons), the
   picked one's last check-in, last feed and next feed in the status block (three lines, the most important last),
-  what waits for its next check-in under it. Action row: **Feed now** (asked first; one serving at its next
-  check-in), **Schedule**, and **⋮ > History, Change Wi-Fi, Delete** (Delete confirmed). An empty list opens the setup
+  what waits for its next check-in under it. Action row: **Feed now** (asked first, Small or Big; one serving
+  at its next check-in), **Schedule**, and **⋮ > History, Change Wi-Fi, Delete** (Delete confirmed). An empty list opens the setup
   screen. Back from Schedule, History and Change Wi-Fi returns here.
 - **History**: the picked board's latest 30 feedings from the server, the newest first, one line each: when, and
   "Fed" or what failed (red); read again every 10 s.
@@ -86,7 +86,7 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 | `PUT /v1/devices/{id}/wifi` | Change Wi-Fi (`{"ssid","psk"}`; the answer's `at` = its next check-in) |
 | `DELETE /v1/devices/{id}` | Delete (for every phone), and taking back the user entry of a setup that failed |
 | `GET /v1/devices/{id}/schedule` | the Schedule screen, on opening and every 10 s while unchanged; setup Done (404: none stored) |
-| `POST /v1/devices/{id}/feed-again` | Feed now, and the alarm panel's Feed again (`{"within_s","at"}`) |
+| `POST /v1/devices/{id}/feed-again` | Feed now (`?portion=small\|big`), and the alarm panel's Feed again (the default, big) (`{"within_s","at"}`) |
 | `GET /v1/devices/{id}/feeds?n=30` | the History screen, on opening and every 10 s |
 | `POST /v1/devices/{id}/clear` | the alarm panel's All clear |
 | `PUT /v1/phones/{phone}/token` | the phone's FCM token, at every start and on a new one |

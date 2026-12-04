@@ -157,8 +157,7 @@
 
     <!-- Feed now (the action row) and the History screen (the three dots) -->
     <string name="feed_now">Feed now</string>
-    <string name="feed_now_ask">Feed one serving from %1$s? It feeds at its next check-in (%2$s).</string>
-    <string name="feed_now_yes">Feed</string>
+    <string name="feed_now_ask">Feed from %1$s now: a small or a big portion? It feeds at its next check-in (%2$s).</string>
     <string name="history">History</string>
     <string name="history_title">Feedings of %1$s</string>
     <string name="history_loading">Loading the feedings…</string>
