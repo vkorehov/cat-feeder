@@ -8,7 +8,7 @@
  *      is seen, held open from then until the portion's beam is blocked in FILL_AVG_PCT % of the last FILL_AVG_MS
  *      (FILL_OPEN_MAX_MS at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam (small: 40 %,
- *      big: 60 %) not blocked -> one top-up by the same rule; fill_before read;
+ *      big: 60 %) not blocked -> up to two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
@@ -61,15 +61,18 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * fill (user). The opening stops at the first granule seen; from then the beam is read every 20 ms and the disc
  * closes once the beam was blocked in FILL_AVG_PCT % of the last FILL_AVG_MS (the level standing in it, not single
  * granules flicking past), at the latest FILL_OPEN_MAX_MS after that first granule. The closed chamber's settled
- * reading then decides: the portion's beam not blocked -> one top-up by the same rule, read again
+ * reading then decides: the portion's beam not blocked -> a top-up by the same rule, read again, two at most
  * (FILL_TOPUPS; still short after it: what is in is dropped, `short`). The window and the share are PLACEHOLDERS
  * until real granules (test017); what falls while the disc closes comes on top */
 #define FILL_AVG_MS        500      /* the window: 25 readings at 20 ms; also the shortest opening after the first granule */
 #define FILL_AVG_PCT       80       /* blocked in this share of the window: the level is there */
 #define FILL_OPEN_MAX_MS   10000    /* the longest opening after the first granule (a flow that stops under the beam) */
 #define FILL_AVG_N         (FILL_AVG_MS / 20)
-#define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
-                                     * while the disc closes) */
+#define FILL_TOPUPS        2        /* top-ups at most (user 2026-12-04: "cap at 1 topup", then "maybe raise topup
+                                     * amount to 2"; each adds what falls while the disc closes) */
+#define UNJAM_STEPS        200      /* a close that fails (a granule jammed in the closing disc, user 2026-12-04: "it can
+                                     * also unjam motor on second try"): open this far again, then a full homing, while
+                                     * a top-up is left */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
 #define FILL_GAP_MARGIN    40       /* a top-up goes fast to this many steps before the gap found */
 #define EMPTY_TIMEOUT_MS 20000      /* placeholder: test017 step 7 */
@@ -265,6 +268,12 @@ const char *feed_once(struct feed_result *r)
         /* 3. close (the stall check), then the settled reading decides */
         printf("feed: close\r\n");
         bool home = motor_return_home();
+        while (!home && round < FILL_TOPUPS) {
+            round++;                        /* the reopen counts as a top-up */
+            printf("feed: close jammed: open %d steps again, home, round %d\r\n", UNJAM_STEPS, round);
+            motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
+            home = motor_home();
+        }
         if (home)
             r->home_err = motor_home_error();
         if (!home)
@@ -280,12 +289,12 @@ const char *feed_once(struct feed_result *r)
         printf("feed: level %s after round %d\r\n", full ? "reached" : "short", round);
     }
     r->fill_before = beams();
-    /* the portion as the closed chamber shows it (user 2026-12-04): still under its beam after the top-up -> `short`
+    /* the portion as the closed chamber shows it (user 2026-12-04): still under its beam after the top-ups -> `short`
      * (an alarm at the server), the next beam up blocked too -> `over` (told in the report, no alarm) */
     bool over = fill_beam + 1 < LEVEL_BEAMS && (r->fill_before >> (fill_beam + 1) & 1);
     if (!flowed && !full)
         return finish(motor_park() ? "empty" : "home");   /* nothing to drop; back on the rest position */
-    /* level short after the top-up: what is in is dropped all the same, reported `short` */
+    /* level short after the top-ups: what is in is dropped all the same, reported `short` */
 
     /* 4. empty */
     printf("feed: empty open\r\n");

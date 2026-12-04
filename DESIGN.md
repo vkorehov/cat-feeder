@@ -593,7 +593,7 @@ notification: it goes when the state does. Only one card shows, the most importa
 | # | Case | From | Told as | Card: what to do | Button | Ends |
 |---|---|---|---|---|---|---|
 | 1 | **Feeder stuck** | a feeding reported `stall`, `home` or `nofood` | alarm, at each failed feeding | take the container off and tip the granules out; clear what is jammed between the discs and in the outlet; put it back, Retry | **Retry** (one serving at its next check-in, the board homes first); Dismiss | an OK feeding, or Dismiss |
-| 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-up) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
+| 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-ups) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
 | 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` on the cell | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
@@ -861,7 +861,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
   2. **Fill, the portion by the averaged beam** (user 2026-12-04: "lets try not measuring by time, but instead take
      averaging of beam tripping"; before it the same evening by time, 1 s / 2 s from the first granule: about half a
-     spoon; "verify level reached after close", "cap at 1 topup"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
+     spoon; "verify level reached after close", "cap at 1 topup", then "maybe raise topup amount to 2"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
      of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
      portion per feeding time in the app's schedule, or Feed now's (the answer's `"portion"`): **small** = the 40 %
      beam reached (LEVEL1, two beams), **big** (the default) = the 60 % one (LEVEL2, three beams). While the disc is
@@ -872,9 +872,12 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      `FILL_OPEN_MAX_MS` 10 s after the first granule. Fully open (1700 steps) with no granule seen
      after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
-     settled reading of the closed chamber decides: the portion's beam not blocked -> ONE top-up (open again, fast to
+     settled reading of the closed chamber decides: the portion's beam not blocked -> a top-up (open again, fast to
      just before the gap found, slowly on, and close by the same averaged beam: its 500 ms window is also the
-     shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
+     shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
+     trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
+     as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
+     of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
      blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
      feeding need no notification, just status report").
