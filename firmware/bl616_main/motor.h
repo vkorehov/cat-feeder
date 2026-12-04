@@ -48,6 +48,10 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 #define HOME_EDGE_BACK    192
 #define HOME_EDGE_TOL     40
 #define HOME_TAKEUP_STEPS 200
+/* a return from the upper-open side that never saw the magnet goes on this far, stopping on it (lost steps: a granule cut
+ * by the closing disc); more than the magnet's ~360 steps on that side of home (HOME_EDGE_IN), less than the + side's
+ * travel limit from home (MOTOR_LIMIT_EMPTY): placeholder until a real loss is seen */
+#define HOME_EXTRA_STEPS  400
 /* THE REST POSITION (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
  * the plain disc sealed maximum way"; DESIGN.md 10): between feedings the shaft stands just past the edge where the
  * sensor turns OFF moving in HOME_DIR (HOME_DIR turns the upper, plain disc further closed), HOME_EDGE_OFF from home

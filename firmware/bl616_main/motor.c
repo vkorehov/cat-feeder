@@ -690,11 +690,29 @@ static bool home_quick(void)
     if (off) {
         if (m.edge_on < 0) {
             home_error = HOME_ERR_UNSEEN;    /* the magnet never came by: blocked or steps lost */
+            /* steps lost on the way back from the fill (a granule cut by the closing disc, user 2026-12-04: "it
+             * might loose steps, so if magnet is not sensed try longer trip"): on in the same direction, up to
+             * HOME_EXTRA_STEPS, until the magnet turns on, then home on it exactly (motor_home() from on the
+             * magnet). Not from the lower-open side (its move ends past home on purpose) */
+            if (from * HOME_DIR < 0) {
+                printf("motor: magnet not seen on the way back: %d steps further\r\n", HOME_EXTRA_STEPS);
+                motor_run(HOME_DIR * HOME_EXTRA_STEPS, MOTOR_RATE, true, NULL, false, &m);
+                if (hall_on())
+                    return motor_home();
+            }
             return false;
         }
         home_error = from + (m.done < 0 ? -m.edge_on : m.edge_on) - want;
-        if (abs(home_error) > HOME_EDGE_TOL)
-            return false;
+        if (abs(home_error) > HOME_EDGE_TOL) {
+            /* the edge came, just not at the count: steps were lost on the way (2026-12-04 22:00: a granule cut by
+             * the closing disc, 48 steps). The edge tells where the shaft is, so the count is set from it and the
+             * return goes on; no back-off (that reopened the upper disc) and no full homing. Only a return from the
+             * upper-open side (its edge is the one measured with HOME_EDGE_IN) */
+            if (from * HOME_DIR >= 0)
+                return false;
+            printf("motor: home edge %ld steps off the count: the count set from the edge\r\n", (long)home_error);
+            position -= home_error;
+        }
     }
     if (position != 0)                       /* from the lower-open side: the last move in HOME_DIR */
         motor_run(-position, MOTOR_RATE, false, NULL, false, &m);

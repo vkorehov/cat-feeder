@@ -76,9 +76,10 @@ or the board's own next OK feeding.
 
 The steps are timed by timer0's compare interrupt (1 MHz); the shell task only waits and prints the edges; a stop (the
 Hall edge while homing, the stop beam while filling) shortens the move to its ramp-down. Every return home has the
-stall check of TODO.txt SAFETY: the Hall must come at the expected count, else stop, a ramped back-off, release, up to
-3 tries, then `stall` with the motor off. Not built yet: the report to the server (`POST .../feed`), the server-driven
-schedule, the offline records, and the fallback
+stall check of TODO.txt SAFETY: the Hall must come at the expected count; from the upper-open side a late or early edge
+sets the count from it (lost steps, 2026-12-04), no edge -> on up to `HOME_EXTRA_STEPS` 400 until the magnet; only then
+stop, a ramped back-off, release, up to 3 tries, then `stall` with the motor off. Not built yet: the offline records,
+and the fallback
 run's real feeding (presence.c's hook only restarts the 7 h clock until the homing constants are measured).
 
 | File | Does |

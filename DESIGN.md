@@ -804,8 +804,12 @@ and the short homing of 2026-11-26 are compiled only.
   stop beam is read, fast (~7 ms), at every 20 ms poll, and the disc turns back at once when it is blocked; fully open
   with the beam still free it waits `FILL_TIMEOUT_MS` and ends `empty`. The lower disc always opens fully (a part-open
   disc closing on the last granules pinches them). After the fill the return home goes by the step count in one
-  move; the Hall edge must come at its count (+-40 steps) on the way: that is the stall check; else a back-off and a
-  full homing, 3 tries. **No homing at the end (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle
+  move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check. Since 2026-12-04 (the
+  first real feedings: a granule cut by the closing disc cost 48 steps, user: "it might loose steps, so if magnet is
+  not sensed try longer trip"): an edge from the upper-open side that comes late or early sets the count from the
+  edge and the return goes on (no back-off: that reopened the upper disc); no edge at all -> on in the same
+  direction up to `HOME_EXTRA_STEPS` 400, stopping on the magnet, then a homing on it; only then a back-off and a
+  full homing, 3 tries (the back-and-forth that freed a real jam the same evening). **No homing at the end (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle
   will re-home"):** after the emptying the shaft goes straight to the rest position by the count (`motor_rest()`, 374 since 2026-12-02: the homing at 320 steps/s, the rest edge at 100; 413 with both at 100; 388
   steps from home), never across home: the old return ran 200 steps past home, over the upper disc's seal, and new
   granules fell. Lost steps in the emptying show at the next feeding's homing.
@@ -879,7 +883,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   5. **Rest:** straight to the rest position by the step count, no homing (the next feeding homes; the upper disc
      stays sealed), LEVEL_ON off, the motor off (no holding current). The fill level read (`fill_after`, all beams
      open), then the report (`POST .../feed`).
-  Any move whose Hall check fails (home not at the expected count +- the spread) -> stop, ramped back off, a few
+  A return home whose magnet never comes, not even on the longer trip (section 10) -> stop, ramped back off, a few
   retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the doses, the timeouts, the margins) are
   firmware constants set by tests/test017 (the doses: small 1000 ms, big 2000 ms, the top-up 300 ms, user 2026-12-04 after the first real small feeding with dose 0 gave "half of spoon"; to tune with real granules); the beams and their levels by tests/test011.
 - **Synchronisation of the feeder and the server: section 11.1 below** (user 2026-11-27).
