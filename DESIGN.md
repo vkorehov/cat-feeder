@@ -864,7 +864,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      spoon; "verify level reached after close", "cap at 1 topup", then "maybe raise topup amount to 2"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
      of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
      portion per feeding time in the app's schedule, or Feed now's (the answer's `"portion"`): **small** = the 40 %
-     beam reached (LEVEL1, two beams), **big** (the default) = the 60 % one (LEVEL2, three beams). While the disc is
+     beam reached (LEVEL2, three beams), **big** (the default) = the 80 % one (LEVEL3, all four; no beam above it, so
+     big is never `over`). One beam higher each since 2026-12-04 (small at the 40 % beam gave about a tablespoon,
+     user: "maybe raise level to next beams"). While the disc is
      open a beam may also see the granules falling past (a few in the air must not end the fill, user 2026-12-04).
      So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly on until the first granule is seen, stays open from that
      moment, reading the portion's beam every 20 ms, and closes once it was blocked in `FILL_AVG_PCT` 80 % of the last
@@ -906,7 +908,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   a placeholder); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
   mode sim <in> [out]`, `bat fake <mV>`, `presence batoff <mV>` (tools/test-runner/e2e.py).
 - **The server drives the feeding.** Every check-in answer says when the next feeding is (`"feed":<s>`, seconds from
-  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = fill to the 40 % beam, 2 big = 60 %, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
+  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = fill to the 60 % beam, 2 big = 80 %, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
   schedule (four times, each on or off, and the zone) lives on the server per device; the board keeps no schedule of its own, only the next
   feeding it was told. The board's next wake is whichever comes first, the check-in or the feeding.
 - **Every feeding ends with an API call, success or failure** (user, as LEAKCAM's leak check reports every check):

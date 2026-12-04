@@ -7,8 +7,8 @@
  *   2. fill by the averaged beam: the upper disc opened towards the upper-open end (-HOME_DIR) until the first granule
  *      is seen, held open from then until the portion's beam is blocked in FILL_AVG_PCT % of the last FILL_AVG_MS
  *      (FILL_OPEN_MAX_MS at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
- *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam (small: 40 %,
- *      big: 60 %) not blocked -> up to two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
+ *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam (small: 60 %,
+ *      big: 80 %) not blocked -> up to two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
@@ -39,10 +39,11 @@
 #include "motor.h"
 
 /* the fill stops at this beam, by the serving's size (user 2026-12-04: per feeding time in the app's schedule, the
- * server's answer "portion"): small = LEVEL1, the 40 % beam (the first real granules: "about 1 tablespoon with heap"),
- * big = LEVEL2, the 60 % beam (the default); LEVEL0 is the lowest; test017 */
-#define FILL_BEAM_SMALL  1
-#define FILL_BEAM_BIG    2
+ * server's answer "portion"): small = LEVEL2, the 60 % beam, big = LEVEL3, the 80 % beam (the default); LEVEL0 is the
+ * lowest. One beam higher each since 2026-12-04 22:30: small at the 40 % beam with the averaged beam gave "about
+ * tablespoon" (user: "maybe raise level to next beams"). Big has no beam above it: never `over`. test017 */
+#define FILL_BEAM_SMALL  2
+#define FILL_BEAM_BIG    3
 static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed small`) */
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
@@ -397,4 +398,4 @@ static void cmd_feed(int argc, char **argv)
            "bat min %d mV\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after,
            (unsigned long)r.ms, (long)r.home_err, r.bat_min);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: to the 40 % beam; sim rate: the beams from a simulated chamber]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: to the 60 % beam (big 80 %); sim rate: the beams from a simulated chamber]);

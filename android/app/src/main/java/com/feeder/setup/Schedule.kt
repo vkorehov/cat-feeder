@@ -9,7 +9,7 @@ import java.time.temporal.ChronoUnit
 /**
  * A feeder's schedule as the app shows and sends it (DESIGN.md 9.1, 11; user 2026-11-25): exactly four feeding times
  * of the day in the phone's time zone, each on or off (an off time keeps its value, greyed) and each with its portion,
- * small or big (user 2026-12-04: big the default; the board fills to the 40 % beam for small, 60 % for big).
+ * small or big (user 2026-12-04: big the default; the board fills to the 60 % beam for small, 80 % for big).
  * Default 07:00, 12:00, 17:00, 22:00, all on, all big: the first at 7 AM, then every 5 h, no night feeding. Kept on
  * the server (`PUT /v1/devices/<id>/schedule` {"times":[{"at":"HH:MM","on":true,"portion":"big"}, x4],
  * "zone":"<IANA zone>"}), which works out the next feeding and its portion. Pure logic, no Android (unit tests:
