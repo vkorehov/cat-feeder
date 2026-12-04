@@ -8,11 +8,11 @@ digraph g {
   start [label="start: rest position\n(just past the Hall off edge)", shape=oval];
   home [label="1. HOME  motor_home()\nshort homing from the rest position (~3 s),\nelse full search by the side kept in flash"];
   level0 [label="closed chamber already at the portion's beam\n(leftovers): no fill"];
-  fill [label="2. FILL BY TIME  emitters on, upper disc fast to -780,\nthen slowly on at 40 steps/s (up to 1700)\nuntil the first granule is seen (stop beam, every 20 ms);\nheld open the portion's dose from then\n(FILL_DOSE_SMALL_MS / FILL_DOSE_BIG_MS)"];
+  fill [label="2. FILL BY THE AVERAGED BEAM  emitters on, upper disc fast to -780,\nthen slowly on at 40 steps/s (up to 1700)\nuntil the first granule is seen (stop beam, every 20 ms);\nheld open from then until the portion's beam is\nblocked in 80 % of the last 500 ms (10 s at most)"];
   wait [label="fully open, no granule:\nwait up to FILL_TIMEOUT_MS (20 s)"];
   close [label="3. CLOSE  motor_return_home()\ncount back, check the Hall edge (+-40 steps);\nlate edge: count set from it; no edge: on up to 400 steps,\nthen back off, full homing, 3 tries"];
   check [label="settle FILL_SETTLE_MS, read the closed chamber:\nthe portion's beam blocked?\n(small LEVEL1 = 2 beams, big LEVEL2 = 3 beams)"];
-  topup [label="ONE TOP-UP  fast to just before the gap found,\nslowly on, close FILL_TOPUP_MS (0.3 s)\nafter its first granule, read again"];
+  topup [label="ONE TOP-UP  fast to just before the gap found,\nslowly on, close by the same\naveraged beam, read again"];
   empty [label="4. EMPTY  open the lower disc all the way,\nmotor off, wait until all 4 beams are free\n+ EMPTY_MARGIN_MS (limit 20 s)"];
   back [label="5. REST  motor_rest(): straight to the rest position\nby the step count, no homing (upper disc stays sealed)\nemitters off, fill_after read, motor unpowered"];
   node [fillcolor="#fde8e8", color="#b03030"];
@@ -21,7 +21,7 @@ digraph g {
   ok [label="ok, servings 1\n(over: the next beam up blocked too,\nreported, no alarm)", fillcolor="#d6efd9", color="#1b7f3b", shape=oval];
   fin [label="finish(): emitters off, beep_feeding(result):\na failure (short too) beeps now and every 5 min + LED, ok / over close the alarm\nresult: steps, beams before/after, home error, lowest battery\nthen the report to the server (POST .../feed, presence.c)", fillcolor="#fff8dc", color="#8a6d3b", shape=note];
   start -> home; home -> fill [label="found"]; home -> r_home [label="not found"]; home -> level0 [style=dashed]; level0 -> empty;
-  fill -> close [label="dose over"]; fill -> wait [label="fully open"]; wait -> close [label="granule or timeout"];
+  fill -> close [label="beam held"]; fill -> wait [label="fully open"]; wait -> close [label="granule or timeout"];
   close -> r_stall [label="fails"]; close -> check [label="closed"]; close -> r_empty [label="no granule ever\n(then park)"];
   check -> empty [label="yes"]; check -> topup [label="no (1st time)"]; topup -> check;
   check -> empty [label="no after the top-up:\nshort"];

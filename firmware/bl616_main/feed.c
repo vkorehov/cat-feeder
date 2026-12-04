@@ -4,22 +4,22 @@
  * for a cycle without granules; the cycle itself is the same code). Every move ramped at
  * 320 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
  *   1. home (the last approach seals the upper valve); not found -> `home`;
- *   2. fill by time: the upper disc opened towards the upper-open end (-HOME_DIR) until the first granule is seen,
- *      held open the portion's dose from then (FILL_DOSE_*), fully open and nothing seen after FILL_TIMEOUT_MS ->
- *      close, `empty`;
+ *   2. fill by the averaged beam: the upper disc opened towards the upper-open end (-HOME_DIR) until the first granule
+ *      is seen, held open from then until the portion's beam is blocked in FILL_AVG_PCT % of the last FILL_AVG_MS
+ *      (FILL_OPEN_MAX_MS at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam (small: 40 %,
- *      big: 60 %) not blocked -> one top-up: open again, close FILL_TOPUP_MS after its first granule; fill_before read;
+ *      big: 60 %) not blocked -> one top-up by the same rule; fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
  *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
  *      off, fill_after read; dropped under the portion's beam -> `short`, the next beam up blocked -> `over`.
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
- * Log lines: `feed: home`, `feed: fill open <steps> dose <ms> round <n> at <ms>`, `feed: close`,
+ * Log lines: `feed: home`, `feed: fill open <steps> for <ms> blocked <n>/<window> round <n> at <ms>`, `feed: close`,
  * `feed: level reached|short after round <n>`,
  * `feed: empty open`, `feed: empty at <ms>`, `feed: ok|<reason> ...`. The report to the server (POST .../feed) is
  * presence.c's (feeding(), send_reports()), the beeps and the red LED beep.c's. The time constants are PLACEHOLDERS until
- * tests/test011 and test017 measure them (real granules run since 2026-12-01, the doses not tuned yet).
+ * tests/test011 and test017 measure them (real granules run since 2026-12-01, the averaging not tuned yet).
  */
 #include "feed.h"
 #include "easyflash.h"
@@ -55,19 +55,19 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
                                        * 2026-12-04); one real feeding so far (12-04 09:44, leftovers only) */
 #define FILL_SLOW_RATE   40.0f
 #define FILL_TIMEOUT_MS  20000      /* fully open and no granule seen this long: `empty` (placeholder: test017 step 5) */
-/* THE PORTION BY TIME (user 2026-12-04: "measure portion by timing", "measure by timing of first beam blocked",
- * "verify level reached after close"). While the upper disc is open a beam may see the granules falling past it as
- * well as the level (a few granules in the air must not end the fill: user), so the opening stops at the first granule seen, stays open the portion's dose from
- * that moment, closes, and only the closed chamber's settled reading counts: the portion's beam not blocked -> open
- * again (fast to just before the gap found) and close FILL_TOPUP_MS after its first granule (first "only stop as soon
- * as sensor reached instantly", then "topup needs some minimum opening time as well AFTER new beam trips"), read again: one top-up at
- * most (FILL_TOPUPS; still short after it: what is in is dropped). The doses are
- * PLACEHOLDERS until real granules (test017); what falls while the disc closes is not measured yet */
-#define FILL_DOSE_SMALL_MS 1000     /* the first real feeding (2026-12-04 21:49, small, dose 0: the close alone) gave
-                                     * "half of spoon" (user: "so increase times"); still guesses (test017) */
-#define FILL_DOSE_BIG_MS   2000
-#define FILL_TOPUP_MS      300      /* a top-up's open time after its first granule (user: "topup needs some minimum
-                                     * opening time as well AFTER new beam trips") */
+/* THE PORTION BY THE AVERAGED BEAM (user 2026-12-04: "lets try not measuring by time, but instead take averaging of
+ * beam tripping"; the timed doses before it, 1 s / 2 s, gave about half a spoon). While the upper disc is open the
+ * portion's beam sees the granules falling past it as well as the level: a few granules in the air must not end the
+ * fill (user). The opening stops at the first granule seen; from then the beam is read every 20 ms and the disc
+ * closes once the beam was blocked in FILL_AVG_PCT % of the last FILL_AVG_MS (the level standing in it, not single
+ * granules flicking past), at the latest FILL_OPEN_MAX_MS after that first granule. The closed chamber's settled
+ * reading then decides: the portion's beam not blocked -> one top-up by the same rule, read again
+ * (FILL_TOPUPS; still short after it: what is in is dropped, `short`). The window and the share are PLACEHOLDERS
+ * until real granules (test017); what falls while the disc closes comes on top */
+#define FILL_AVG_MS        500      /* the window: 25 readings at 20 ms; also the shortest opening after the first granule */
+#define FILL_AVG_PCT       80       /* blocked in this share of the window: the level is there */
+#define FILL_OPEN_MAX_MS   10000    /* the longest opening after the first granule (a flow that stops under the beam) */
+#define FILL_AVG_N         (FILL_AVG_MS / 20)
 #define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
                                      * while the disc closes) */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
@@ -170,7 +170,7 @@ static bool stop_beam(void)
 }
 
 /* while the upper disc opens: the stop beam alone, read fast at every poll (20 ms), ends the move at the first granule
- * seen (falling past or the level: the dose and the closed reading decide, above); the battery's track only while it
+ * seen (falling past or the level: the averaged beam and the closed reading decide, above); the battery's track only while it
  * is not blocked */
 static bool fill_poll(void)
 {
@@ -221,7 +221,7 @@ const char *feed_once(struct feed_result *r)
     if (!motor_home())
         return finish("home");
 
-    /* 2. fill by time, each round checked on the closed chamber (the portion by time, above) */
+    /* 2. fill by the averaged beam, each round checked on the closed chamber (the averaged beam, above) */
     level_emitters(true);
     phase_t0 = bflb_mtimer_get_time_ms();
     int32_t gap = 0;                        /* steps from home where the first granule was seen, 0 not yet */
@@ -245,15 +245,22 @@ const char *feed_once(struct feed_result *r)
             flowed = true;
             if (!gap)
                 gap = -HOME_DIR * motor_position();
-            /* the dose, from the first granule seen; a top-up FILL_TOPUP_MS */
-            uint32_t dose = round ? FILL_TOPUP_MS : fill_beam == FILL_BEAM_SMALL ? FILL_DOSE_SMALL_MS : FILL_DOSE_BIG_MS;
+            /* open until the beam is blocked in FILL_AVG_PCT % of the last FILL_AVG_MS (the averaged beam, above) */
+            bool win[FILL_AVG_N] = { 0 };
+            int n = 0, hits = 0;
             t = bflb_mtimer_get_time_ms();
-            while (since(t) < dose) {
+            while (since(t) < FILL_OPEN_MAX_MS) {
+                bool b = stop_beam();
+                hits += b - win[n % FILL_AVG_N];
+                win[n % FILL_AVG_N] = b;
+                n++;
+                if (n >= FILL_AVG_N && hits * 100 >= FILL_AVG_PCT * FILL_AVG_N)
+                    break;
                 move_poll();
                 vTaskDelay(pdMS_TO_TICKS(20));
             }
-            printf("feed: fill open %ld dose %lu ms round %d at %lu\r\n", (long)motor_position(), (unsigned long)dose,
-                   round, (unsigned long)since(phase_t0));
+            printf("feed: fill open %ld for %lu ms blocked %d/%d round %d at %lu\r\n", (long)motor_position(),
+                   (unsigned long)since(t), hits, FILL_AVG_N, round, (unsigned long)since(phase_t0));
         }
         /* 3. close (the stall check), then the settled reading decides */
         printf("feed: close\r\n");

@@ -859,19 +859,22 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   vibration motor on during the opening and during the emptying"; the vibration motor dropped 2026-11-26, user: "it
   is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, 320 steps/s (`MOTOR_RATE`, section 10):
   1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
-  2. **Fill, the portion by time** (user 2026-12-04: "measure portion by timing", "measure by timing of first beam
-     blocked", "verify level reached after close", "cap at 1 topup"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
+  2. **Fill, the portion by the averaged beam** (user 2026-12-04: "lets try not measuring by time, but instead take
+     averaging of beam tripping"; before it the same evening by time, 1 s / 2 s from the first granule: about half a
+     spoon; "verify level reached after close", "cap at 1 topup"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
      of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
      portion per feeding time in the app's schedule, or Feed now's (the answer's `"portion"`): **small** = the 40 %
      beam reached (LEVEL1, two beams), **big** (the default) = the 60 % one (LEVEL2, three beams). While the disc is
      open a beam may also see the granules falling past (a few in the air must not end the fill, user 2026-12-04).
-     So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly on until the first granule is seen, stays open the portion's dose from that
-     moment (`FILL_DOSE_SMALL_MS` / `FILL_DOSE_BIG_MS`), and closes. Fully open (1700 steps) with no granule seen
+     So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly on until the first granule is seen, stays open from that
+     moment, reading the portion's beam every 20 ms, and closes once it was blocked in `FILL_AVG_PCT` 80 % of the last
+     `FILL_AVG_MS` 500 ms (the level standing in the beam, not single granules flicking past), at the latest
+     `FILL_OPEN_MAX_MS` 10 s after the first granule. Fully open (1700 steps) with no granule seen
      after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: the portion's beam not blocked -> ONE top-up (open again, fast to
-     just before the gap found, and close `FILL_TOPUP_MS` after its first granule: "topup needs some minimum opening
-     time as well AFTER new beam trips"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
+     just before the gap found, slowly on, and close by the same averaged beam: its 500 ms window is also the
+     shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
      blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
      feeding need no notification, just status report").
