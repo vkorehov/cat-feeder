@@ -167,8 +167,9 @@ Step 4  Pair, check and save
      default schedule for it when the server holds none (section 6: GET, then
      PUT when it answers 404 or without four valid times; in the background, 3 tries). Then whatever of the alarm's
      permissions is still missing, one at a time: notifications (Android's dialog; refused: [err_notify_permission]
-     with the Open settings link), full-screen alerts (Android 14+, its settings page), Do Not Disturb access (its
-     settings page). Normally all are there already: the app's first start asks every permission in ONE request
+     with the Open settings link), full-screen alerts (Android 14+, its settings page), Do Not Disturb access (the
+     Feeder's own switch, NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS; the list of every app only on a phone without
+     that page). Normally all are there already: the app's first start asks every permission in ONE request
      (Bluetooth or location + notifications), then the two settings pages, once per install (user 2026-12-04:
      "all permissions at once, better UX").
 

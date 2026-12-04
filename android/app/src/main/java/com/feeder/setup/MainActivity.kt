@@ -608,7 +608,14 @@ class MainActivity : Activity() {
                 startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                                      android.net.Uri.parse("package:$packageName")))
             !FeedAlarm.dndAccess(this) ->
-                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                // the Feeder's own switch, not the list of every app (user 2026-12-04: "opened huge list of
+                // permissions, can we target specific permission?"); a phone without that page: the list
+                try {
+                    startActivity(Intent("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS",
+                                         android.net.Uri.parse("package:$packageName")))
+                } catch (e: android.content.ActivityNotFoundException) {
+                    startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                }
             else -> {
                 askingAlert = false
                 Log.i(TAG, "alert permissions all granted")
