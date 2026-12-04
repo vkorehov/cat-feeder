@@ -256,7 +256,7 @@ in the phone's time zone, each with its portion and an on/off switch; nothing el
   [off]  17:00      Small [ ●] Big      tap: the phone's time picker, 24 h or 12 h as the phone is set),
   [on ]  22:00      Small [ ●] Big      then the portion switch (user 2026-12-04: big the default; a tap
                                               flips it, a tap on Small or Big sets that)
-  The portion is how full the board fills the dish: small to the 60 % beam, big to the 80 % one
+  The portion is how full the board fills the dish: small is one fill to the 60 % beam, big two such fills one after the other
   (firmware feed.c, DESIGN.md 10). Feed now asks Small or Big; the alarm's Feed again is big.
   [ Save                                   ]               (the ⋮ place kept empty)
   [schedule_help] Next feeding 12:00.

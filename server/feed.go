@@ -54,7 +54,7 @@ var AlarmSteps = []struct {
 type FeedTime struct {
 	At string `json:"at"`
 	On bool   `json:"on"`
-	// the serving's size (user 2026-12-04): "small" (the fill stops at the 60 % beam) or "big" (80 %), stored as
+	// the serving's size (user 2026-12-04): "small" (one fill to the 60 % beam) or "big" (two such cycles), stored as
 	// one of the two; absent in a PUT: big (the default)
 	Portion string `json:"portion"`
 }
