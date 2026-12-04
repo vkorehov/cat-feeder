@@ -42,6 +42,10 @@ func appRelease() (AppRelease, bool) {
 	return a, true
 }
 
+// NoStore: the page, the version and the APK are never kept by a browser or a proxy (user 2026-12-04: the phone's
+// Chrome showed a kept 1.0.0 page while 1.0.4 was out); each visit fetches them again
+const NoStore = "no-store, no-cache, must-revalidate, max-age=0"
+
 func appVersion(w http.ResponseWriter, r *http.Request) {
 	a, ok := appRelease()
 	if !ok {
@@ -49,7 +53,7 @@ func appVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", NoStore)
 	json.NewEncoder(w).Encode(a)
 }
 
@@ -60,6 +64,7 @@ func appAPK(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
+	w.Header().Set("Cache-Control", NoStore)
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="feeder-%s.apk"`, a.VersionName))
 	http.ServeFile(w, r, filepath.Join(appDir, "feeder.apk"))
 }
@@ -71,7 +76,7 @@ func appPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", NoStore)
 	fmt.Fprintf(w, `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feeder app</title>

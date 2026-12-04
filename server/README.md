@@ -41,7 +41,7 @@ Port 8093 below = the app's side: with `FEEDER_DOMAIN` the same routes on 8445 u
 | 8093 | `GET /v1/devices/<id>/feeds?n=<1-100, default 30>` | the device's latest feeding reports as the board sent them, the newest first by when the feeding ran (the app's History screen) |
 | 8093 | `POST /v1/devices/<id>/clear` | `{"cleared":<an alarm was open>}`: All clear, the normal check-in again |
 | 8093 | `PUT /v1/phones/<phone>/token` `{"token":<FCM token>}` | `{"kept":true}`; kept in `FEEDER_TOKENS` |
-| 8093 | `GET /app`, `GET /app/feeder.apk`, `GET /v1/app` | the app shared from here (app.go): a download page, the APK, `{"version_code","version_name","sha256","url"}`; 404 none published; open without sign-in |
+| 8093 | `GET /app`, `GET /app/feeder.apk`, `GET /v1/app` | the app shared from here (app.go): a download page, the APK, `{"version_code","version_name","sha256","url"}`; 404 none published; open without sign-in; all three `Cache-Control: no-store` (a phone's Chrome showed a kept 1.0.0 page, 2026-12-04); a browser at `GET /` is sent to `/app`, anything else gets `"ok"` |
 
 Not here (LEAKCAM's, removed): the leak check and its test answer, thresholds, ignored cameras, capture, photos,
 media, video, live, focus, the change net and judge, models, the K230 image, the BLE wake (LEAKCAM dropped it

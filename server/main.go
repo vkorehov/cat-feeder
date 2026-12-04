@@ -743,7 +743,14 @@ func pin(w http.ResponseWriter, r *http.Request) {
 // (devRoutes, mtls.go)
 func appRoutes() *http.ServeMux {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { reply(w, "ok") })
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		// a browser at the bare name gets the download page (user 2026-12-04); everything else the "ok" it checks
+		if strings.Contains(r.Header.Get("Accept"), "text/html") {
+			http.Redirect(w, r, "/app", http.StatusFound)
+			return
+		}
+		reply(w, "ok")
+	})
 	m.HandleFunc("GET /v1/devices/{id}", device)
 	m.HandleFunc("GET /v1/devices/{id}/pin", pin)
 	m.HandleFunc("PUT /v1/devices/{id}/intervals", setIntervals)

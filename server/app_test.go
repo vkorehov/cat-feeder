@@ -11,7 +11,8 @@ import (
 	"testing"
 )
 
-// TestAppRelease: nothing published -> 404 on all three; published -> the version, the page, the APK
+// TestAppRelease: nothing published -> 404 on all three; published -> the version, the page, the APK, none of them
+// kept by a browser; a browser at / sent to the page
 func TestAppRelease(t *testing.T) {
 	dir := t.TempDir()
 	old := appDir
@@ -46,5 +47,21 @@ func TestAppRelease(t *testing.T) {
 	st, body, h := get("/app/feeder.apk")
 	if st != 200 || body != "PK-apk" || h.Get("Content-Type") != "application/vnd.android.package-archive" {
 		t.Fatalf("apk: %d %q %v", st, body, h.Get("Content-Type"))
+	}
+	// never kept by a browser (2026-12-04: Chrome showed a kept 1.0.0 page)
+	for _, p := range []string{"/app", "/app/feeder.apk", "/v1/app"} {
+		if _, _, h := get(p); !strings.Contains(h.Get("Cache-Control"), "no-store") {
+			t.Errorf("%s: Cache-Control %q", p, h.Get("Cache-Control"))
+		}
+	}
+	// the bare name: a browser goes to the page, anything else gets "ok"
+	cl := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	req, _ := http.NewRequest("GET", s.URL+"/", nil)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+	if r, err := cl.Do(req); err != nil || r.StatusCode != http.StatusFound || r.Header.Get("Location") != "/app" {
+		t.Errorf("browser at /: %v %v", r, err)
+	}
+	if st, body, _ := get("/"); st != 200 || !strings.Contains(body, "ok") {
+		t.Errorf("/ without a browser: %d %q", st, body)
 	}
 }
