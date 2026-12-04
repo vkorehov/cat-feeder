@@ -63,8 +63,8 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * time, only stop as soon as sensor reached instantly. otherwise will produce too much feeding"), read again: one top-up at
  * most (FILL_TOPUPS; still short after it: what is in is dropped). The doses are
  * PLACEHOLDERS until real granules (test017); what falls while the disc closes is not measured yet */
-#define FILL_DOSE_SMALL_MS 300      /* user 2026-12-04: 0.3 s small, 0.6 s big (placeholders until test017) */
-#define FILL_DOSE_BIG_MS   600
+#define FILL_DOSE_SMALL_MS 0        /* user 2026-12-04: 0 s small, 0.2 s big for the first real runs (test017) */
+#define FILL_DOSE_BIG_MS   200
 #define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
                                      * while the disc closes) */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */

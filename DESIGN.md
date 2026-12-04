@@ -879,7 +879,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      open), then the report (`POST .../feed`).
   Any move whose Hall check fails (home not at the expected count +- the spread) -> stop, ramped back off, a few
   retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the doses, the timeouts, the margins) are
-  firmware constants set by tests/test017 (the doses: small 300 ms, big 600 ms, user 2026-12-04, to tune with real granules); the beams and their levels by tests/test011.
+  firmware constants set by tests/test017 (the doses: small 0 ms, big 200 ms for the first real runs, user 2026-12-04, to tune with real granules); the beams and their levels by tests/test011.
 - **Synchronisation of the feeder and the server: section 11.1 below** (user 2026-11-27).
 - **Commands are state at the server, acknowledged by the board** (user 2026-11-27: "board should ack all commands
   and eventually consistent state should be achieved"; the rule of LEAKCAM's protocols: state, not events). A Feed now
