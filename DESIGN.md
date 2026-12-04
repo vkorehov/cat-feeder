@@ -811,9 +811,8 @@ and the short homing of 2026-11-26 are compiled only.
   granules fell. Lost steps in the emptying show at the next feeding's homing.
   **The fill opens slowly since 2026-11-27 (user):** opened all the way at once the upper disc "would fill
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
-  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 870 (learned from the real feedings 12-01 to 12-03: the stop beam
-  was blocked at 907-932 steps every time, so 37 steps before the earliest, user 2026-12-04; 780 before: the first
-  gap + 2 x 15 deg at the disc),
+  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
+  15 degrees futher. otherwise too slow", "can be moved 15 degrees more"),
   then on in one slow move at `FILL_SLOW_RATE` 40 steps/s (35 s to fully open), the stop beam read all the
   while, and turns back the moment it is blocked. (First built as 20-step openings with 0.5 s after each: 23 start-stop
   moves put the count 27-41 steps off, at the edge of the return's +-40 check; one flat move does not.) The numbers are for real granules to confirm at the end (tests/test017).
@@ -861,9 +860,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
      portion per feeding time in the app's schedule, or Feed now's (the answer's `"portion"`): **small** = the 40 %
      beam reached (LEVEL1, two beams), **big** (the default) = the 60 % one (LEVEL2, three beams). While the disc is
-     open a beam also sees the granules falling past: until 2026-12-04 the fill stopped there, at 907-932 steps in
-     every real feeding, so small and big came out alike. Now the upper (hopper-side) disc opens fast to
-     `FILL_START_STEPS` 870 and slowly on until the first granule is seen, stays open the portion's dose from that
+     open a beam may also see the granules falling past (a few in the air must not end the fill, user 2026-12-04).
+     So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly on until the first granule is seen, stays open the portion's dose from that
      moment (`FILL_DOSE_SMALL_MS` / `FILL_DOSE_BIG_MS`), and closes. Fully open (1700 steps) with no granule seen
      after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the

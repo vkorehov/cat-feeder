@@ -48,24 +48,21 @@ static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed sma
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
  * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
  * flat (35 s from the first gap to fully open) */
-#define FILL_START_STEPS 870          /* learned from the real feedings (user 2026-12-04: "learn it and store in
-                                       * firmware no need to overcomplicate"): with real granules the stop beam was
-                                       * blocked at 907-932 steps in every feeding 12-01 to 12-03 (feeds.jsonl, ~50
-                                       * of them, the earliest 907), so fast to 37 steps before that; ~2 s less slow
-                                       * creep. 780 before (280, the first gap, + 2 x 15 deg at the disc, user
-                                       * 2026-11-27) */
+#define FILL_START_STEPS 780          /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
+                                       * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
+                                       * degrees more"). To learn from real feedings: the reports' steps of 12-01..12-03
+                                       * (907-932) were bench runs on the simulated chamber, not granules (user
+                                       * 2026-12-04); one real feeding so far (12-04 09:44, leftovers only) */
 #define FILL_SLOW_RATE   40.0f
 #define FILL_TIMEOUT_MS  20000      /* fully open and no granule seen this long: `empty` (placeholder: test017 step 5) */
 /* THE PORTION BY TIME (user 2026-12-04: "measure portion by timing", "measure by timing of first beam blocked",
- * "verify level reached after close"). While the upper disc is open a beam sees the granules falling past it as well
- * as the level: in every real feeding 12-01..12-03 the stop beam was blocked at 907-932 steps, by the first granules,
- * so small and big came out alike. Now the opening stops at the first granule seen, stays open the portion's dose from
+ * "verify level reached after close"). While the upper disc is open a beam may see the granules falling past it as
+ * well as the level (a few granules in the air must not end the fill: user), so the opening stops at the first granule seen, stays open the portion's dose from
  * that moment, closes, and only the closed chamber's settled reading counts: the portion's beam not blocked -> open
  * again (fast to just before the gap found) and close the instant a granule is seen, no dose ("dont measure time second
  * time, only stop as soon as sensor reached instantly. otherwise will produce too much feeding"), read again: one top-up at
  * most (FILL_TOPUPS; still short after it: what is in is dropped). The doses are
- * PLACEHOLDERS until real granules (test017): the close alone (the disc passing back over the gap, the gears' play
- * first) left 3-4 beams blocked in those feedings */
+ * PLACEHOLDERS until real granules (test017); what falls while the disc closes is not measured yet */
 #define FILL_DOSE_SMALL_MS 300      /* user 2026-12-04: 0.3 s small, 0.6 s big (placeholders until test017) */
 #define FILL_DOSE_BIG_MS   600
 #define FILL_TOPUPS        1        /* top-ups at most (user 2026-12-04: "cap at 1 topup"; each adds what falls
