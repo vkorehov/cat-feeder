@@ -122,7 +122,9 @@ try:
     hand("plug USB-C 1 back in", "plugged")
     back = wait(lambda: os.path.exists(BL_PORT), 15)
     t_back = time.time() - tp
-    hb = con("hbn", r"hbn: [^\r\n]*", 6)
+    # the state asked until it is answered: the first line typed into the port just back was once answered
+    # "hbn: command not found." (2026-12-03: a stray byte in front of it on the fresh port)
+    hb = wait(lambda: (lambda o: o if "this boot" in o else None)(con("hbn", r"hbn: [^\r\n]*", 3)), 8) or ""
     check("6: the plug wakes it at once: the console back", back and t_back < 8, f"{t_back:.1f} s; {hb}")
     check("6: this boot a wake by USB", "wake by USB" in hb, hb)
     # the wake's own check-in carries usbw 1 (the counters are since the last answered check-in)

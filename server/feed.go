@@ -1,12 +1,14 @@
 package main
 
 // feed: the feeding, driven by the server (DESIGN.md 11). Every answer to a board (check-in or feeding report) says
-// when the next feeding is ("feed": s from now, -1 none) and how much ("servings": 1 per feeding); the schedule (four
-// times of the day, each on or off, local to the phone's IANA zone) lives here per device (FEEDER_SCHEDULE). Every feeding ends with POST /v1/devices/{id}/feed (mTLS), success or
+// when the next feeding is ("feed": s from now, -1 none) and how much ("servings": 1 per feeding; "portion": 1 small,
+// 2 big, that time's); the schedule (four times of the day, each on or off with its portion, local to the phone's IANA
+// zone) lives here per device (FEEDER_SCHEDULE). Every feeding ends with POST /v1/devices/{id}/feed (mTLS), success or
 // failure; its answer is a check-in answer. A failed feeding opens an alarm: a push to every phone of the device at
 // once (fcm.go), and the board checks in often (AlarmSteps) until an OK feeding, the app's
 // All clear (POST .../clear) or the back-off's end. Feed again (POST .../feed-again) answers the next contact with
-// "feed":0. The reports are kept on disk (FEEDER_FEEDS, one JSON line each); alarms in memory (a restart forgets them).
+// "feed":0. The reports are kept on disk (FEEDER_FEEDS, one JSON line each); the alarms and the orders in the kept
+// state (state.go: a restart goes on with them).
 
 import (
 	"cmp"
@@ -18,6 +20,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,7 +48,16 @@ var AlarmSteps = []struct {
 type FeedTime struct {
 	At string `json:"at"`
 	On bool   `json:"on"`
+	// the serving's size (user 2026-12-04): "small" (the fill stops at the 40 % beam) or "big" (60 %), stored as
+	// one of the two; absent in a PUT: big (the default)
+	Portion string `json:"portion"`
 }
+
+// Portions: a schedule time's portion -> the board's answer's "portion" (firmware/bl616_main/feed.c maps it to its
+// fill-stop beam); PortionDefault for a missing one and for Feed now / Feed again
+var Portions = map[string]int{"small": 1, "big": 2}
+
+const PortionDefault = "big"
 
 // Schedule: a device's four feeding times (sorted) and the IANA zone they are in (the phone's)
 type Schedule struct {
@@ -116,17 +128,23 @@ var (
 // nextFeed: seconds from now to the device's next feeding (an "on" time of its schedule, in its zone: a day across a
 // daylight-saving change is 23 or 25 hours long), -1 none; mu held
 func nextFeed(id string, now time.Time) int {
+	s, _ := nextFeedTime(id, now)
+	return s
+}
+
+// nextFeedTime: nextFeed and that time's portion (PortionDefault with none); mu held
+func nextFeedTime(id string, now time.Time) (int, string) {
 	sc, ok := schedules[id]
 	if !ok {
-		return -1
+		return -1, PortionDefault
 	}
 	loc, err := time.LoadLocation(sc.Zone)
 	if err != nil {
 		log.Printf("%s: zone %q: %v", id, sc.Zone, err)
-		return -1
+		return -1, PortionDefault
 	}
 	local := now.In(loc)
-	best := -1
+	best, portion := -1, PortionDefault
 	for _, f := range sc.Times {
 		if !f.On {
 			continue
@@ -138,13 +156,13 @@ func nextFeed(id string, now time.Time) int {
 			if t.After(now) {
 				// rounded up: never told a second early, and the app's "next feeding" reads 22:00, not 21:59
 				if s := int(math.Ceil(t.Sub(now).Seconds())); best < 0 || s < best {
-					best = s
+					best, portion = s, cmp.Or(f.Portion, PortionDefault)
 				}
 				break
 			}
 		}
 	}
-	return best
+	return best, portion
 }
 
 // boardAnswer: what every answer to the board carries: the next check-in (an open alarm's back-off, only ever
@@ -155,8 +173,9 @@ func boardAnswer(id string) map[string]any {
 		checkin = s
 	}
 	now := time.Now()
-	feed := nextFeed(id, now)
+	feed, portion := nextFeedTime(id, now)
 	if feedNow[id] {
+		portion = PortionDefault // Feed now / Feed again: the default serving
 		// state, not an event (user 2026-11-27: "board should ack all commands and eventually consistent state should
 		// be achieved"): told at every contact until the board's feeding report acknowledges it (feedReport), so an
 		// answer the board never got loses nothing
@@ -180,7 +199,8 @@ func boardAnswer(id string) map[string]any {
 	if alarms[id] != nil {
 		alarm = 1 // the board beeps while it is open (DESIGN.md 11 "A failed feeding also beeps")
 	}
-	ans := map[string]any{"checkin": checkin, "feed": feed, "servings": servings, "alarm": alarm, "ack": ackSeq(id)}
+	ans := map[string]any{"checkin": checkin, "feed": feed, "servings": servings, "portion": Portions[portion],
+		"alarm": alarm, "ack": ackSeq(id)}
 	if feedNow[id] {
 		ans["order"] = askedAt[id].Unix() // the board's report carries it back: the acknowledgement
 	}
@@ -384,17 +404,18 @@ func sendLater(msgs []map[string]string) {
 	}
 }
 
-// notify: each message to every phone of its device that told its FCM token; failures logged (the app shows an open
+// notify: each message to every phone of this server that told its FCM token; failures logged (the app shows an open
 // alarm from GET /v1/devices/{id} too)
 func notify(msgs []map[string]string) {
 	for _, msg := range msgs {
 		mu.Lock()
 		var ts []string
-		for _, p := range phones[msg["id"]] {
-			if t := tokens[p]; t != "" {
+		for _, t := range tokens { // every phone of this server (user 2026-12-04), not only the board's setup phones
+			if t != "" {
 				ts = append(ts, t)
 			}
 		}
+		sort.Strings(ts)
 		mu.Unlock()
 		if len(ts) == 0 {
 			log.Printf("%s: %s: no phone with an FCM token", msg["id"], msg["type"])
@@ -462,7 +483,8 @@ func loadJSON(path string, v any) {
 	}
 }
 
-// getSchedule: GET /v1/devices/{id}/schedule -> the schedule as stored ({"times":[{"at","on"} x4],"zone"}); 404 none
+// getSchedule: GET /v1/devices/{id}/schedule -> the schedule as stored ({"times":[{"at","on","portion"} x4],"zone"});
+// a schedule stored before portions (no "portion"): big, as the board gets it; 404 none
 func getSchedule(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !idRe.MatchString(id) {
@@ -476,10 +498,15 @@ func getSchedule(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no schedule", http.StatusNotFound)
 		return
 	}
+	sc.Times = slices.Clone(sc.Times) // the stored one untouched
+	for i := range sc.Times {
+		sc.Times[i].Portion = cmp.Or(sc.Times[i].Portion, PortionDefault)
+	}
 	reply(w, sc)
 }
 
-// putSchedule: PUT /v1/devices/{id}/schedule {"times":[{"at":"HH:MM","on":true|false} x4],"zone":"<IANA zone>"}:
+// putSchedule: PUT /v1/devices/{id}/schedule {"times":[{"at":"HH:MM","on":true|false,"portion":"small"|"big"} x4],
+// "zone":"<IANA zone>"} (portion optional: big):
 // exactly four distinct times (off ones keep their value), any order, stored sorted, in FEEDER_SCHEDULE; the board gets
 // it with its next answer. The app writes the default at the setup's Done
 func putSchedule(w http.ResponseWriter, r *http.Request) {
@@ -498,6 +525,12 @@ func putSchedule(w http.ResponseWriter, r *http.Request) {
 			err = fmt.Errorf("time %q: \"HH:MM\", each once (an off one too)", f.At)
 		}
 		seenAt[f.At] = true
+	}
+	for i := range sc.Times { // stored as small or big: the app reads what the board gets
+		sc.Times[i].Portion = cmp.Or(sc.Times[i].Portion, PortionDefault)
+		if _, ok := Portions[sc.Times[i].Portion]; err == nil && !ok {
+			err = fmt.Errorf("portion %q: small or big", sc.Times[i].Portion)
+		}
 	}
 	if err == nil && sc.Zone == "" {
 		err = fmt.Errorf("zone: an IANA time zone")

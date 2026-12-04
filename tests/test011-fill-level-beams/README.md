@@ -1,6 +1,6 @@
 # test011: fill level - the four IR beams across the chamber, free and blocked
 
-Status: **pass 2026-11-27: one sweep by hand in the assembled feeder, order and levels as expected (free 57-78 mV, blocked 1953-3199 mV, threshold 1200); each beam alone and the ambient cases: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level, on the main firmware's console (no test firmware, user
+Status: **pass 2026-12-02: retested after the re-assembly with a swapped sensor board: empty chamber all free (57-70 mV), a hand through the chamber blocks the four beams from the top down (3094-3199 mV), threshold 1200; granules, ambient light, emitter current and the 200-read memory check: not run** (written 2026-11-25). Low level, on the main firmware's console (no test firmware, user
 2026-11-25). The basis of the feeding cycle's fill and empty decisions (DESIGN.md 11, tests/test017).
 
 The circuit (V1 schematic and electronics/README.md, checked 2026-11-25): four IR emitters D2 D3 D5 D6 in series
@@ -51,9 +51,20 @@ and debounce chosen, emitters off between reads, a read fast enough for the cycl
 
 ## Result
 
-Not run.
+Current (2026-12-02, after the re-assembly and a swapped sensor board; main firmware 0.1+gdbb6bc5-dirty-202612021855):
+- **Chamber empty, 5 reads:** every beam free: LEVEL0 61, LEVEL1 57, LEVEL2 62, LEVEL3 70 mV lit; all 3199 mV with the
+  emitters off (the chamber closed and dark). Threshold 1200 mV. One `level` read 115.7 ms.
+- **A hand through the chamber from the top** (upper disc opened by `motor goto -1700`, `level raw 1` about 5.7 times
+  a second): blocked from the top down, LEVEL3 at 6.1 s, LEVEL2 at 7.1 s, LEVEL1 and LEVEL0 at 7.7 s, free again in
+  the reverse order; blocked peaks 3094 (LEVEL0), 3136, 3199, 3199 mV. The order LEVEL3 highest ... LEVEL0 lowest holds.
+- Free and blocked are far apart on every beam (57-73 mV against 3094-3199 mV): the 1200 mV threshold has margin both
+  ways. The same levels as on 2026-11-27 (free 57-78, blocked 1953-3199 mV).
 
-Open (test quality review, 2026-11-25): no run.py yet; "a read fast enough for the cycle" has no number (suggest <= 10 ms = 2 steps at 184 steps/s, step 7); steps 2, 4, 5 are hand steps (card, food, lamp) with no prompt or bound; memory only before / after 200 reads (a `mem` per batch, >= 8).
+Open:
+- steps 4-8 (granules poured by hand, ambient light, the emitters' current at rest, 200 reads with `mem`) not run;
+- no run.py: the sweep was driven by hand from the console (`tools/level_live.py` shows the beams live);
+- "a read fast enough for the cycle" has no number: one `level` read takes 115.7 ms (ambient + lit), the feeding
+  cycle's own poll is the short one (tests/test010).
 
 ## Metrics
 

@@ -154,6 +154,12 @@ FINAL STUDY (2026-11-29): the drive as an assembly, original parts against fixed
   step rate scan, worst of 1x 2x 3x with the rate +-10 %: 100: 146/28/23; 130: 29/157/17; 160: 15/163/16.5;
   184: 14/27/6.5; 210: 39/25/3.0; 230: 32/6.8/6.0 (before/now/full).
   (Values between the solver's points are read on a logarithmic line, as report.py does.)
+  - HEARD 2026-12-02 on the assembled unit with the full top part, gears greased (user, by ear, the motor run from the
+    console, one speed at a time): 200 and 230 no resonance; 250, 260, 270 resonances; 280 less but still; 290
+    resonating; 300 and 310 a bit, acceptable; 320 "mostly clear", resonance only while accelerating and decelerating
+    through the band; 315 not judged. The calculated first resonance (270 Hz) lies in the middle of the band that is
+    heard, about 250-300 steps/s. MOTOR_RATE is 320 since that day (DESIGN.md 10). 230 heard again right
+    after 320: "clearly worse", "320 was better".
   - Gain at the step rate only: seat and corner 4.5-9.5 times less than now, 2-7.7 times less than before; no
     resonance below 270 Hz. At 368 Hz about as now (0.7-1.25 times) and 1.4-2.6 times MORE than before. At 552 Hz
     2.5-17 times MORE than now and 1.8-8 times more than before: resonance 4 (546 Hz) lies 6 Hz from 3 x 184.

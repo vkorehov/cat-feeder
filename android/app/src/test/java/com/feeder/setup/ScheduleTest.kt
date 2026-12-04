@@ -16,6 +16,7 @@ class ScheduleTest {
     fun defaultIsFourTimesFiveHoursApartAllOn() {
         assertEquals(listOf("07:00", "12:00", "17:00", "22:00"), Schedule.DEFAULT.map { it.at })
         assertEquals(true, Schedule.DEFAULT.all { it.on })
+        assertEquals(true, Schedule.DEFAULT.all { it.portion == Schedule.BIG })
         assertEquals(Schedule.COUNT, Schedule.DEFAULT.size)
     }
 
@@ -31,12 +32,13 @@ class ScheduleTest {
     }
 
     @Test
-    fun jsonRoundTripKeepsTimesSwitchesAndZone() {
-        val slots = listOf(Schedule.Slot("07:00"), Schedule.Slot("12:30"), Schedule.Slot("17:00", on = false),
+    fun jsonRoundTripKeepsTimesSwitchesPortionsAndZone() {
+        val slots = listOf(Schedule.Slot("07:00"), Schedule.Slot("12:30", portion = Schedule.SMALL), Schedule.Slot("17:00", on = false),
                            Schedule.Slot("22:00"))
         val j = Schedule.toJson(slots, "Europe/Riga")
         assertEquals("Europe/Riga", j.getString("zone"))
         assertEquals(false, j.getJSONArray("times").getJSONObject(2).getBoolean("on"))
+        assertEquals("small", j.getJSONArray("times").getJSONObject(1).getString("portion"))
         assertEquals(slots, Schedule.fromJson(JSONObject(j.toString())))
     }
 
@@ -49,6 +51,13 @@ class ScheduleTest {
         assertNull(Schedule.fromJson(JSONObject("""{"times":[{"at":"7:00"},{"at":"12:00"},{"at":"17:00"},{"at":"22:00"}]}""")))
         assertNull(Schedule.fromJson(JSONObject("""{"times":[{"at":"24:00"},{"at":"12:00"},{"at":"17:00"},{"at":"22:00"}]}""")))
         assertNull(Schedule.fromJson(JSONObject("""{"feedings":[]}""")))
+    }
+
+    @Test
+    fun missingOrUnknownPortionIsBig() {
+        val old = JSONObject("""{"times":[{"at":"07:00","on":true},{"at":"12:00","on":true,"portion":"small"},
+            {"at":"17:00","on":true,"portion":"huge"},{"at":"22:00","on":true,"portion":"big"}],"zone":"UTC"}""")
+        assertEquals(listOf("big", "small", "big", "big"), Schedule.fromJson(old)!!.map { it.portion })
     }
 
     @Test

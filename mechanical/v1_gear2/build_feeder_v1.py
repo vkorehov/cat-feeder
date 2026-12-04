@@ -11,7 +11,7 @@ solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
     PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
 
-PART: idler, idler_spacer, idler_spacer_outer, idler_holder (V1 retrofit), disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: idler, idler_spacer, idler_spacer_outer, idler_holder (V1 retrofit), sensor_keeper, disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 The controller board and the two fill sensor boards come from Altium's STEP export (pcb_real, sensor_emitter,
 sensor_receiver .SLDPRT, see assemble.py). Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
@@ -697,6 +697,24 @@ def _rbx(z): return ROOT_FULL[1][0][0] + (z - ROOT_FULL[1][0][1]) / (ROOT_FULL[1
 UP_WINDOWS = {"-Z": [(UP_WIN_X, -SENS_SEAT_Z), (UP_WIN_X, MOTOR_WALL2[3]), (_rbx(MOTOR_WALL2[3]), MOTOR_WALL2[3]), (_rbx(-SENS_SEAT_Z), -SENS_SEAT_Z)]}
 # ONE window, behind the -Z board. The +Z one is sealed again (user 2026-11-30, a sketch on it: "you opened second window i have not
 # asked for, seal it back"): that board stands at the part's open +Z edge
+# sensor keeper (user 2026-12-02: "it was super difficult to fasten sensor pcb thru holes, please change design, to fasten thru
+# window", "from top direction", "and remove holes for side fastening"): the -Z board is no longer screwed through its own
+# holes along Z (3 mm screwdriver lanes through the ribs and the motor's walls: removed, with the two pilots in its seats). The
+# board goes down through the window and forward onto its seat as before; then the keeper goes down behind it: a wall
+# against the board's back at its -X edge with a bar across its top (clear of the header and its plug in the lower +X
+# part, a relief over the LEDs' solder joints), on a foot that one M3 x 10 screws DOWN onto a post of the lower part.
+# The +Z board stands at the open edge and keeps its two screws.
+KEEP_X = (-SENS_PCB_W / 2 - 1.0, -2.5, SENS_PCB_W / 2)      # wall and foot from..to, the bar on to the board's +X edge
+KEEP_ZF = -(SENS_SEAT_Z + SENS_PCB_T + 0.2)                 # face towards the board's back (0.2: a tight fit as printed)
+KEEP_WALL_T, KEEP_FOOT_T = 5.0, 4.0
+KEEP_ZB = MOTOR_WALL2[3] + 0.2                              # foot's back, at the motor's second wall
+KEEP_SCREW = ((KEEP_X[0] + KEEP_X[1]) / 2, -39.4)           # M3 x 10 from above: KEEP_FOOT_T of foot, 6 of thread
+KEEP_POST = (KEEP_X[0], MOTOR_WALL2[3] - 0.5, KEEP_X[1], -36.3)   # lower part: from the second wall forwards, the honeycomb's height; the board passes 0.4 in front of it on its way down
+KEEP_PILOT = 8.0
+KEEP_Y0 = -MID_H + IDLER_BLOCK_Y                            # assembly Y of the keeper's underside (on the post)
+KEEP_H = (MID_H - 0.3) - KEEP_Y0                            # its top 0.3 under the upper deck's face (the upper disc runs there)
+KEEP_BAR_Y = 4.5 - KEEP_Y0                                  # the bar's underside: 2 mm above the header (to assembly Y 2.4)
+KEEP_RELIEF = (-2.3, 3.3, 3.6)                              # over the LEDs' leads (they stand 3.4 behind the board in the model): X from..to, depth; 1.4 of the bar left
 ROD_NUT_D, ROD_NUT_H = 7.0, 3.2                 # M4 nut: across flats, height (the model's nuts are round)
 UP_RELIEF = (BAT_X0 - 0.5, -BAT_L / 2 - 0.2, BAT_X0 + BAT_W + 0.5, BAT_L / 2 + 0.2)
 TRAY_BLOCK_H = BAT_T + 0.2                      # the tray's blocks: as high as one cell
@@ -836,6 +854,12 @@ checks = {
     "sensor windows wider than the board (each side)": UP_WIN_X - SENS_PCB_W / 2 - 1.0 + 0.6,
     "sensor windows' depth from the seat (9.6 wanted: board, optics, header)": -MOTOR_WALL2[3] - SENS_SEAT_Z - 9.6 + 0.6,
     "-Z sensor window's wedge beside root rib B at the seat (not a sliver)": -UP_WIN_X - _rbx(-SENS_SEAT_Z) - 0.6,
+    "keeper inside the window (X, each side)": min(KEEP_X[0] - _rbx(KEEP_ZB), UP_WIN_X - KEEP_X[2]) - 0.2 + 0.6,
+    "keeper post clear of the board on its way down (back at seat + nose + flange + board)": -(SENS_SEAT_Z + LED_NOSE + LED_FLANGE_T + LED_RECESS + SENS_PCB_T) - KEEP_POST[3] + 0.6,
+    "keeper screw's head (dia 5.5) on the foot, behind the wall": (KEEP_ZF - KEEP_WALL_T) - (KEEP_SCREW[1] + 2.75) + 0.6,
+    "keeper foot round its screw hole (1 wanted)": min(KEEP_SCREW[1] - 1.7 - KEEP_ZB, KEEP_SCREW[0] - 1.7 - KEEP_X[0]) - 1.0 + 0.6,
+    "keeper post round its pilot (1 wanted)": min(KEEP_POST[3] - KEEP_SCREW[1], KEEP_SCREW[0] - KEEP_POST[0]) - PILOT_D / 2 - 1.0 + 0.6,
+    "keeper post's pilot floor above the deck's underside": IDLER_BLOCK_Y - KEEP_PILOT - 2.0 + 0.6,
     "sensor windows clear of the tie screw blocks": TIE_BLOCK[0] - UP_WIN_X + 0.6,
     "lock behind root wall A: its length along the second wall": UP_RINGS["behind root wall A"][0][1][0] - UP_RINGS["behind root wall A"][0][0][0] - 3.0,
     "lock rings' free inside (across the pocket)": min(x1 - x0 for x0, x1, g0 in _rings.values()) - 2 * UP_LIP_W - 2 * UP_GAP - 3.0,
@@ -1157,6 +1181,8 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         blind_z(f"Sensor holes 3.2 {'+' if side > 0 else '-'}Z", side, PIPE_ID / 2 - 1.0, SENS_SEAT_Z,
                 [(0, MID_H - y, SENS_HOLE_D) for y in SENS_Y], check=False)
     for side, sx in ((1, SENS_SCREW_X), (-1, -SENS_SCREW_X)):       # the boards' screw pilots: blind, from the seat face inwards
+        if UPPER_FULL and side == (-1 if lower else 1):             # the -Z board in use: held by the keeper, no screws
+            continue
         blind_z(f"Sensor board screw pilot M3 {'+' if side > 0 else '-'}Z", side, SENS_PILOT_Z0, SENS_SEAT_Z,
                 [(sx, MID_H - SENS_SCREW_Y, PILOT_D)])
     if not lower:   # the receiver board's J3 (6 pins at X 4.0, soldered on the LED side, 1.8 out) crosses the parting face: its top
@@ -1215,7 +1241,10 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
         # motor"; the motor's body stands in the line: the lane is clear with the motor out). Round holes only (user: "holes only"): the
         # honeycomb's top is 0.06 above the hole's top. The part's last feature (user: "make it last cut during modelling")
         sxs = (SENS_SCREW_X, -SENS_SCREW_X)
-        for side, x, z1 in ((1, sxs[0], HEX_BOX[3] + 1.0), (-1, sxs[1], -HEX_BOX[1] + 1.0)):
+        if UPPER_FULL:
+            boss("Sensor keeper post", DECK_T, IDLER_BLOCK_Y, rects=[KEEP_POST])
+            cut("Sensor keeper screw pilot M3", IDLER_BLOCK_Y - KEEP_PILOT, IDLER_BLOCK_Y, circles=[(KEEP_SCREW[0], KEEP_SCREW[1], PILOT_D)])
+        for side, x, z1 in ((1, sxs[0], HEX_BOX[3] + 1.0), (-1, sxs[1], -HEX_BOX[1] + 1.0))[:1 if UPPER_FULL else 2]:   # no lane to the -Z board (keeper)
             blind_z(f"Sensor board screwdriver lane {'+' if side > 0 else '-'}Z", side, SENS_SEAT_Z + SENS_PCB_T, z1,
                     [(x, MID_H - SENS_SCREW_Y, SENS_DRIVER_D)], check=False, need=side < 0)
     if full:
@@ -1244,7 +1273,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
             cut(f"Window behind the {n} sensor board", 0, UP_HEX_Y, polys=[_mz(q)])
         for n, r in UP_GATES.items():
             cut(f"Wire gate in the {n}", MID_H - UP_GATE_H, MID_H, rects=[_mzr(r)])
-        for side, x, z1 in ((1, SENS_SCREW_X, -HEX_BOX[1] + 1.0), (-1, -SENS_SCREW_X, HEX_BOX[3] + 1.0)):   # last, as in the lower part
+        for side, x, z1 in ((1, SENS_SCREW_X, -HEX_BOX[1] + 1.0), (-1, -SENS_SCREW_X, HEX_BOX[3] + 1.0))[1:]:   # last, as in the lower part; no lane to the -Z board in use (this part's +Z side): keeper
             blind_z(f"Sensor board screwdriver lane {'+' if side > 0 else '-'}Z", side, SENS_SEAT_Z + SENS_PCB_T, z1,
                     [(x, MID_H - SENS_SCREW_Y, SENS_DRIVER_D)], check=False, need=side > 0)
     if not lower and not full:                  # wall screws: the short upper part only (none in the full one)
@@ -1368,6 +1397,13 @@ elif PART == "sensor_board":  # bare fill sensor board for Altium: outline, M3 h
     cut("LED lead holes", 0, SENS_PCB_T, circles=[(sx * 1.27, sy * y, 1.0) for y in SENS_Y for sy in (-1, 1) for sx in (-1, 1)])
     finish("sensor_board", f"X +-{hw} Z +-{hh:.2f} Y 0..{SENS_PCB_T}", OUT_BOARDS, True)
 
+elif PART == "sensor_keeper":  # behind the -Z sensor board, screwed down through the window; plan X, Z as in the assembly, Y 0 = its underside
+    boss("Foot", 0, KEEP_FOOT_T, rects=[(KEEP_X[0], KEEP_ZB, KEEP_X[1], KEEP_ZF - KEEP_WALL_T + 0.5)])
+    boss("Wall", 0, KEEP_H, rects=[(KEEP_X[0], KEEP_ZF - KEEP_WALL_T, KEEP_X[1], KEEP_ZF)])
+    boss("Bar", KEEP_BAR_Y, KEEP_H, rects=[(KEEP_X[1] - 0.5, KEEP_ZF - KEEP_WALL_T, KEEP_X[2], KEEP_ZF)])
+    cut("Relief over the LED leads", KEEP_BAR_Y, KEEP_H, rects=[(KEEP_RELIEF[0], KEEP_ZF - KEEP_RELIEF[2], KEEP_RELIEF[1], KEEP_ZF)])
+    cut("Screw hole M3", 0, KEEP_FOOT_T, circles=[(KEEP_SCREW[0], KEEP_SCREW[1], 3.4)])
+    finish(PART, f"X {KEEP_X[0]}..{KEEP_X[2]} Z {KEEP_ZB:.1f}..{KEEP_ZF:.1f} Y 0..{KEEP_H:.2f}")
 elif PART == "rod_m4":        # one of the four M4 threaded rods of the full upper part with its two nuts, for the assembly and the study:
                               # axis at X 0, Z 0; Y 0 = the lower nut's outer face, the nuts' inner faces ROD_L apart (round nuts)
     boss("Rod", 0, ROD_L + 2 * ROD_NUT_H, circles=[(0, 0, 4.0)])

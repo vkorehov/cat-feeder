@@ -107,9 +107,9 @@ except SystemExit:
     log("stopped: a step failed (stop on any issue)")
 r.sample("end")
 r.set("^Free / covered mV per phototransistor", "; ".join(f"{q} covered {v} mV" for q, v in qmv.items()) or None)
-if read_us is not None:   # the cycle reads while the disc moves: 10 ms = 2 steps at 184 steps/s (DESIGN.md 10)
-    r.set("speed", f"one `level` read {read_us / 1000:.1f} ms = {read_us / 100:.0f} % of the 10 ms budget (2 steps at "
-                   f"184 steps/s) ({r.date})")
+if read_us is not None:   # the cycle reads while the disc moves: 10 ms = 3 steps at 320 steps/s (DESIGN.md 10)
+    r.set("speed", f"one `level` read {read_us / 1000:.1f} ms = {read_us / 100:.0f} % of the 10 ms budget (3 steps at "
+                   f"320 steps/s) ({r.date})")
 r.set("^Ambient mV per beam", ("room: " + ", ".join(f"LEVEL{n} {a} mV" for n, a, _ in amb) +
                                "; dark / torch: n/a, not in run.py (the board cannot tell the room's light changed: "
                                "README step 4 by hand)") if amb else None)

@@ -94,9 +94,7 @@ int provision_ssid(const char *s, size_t n)
 
 int provision_psk(const char *k, size_t n)
 {
-    if (n > 0 && n < 8)                  /* WPA2 passphrase is 8..63 characters */
-        return -1;
-    return put(psk, sizeof(psk), k, n);
+    return put(psk, sizeof(psk), k, n);  /* any length up to 63: the router decides what it takes (user 2026-12-04) */
 }
 
 int provision_commit(uint8_t cmd, uint32_t id)

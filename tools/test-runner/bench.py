@@ -52,6 +52,30 @@ def xhci_reset():
         time.sleep(2)
 
 
+def _xhci_watch():
+    """the controller's jam caught when it happens, not at the next console command: while the BL616's port is missing
+    and the kernel logs `hub_ext_port_status failed` right now (3-5 lines a second for as long as it is jammed; a
+    board asleep on the cell or moved to the phone has no port either, but logs nothing), the controller is reset at
+    once. Found 2026-12-03: the jam followed relay moves (993 error lines in 9 h) and the port stayed away past the
+    tests' own waits (test104 20 s, test101 15 s, test128 and test019 at their start); bl() reset it only after 10 s
+    of a console command, which those waits never sent."""
+    last = 0.0
+    while True:
+        time.sleep(1)
+        if os.path.exists(BL_PORT) or time.time() - last < 15:
+            continue
+        try:
+            out = subprocess.run(["sudo", "-n", "journalctl", "-k", "-q", "--since", "-3s", "--no-pager"],
+                                 capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if "hub_ext_port_status failed" in out and not os.path.exists(BL_PORT):
+            last = time.time()
+            xhci_reset()
+
+
+threading.Thread(target=_xhci_watch, daemon=True).start()
+
 _bl_seen = [0.0]                         # when this process last opened the BL616's port
 
 

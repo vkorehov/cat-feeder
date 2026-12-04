@@ -23,7 +23,7 @@
 #include "rtc_clock.h"
 #include "usb_sense.h"
 
-#define MAGIC       0x33504c53u     /* "SLP3" */
+#define MAGIC       0x34504c53u     /* "SLP4" (the portion added 2026-12-04: an older layout is not read) */
 #define F_SLEEPING  1u              /* set right before HBN: the next boot is its wake */
 #define F_MOTOR     2u              /* the motor's position kept */
 #define POLL_MS     250
@@ -34,6 +34,7 @@ static struct {
     uint32_t checkin_s;              /* due, RTC s */
     uint32_t feed_s;                 /* the next feeding the server told, RTC s; 0 none */
     uint32_t ack;                    /* the highest feeding number the server holds (its "ack") */
+    uint32_t portion;                /* that feeding's size (FEED_SMALL, FEED_BIG; 0: big) */
     int32_t position;
     int32_t last_dir, phase;
 } st __attribute__((section(".hbn_noinit.zzsleep")));
@@ -90,6 +91,16 @@ uint32_t hbn_sleep_feed_due(void)
 void hbn_sleep_feed_set(uint32_t s)
 {
     st.feed_s = s;
+}
+
+int hbn_sleep_portion(void)
+{
+    return st.magic == MAGIC && st.portion == FEED_SMALL ? FEED_SMALL : FEED_BIG;
+}
+
+void hbn_sleep_portion_set(int portion)
+{
+    st.portion = (uint32_t)portion;
 }
 
 uint32_t hbn_sleep_ack(void)

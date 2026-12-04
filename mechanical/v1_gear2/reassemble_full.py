@@ -11,6 +11,7 @@ try:
     exec(src)
     for i, (x, z) in enumerate(HOLDER_LEGS):
         PLACE["rod_m4-%d" % (i + 1)] = (SAME, (x, -MID_H - HOLDER_S0 - HOLDER_T - ROD_NUT_H, z))
+    PLACE["sensor_keeper-1"] = (SAME, (0, KEEP_Y0, 0))
     PLACE["battery-2"] = (SAME, (BAT_X0, -MID_H + TRAY_Y + TRAY_T + BAT_T, -BAT_L / 2))
     sw.CloseAllDocuments(True)
     e, w = byref_int(), byref_int(); a = sw.OpenDoc6(os.path.join(D, "feeder_v1_gear2.SLDASM"), 2, 1, "", e, w)

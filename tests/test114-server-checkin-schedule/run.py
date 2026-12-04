@@ -109,7 +109,7 @@ try:
             time.sleep(0.2)
     finally:
         server_start()
-        intervals(dev, checkin=5)            # the server keeps per-device intervals in memory only
+        intervals(dev, checkin=5)            # kept by the server through its restart (state.go); set again all the same
     check("a reset with the server down: the board keeps the server's 5 s", kept == 5,
           f"check-in every {kept} s after the reset (0: no interval kept)")
     back = wait(lambda: firmware() == "main" and board_checkin() == 5, 30)

@@ -39,14 +39,17 @@ climate, NetHub SDIO bridge) is left out.
 
 ### Server
 - Runs on the Raspberry Pi 192.168.1.159 (vhome, systemd unit `feeder-server`, `server/deploy.sh`): **mTLS port 8444**
-  (boards), **plain HTTP 8093** (app, LAN). Clear of the LEAKCAM server's 8443 / 8090 and its leak judge and change
+  (boards, LAN only), **plain HTTP 8093** (app, LAN); with `FEEDER_DOMAIN` (chaplin-feeder.duckdns.org) the app on
+  **its own TLS port 8445** instead of 8093, as https://chaplin-feeder.duckdns.org/ (the router forwards internet
+  443 to it, the only open port) with a Let's Encrypt certificate; the server keeps the DuckDNS name and the
+  certificate itself (server/public.go, user 2026-12-04). Clear of the LEAKCAM server's 8443 / 8090 and its leak judge and change
   service 8091 / 8092.
 - mTLS: the feeder's own CA (`tools/pki/feeder_pki.py`, files in `.secrets/pki/`), server certificate name
   `feeder-server`; each board's certificate CN = its device ID, stored at flash time (`tools/provision_tls.py`).
 - Board routes (mTLS): `POST /v1/poll?id=<id>`, `POST /v1/devices/{id}/feed`, `POST /v1/devices/{id}/crash`,
   `GET /v1/images/bl616_main`.
 - App routes (plain): as LEAKCAM's presence routes (`GET /v1/devices/{id}`, `GET .../pin?phone=`,
-  `PUT .../intervals`, `PUT .../wifi`, `GET .../crashes`, `DELETE .../phones/{phone}`, `GET /v1/phones/{phone}/devices`,
+  `PUT .../intervals`, `PUT .../wifi`, `GET .../crashes`, `DELETE /v1/devices/{id}`, `GET /v1/devices` (every feeder: each allowed phone sees them all),
   `PUT /v1/phones/{phone}/token`), plus the feeding's: `GET` / `PUT .../schedule`, `POST .../feed-again`,
   `POST .../clear` (server/README.md has the bodies).
 - Every answer carries `X-Time: <unix s>` (the boards' wall clock, no NTP).
@@ -54,12 +57,12 @@ climate, NetHub SDIO bridge) is left out.
 ### Check-in and OTA of the main firmware
 - Form: `ssid=<ssid>&<image>=<version>&main=<version in slot 0, or none>` + the metrics (as LEAKCAM's api.c/metrics.c,
   minus the K230's and the AHT20's).
-- Answer: `{"checkin":<s>,"feed":<s from now, or -1>,"servings":<1, 0 with no feeding>,"alarm":1|0}` (`alarm` 1 while
+- Answer: `{"checkin":<s>,"feed":<s from now, or -1>,"servings":<1, 0 with no feeding>,"portion":1|2,"alarm":1|0}` (`portion` the next feeding's size: 1 small = the fill stops at the 40 % beam, 2 big = 60 %; Feed now: big) (`alarm` 1 while
   the device's alarm is open: the board beeps, DESIGN.md 11) + LEAKCAM's Wi-Fi change fields; and when `FEEDER_IMAGES/bl616_main.bin` holds a
   `feeder-build main <v>` image with v != the form's `main`: `"main":"<v>","main_sha":"<64 hex>","main_size":<bytes>`.
   410 Gone: the board's last phone left -> back to setup (as LEAKCAM).
 - **Feeding** (DESIGN.md 11): the schedule is four times of the day, each on or off, in the phone's IANA zone
-  (`PUT /v1/devices/{id}/schedule` `{"times":[{"at":"HH:MM","on":true|false} x 4],"zone":"Europe/Riga"}`); the server
+  (`PUT /v1/devices/{id}/schedule` `{"times":[{"at":"HH:MM","on":true|false,"portion":"small"|"big"} x 4],"zone":"Europe/Riga"}`, portion optional: big); the server
   works out `feed` in that zone, one serving per feeding; no schedule or all off: `"feed":-1`. Every feeding ends with
   `POST /v1/devices/{id}/feed` (mTLS, own ID), form `result=ok|stall|home|empty|battery|nofood&servings=&steps=&
   fill_before=&fill_after=&at=<unix s it ran>`; its answer is a check-in answer (`checkin`, `feed`, `servings`, `alarm`). A
@@ -79,7 +82,10 @@ climate, NetHub SDIO bridge) is left out.
   the download reaches it, the SHA-256 read back must equal `main_sha`, then `main_ver` / `main_sha` stored,
   `main_broken` cleared and the switch to slot 0. A failed download leaves the board in setup and is retried at the
   next check-in. The setup firmware checks in (and so looks for an offer) at every start with a network stored,
-  after new credentials and on a USB plug, before it switches to the main firmware.
+  after new credentials and on a USB plug, before it switches to the main firmware. One exception: started by a
+  phone on the cable for a new setup (`setup_why=cable`) it holds its own check-ins until the phone's credentials are
+  checked, the cable leaves or 120 s pass (the old network is still stored: its check-in would switch back to the
+  main firmware in the middle of the phone's setup; test104).
 - **The main firmware**: an offer in its check-in answer -> `setup_why=ota` stored, switch to slot 1 (setup fetches).
   **Boot guard**: three starts in a row without a successful check-in -> back to setup. With these two, a new main
   firmware is developed with no programming header: build, `make publish`, the board switches by itself.

@@ -1,0 +1,20 @@
+22:12:45 test123-app-schedule-screen: 0 metric rows MISSING: none
+22:13:06 CHECK pass 1: no schedule stored: the default four times, all on [('07:00', True), ('12:00', True), ('17:00', True), ('22:00', True)]
+22:13:06 CHECK pass 1: and the screen says they are the default No schedule stored yet: these are the default times. Tap a time to change it, use the switch to turn it off, then Save. Next feeding tomorrow 07:00.
+22:13:10 CHECK pass 2: Save: the server holds the four times, all on, in the phone's time zone (200, [('07:00', True), ('12:00', True), ('17:00', True), ('22:00', True)], 'Europe/Riga', 'Europe/Riga')
+22:13:38 CHECK pass 3: the picker's time shows in the row [('07:00', True), ('12:30', True), ('17:00', True), ('22:00', True)]
+22:13:42 CHECK pass 3: saved: the server has 12:30 [('07:00', True), ('12:30', True), ('17:00', True), ('22:00', True)]
+22:13:53 CHECK pass 3: reopened: 12:30 shown [('07:00', True), ('12:30', True), ('17:00', True), ('22:00', True)]
+22:14:02 CHECK pass 4: 17:00 switched off: the server keeps its time, off [('07:00', True), ('12:30', True), ('17:00', False), ('22:00', True)]
+22:14:28 CHECK pass 6: two feedings at the same time: Save off and the reason said ('Two feedings at the same time (07:00): change one of them to save.', [('07:00', True), ('07:00', True), ('12:30', True), ('17:00', False)])
+22:14:51 CHECK pass 6: put right: Save on again [('07:00', True), ('12:30', True), ('17:00', False), ('22:00', True)]
+22:15:07 CHECK pass 5: all four off: saved, the board's next check-in is told no feeding ([('07:00', False), ('12:30', False), ('17:00', False), ('22:00', False)], {'ack': 0, 'alarm': 0, 'checkin': 60, 'feed': -1, 'main': '0.1+gdbb6bc5-dirty-202612030535', 'main_sha': 'd1a502b858bb4290332f7319935c1a12f676aa464080ead89da70673e2dde221', 'main_size': 1202720, 'servings': 0})
+22:15:10 CHECK pass 5: the Feeders status says no feeding planned Schedule saved. Taken at the next check-in (any moment now).
+Last check-in: 22:12
+Last feed: none yet
+Next feed: none planned
+22:15:17 CHECK pass 9: a change made elsewhere shows when the screen is opened again [('06:15', True), ('12:30', True), ('17:00', False), ('22:00', True)]
+22:15:30 CHECK pass 7: the server down: Not saved said, the screen stays with the times as set (-1, "Not saved: the Feeder server is not reachable. Check the phone's network, then tap Save again.")
+22:15:37 CHECK pass 7: the server back: Save succeeds (200, [('06:15', True), ('12:30', True), ('17:00', True), ('22:00', True)])
+22:15:39 sample end {'bl_mem': (243396, 166744, 213708, 65, 67112, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 337, 'bat': 4175, 'vdd': 3338, 'chg': 1, 'die': 33.7}
+22:15:39 test123-app-schedule-screen: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

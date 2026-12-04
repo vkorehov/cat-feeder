@@ -136,7 +136,7 @@ static bool wifi_change(const char *answer)
     char ssid[33], psk[64], path[API_PATH_CAP], body[64];
     int sl = answer_string(w, "ssid", ssid, sizeof(ssid));
     int pl = answer_string(w, "psk", psk, sizeof(psk));
-    if (sl < 1 || pl < 0 || (pl > 0 && pl < 8)) {
+    if (sl < 1 || pl < 0) {
         printf("presence: a Wi-Fi change the board cannot read\r\n");
         metrics_wifi_change(WIFI_CHK_JOIN_FAILED);
         return true;
@@ -162,7 +162,7 @@ static bool wifi_change(const char *answer)
 static long feed_order;                 /* the app's order the next feeding answers (the server's "order"), 0 none */
 
 /* what every answer of the server says (a check-in's or a feeding report's, DESIGN.md 11): the alarm closed, the next
- * check-in, the next feeding ("feed": s from now, -1 none; "servings") */
+ * check-in, the next feeding ("feed": s from now, -1 none; "servings"; "portion" 1 small, 2 big, absent: big) */
 static void take_answer(const char *body)
 {
     if (api_answer_num(body, "alarm") == 0)
@@ -174,6 +174,7 @@ static void take_answer(const char *body)
     }
     long f = api_answer_num(body, "feed"), n = api_answer_num(body, "servings");
     hbn_sleep_feed_set(f >= 0 && n > 0 ? rtc_clock_s() + (uint32_t)f + (f == 0) : 0);   /* never 0 = none */
+    hbn_sleep_portion_set(api_answer_num(body, "portion") == FEED_SMALL ? FEED_SMALL : FEED_BIG);
     /* a Feed now / Feed again of the app carries its order number; the feeding's report names it back, which is the
      * acknowledgement that takes the order off the server's list (user 2026-11-27: "board should ack all commands and
      * eventually consistent state should be achieved"); until then every answer tells it again */
@@ -306,6 +307,7 @@ static void feeding(void)
     struct feed_result r;
     const char *res;
     long order = feed_order;
+    int portion = hbn_sleep_portion();      /* the one told with this feeding */
     hbn_sleep_feed_set(0);
     feed_order = 0;
     uint32_t seq = feedlog_start(order);
@@ -315,8 +317,8 @@ static void feeding(void)
         res = "battery";                    /* the motor not run on a cell this low */
         printf("presence: feeding not run, battery %d mV\r\n", r.bat_min);
     } else {
-        res = feed_run(&r);
-        printf("presence: feeding %s, servings %d\r\n", res, r.servings);
+        res = feed_run(&r, portion);
+        printf("presence: feeding %s, servings %d, %s\r\n", res, r.servings, portion == FEED_SMALL ? "small" : "big");
     }
     feedlog_end(seq, res, &r, wall_clock_now());
     fallback_fed();                         /* the fallback's 7 h count from the last feeding tried */

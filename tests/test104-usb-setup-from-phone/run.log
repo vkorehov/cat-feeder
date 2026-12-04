@@ -1,0 +1,103 @@
+22:39:10 test104-usb-setup-from-phone: 0 metric rows MISSING: none
+22:39:28 CHECK pass a new board: the setup firmware 8 s
+22:39:29 CHECK pass a new board: no network stored setup
+22:39:29 sample setup firmware, no network (bench) {'bl_mem': (151236, 137432, 121580, 107, 74296, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 321, 'bat': 4194, 'vdd': 3338, 'chg': 1, 'die': 32.1}
+22:39:29 CHECK pass the server gives the board's PIN 
+22:39:29 CHECK pass a wrong PIN on the setup port is refused by the board ['ERR PIN']
+22:39:29 CHECK pass the PIN stored on the board 
+22:39:32 phone: relay 2.4 s (http)
+22:39:32 relay box: phone (a wrong PIN: USB-C 1 from the bench PC to the phone)
+22:39:32 CHECK pass a wrong PIN: USB-C 1 from the bench PC to the phone: the relay box moved USB-C 1 
+22:39:42 CHECK pass a wrong PIN: the plug opens the app's Setup with the board 
+22:39:52 phone: app 9.3 s
+22:39:52 setup a wrong PIN 4.4 s  Enter the Wi-Fi network 7C3E8262BA4F should use (2.4 GHz; empty passwo | 7C3E8262BA4F did not accept its setup code from the server. Unplug the
+22:39:52 CHECK pass a wrong PIN over the cable is named by the app 7C3E8262BA4F did not accept its setup code from the server. Unplug the
+22:39:52 CHECK pass a wrong PIN: the registration taken back 
+22:39:54 phone: relay 1.3 s (http)
+22:39:54 relay box: bench (after a wrong PIN: USB-C 1 to the bench)
+22:39:54 CHECK pass after a wrong PIN: USB-C 1 to the bench: the relay box moved USB-C 1 to the bench 
+22:39:58 CHECK pass after a wrong PIN: USB-C 1 to the bench: the console answers setup after 3.9 s
+22:39:58 CHECK pass after a wrong PIN: no network stored, the setup firmware setup
+22:39:58 CHECK pass the PIN stored on the board 
+22:39:58 CHECK pass the board's own PIN back: accepted on the setup port ['OK']
+22:40:01 phone: relay 2.4 s (http)
+22:40:01 relay box: phone (USB-C 1 from the bench PC to the phone)
+22:40:01 CHECK pass USB-C 1 from the bench PC to the phone: the relay box moved USB-C 1 
+22:40:10 CHECK pass the plug opens the app's Setup with the board, no network 5.52 s after the plug
+22:40:14 CHECK pass the row: the board's serial once, picked 1 row(s)
+22:40:19 phone: usb 5.3 s
+22:40:19 CHECK pass the row's data: ID says no network, the battery, USB power, setup 'ID 7C3E8262BA4F 0 4176 1 setup'
+22:40:34 phone: app 15.0 s
+22:40:34 setup a wrong password 9.5 s  Enter the Wi-Fi network 7C3E8262BA4F should use (2.4 GHz; empty passwo | The Feeder is now joining "<network>" to check it (up to a minute). | The router refused the password for "<network>" (code 33). Check it and try a
+22:40:34 CHECK pass a wrong password: named over the cable The router refused the password for "<network>" (code 33). Check it
+22:40:34 CHECK pass a wrong password: the board was on the list for it 1 listed
+22:40:35 CHECK pass a wrong password: the registration taken back 
+22:40:51 phone: app 16.1 s
+22:40:51 setup a network not seen 8.1 s  Enter the Wi-Fi network 7C3E8262BA4F should use (2.4 GHz; empty passwo | The Feeder is now joining "t104-not-here" to check it (up to a minute) | The Feeder cannot see "t104-not-here". Check the name (case counts), 2
+22:40:51 CHECK pass a network not seen: named over the cable The Feeder cannot see "t104-not-here". Check the name (case 
+22:40:51 CHECK pass a network not seen: the board was on the list for it 1 listed
+22:40:51 CHECK pass a network not seen: the registration taken back 
+22:40:53 phone: relay 1.5 s (http)
+22:40:53 relay box: bench (after a network not seen: USB-C 1 to the bench)
+22:40:53 CHECK pass after a network not seen: USB-C 1 to the bench: the relay box moved USB-C 1 to the bench 
+22:40:57 CHECK pass after a network not seen: USB-C 1 to the bench: the console answers setup after 3.7 s
+22:40:57 CHECK pass after a network not seen: no network stored, the setup firmware setup
+22:40:57 sample after the failed checks up to a network not seen {'bl_mem': (140364, 121376, 121580, 140, 85052, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 328, 'bat': 4193, 'vdd': 3338, 'chg': 1, 'die': 32.8}
+22:41:00 phone: relay 2.4 s (http)
+22:41:00 relay box: phone (after a network not seen: USB-C 1 to the phone)
+22:41:00 CHECK pass after a network not seen: USB-C 1 to the phone: the relay box moved USB-C 1 
+22:41:11 CHECK pass after a network not seen: the row is back for the retry 6.38 s
+22:41:27 phone: app 16.1 s
+22:41:27 setup the setup over the cable 7.0 s  The Feeder is now joining "<network>" to check it (up to a minute). | Connected to the router. Checking that the internet can be reached… | Done. Joined "<network>". Last check-in: 22:41 Last feed: 22:34 Next feed: no | Plug the Feeder into the phone, or bring it near (on battery it can ta
+22:41:27 CHECK pass the setup over the cable: Done Plug the Feeder into the phone, or bring it near (on battery
+22:41:27 CHECK pass the setup used the cable, no Bluetooth pairing 5 texts
+22:41:27 CHECK pass Done -> the Feeders screen the app's log
+22:41:27 CHECK pass the default schedule is written GET schedule 200
+22:41:27 CHECK pass the phone is the board's user 
+22:41:28 CHECK pass the main firmware checks in after Done 4.9 s after Done
+22:41:32 CHECK pass the app lists the board online 2.9 s
+22:41:33 CHECK pass metrics: the setup firmware's check-in says chg=1, usbw>=1 chg True, usbw 3
+22:41:33 CHECK pass metrics: the main firmware's first check-in says sw=1, usbw=0 sw 1, usbw 0
+22:41:35 phone: relay 1.4 s (http)
+22:41:35 relay box: bench (after the setup: USB-C 1 to the bench)
+22:41:35 CHECK pass after the setup: USB-C 1 to the bench: the relay box moved USB-C 1 to the bench 
+22:41:42 CHECK pass after the setup: USB-C 1 to the bench: the console answers main after 7.0 s
+22:41:42 CHECK pass the board: the network stored, the main firmware main
+22:41:44 CHECK pass the main firmware: a check-in now ends 62:BA:4F Mask 00:00:00:00:00:00
+  BSSID 84:D8:1B:24:0A:3C Mask 00:00:00:00:00:00
+22:41:44 sample after the main firmware's check-in after the cable setup {'bl_mem': (243372, 166744, 213652, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 337, 'bat': 4192, 'vdd': 3336, 'chg': 1, 'die': 33.7}
+22:41:52 CHECK pass a new board: the setup firmware 8 s
+22:41:52 CHECK pass a new board: no network stored setup
+22:41:56 phone: relay 2.3 s (http)
+22:41:56 relay box: phone (a new board again: USB-C 1 to the phone)
+22:41:56 CHECK pass a new board again: USB-C 1 to the phone: the relay box moved USB-C 1 
+22:42:07 CHECK pass a new board again: Setup with the board 6.62 s
+22:42:14 phone: relay 0.2 s (http)
+22:42:14 relay box: unplugged (the cable pulled during the check)
+22:42:17 phone: relay 2.3 s (http)
+22:42:17 relay box: phone (the cable plugged back into the phone)
+22:42:17 phone: app 10.6 s
+22:42:17 setup the cable pulled during the check 5.5 s  Enter the Wi-Fi network 7C3E8262BA4F should use (2.4 GHz; empty passwo | Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, check and s
+22:42:18 CHECK pass the pull: it came during the check (the app logged 'now joining') 
+22:42:18 CHECK pass the pull: the app says so and does not claim Done Enter your 2.4 GHz Wi-Fi name and password, then tap Pair, c
+22:42:22 CHECK pass the pull: the board finished the check alone, the main firmware checks in 4 s after the app's result
+22:42:22 CHECK pass the pull: this phone stays the board's user 
+22:42:28 phone: relay 2.5 s (http)
+22:42:28 relay box: phone (a set-up board: USB-C 1 out and into the phone again)
+22:42:28 CHECK pass a set-up board: USB-C 1 out and into the phone again: the relay box moved USB-C 1 
+22:42:35 CHECK pass a set-up board on the cable: the plug opens Setup, the board answers with its network stored 4.27 s
+22:42:39 CHECK pass a set-up board on the cable: no Setup row for it 
+22:42:44 phone: usb 5.2 s
+22:42:44 CHECK pass a set-up board on the cable answers `ID ... main` 'ID 7C3E8262BA4F 1 4194 1 main'
+22:42:44 CHECK pass set up again: this phone removed as the board's user 
+22:43:01 phone: app 16.6 s
+22:43:01 setup a set-up board set up again 8.0 s  The Feeder is now joining "<network>" to check it (up to a minute). | Connected to the router. Checking that the internet can be reached… | Done. Joined "<network>". Last check-in: 22:42 Last feed: 22:34 Next feed: no | Plug the Feeder into the phone, or bring it near (on battery it can ta
+22:43:01 CHECK pass set up again: the app sent the main firmware to its setup firmware over the cable the app's log
+22:43:01 CHECK pass set up again: Done over the cable Plug the Feeder into the phone, or bring it near (on battery
+22:43:02 CHECK pass set up again: the main firmware checks in 1 s after the app's result
+22:43:02 CHECK pass set up again: the phone is the board's user 
+22:43:04 phone: relay 1.4 s (http)
+22:43:04 relay box: bench (USB-C 1 back to the bench PC)
+22:43:11 CHECK pass end: USB-C 1 on the bench, the bench network, the main firmware main
+22:43:12 sample end, main firmware (bench) {'bl_mem': (243372, 166744, 213684, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 343, 'bat': 4196, 'vdd': 3340, 'chg': 1, 'die': 34.3}
+22:43:12 test104-usb-setup-from-phone: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

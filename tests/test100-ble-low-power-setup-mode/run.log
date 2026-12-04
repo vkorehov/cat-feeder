@@ -1,0 +1,33 @@
+07:52:29 test100-ble-low-power-setup-mode: 0 metric rows MISSING: none
+07:52:44 CHECK pass the setup firmware setup
+07:52:45 CHECK pass held: no network stored, still the setup firmware setup
+07:52:45 sample setup, awake on USB {'bl_mem': (151240, 138660, 121580, 107, 74292, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 328, 'bat': 4182, 'vdd': 3338, 'chg': 1, 'die': 32.8}
+07:52:45 phone: relay 0.4 s (http)
+07:52:45 relay box: unplugged (unplug USB-C 1 (the cell stays in))
+07:52:58 phone: scan 9.7 s
+07:52:58 scan: not found: name None
+07:53:05 phone: scan 6.9 s
+07:53:15 phone: scan 9.9 s
+07:53:15 scan: not found: name None
+07:53:21 phone: scan 5.9 s
+07:53:29 phone: scan 6.9 s
+07:53:37 phone: scan 7.8 s
+07:53:45 phone: scan 8.0 s
+07:53:54 phone: scan 9.5 s
+07:53:54 scan: not found: name None
+07:54:04 phone: scan 9.3 s
+07:54:04 scan: not found: name None
+07:54:11 phone: scan 7.4 s
+07:54:11 CHECK FAIL asleep: the phone finds the board in 10 of 10 scans, each within 6 s 6 of 10: -, 3.5, -, 2.4, 3.5, 4.1, 4.0, -, -, 4.0 s
+07:54:12 phone: relay 0.4 s (http)
+07:54:12 relay box: plugged (plug USB-C 1 back in)
+07:54:15 CHECK pass first plug: the board's own plug edge within 15 s 3.5 s
+07:54:15 CHECK pass first plug: the sleep logged (`sleep begins`, `sleep ends, N advertising wakes`, N > 0) 1 begun, wakes [43] in 86 s on the cell (one per 2 s: ~43)
+07:54:15 CHECK pass first plug: no WEDGE in the evlog, the live BLE core clean (`blecore`) 
+07:54:15 stopped at: the board was not found asleep every time, or its sleep is not in the evlog
+07:54:29 phone: app 13.1 s
+07:54:38 CHECK pass restored: the main firmware with the bench network main
+07:54:39 CHECK pass restored: a check-in now ends 62:BA:4F Mask 00:00:00:00:00:00
+  BSSID 84:D8:1B:24:0A:3C Mask 00:00:00:00:00:00
+07:54:39 sample after the main firmware's check-in after the restore {'bl_mem': (243372, 166744, 213672, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 291, 'bat': 4192, 'vdd': 3336, 'chg': 1, 'die': 29.1}
+07:54:40 test100-ble-low-power-setup-mode: FAIL; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

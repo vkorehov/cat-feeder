@@ -74,10 +74,16 @@ Mechanics, version 2 (SolidWorks)
   (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
 - DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
   user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
-- NEXT: feed test with cat food at 184 steps/s.
+- NEXT: feed test with cat food at 320 steps/s (MOTOR_RATE since 2026-12-02, user: "mostly clear", resonance only on the
+  ramps, 230 heard after it "clearly worse"; 100 from 2026-12-01, when 140 still resonated by ear); tests/test015-017 rerun at 320.
 - OPEN (user, 2026-11-27): the main noise is the motor's pinion against the middle gear; it is quiet only when the
   pinion is pressed tight into that gear (the 2026-11-24 note below loosened it against chatter: the opposite of what is
   heard now). The motor's slots set that mesh by hand and nothing holds it tight. To decide: a fixed centre distance
+  (holes at the gears' design distance instead of the slots) or a light spring holding the motor into the mesh; and
+  the middle gear's own axial play on its bearings (a finger on its side stops the noise, DESIGN.md 10): a shim or a
+  wave washer. 2026-12-01 (user): at 100 steps/s the remaining noise sounds like the middle gear rattling, only over one part of
+  its turn; filing a bit helped, not fully. Suspect the gear's runout (bore off-centre or oval: the mesh loose on one
+  side) or a local tooth defect (aligned seam); mark the noisy part and watch the mesh gap over a turn to tell them apart.
   The user's limits (2026-11-27): no pressing the gear hard into the mesh just to stop the noise ("i dont want to
   press gear harg just to sto noise"), no half steps ("no halfsteps please"); "audible noise is very annoying".
   Plan: full steps drive the rotor in 1.8 deg jerks (0.28 mm at the pinion's pitch circle, 184 times a second) and

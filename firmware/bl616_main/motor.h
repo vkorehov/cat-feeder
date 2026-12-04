@@ -8,7 +8,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define MOTOR_RATE       184.0f     /* full steps/s, both windings (tools/motor_bench.py FEED_RATE, by ear 2026-11-24) */
+#define MOTOR_RATE       320.0f     /* full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
+                                       too long"): heard one speed at a time, 200 and 230 clean, 250-290 resonating,
+                                       300 and 310 a bit, 320 "mostly clear", its resonance only "on acceleration and
+                                       deceleration" through that band; 230 again after it: "clearly worse" (gears greased that day). ~77 % of the
+                                       motor's torque (README Motor): NOT yet tried with granules. 100 on 2026-12-01 (140, the
+                                       quietest of a far-microphone sweep, still resonated by ear then; DESIGN.md 10),
+                                       184 by ear 2026-11-24 before */
 /* a disc open, steps from home. The end ribs, measured on the V1 feeder 2026-11-26: + (lower disc open) ~1486 steps
  * from home (tests/test015 HISTORY), - (upper disc open) ~1750 (stepped out 40 at a time until the user heard it
  * skip, then the Hall edge read on the way back). The home lies ~130 steps to the + side of the swing's middle. Each
@@ -55,7 +61,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 /* the longest search for the magnet: from the + end rib (~1486 from the centre; from the - rib the sensor turns on after ~1392) to the nearer edge of the
  * window (~230 before the centre), with ~100 over */
 #define HOME_BLIND_STEPS  1450
-/* the look against HOME_DIR before a search without a sure side (motor.c): from the rest position (413) moving
+/* the look against HOME_DIR before a search without a sure side (motor.c): from the rest position (374) moving
  * against HOME_DIR the sensor turns on only at HOME_EDGE_BACK (192), 221 steps on; 150 was too short (2026-11-27: the
  * look saw nothing and the search went into the rib). 300 as HOME_REST_BACK + margin */
 #define HOME_PEEK_STEPS   300
@@ -105,7 +111,13 @@ bool motor_park(void);
  * lower-open side straight to the rest position by the step count, no Hall search and never across home, so the upper
  * disc is not opened again (the quick return ran 200 steps past home, over its seal: new granules fell). The next
  * feeding's homing finds the position */
-#define HOME_REST_STEPS   413        /* where motor_park() stands, from home (413-414 with the 300 ramp, 2026-11-27; 387-390 at 600) */
+/* the move onto the rest edge keeps the 100 steps/s the positions were measured at: at MOTOR_RATE 320 the ramp down
+ * ran ~120 steps further (parked at 529-530), the short homing's HOME_REST_BACK no longer reached the magnet and every
+ * feeding did the full homing (tests/test122, 2026-12-02) */
+#define HOME_REST_RATE    100.0f
+#define HOME_REST_STEPS   374        /* where motor_park() stands, from home: 373-374 with the homing at 320 steps/s and the
+                                      * rest edge at HOME_REST_RATE (2026-12-02; 413-414 with both at 100, 2026-11-27: the faster
+                                      * homing sets its zero ~40 steps later; the other HOME_* edges wait for tests/test015 at 320) */
 void motor_rest(void);
 /* back to home from an open position, quickly (user 2026-11-26: the cycle faster): by the step count in one move from
  * the upper-open side, from the lower-open side HOME_TAKEUP_STEPS past home and back so the last move is in HOME_DIR;

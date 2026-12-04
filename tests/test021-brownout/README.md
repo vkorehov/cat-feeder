@@ -1,10 +1,11 @@
 # test021: brown-out - a falling supply in place of the cell: where the 3V3_SLEEP rail and the BL616 give up, no flash damage
 
-Status: **partial 2026-11-27: the falling supply down to 2.55 V at the board over Wi-Fi (3V3 steady, no reset, the motor's limit found); the real stop under 2.55 V, the starts near the edge and the 20 brown-outs: not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply).
+Status: **partial 2026-11-27: the falling supply down to 2.55 V at the board over Wi-Fi (3V3 steady, no reset, the motor's limit found); the real stop under 2.55 V, the starts near the edge and the 20 brown-outs: not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply; run.py written 2026-12-02, not run yet).
 Low level, on the main firmware's console; **wanted** (user 2026-11-26: "need to find lowest brownout voltage still",
 "can test on bench, instead of battery": the user's variable bench supply in place of the cell; it was optional, "if
-quick", on 2026-11-25). Its brown-out voltage sets tests/test129's shutdown threshold. run.py open: the console on the supply needs USB-C 1
-with VBUS cut and the data lines kept (relay K4 alone, tests/README.md Open). Bring-up order 21 (last).
+quick", on 2026-11-25). Its brown-out voltage sets tests/test129's shutdown threshold. `run.py` reads the board over Wi-Fi while it is on
+the supply (tools/test-runner/supply.py) and uses the console only before the swap and after the cells are back.
+Bring-up order 21 (last).
 
 The circuit (V1 schematic = git bad6f9c electronics/POWER.SchDoc, netlist checked 2026-11-25): the cell on JB1 (1 GND,
 2 BAT) -> U1 BQ24072's battery FET -> OUT = net VBAT -> U5 TPS63802 (buck-boost, VIN = EN = VBAT, always on) ->
@@ -32,27 +33,46 @@ lines below about USB-C 1 with VBUS cut are the older plan, kept as the fallback
   back.
 - Main firmware, the bench network stored; the server running.
 
+**`run.py`** (2026-12-02): starts on USB and the cells (the console's reference, `presence batoff 2000`, check-in
+every 10 s), takes USB-C 1 out by the relay box and then tells the person each step in one line, at the moment it is
+due, and detects it from the board's next check-in (tools/test-runner/supply.py): the cells swapped for the supply
+(a start seen at 3.70 V), each level (`bat` within 70 mV of the level less the leads' ~35 mV), a board gone silent
+(no check-in for three intervals + 10 s), each brown-out or cut (a check-in from a start after the step was told:
+`up` restarted, `hbnw` 0), the cells back. USB-C 1 comes back by the relay box only after the cells were seen back
+(never USB onto the supply; a stopped run leaves it out and says so). The supply's current is asked ("Read now")
+only when run in a terminal. `presence batoff` and the check-in interval are put back at the end.
+
 ## Needs
 
-Main firmware: `bat`, `metrics` (rst, vdd, boots), `slot`, `provision` (lengths and CRCs of the stored settings),
-`evlog`, `crash`, `presence`. Bench: the supply (the user's), cable.py's K4-only cut (to add, tests/README.md Open).
+Main firmware: `slot`, `provision` (lengths and CRCs of the stored settings), `presence` / `presence now`, `presence
+batoff <mV>` (test only: the firmware's own switch-off voltage; 2000 mV is the lowest it takes), `evlog`, `crash`,
+`metrics`; the check-in's `bat`, `vdd`, `up`, `boots`, `rst`, `crash`, `hbnw`. Server: `GET /v1/devices/{id}`,
+`PUT .../intervals`. Bench: the supply (the user's), the relay box (USB-C 1 out and in), tools/test-runner/supply.py.
 
 ## Steps
 
-1. **Before:** `slot` (active 0, the table's age), `provision` (each stored item's length and CRC), `presence` (the
-   network), `metrics` boots: recorded as the reference.
-2. **Down in steps:** the supply from 3.70 V down in 100 mV steps, 10 s each, to 1.0 V: at each step VBAT, 3V3_SLEEP
-   (meter) and, while the console answers, `bat` and `metrics` vdd. Recorded: the input where 3V3_SLEEP leaves 3.20-
-   3.40 V, where it falls below 2.5 V, where the console stops (the BL616 resets or stops), and the supply's current
-   at each step (rising as U5 boosts).
-3. **Back up slowly:** 1.0 -> 3.70 V in 100 mV steps: where the BL616 starts again (the console back), whether it
-   starts once or loops (each start writes `main_starts`); no latch-up (current at 3.70 V back to step 1's).
-4. **10 brown-outs at the edge:** the supply set 50 mV above the step-2 reset point, then 10 x: down 200 mV for 2 s and
-   back (the chip resets and boots near its edge each time). After the 10: `slot` the same table (or setup active, if
-   the boot guard switched after 3 starts without a check-in: then `switch_to_main now` and record that), `provision`
-   every CRC unchanged, `crash` no record (a brown-out is a reset, not a crash), `presence now` passes (the network
-   intact), `evlog` shows the resets.
-5. **The fast cut:** the supply switched off and on at 3.70 V (its output switch) 10 times: the same checks as step 4.
+1. **Before** (USB and the cells): `slot` (active, the table's age), `provision` (each stored item's length and CRC),
+   a check-in (`presence now`): the reference. `presence batoff 2000`, so the firmware's own switch-off does not end
+   the sweep at 2.55 V as on 2026-11-27.
+2. **Down in steps** (the supply in place of the cells, USB-C 1 out): 3.70 V, then 3.00 and 2.70 V (the range found
+   steady on 2026-11-27, taken in two steps), then 0.10 V steps to 2.00 V; at each a check-in with `bat`, `vdd`,
+   `boots`, `rst`, `crash` (and the supply's current, typed, at 3.70 / 3.00 / 2.50 / 2.00 V). Recorded: where `vdd`
+   leaves 3.20-3.40 V, and where the board goes silent (no check-in for three intervals: the BL616 or its rail
+   stopped) - or where its last check-in carries the battery alert instead (the firmware's own switch-off at 2000 mV,
+   the lowest `presence batoff` takes: then the stop lies under 2.0 V and this run cannot reach it; steps 3 and 4
+   are not run and say so).
+3. **Back up slowly** (only after a real stop): the person raises the supply 0.10 V every 20 s until the runner sees
+   the first check-in: its `bat` is where the BL616 starts again; the next three check-ins show it started once, no
+   restart loop (each start writes `main_starts`).
+4. **10 brown-outs at the edge** (only after a real stop): the supply 0.05 V above the last level that answered, then
+   10 x: down 0.2 V for 2 s and back; after each a check-in from a new start.
+5. **The fast cut:** the supply's output switched off and on at 3.70 V 10 times; after each a check-in from a new
+   start. (The first cut also starts a board that its firmware switched off: it sleeps until the USB plug or a
+   power loss.)
+6. **After them** (the cells back, USB-C 1 in): `slot` the same table (the setup firmware active after three starts
+   without a check-in: recorded, `switch_to_main now`), `provision` every length and CRC unchanged, `crash` no record
+   (a brown-out is a reset, not a crash), `presence now` passes (the network intact). The resets are counted from
+   the check-ins: `evlog` lives in HBN RAM and a power loss empties it, so it lists only the boots since the last one.
 
 ## Pass
 
@@ -95,6 +115,9 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
 - Not reached: the voltage where the rail or the BL616 really stops (under 2.55 V: the console is needed to move the
   switch-off lower, and USB cannot be in with the supply on the cell's terminals), the 20 brown-outs with the flash
   check, the supply's current per voltage (50 mA awake at 4.0 V, user).
+- `run.py` (2026-12-02, not run yet) moves the switch-off to 2000 mV on the console before the swap and goes on from
+  there. Open with it: under 2.0 V at the board nothing can be measured (`presence batoff` refuses less than 2000
+  mV); the 3V3 rail under the BL616's stop needs the meter (no reading once the board is silent).
 
 ## Metrics
 
@@ -107,7 +130,7 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
 | Input where 3V3_SLEEP leaves 3.20-3.40 V / falls below 2.5 V (V) | not above 2.55 (3.334-3.340 V down to it); lower **MISSING** | below 2.5 V (the cell's protection) | step 2 |
 | Input where the BL616 stops / starts again (V) | **MISSING** | - | step 2, 3 |
 | Supply current at 3.7 / 3.0 / 2.5 / 2.0 V (mA) | 50 awake at 4.0 V (user); the rest **MISSING** | - | step 2 |
-| After 20 brown-outs: slot table, settings CRCs, network, check-in | **MISSING** | all intact | step 4, 5 |
+| After 20 brown-outs: slot table, settings CRCs, network, check-in | **MISSING** | all intact | step 4, 5, 6 |
 | Current idle / during (min / avg / peak) | **MISSING** | - | the supply's meter |
 | Voltage under load (min) | VBAT 2.546 V in a serving (stall); 3V3 3.334 V | - | VBAT and 3V3_SLEEP min hold |
 | Power, energy per operation | n/a: a fault condition, not an operation | - | |
@@ -121,7 +144,8 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
 
 ## Boot time
 
-**MISSING**: the starts near the edge (step 3, 4): reset -> shell over the K4-only USB.
+**MISSING**: on the supply there is no console to time a start near the edge (step 3, 4); the harness times one
+`reboot` on USB and the cells at the end of the run (reset -> shell: port gone, enumerated, shell).
 
 ## Battery energy
 

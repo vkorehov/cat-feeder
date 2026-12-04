@@ -4,8 +4,9 @@ package main
 // checks its own expectations every WatchEvery. A planned feeding (the "feed" it last told the board, as a time) with no
 // report NoReportAfter later opens the alarm (reason "noreport": the failed feeding's push and back-off); its report
 // arriving later (an offline record) closes it if ok, else the alarm keeps its own reason. A check-in overdue (the last
-// contact + the interval told + OfflineAfter) is one "offline" push; the next contact one "online" push. In memory only:
-// a restart re-arms both from the boards' next contact. watchdog takes the time: the tests give it theirs.
+// contact + the interval told + OfflineAfter) is one "offline" push; the next contact one "online" push. The watch's
+// maps are part of the kept state (state.go): a restart goes on with them, counting what fell due while the server
+// was down from its start (later(t, started)). watchdog takes the time: the tests give it theirs.
 
 import (
 	"log"

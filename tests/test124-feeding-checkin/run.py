@@ -121,6 +121,9 @@ try:
     ui.http("POST", f"/v1/devices/{dev}/feed-again")
     f = wait(lambda: (lambda x: x if x and x["received"] > after and x["result"] == "ok" else None)(device(dev).get("last_feed")), 120)
     d = device(dev)
+    if f:
+        r.set(r"^Feed again", f"POST feed-again -> the ok report at the server {f['received'] - after} s (the wait for the "
+              f"check-in + the feeding itself) ({r.date})")
     check("4: Feed again: fed at the next check-in, ok, the alarm closed, the order off the list", f and not d["alarm"].get("open")
           and not d.get("pending"), (f and f["result"], d["alarm"], d.get("pending")))
     t0 = utc()
@@ -142,6 +145,14 @@ finally:
     ui.http("PUT", f"/v1/devices/{dev}/schedule", sched0)
     ui.http("POST", f"/v1/devices/{dev}/clear")
     intervals(dev, checkin=0)
+    # the run's real pushes (nofood, empty) leave their notifications on the phone: taken away here, or the next
+    # test's alarm screen shows this board's "Out of food" (test125 failed on it, 2026-12-03)
+    ui.ack_all()
+r.set("speed", "320 steps/s (`MOTOR_RATE`) = 100 % of the chosen speed")
+r.set(r"^Feeding start error", "n/a: the report carries the feeding's end time only (row Planned feeding: end - planned)")
+r.set(r"^One serving's motor time", "n/a: the motor's own lines are not read by this run (the report has steps, no time)")
+r.set(r"^Report -> push", "n/a: this run does not read the phone (test125 times the alarm screen)")
+r.set(r"^Offline record", "n/a: steps 6-7 (server stopped at the feeding time, resend) are not in run.py yet")
 summary, ok = checks_summary(checks)
 r.finish(summary, ok)
 sys.exit(0 if ok else 1)

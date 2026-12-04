@@ -1,0 +1,40 @@
+22:29:40 test125-app-feeding-alarm: 0 metric rows MISSING: none
+22:29:57 CHECK pass 2: the channel feed_alarm: importance high, without Do Not Disturb, the app's own sound NotificationChannel{mId='feed_alarm', mName=Feedin..., mDescription=hasDescription , mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=androi
+22:29:57 CHECK pass 2: the channel feed_alarm_dnd: importance high, passes Do Not Disturb, the app's own sound NotificationChannel{mId='feed_alarm_dnd', mName=Feedin..., mDescription=hasDescription , mImportance=4, mBypassDnd=true, mLockscreenVisibility=-1000, mSound=and
+22:30:04 CHECK pass 1/4: stall: the full-screen alarm from a dark screen within 15 s 5.0 s
+22:30:04 CHECK pass 1/4: stall: it names the feeder and the case ['Feeder stuck — 028D2EE95A57', 'The motor stalled.\n22:29', 'I SEE IT']
+22:30:04 CHECK pass 1/4: stall: and the reason in words ['Feeder stuck — 028D2EE95A57', 'The motor stalled.\n22:29', 'I SEE IT']
+22:30:05 CHECK pass 1/4: stall: nothing left after the acknowledgement 
+22:30:12 CHECK pass 1/4: home: the full-screen alarm from a dark screen within 15 s 4.6 s
+22:30:12 CHECK pass 1/4: home: it names the feeder and the case ['Feeder stuck — 028D2EE95A57', 'The disc did not get back to its home position.\n22:30', 'I SEE IT']
+22:30:12 CHECK pass 1/4: home: and the reason in words ['Feeder stuck — 028D2EE95A57', 'The disc did not get back to its home position.\n22:30', 'I SEE IT']
+22:30:13 CHECK pass 1/4: home: nothing left after the acknowledgement 
+22:30:20 CHECK pass 1/4: nofood: the full-screen alarm from a dark screen within 15 s 5.1 s
+22:30:20 CHECK pass 1/4: nofood: it names the feeder and the case ['Feeder stuck — 028D2EE95A57', 'Nothing dropped: the chamber did not empty.\n22:30', 'I SEE IT']
+22:30:20 CHECK pass 1/4: nofood: and the reason in words ['Feeder stuck — 028D2EE95A57', 'Nothing dropped: the chamber did not empty.\n22:30', 'I SEE IT']
+22:30:21 CHECK pass 1/4: nofood: nothing left after the acknowledgement 
+22:30:28 CHECK pass 1/4: empty: the full-screen alarm from a dark screen within 15 s 4.5 s
+22:30:28 CHECK pass 1/4: empty: it names the feeder and the case ['Out of food — 028D2EE95A57', 'Out of food.\n22:30', 'I SEE IT']
+22:30:28 CHECK pass 1/4: empty: and the reason in words ['Out of food — 028D2EE95A57', 'Out of food.\n22:30', 'I SEE IT']
+22:30:29 CHECK pass 1/4: empty: nothing left after the acknowledgement 
+22:30:35 CHECK pass 1/4: battery: the full-screen alarm from a dark screen within 15 s 4.5 s
+22:30:35 CHECK pass 1/4: battery: it names the feeder and the case ['Feeder switched off: battery empty — 028D2EE95A57', 'The battery is too low to run the motor.\n22:30', 'I SEE IT']
+22:30:35 CHECK pass 1/4: battery: and the reason in words ['Feeder switched off: battery empty — 028D2EE95A57', 'The battery is too low to run the motor.\n22:30', 'I SEE IT']
+22:30:37 CHECK pass 1/4: battery: nothing left after the acknowledgement 
+22:30:44 CHECK pass 1/4: shutdown: the full-screen alarm from a dark screen within 15 s 4.6 s
+22:30:44 CHECK pass 1/4: shutdown: it names the feeder and the case ['Feeder switched off: battery empty — 028D2EE95A57', 'It switched itself off: the battery is empty. Charge it with a USB-C charger.\n22:30', 'I SEE IT']
+22:30:44 CHECK pass 1/4: shutdown: and the reason in words ['Feeder switched off: battery empty — 028D2EE95A57', 'It switched itself off: the battery is empty. Charge it with a USB-C charger.\n22:30', 'I SEE IT']
+22:30:45 CHECK pass 1/4: shutdown: nothing left after the acknowledgement 
+22:30:51 CHECK pass 1/4: noreport: the full-screen alarm from a dark screen within 15 s 4.6 s
+22:30:51 CHECK pass 1/4: noreport: it names the feeder and the case ['Feeder offline — 028D2EE95A57', 'The feeder did not report the feeding.\n22:30', 'I SEE IT']
+22:30:51 CHECK pass 1/4: noreport: and the reason in words ['Feeder offline — 028D2EE95A57', 'The feeder did not report the feeding.\n22:30', 'I SEE IT']
+22:30:52 CHECK pass 1/4: noreport: nothing left after the acknowledgement 
+22:30:59 CHECK pass 1/4: reset: the full-screen alarm from a dark screen within 15 s 4.5 s
+22:30:59 CHECK pass 1/4: reset: it names the feeder and the case ['Feeding failed — Feeder 028D2EE95A57', 'The feeder restarted during the feeding.\n22:30', 'I SEE IT']
+22:30:59 CHECK pass 1/4: reset: and the reason in words ['Feeding failed — Feeder 028D2EE95A57', 'The feeder restarted during the feeding.\n22:30', 'I SEE IT']
+22:31:00 CHECK pass 1/4: reset: nothing left after the acknowledgement 
+22:31:17 CHECK pass 6: I see it opens the app on that feeder with the reason on its card {'title': 'Feeder stuck — 028D2EE95A57', 'text': 'The motor stalled. 7 feedings in a row were not given, the last at 22:31.', 'steps': '1. Take the food container off and tip the granules out.\n2. Clear granules and crumbs jammed between the two discs and in the outlet.\n3. Put the container back an
+22:31:17 CHECK pass 6: the card offers Retry and Dismiss {'Retry': True, 'Dismiss': True}
+22:31:23 CHECK pass 7: the alarm cleared at the server: the card and its notification go by themselves 
+22:31:24 sample end {'bl_mem': (243336, 166620, 213672, 67, 67160, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 341, 'bat': 4175, 'vdd': 3340, 'chg': 1, 'die': 34.1}
+22:31:24 test125-app-feeding-alarm: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

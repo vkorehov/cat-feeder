@@ -280,8 +280,11 @@
         </LinearLayout>
 
         <!-- the Schedule screen of one of mine (DESIGN.md 9.1, 11; user 2026-11-25): exactly four feeding times, each a
-             row with the time (a tap: the phone's time picker) and an on/off switch at its end (off: the time kept,
-             greyed); then the action row (Save, the place of the three dots kept empty) and the status block -->
+             row: the on/off switch first (user 2026-12-04; off: the time and size kept, greyed), the time (a tap: the
+             phone's time picker), then the portion switch Small - Big (user 2026-12-04: big the default; no "Size:"
+             label, the user found it ugly;
+             a switch, not a SeekBar: two places, easy to flip; a tap on Small or Big sets that); then the action row
+             (Save, the place of the three dots kept empty) and the status block -->
         <LinearLayout
             android:id="@+id/schedule_panel"
             android:layout_width="match_parent"
@@ -297,6 +300,12 @@
                 android:minHeight="56dp"
                 android:orientation="horizontal">
 
+                <Switch
+                    android:id="@+id/schedule_on_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp" />
+
                 <TextView
                     android:id="@+id/schedule_time_1"
                     android:layout_width="0dp"
@@ -307,10 +316,30 @@
                     android:paddingVertical="10dp"
                     android:textAppearance="@android:style/TextAppearance.Material.Headline" />
 
-                <Switch
-                    android:id="@+id/schedule_on_1"
+                <TextView
+                    android:id="@+id/schedule_small_1"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_small"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+
+                <Switch
+                    android:id="@+id/schedule_portion_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:id="@+id/schedule_big_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_big"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
             </LinearLayout>
 
             <LinearLayout
@@ -319,6 +348,12 @@
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal">
+
+                <Switch
+                    android:id="@+id/schedule_on_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp" />
 
                 <TextView
                     android:id="@+id/schedule_time_2"
@@ -330,10 +365,30 @@
                     android:paddingVertical="10dp"
                     android:textAppearance="@android:style/TextAppearance.Material.Headline" />
 
-                <Switch
-                    android:id="@+id/schedule_on_2"
+                <TextView
+                    android:id="@+id/schedule_small_2"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_small"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+
+                <Switch
+                    android:id="@+id/schedule_portion_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:id="@+id/schedule_big_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_big"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
             </LinearLayout>
 
             <LinearLayout
@@ -342,6 +397,12 @@
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal">
+
+                <Switch
+                    android:id="@+id/schedule_on_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp" />
 
                 <TextView
                     android:id="@+id/schedule_time_3"
@@ -353,10 +414,30 @@
                     android:paddingVertical="10dp"
                     android:textAppearance="@android:style/TextAppearance.Material.Headline" />
 
-                <Switch
-                    android:id="@+id/schedule_on_3"
+                <TextView
+                    android:id="@+id/schedule_small_3"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_small"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+
+                <Switch
+                    android:id="@+id/schedule_portion_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:id="@+id/schedule_big_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_big"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
             </LinearLayout>
 
             <LinearLayout
@@ -365,6 +446,12 @@
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal">
+
+                <Switch
+                    android:id="@+id/schedule_on_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp" />
 
                 <TextView
                     android:id="@+id/schedule_time_4"
@@ -376,10 +463,30 @@
                     android:paddingVertical="10dp"
                     android:textAppearance="@android:style/TextAppearance.Material.Headline" />
 
-                <Switch
-                    android:id="@+id/schedule_on_4"
+                <TextView
+                    android:id="@+id/schedule_small_4"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_small"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+
+                <Switch
+                    android:id="@+id/schedule_portion_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:id="@+id/schedule_big_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/portion_big"
+                    android:textAppearance="@android:style/TextAppearance.Material.Body1" />
             </LinearLayout>
 
             <LinearLayout

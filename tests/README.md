@@ -107,11 +107,11 @@ The essential ones above and:
 `tools/test-runner/run_tests.py --stress [tests]`: the repeats (test102's 8 setups, test111's 10 round trips, ...).
 Never part of the essential or the full suite; run on their own when a flow's stability is the question.
 
-To add once the feeding firmware exists (the coordinator's tests): test124 feeding check-in, test122 main HBN sleep.
 
 Not in it: repeats (`--stress`: test102's 8 setups, test111's 10 round trips); test105 (losses during a setup,
-recovery cases, a few minutes), test115 (every metric), test107 (presence icons, ~2 min of waiting); the planned tests
-without a run.py (test100, test101, test120) and the low-level tests.
+recovery cases, a few minutes), test115 (every metric), test107 (presence icons, ~2 min of waiting); test100, test101
+and test120 (test100 / test101: open on the phone's advert reception, their HISTORY 2026-12-03; test120 passes since
+2026-12-03 and moves the motor: one serving per cycle on the simulated chamber) and the low-level tests.
 
 ## Low level (001-099), on the main firmware
 
@@ -141,9 +141,9 @@ since the renumbering of 2026-11-25 the test number is the order (no gaps: low l
 | 16 | [test016 gear backlash](test016-gear-backlash/README.md) | 015 (home found) | planned, not run |
 | 17 | [test017 feeding cycle](test017-feeding-cycle/README.md) | 015, 016 (constants), 011 (beams) | first two cycles 2026-11-26, no serving yet |
 | 18 | [test018 Wi-Fi and BLE radio across the band (board transmits, phone measures)](test018-rf-wifi-ble/README.md) | 002 (both firmwares, network) | planned, not run (`wifi ap`, `ble chan` to add) |
-| 19 | [test019 phone USB link](test019-phone-usb-link/README.md) | 002 (the setup port), 006 | planned, not run |
+| 19 | [test019 phone USB link](test019-phone-usb-link/README.md) | 002 (the setup port), 006 | pass 2026-12-03 |
 | 20 | [test020 sleep current](test020-sleep-current/README.md) | 003 (parked asleep), 008 (RTC wake), 006 (PGOOD wake), every part above | partly run 2026-11-25: 350 uA asleep in setup (PDS, advertising); HBN floor open |
-| 21 | [test021 brown-out on a bench supply (optional)](test021-brownout/README.md) | 001, 002 (settings to check), 007 | planned, not run (needs a bench supply) |
+| 21 | [test021 brown-out on a bench supply (optional)](test021-brownout/README.md) | 001, 002 (settings to check), 007 | partly run 2026-11-27: 3V3 steady down to 2.55 V at the board, no reset; the stop under it, the brown-outs and cuts open (run.py 2026-12-02: hand steps on the bench supply, not run yet) |
 
 ## Renumbering of 2026-11-25
 
@@ -159,11 +159,11 @@ User: "renumber all tests to not have gaps", "low level first, simplest first", 
 | [test004 the red LED D10 on IO21 - polarity, current, seen from the board's edge, off at rest, its two rhythms](test004-red-led/README.md) | written 2026-11-25 | **pass 2026-11-27: lights and both rhythms seen (2026-11-25); current and brightness: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level (one part), on the main firmware's console (no test |
 | [test005 the piezo buzzer BZ1 on IO22 - its resonance near 4 kHz, loudness, current, silent at rest, its two rhythms](test005-piezo-buzzer/README.md) | written 2026-11-25 | **pass 2026-11-27: the tone heard (2026-11-25); resonance, loudness, current: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level (one part), on the main firmware's console (no test |
 | [test006 USB plug detection - PGOOD on IO3, awake, from PDS (setup) and from HBN (main)](test006-usb-plug-pgood/README.md) | written 2026-11-25; from LEAKCAM test035, which passed 2026-10-22 on the same circuit | **pass 2026-11-27: plug and unplug seen on the setup firmware (2026-11-25) and on the main firmware (2026-11-27: the plug in the event log after the battery tests 102, 103, 112, also as the wake from HBN); hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** |
-| [test007 battery level - the cell's voltage on BAT_SENSE (IO12) against a meter](test007-battery-level/README.md) | written 2026-11-25 | **planned, not run**: Low level, on the product firmwares' console (no test firmware, |
-| [test008 the 32.768 kHz crystal Y3 and the HBN RTC - it starts, its ppm against the host, the RTC wake from HBN](test008-rtc-crystal/README.md) | written 2026-11-25 | **planned, not run**: From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3: |
+| [test007 battery level - the cell's voltage on BAT_SENSE (IO12) against a meter](test007-battery-level/README.md) | written 2026-11-25 | **pass 2026-11-27 for the reading at the present charge (step 2: -14 mV against the meter at 4.18 V) and its stability; the range on a bench supply against its display (step 3: 3.97-2.55 V, 2026-11-27); step 7, the setup firmware (6) and the memory step (8): not run**: Low level, on the product firmwares' console (no test firmware, |
+| [test008 the 32.768 kHz crystal Y3 and the HBN RTC - it starts, its ppm against the host, the RTC wake from HBN](test008-rtc-crystal/README.md) | written 2026-11-25 | **not measured on the feeder by decision (user 2026-11-27: "use leakcam data and dont measure"): LEAKCAM's +17 ppm on the same clock circuit; the wake from HBN by the RTC on the feeder passes (tests/test122)**: From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3: |
 | [test009 the Hall sensor alone - DRV5032FA U2 on IO11, a hand magnet, both poles, the switch distance, 20 Hz](test009-hall-sensor/README.md) | written 2026-11-25 | **pass 2026-11-27: the magnet seen by hand (2026-11-25); the edges by the motor in tests/test015 (window ~720 steps, repeat within 10-23); pole and distance: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level (one chip), **assisted**: run.py tells the person when to |
 | [test010 fill sensors, covered by hand one by one - each phototransistor and each IR LED](test010-fill-sensor-by-hand/README.md) | written 2026-11-25 | **pass 2026-11-27: four beams free / covered with margin, LEVEL0 the lowest (2026-11-25), the order again in the assembled feeder (tests/test011); the LED map: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level, **assisted**: run.py tells the person which part to cover |
-| [test011 fill level - the four IR beams across the chamber, free and blocked](test011-fill-level-beams/README.md) | written 2026-11-25 | **pass 2026-11-27: one sweep by hand in the assembled feeder, order and levels as expected (free 57-78 mV, blocked 1953-3199 mV, threshold 1200); each beam alone and the ambient cases: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level, on the main firmware's console (no test firmware, user |
+| [test011 fill level - the four IR beams across the chamber, free and blocked](test011-fill-level-beams/README.md) | written 2026-11-25 | **pass 2026-12-02: retested after the re-assembly with a swapped sensor board: empty chamber all free (57-70 mV), a hand through the chamber blocks the four beams from the top down (3094-3199 mV), threshold 1200; granules, ambient light, emitter current and the 200-read memory check: not run**: Low level, on the main firmware's console (no test firmware, user |
 | [test012 the vibration motor - on, off, current, the flyback, never left on](test012-vibration-motor/README.md) | user: the stepper alone shakes the granules enough, "eliminate vibration from code" | **dropped 2026-11-26**: the |
 | [test013 the stepper's supply - the MT3608 boost (VMOT), its voltages idle, under load and off](test013-boost-vmot/README.md) | written 2026-11-25 | **pass 2026-11-27: 9.43 V with no load (2026-11-25); under load the motor runs every move from it and the cell sags ~0.5 V (tests/test014, `motor bat`); VMOT itself under load: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level (one chip), on the main firmware's console (no test |
 | [test014 the stepper driver DRV8833 - each winding alone, its polarity and current, single full steps, 200 per turn](test014-stepper-driver/README.md) | written 2026-11-25 | **pass 2026-11-27: holds and turns (2026-11-25), torque by hand, ramp 40 -> 184 at 300 chosen, the battery logged per move; OPEN: one power loss in a braked run not reproduced (HISTORY.md); marks and currents: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level (one chip), partly **assisted** (the person watches a mark on |
@@ -171,15 +171,15 @@ User: "renumber all tests to not have gaps", "low level first, simplest first", 
 | [test016 gear backlash: measured from the Hall edges and by hand, at home and at both open ends](test016-gear-backlash/README.md) | written 2026-11-25 | **pass 2026-11-27 on the Hall figure: the same edge from the two directions ~168 steps apart at 184 steps/s (play + the sensor's hysteresis, tests/test015 step 2); part A's single steps on hold (they run at the speed that stalled); part B by eye: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level, **unassisted** (user 2026-11-25: "no manual assist needed": the Hall |
 | [test017 the feeding cycle - home, fill to half, close, empty fully, home](test017-feeding-cycle/README.md) | one reset as the vibration switched on, one `empty`: the 40 % beam saw no food; HISTORY.md | **simulated cycles pass 2026-11-26 (`feed sim`, 5 of 5 ok, on the 20 / 600 ramp); no serving with granules yet**: (written 2026-11-25). Low level (one function: one serving), on the main firmware's |
 | [test018 Wi-Fi and BLE radio - the antenna across the 2.4 GHz band, the board transmitting, the bench phone measuring](test018-rf-wifi-ble/README.md) | written 2026-11-25 | **planned, not run**: From LEAKCAM test042, where the same module's receive path was level |
-| [test019 the phone sees the board's USB device and talks to its setup port (low level: the cable link the app uses)](test019-phone-usb-link/README.md) | written 2026-11-25; from LEAKCAM test044, where the device was the K230's | **planned, not run** |
+| [test019 the phone sees the board's USB device and talks to its setup port (low level: the cable link the app uses)](test019-phone-usb-link/README.md) | written 2026-11-25; from LEAKCAM test044, where the device was the K230's | **pass** 2026-12-03 (run.py, 27/27 checks, 226 s) |
 | [test020 sleep current - the board's floor on the cell, part by part, kept minimal](test020-sleep-current/README.md) | written 2026-11-25; from LEAKCAM test031, its sleep floor 35 uA | **pass 2026-11-27 on the one reading: 350 uA asleep in setup (2026-11-25), LEAKCAM's floor 35 uA on the same circuit cited; the HBN floor of the main firmware: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")**: Low level, on the |
-| [test021 brown-out - a falling supply in place of the cell: where the 3V3_SLEEP rail and the BL616 give up, no flash damage](test021-brownout/README.md) | written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply | **planned, not run** |
+| [test021 brown-out - a falling supply in place of the cell: where the 3V3_SLEEP rail and the BL616 give up, no flash damage](test021-brownout/README.md) | written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply; run.py written 2026-12-02, not run yet | **partial 2026-11-27: the falling supply down to 2.55 V at the board over Wi-Fi (3V3 steady, no reset, the motor's limit found); the real stop under 2.55 V, the starts near the edge and the 20 brown-outs: not run** |
 | **High level (100+): the product's whole flow** | | |
 | [test100 the BLE low-power setup mode (PDS + lpfw advertising)](test100-ble-low-power-setup-mode/README.md) | 2026-11-25 | **not run on the feeder yet**: copied from LEAKCAM test120, adapted to the feeder. |
 | [test101 USB plugged in wakes the setup firmware from BLE sleep](test101-usb-plug-wake-ble-sleep/README.md) | 2026-11-25 | **not run on the feeder yet**: copied from LEAKCAM test121, adapted to the feeder. |
 | [test102 Wi-Fi setup from the phone, end to end](test102-wifi-setup-from-phone/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test106, adapted to the feeder. |
 | [test103 the whole setup over BLE alone, no USB](test103-ble-only-setup/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test116, adapted to the feeder. |
-| [test104 full setup from the phone app over a USB-C cable (whole product flow)](test104-usb-setup-from-phone/README.md) |  | **planned, not run** (written 2026-11-25; from LEAKCAM test113, which passed 15/15 on 2026-11-08 through the |
+| [test104 full setup from the phone app over a USB-C cable (whole product flow)](test104-usb-setup-from-phone/README.md) |  | **pass** 2026-12-03 (68/68, 220 s) |
 | [test105 setup app recovery from losses during a setup](test105-ble-loss-recovery/README.md) | written 2026-11-25 | **pass 2026-11-27 (run.py; the board restarting inside the setup takes 17-19 s: the user's exception to the 15 s limit, bounded at 23 s)**: copied from LEAKCAM test110, adapted to the feeder. |
 | [test106 the app's screens, status block and pending list](test106-app-screens/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-27 (run.py, 47 of 47 checks, board 7C3E8262BA4F, the Pi)**: copied from LEAKCAM test135, adapted to the feeder. |
 | [test107 the app's Feeders row follows presence (Wi-Fi icon, red)](test107-app-presence-icons/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test118, adapted to the feeder. |
@@ -195,16 +195,16 @@ User: "renumber all tests to not have gaps", "low level first, simplest first", 
 | [test117 crash records reach the server at the first check-in](test117-crash-record-to-server/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test128, adapted to the feeder. |
 | [test118 a Wi-Fi change through the server](test118-wifi-change-via-server/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test134, adapted to the feeder. |
 | [test119 presence lost brings BLE back](test119-presence-loss-ble/README.md) | written 2026-11-25 | **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)**: copied from LEAKCAM test117, adapted to the feeder. |
-| [test120 the fallback feeding switch from setup (replaces LEAKCAM's 6 h retry)](test120-presence-retry/README.md) | 2026-11-25 | **not run on the feeder yet**: copied from LEAKCAM test125, adapted to the feeder. |
+| [test120 the fallback feeding switch from setup (replaces LEAKCAM's 6 h retry)](test120-presence-retry/README.md) | 2026-11-25 | **pass** 2026-12-03 (run.py, 43/43 checks, 298 s) |
 | [test121 OTA of the main firmware: published on the server, downloaded by the setup firmware into slot 0](test121-ota-main-firmware/README.md) | 2026-11-25 | **pass 2026-11-27 (run.py, 10 of 10; the second firmware kept or built by the test; the boot guard's action through `switch_to_setup guard`, its counting of starts not reached on the bench)**: copied from LEAKCAM test130 (rewritten for the feeder's OTA), adapted to the feeder. |
 | [test122 the main firmware sleeps in HBN between its events, woken by the RTC and the USB plug only (whole product flow)](test122-main-hbn-sleep/README.md) | written 2026-11-25; from LEAKCAM test141, the full firmware's battery HBN sleep | **planned, not run** |
 | [test123 the app's Schedule screen - four times, on/off switches, saved to the server](test123-app-schedule-screen/README.md) | written 2026-11-25 | **planned, not run**: App only: no board needed (the server on the Pi, or a local one |
-| [test124 feeding driven by the server - an OK feeding and a failed one, the phone's alarm (whole product flow)](test124-feeding-checkin/README.md) | written 2026-11-25 | **planned, not run**: The server's part is covered by its Go tests (server/, |
-| [test125 the app's failed-feeding alarm, emergency style (from LEAKCAM test133, the leak alert)](test125-app-feeding-alarm/README.md) | written 2026-11-25 | **planned, not run**: App only: no board (the trigger is the debug build's broadcast, |
-| [test126 a failed feeding or empty hopper beeps and blinks at the feeder, each its own rhythm, every 5 minutes (whole product flow)](test126-failed-feed-buzzer/README.md) | written 2026-11-25 | **planned, not run** |
-| [test127 the server tells the phone when a feeder goes silent - a missed check-in, an unconfirmed feeding](test127-server-silence-alerts/README.md) | written 2026-11-25 | **planned, not run**: The server's part is covered by its Go tests (server/, |
-| [test128 the server lost - one serving every 7 hours until out of granules (whole product flow)](test128-fallback-feeding-without-server/README.md) | written 2026-11-25 | **planned, not run** |
-| [test129 low battery - the board raises the battery alert and shuts itself down before the supply gives up (whole product flow)](test129-low-battery-shutdown/README.md) |  | **planned, not run** (written 2026-11-26; user: "add test case for self shutdown with alert setting on low |
+| [test124 feeding driven by the server - an OK feeding and a failed one, the phone's alarm (whole product flow)](test124-feeding-checkin/README.md) | written 2026-11-25 | **pass, steps 1-5** 2026-12-03 (9/9; steps 6-7 not in run.py) |
+| [test125 the app's failed-feeding alarm, emergency style (from LEAKCAM test133, the leak alert)](test125-app-feeding-alarm/README.md) | written 2026-11-25 | **pass** 2026-12-03 (run.py, 37/37 checks, 104 s) |
+| [test126 a failed feeding or empty hopper beeps and blinks at the feeder, each its own rhythm, every 5 minutes (whole product flow)](test126-failed-feed-buzzer/README.md) | written 2026-11-25; run.py written 2026-12-02, not run yet | **planned, not run** |
+| [test127 the server tells the phone when a feeder goes silent - a missed check-in, an unconfirmed feeding](test127-server-silence-alerts/README.md) | written 2026-11-25; run.py written 2026-12-02, not run yet | **fail, step 8 open** 2026-12-03 (steps 1-7 pass; the board's USB leaves the VM in step 8) |
+| [test128 the server lost - one serving every 7 hours until out of granules (whole product flow)](test128-fallback-feeding-without-server/README.md) | written 2026-11-25 | **pass** 2026-12-03 (run.py, 10/10 checks, 225 s; on USB power) |
+| [test129 low battery - the board raises the battery alert and shuts itself down before the supply gives up (whole product flow)](test129-low-battery-shutdown/README.md) |  | **partial 2026-11-27: step 1 (the lowest working voltage on a bench supply) and the shutdown itself with its last check-in ran once; the threshold's choice and the other steps: not run** (written 2026-11-26; run.py written 2026-12-02, not run yet; user: "add test case for self shutdown with alert setting on low |
 | [test130 a stuck feeder - the alarm, the card with how to clean it, Retry](test130-stuck-feeder/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (tools/test-runner/e2e.py 130, 12 of 12); the real stall and the cleaning text by hand: not done**: Whole product flow, in two parts: the app's screens with a fake board |
 | [test131 out of granules - told at every feeding time until refilled, the card on the main screen](test131-out-of-food/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (e2e.py 131, 13 of 13); real granules at the very end**: Whole product flow, in two parts: the app's screens with a fake board |
 | [test132 a feeder that stopped checking in - the notice, the card with how to set it up again](test132-feeder-offline/README.md) | written 2026-11-26 | **UI part pass 2026-11-27 (14 of 14 checks; it found the "back online" notice taken away with the "offline" one, fixed); end to end not run: a feeder silent for 2 min needs the router's Wi-Fi changed by hand (no console way to break the network of both firmwares)**: Whole product flow, in two parts: the app's screens with a fake board |
@@ -218,8 +218,9 @@ User: "renumber all tests to not have gaps", "low level first, simplest first", 
 Every test of the setup / presence / slot / OTA / crash / clock use case (LEAKCAM test106, 108-111, 116-118, 120,
 121, 125-130, 134-136, 138) was copied; none was skipped whole. Cut from them: every K230 step (its console, boot,
 memory, die temperature, session, clock, image OTA), the leak check, humidity, pictures, video, push alerts, and the
-LEAKCAM test-firmware commands (`pt_*`, `lp_*`). test100, test101 and test120 had no run.py in LEAKCAM and have none
-here (test120 is rewritten for the 7 h fallback feeding); test121 is rewritten for the feeder's OTA; test107 runs on a
+LEAKCAM test-firmware commands (`pt_*`, `lp_*`). test100, test101 and test120 had no run.py in LEAKCAM; theirs are
+written for the feeder (2026-12-02, on the product firmwares' own commands; test120 for the 7 h fallback feeding);
+test121 is rewritten for the feeder's OTA; test107 runs on a
 fake board (its BLE icon steps needed LEAKCAM's test firmware). The cable setup through the K230 (LEAKCAM test113 and
 its tools/test-runner/cable.py setup part) is not copied: the feeder's own test104 is written anew for its USB cable
 setup.
@@ -231,22 +232,37 @@ setup.
 - No meter on the hands-free bench: current, energy and per day are `n/a: not metered` until a meter run (skill
   feeder-test-metrics 4); the cell's capacity (604050) is not in DESIGN.md, so no "share of the cell".
 - A VBUS-only relay cut (K4 alone: on the cell with D+/D- and the console kept, LEAKCAM test116's observation) is not a
-  cable.py step: test017, test007, test021 and test128 read the console on the cell and need it.
+  cable.py step: test017, test007 and test128 read the console on the cell and need it (test021 reads the board
+  over Wi-Fi on its supply instead: tools/test-runner/supply.py).
 - The main firmware's HBN sleep (hbn_sleep.c, `hbn`) exists since 2026-11-25; it has not run on a board.
-- Console commands the low-level tests need, **to add** (2026-11-25): `pins` (both firmwares: every GPIO's config and
-  pad level; test003), `led on|off|fast|slow` (test004), `buzz <hz> <ms>` and `buzz failed|empty` (test005), `rtc
-  [xtal]` (ticks, source, the crystal's start; test008), `hall watch <ms>` (HALL_IN edges with us times; test009
-  step 5), `motor coil a+|a-|b+|b- <ms>` (one winding alone; test014), `wifi ap <channel> [secs]` (main, a test SoftAP;
-  test018), `ble chan 37|38|39|all` (setup, the advertising channel map; test018); and in the app's test driver a
-  recording op (`op record secs`, test005). Until each exists its test's run.py stays open (test003, 012, 013, 014,
-  032, 042); test001 is meter only, test021 needs a bench supply.
+- Console commands the low-level tests need (listed 2026-11-25, checked against the firmware's command registrations
+  2026-12-02). There now: `pins` (both firmwares: every GPIO's config and pad level; test003), `led on|off|fast|slow|
+  auto` (test004), `buzz [hz] [ms]` (test005; the failed-feeding rhythm is `beep`, there is no `buzz failed|empty`).
+  **Still to add:** `rtc [xtal]` (ticks, source, the crystal's start; test008), `hall watch <ms>` (HALL_IN edges with
+  us times; test009 step 5; `hall` prints the level only), `motor coil a+|a-|b+|b- <ms>` (one winding alone; test014),
+  `wifi ap <channel> [secs]` (main, a test SoftAP; test018), `ble chan 37|38|39|all` (setup, the advertising channel
+  map; test018); and in the app's test driver a recording op (`op record secs`, test005) and an op that sends a wrong
+  PIN over the cable (test104 step 4). test018's and test104's run.py fail those parts at once, by name, until they
+  exist; test001 is meter only, test021 needs a bench supply.
 - V1 board facts the tests use (V1 schematic git bad6f9c and its BOM): JB1 is 2-pin (GND, BAT) and the cell's NTC goes
   to the separate 2-pin JT (JT.1 = TS; V2: JB1.3); D1 is a red 0603 KT-0603R (V2: yellow); D10 is the THT 3 mm
   204-10SURD; R22 is 510 k in the BOM (511 k on the sheet).
-- test127 needs server test-time overrides for its rule times (check-in + 2 min, feeding + 10 min, 15 min quiet), or
-  one run takes over 40 min.
-- test100 and test101 have no run.py; every command they need now exists. The coordinator's low-level tests
-  (test015-008, 010, 011, 023, 035, 044) and 113, 131, 141, 170-174 have no run.py yet: each README's Result lists
-  its quality gaps ("Open (test quality review, 2026-11-25)").
+- test127 needs the server's watch times shortened (check-in + 2 min, feeding + 10 min): the server takes them only
+  at its start (`FEEDER_WATCH_S`, `FEEDER_OFFLINE_AFTER_S`, `FEEDER_NOREPORT_AFTER_S`); its run.py (2026-12-02) reads
+  them from the server's start log and, on the product's times, runs only the quiet case and fails the rest at once
+  with that reason. A per-device route (as the intervals') would make it a call instead of a restart of the Pi's
+  server.
+- test021, test126, test127 and test129 have a run.py since 2026-12-02, none run on the board yet (compiled; test126's
+  console reader tried on a pseudo-terminal). test021 and test129 are hand tests on the user's bench supply
+  (tools/test-runner/supply.py: each step told in one line and detected from the board's next check-in); test129's
+  run names what the firmware's battery rule still lacks against its README (no `BAT_RESUME_MV`, no alert after the
+  plug when the server was away, no battery event in `evlog`).
+- test100, test101 and test120 have a run.py since 2026-12-02, none run on the board yet. `fallback period <s>` does
+  not wake the setup firmware's check-in task (it takes the new period at its next wake): test120 follows it with
+  `switch_to_main now`, one failed check-in per cycle that a notify in the command would save. test018, test019 and
+  test104 have a run.py since 2026-12-02 as well (compiled and dry-run against fake bench modules, not run on the
+  board). Without a run.py on 2026-12-02: test001 (meter only), test003-008, test011-017 (012 dropped), test020
+  and test136 (run by e2e.py); where a README's Result still lists quality gaps ("Open (test quality review,
+  2026-11-25)") they stand until its run.py is written.
 - Helper wanted in tools/test-runner: one `checkin_done()` (`presence now` and its `[WIFI_CHK]` line) and one
   `restore_bench()`: the same lines are repeated in several run.py files now.

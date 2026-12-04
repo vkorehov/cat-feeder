@@ -1,6 +1,6 @@
 # test129: low battery - the board raises the battery alert and shuts itself down before the supply gives up (whole product flow)
 
-Status: **partial 2026-11-27: step 1 (the lowest working voltage on a bench supply) and the shutdown itself with its last check-in ran once; the threshold's choice and the other steps: not run** (written 2026-11-26; user: "add test case for self shutdown with alert setting on low
+Status: **partial 2026-11-27: step 1 (the lowest working voltage on a bench supply) and the shutdown itself with its last check-in ran once; the threshold's choice and the other steps: not run** (written 2026-11-26; run.py written 2026-12-02, not run yet; user: "add test case for self shutdown with alert setting on low
 battery", "need to find lowest brownout voltage still", "can test on bench, instead of battery", "design test to communicate
 over wifi to board", "will find out lowest working voltage, then will add 10% and will self-shutdown and send final
 battery alert").
@@ -41,6 +41,21 @@ the firmware):
   confirm it); a missing check-in for 3 intervals = the board is down.
 The console is read only afterwards, with USB back (step 10).
 
+**`run.py`** (2026-12-02), in two parts:
+- hands-free on the cells: step 7 (the server away) with the faked reading (`bat fake`), the relay box taking USB-C 1
+  out and the Pi's server stopped and started;
+- on the bench supply, a person setting it: steps 2-6, 8, 9. Each hand step is told in one line when it is due and
+  detected from the board's next check-in (tools/test-runner/supply.py, as tests/test021): its `bat` near the level
+  asked, a check-in from a new start (`up` restarted, `hbnw` 0), the server's alarm. Then the cells back, USB-C 1 in
+  by the relay box (only after the cells were seen back) and the console's checks (steps 10, 11).
+
+**A test threshold where the motor still turns:** under 3.6 V on the supply's clip leads (~0.5 ohm) the motor loses
+steps (Result), so the run does not test the rule at the firmware's 3300 mV: it moves the switch-off to 3900 mV
+(`presence batoff 3900`) and sets the supply to 4.00 V (above), 3.85 V (under) and 4.15 V (the recovery). Step 1's
+sweep is kept from 2026-11-27 and not repeated. Servings on the simulated chamber (`feed mode sim 50`), the motor
+homed first. Check-in every 10 s. The supply's current after the shutdown is asked ("Read now") only in a terminal.
+`presence batoff`, `bat fake`, the chamber mode and the check-in interval are put back at the end.
+
 ## Needs
 
 Main firmware (to add): the rule above (`BAT_SHUTDOWN_MV`, `BAT_RESUME_MV`, `BAT_LOW_READS`), the alarm reason `battery`
@@ -61,33 +76,42 @@ voltage.
    and `crash` unchanged, `rst` unchanged, check-ins on time. Record the lowest such voltage and the supply's peak
    current there; the brown-out voltage from tests/test021. **`BAT_SHUTDOWN_MV` = the higher of the two x 1.10**;
    `BAT_RESUME_MV` = `BAT_SHUTDOWN_MV` + 0.2 V (user 2026-11-26).
-2. **No false alarm above the threshold:** the supply 0.1 V above `BAT_SHUTDOWN_MV`, 10 check-ins and 3 servings'
-   moves: no alarm at the server, the check-ins' `bat` within test007's error of the meter.
-3. **Not fooled by the motor's sag:** at 0.15 V above the threshold a full swing (the reading dips during the move):
-   no alert; the reading taken with the motor off decides.
-4. **The alert, then the shutdown:** the supply to 0.05 V below the threshold, idle. Within `BAT_LOW_READS` wakes:
-   one last check-in carrying `battery` with the `bat` read (the server's log: **the final battery alert**), the
-   phone's alarm within 15 s of it (the user-wait rule), one beep and the LED's rhythm at the feeder, then no more
-   check-ins. The supply's current falls to the sleep floor (test020's HBN figure) and stays there.
-5. **It stays down:** 10 min at that voltage (the check-in interval is 20 s, a feeding is planned inside the window):
-   no check-in at the server, no move, no beep; the server marks the board with the open `battery` alarm, not as a
-   plain `offline`.
+2. **No false alarm above the threshold:** the supply 0.1 V above the threshold: four check-ins and a serving: no
+   alarm at the server, every `bat` above the threshold.
+3. **Not fooled by the motor's sag:** that serving's `bat_min` (the reading in the move) lies under the threshold
+   and still no alert follows: the reading taken with the motor off decides. (One level and one serving for steps 2
+   and 3: run.py; 2.88 V in the move at 4.0 V on the supply's leads, 2026-11-27.)
+4. **The alert, then the shutdown:** the supply to 0.05 V below the threshold, idle. Within `BAT_LOW_READS` check-ins
+   at or under it: one last check-in carrying the battery alert (the server's alarm `shutdown`: **the final battery
+   alert**), the app's card "Feeder switched off: battery empty" within 15 s of it (the user-wait rule; the push
+   itself needs the server's Firebase key), then no more check-ins. The supply's current falls to the sleep floor
+   (test020's HBN figure; typed by the person in a terminal run). At the feeder nothing sounds or blinks: the firmware
+   as built makes no beep at the switch-off (presence.c), as tests/test134 step 6 wants it ("dark and silent").
+5. **It stays down:** three check-in intervals + 10 s at that voltage (the interval is 10 s; a feeding is ordered
+   inside the window): no check-in at the server, no feeding (the order never told), the server's state `shutdown`,
+   not a plain `offline`.
 6. **A reset does not undo it:** the supply off and on again at the same low voltage (a power-on reset): the board
-   boots, reads the kept shutdown state and the voltage, makes no move and no feeding, and goes down again (one
-   repeated alert at most).
-7. **The server unreachable:** the same as step 4 with the server stopped: the alert cannot be sent (one try, no retries that drain the
-   cell), the board still shuts down; the beep and LED still show it at
-   the feeder; the alert goes out with the first check-in after the USB plug.
-8. **Recovery:** USB in (PGOOD wakes it): check-ins come back, the feeding stays blocked while the supply is below
-   `BAT_RESUME_MV` and USB is out again; with the supply above `BAT_RESUME_MV` (or on USB power) a `feed` runs and the
-   next check-in closes the alarm in the app.
-9. **Slow fall, as a real cell:** the supply down from 0.3 V above the threshold at about 0.05 V per minute, the board
-   on its normal cycle with a feeding due: exactly one alert, the shutdown before any reset (`boots` unchanged, no
-   crash record), no feeding started below the threshold.
-10. **Flash unharmed and the log** (USB back, the console): `evlog` shows `bat: low <mV>, alert sent|not sent` and
-    `bat: shutdown` for each run of steps 4-9; `provision` (lengths and CRCs), `slot`, `evlog`, `crash`: the settings, both
-    slots and the logs as before (as test021's check).
-11. **Memory:** the check-ins' `free` / `minfree` before step 2 and after step 8: no leak.
+   boots, reads the voltage, says so once more (one repeated alert at most; the server pushes nothing again), feeds
+   nothing and is down again. (As built there is no kept shutdown state: the reading at every start decides.)
+7. **The server unreachable** (hands-free, on the cells with the reading faked under the threshold, USB-C 1 out by the
+   relay box, the Pi's server stopped): the alert cannot be sent (one try, no retries that drain the cell), the board
+   still shuts down: no check-in for three intervals once the server is back; the USB plug wakes it (`hbn`: a wake
+   by USB) and it checks in. **The alert goes out with the first check-in after the USB plug: not in the firmware**
+   (presence.c sends `alert=battery` only in the last check-in before the switch-off and keeps nothing): run.py's
+   check for it fails until that is built or dropped.
+8. **Recovery:** on the supply a start above the threshold (the output off and on at 4.15 V): it checks in, the
+   battery alarm closes and the feeding ordered while it was off is given. At the end USB in (PGOOD wakes it): it
+   checks in on USB power, the alarm closed, the card gone. **The feeding blocked between the threshold and
+   `BAT_RESUME_MV`: not in the firmware** (one voltage, `BAT_OFF_MV`): not run, a failed check until built.
+9. **Slow fall, as a real cell:** the supply down from 0.25 V above the threshold by 0.05 V every 20 s: exactly one
+   check-in at or under the threshold (the alert), the shutdown before any reset (`boots` and the crash count the same
+   in every check-in of the fall, from the server's history), no feeding started below the threshold.
+10. **Flash unharmed and the log** (USB back, the console): `provision` (lengths and CRCs), `slot`, `crash`: the
+    settings, the slot table and the crash record as before (as test021's check). **`evlog` showing `bat: low <mV>,
+    alert sent|not sent` and `bat: shutdown`: not in the firmware** (evlog.c has no battery event): a failed check
+    until built.
+11. **Memory:** the check-ins' `free` at the first check-in on the supply and at the last before the cells come back:
+    within 2 KB (every start is a fresh heap: no leak verdict from them; the console's samples at the start and end).
 
 ## Pass
 
@@ -129,6 +153,10 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
 - **The threshold is not chosen from this sweep:** the motor's limit is the voltage in the move (2.75 V works), and what
   rest voltage gives that depends on the source's resistance (cells 0.12 ohm, these leads 0.5 ohm). User in the run:
   "we should not even go to 2.6V". `BAT_OFF_MV` stays 3300 until decided.
+- **`run.py` (2026-12-02, not run yet)** tests the rule at a test threshold of 3900 mV (Setup). The firmware as read
+  then differs from the rule above in five points, each a check that fails or a note in the run: one reading decides
+  (no `BAT_LOW_READS` in a row), no kept shutdown state, no `BAT_RESUME_MV`, no alert after the USB plug when the
+  server was away, no battery event in `evlog`.
 - **Decided by the user after the run:** this sweep on the simulated chamber is not repeated ("it was clar we will not
   be able to serve even with 3.2V because gears become super weak"); the threshold comes from a run with real granules:
   "will find real minimum voltage which produce no jam".

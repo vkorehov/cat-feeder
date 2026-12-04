@@ -4,9 +4,10 @@
 // crash; listed by GET /v1/devices/{id}/crashes). Presence is in memory (after a restart the boards check in again);
 // crash records are kept on disk (FEEDER_CRASHES, one JSON line each): the board clears its own copy once the server
 // answered, so a restart must not lose one. The server is the one source of truth for who uses which board: a phone is
-// registered as a board's user when it is issued the board's pairing PIN (GET /v1/devices/{id}/pin?phone=), removed by
-// DELETE /v1/devices/{id}/phones/{phone}; the app lists a phone's boards with GET /v1/phones/{phone}/devices and keeps
-// no list of its own. A board whose last phone left gets 410 Gone at its check-in: it goes back to the setup firmware.
+// registered as a board's user when it is issued the board's pairing PIN (GET /v1/devices/{id}/pin?phone=); every
+// phone lists all the boards that have a user (GET /v1/devices: one server per place, user 2026-12-04) and keeps no
+// list of its own; DELETE /v1/devices/{id} takes a board off the server for everyone: its next check-in gets 410 Gone
+// and it goes back to the setup firmware.
 // The users are kept on disk (FEEDER_PHONES, one JSON object). Times are UTC.
 // The main firmware's OTA (SOFTWARE.md "Check-in and OTA of the main firmware"): every check-in says the running
 // image (setup= or main=) and the version in slot 0 (main=, "none" when empty); when FEEDER_IMAGES holds a
@@ -38,7 +39,7 @@ import (
 
 const (
 	CheckinS  = 3600                     // the check-in interval the server gives the boards (FEEDER_CHECKIN_S: shorter for tests); per board: PUT .../intervals
-	Addr      = ":8093"                  // FEEDER_ADDR: the app's plain HTTP port (LAN)
+	Addr      = ":8093"                  // FEEDER_ADDR: the app's plain HTTP port (LAN), not opened with FEEDER_DOMAIN (public.go: one TLS port)
 	Data      = "/home/pi/feeder-server" // the Pi's data folder (deploy.sh); every path below defaults into it
 	Crashes   = Data + "/crashes.jsonl"  // FEEDER_CRASHES
 	Phones    = Data + "/phones.json"    // FEEDER_PHONES
@@ -655,50 +656,40 @@ func register(id, phone string) error {
 	return nil
 }
 
-// unregister: DELETE /v1/devices/{id}/phones/{phone}, the phone no longer a user (the app's delete); the board's next
-// check-in gets 410 when no phone is left
-func unregister(w http.ResponseWriter, r *http.Request) {
-	id, phone := r.PathValue("id"), r.PathValue("phone")
-	if !idRe.MatchString(id) || !phoneRe.MatchString(phone) {
-		http.Error(w, "id: 12 upper-case hex digits, phone: 16 hex digits", http.StatusBadRequest)
+// deleteDevice: DELETE /v1/devices/{id}, the app's Delete: the feeder off this server for every phone (user 2026-12-04:
+// one server per place, every allowed phone sees all its feeders); its users emptied, so its next check-in gets 410
+// and it goes back to the setup firmware. 404 when it is not on the server (deleted from another phone)
+func deleteDevice(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !idRe.MatchString(id) {
+		http.Error(w, "id: 12 upper-case hex digits", http.StatusBadRequest)
 		return
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	old, kept := phones[id], []string{}
-	for _, p := range old {
-		if p != phone {
-			kept = append(kept, p)
-		}
-	}
-	if len(kept) == len(old) {
-		http.Error(w, "not a user of this device", http.StatusNotFound)
+	old := phones[id]
+	if len(old) == 0 {
+		http.Error(w, "not on this server", http.StatusNotFound)
 		return
 	}
-	phones[id] = kept
+	phones[id] = []string{}
 	if err := saveJSON(phoneFile, phones); err != nil {
 		phones[id] = old
 		log.Printf("users not stored: %v", err)
 		http.Error(w, "not stored", http.StatusInternalServerError)
 		return
 	}
-	reply(w, map[string]int{"phones": len(kept)})
+	reply(w, map[string]int{"phones": 0})
 }
 
-// phoneDevices: GET /v1/phones/{phone}/devices, the boards of a phone with their state: the app's list
-func phoneDevices(w http.ResponseWriter, r *http.Request) {
-	phone := r.PathValue("phone")
-	if !phoneRe.MatchString(phone) {
-		http.Error(w, "phone: 16 hex digits", http.StatusBadRequest)
-		return
-	}
+// allDevices: GET /v1/devices, every feeder on this server with its state: the app's list on every phone (user
+// 2026-12-04: a family member who never set a feeder up sees it too; who may ask at all is the allowlist, auth.go)
+func allDevices(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	list := []Device{}
 	for id, ps := range phones {
-		for _, p := range ps {
-			if p == phone {
-				list = append(list, deviceInfo(id))
-			}
+		if len(ps) > 0 {
+			list = append(list, deviceInfo(id))
 		}
 	}
 	mu.Unlock()
@@ -758,14 +749,17 @@ func appRoutes() *http.ServeMux {
 	m.HandleFunc("PUT /v1/devices/{id}/intervals", setIntervals)
 	m.HandleFunc("PUT /v1/devices/{id}/wifi", putWifi)
 	m.HandleFunc("GET /v1/devices/{id}/crashes", deviceCrashes)
-	m.HandleFunc("DELETE /v1/devices/{id}/phones/{phone}", unregister)
-	m.HandleFunc("GET /v1/phones/{phone}/devices", phoneDevices)
+	m.HandleFunc("DELETE /v1/devices/{id}", deleteDevice)
+	m.HandleFunc("GET /v1/devices", allDevices)
 	m.HandleFunc("PUT /v1/phones/{phone}/token", putToken)
 	m.HandleFunc("GET /v1/devices/{id}/schedule", getSchedule)
 	m.HandleFunc("PUT /v1/devices/{id}/schedule", putSchedule)
 	m.HandleFunc("POST /v1/devices/{id}/feed-again", feedAgain)
 	m.HandleFunc("GET /v1/devices/{id}/feeds", deviceFeeds)
 	m.HandleFunc("POST /v1/devices/{id}/clear", clearAlarm)
+	m.HandleFunc("GET /app", appPage) // the app shared from here (app.go)
+	m.HandleFunc("GET /app/feeder.apk", appAPK)
+	m.HandleFunc("GET /v1/app", appVersion)
 	return m
 }
 
@@ -777,7 +771,8 @@ func main() {
 	}{{"FEEDER_ADDR", &addr}, {"FEEDER_DEV_ADDR", &devAddr}, {"FEEDER_TLS", &tlsDir}, {"FEEDER_CRASHES", &crashFile},
 		{"FEEDER_PHONES", &phoneFile}, {"FEEDER_IMAGES", &imageDir}, {"FEEDER_METRICS", &metricFile},
 		{"FEEDER_SCHEDULE", &scheduleFile}, {"FEEDER_FEEDS", &feedFile}, {"FEEDER_TOKENS", &tokenFile},
-		{"FEEDER_FCM_CREDENTIALS", &fcmFile}, {"FEEDER_STATE", &stateFile}} {
+		{"FEEDER_FCM_CREDENTIALS", &fcmFile}, {"FEEDER_STATE", &stateFile}, {"FEEDER_APP", &appDir},
+		{"FEEDER_ALLOWED", &allowedFile}} {
 		if v := os.Getenv(e.name); v != "" {
 			*e.v = v
 		}
@@ -814,7 +809,15 @@ func main() {
 		log.Printf("no tagged %s: no main firmware offered", filepath.Join(imageDir, "bl616_main.bin"))
 	}
 	go watch(WatchEvery)
-	go serveDevices(devAddr, tlsDir)
-	log.Printf("listening on %s", addr)
+	go serveDevices(devAddr, tlsDir)     // the boards: mTLS on the LAN, in both modes
+	if domain, ok := startPublic(); ok { // public.go: DuckDNS + Let's Encrypt, the app on its own TLS port
+		pubAddr := PubAddr
+		if a := os.Getenv("FEEDER_PUBLIC_ADDR"); a != "" {
+			pubAddr = a
+		}
+		log.Printf("the app on %s as https://%s/ (no plain HTTP)", pubAddr, domain)
+		log.Fatal(servePublic(pubAddr, withTime(phoneKeyed(appRoutes()))))
+	}
+	log.Printf("listening on %s (plain HTTP: no FEEDER_DOMAIN)", addr)
 	log.Fatal(http.ListenAndServe(addr, withTime(appRoutes())))
 }

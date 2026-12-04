@@ -133,15 +133,17 @@ class Run:
 
     def home(self):
         """`motor home` before a test moves the motor (user 2026-11-26: "before each test you need to rehome"): never
-        start from a position carried over. The home's offset from the old position in steps; an obstacle and None when
-        not found. Start it only where the search cannot reach an end rib (motor.h, tests/test015)."""
+        start from a position carried over. The home's offset from the old position in steps (after a short homing: the rest
+        position's count); an obstacle and None when not found. Start it only where the search cannot reach an end rib (motor.h, tests/test015)."""
         out = bl("motor home", 45, r"motor: home .*\n")
-        m = re.search(r"motor: home at (-?\d+)", out)
-        if not m or "hall: on" not in bl("hall", 2):
-            self.obstacle("`motor home` before the test did not end on the magnet: " + out.strip()[-120:])
+        # from the rest position the homing is the short one: it finds the magnet's edge and ends on the rest position
+        # again, off the magnet by design (motor.c motor_home(); seen again since the rest-position fix of 2026-12-02)
+        m = re.search(r"motor: home( \(short\))? at (-?\d+)", out)
+        if not m or (not m.group(1) and "hall: on" not in bl("hall", 2)):
+            self.obstacle("`motor home` before the test did not find home: " + out.strip()[-120:])
             return None
-        log(f"home: at {m.group(1)} steps from the old position")
-        return int(m.group(1))
+        log(f"home{m.group(1) or ''}: at {m.group(2)} steps " + ("(the rest position)" if m.group(1) else "from the old position"))
+        return int(m.group(2))
 
     def sample(self, label):
         """the BL616's heap and lwIP (`mem`) and `metrics` (die temperature, battery, VDD, USB power); nothing without

@@ -161,4 +161,35 @@ the screwdriver passes the fill sensor boards' screw heads), between the discs; 
 past the chamber. The lower part has no wall screws (removed 2026-11-29, with the low stretches its screwdriver needed
 in the ribs and the honeycomb; not built into the repo's part files yet). The pipes clear the wall by 11 mm.
 
+Version 2 with the full top part (2026-12-02): `mechanical/build_feeder.py` now carries version 1's full top part
+(UPPER_FULL: honeycomb top, locks, four M4 rods, two cells), the sensor keeper and no side screwdriver lanes, merged
+three ways from `v1_gear2/build_feeder_v1.py`. Built and assembled from scratch by `mechanical/build_v2_full.py` in
+`C:\hw\feeder_try\v2_full` (`feeder_v2_full.SLDASM`, 44 components; NOT the .SLDPRT files in git): cutting into each
+other only the known USB plug in its receptacle (23.8 mm3) and base against board (0.004 mm3). On version 2 the
+keeper's foot and post stand BESIDE the board (corner of root rib B and the motor's second wall): the board with its
+6 mm header needs the window's depth on its way down. Nothing of this is printed.
+
+The wall (same assembly): reference plane "Wall" at X -46 and a plate `wall_reference` on it; touching it face on face:
+both wall brackets and both pipe saddles (`mechanical/build_pipe_saddle.py`). Pipe saddle: a T, 6 g: a 20 x 10 mm bar
+from the wall to the pipe (axis 46 mm from the wall, as in the feeder), its end hollowed to the pipe, ONE slot sideways
+through it for a band clamp, on a foot 10 x 44 with two wall screws (screwed on before the pipe goes in). Band 9 mm
+wide and a clamp that closes to dia 55: ASSUMED, the user's clamps not measured. Pictures: `docs/v2-full-on-wall.png`,
+`docs/pipe-saddle.png`.
+
+Sensor keeper (2026-12-02, full top part, `build_feeder_v1.py` `KEEP_*`, part `sensor_keeper`; modelled and fit-checked,
+NOT printed): the -Z sensor board is no longer screwed through its own holes along Z (the 3 mm screwdriver lanes through
+the ribs and the motor's walls and the two pilots in its seats are gone: fastening it that way was "super difficult",
+user). The board goes down through the window and forward onto its seat; the keeper then goes down behind it: a wall
+against the board's back at its -X edge, a bar across its top (clear of the header and its plug, a relief over the LED
+leads), on a foot that one M3 x 10 screws straight down onto a new post of the lower part (at the motor's second wall,
+the honeycomb's height). Needs the lower part with the post: a base printed before this has none. The +Z board, at the
+open edge, keeps its two screws. Pictures: `docs/sensor-keeper-inside.png` (top part hidden),
+`docs/sensor-keeper-window.png` (seen through the window).
+
+Wall brackets (2026-12-02, `mechanical/v1_gear2/build_wall_bracket.py`; first pair printing, not fitted yet): one L-shaped
+part on each cap plate, held by the two M4 back bolts, 124 mm long: it reaches 29 mm past the pipe socket on both sides,
+where its two 4.5 mm wall screws are driven straight from the front. The wall leg (4 mm) lies behind the unit's back
+face, so the unit stands 4 mm off the wall: the pipe axis 46 mm from the wall, the plain pipe's surface 21 mm, the fittings' sockets (dia 62) 15 mm. The back bolts must be 8 mm longer. Print: wall face down,
+no supports (`cat_feeder_wall_brackets_pair_abs.gcode`, 4 h 55 min, 31.0 g).
+
 Not done yet: version 2 boards ordered and tested; firmware and schedule; a guard if the cat plays with the open discs.

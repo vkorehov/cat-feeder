@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
-    <!-- the feeder server (plain HTTP on the LAN: res/xml/network_security_config.xml) -->
+    <!-- the feeder server (release: TLS only; debug: plain HTTP to the bench's LAN server, res/xml/network_security_config.xml) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- the failed-feeding alarm (DESIGN.md 11): a notification, full screen over the lock screen, vibration,
          through DND -->
@@ -65,16 +65,5 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-        <!-- the bench's alarm trigger (tests/test125, test127): exported for adb's broadcast; it acts only in debug
-             builds -->
-        <receiver
-            android:name=".FeedAlarm$TestTrigger"
-            android:exported="true"
-            tools:ignore="ExportedReceiver">
-            <intent-filter>
-                <action android:name="com.feeder.setup.TEST_ALERT" />
-                <action android:name="com.feeder.setup.TEST_ACK" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

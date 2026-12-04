@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "feed.h"
 #include "evlog.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -101,6 +102,7 @@ static void boot_task(void *arg)
     if (bflb_boot2_init() != 0 || easyflash_init() != EF_NO_ERR || rfparam_init(0, NULL, 0) != 0)
         vAssertCalled();
     metrics_sample();                       /* the battery before the radio and any motor move */
+    feed_start();                           /* no simulated chamber left from a test (feed.c) */
     int32_t pos;
     int8_t dir;
     int phase;

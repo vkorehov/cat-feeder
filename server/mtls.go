@@ -76,12 +76,18 @@ func devTLS(dir string) (*tls.Config, error) {
 		ClientAuth: tls.RequireAndVerifyClientCert, MinVersion: TLSMin}, nil
 }
 
-// serveDevices: the mTLS listener; a missing certificate is fatal (no plain fallback for the boards)
-func serveDevices(addr, dir string) {
+// mustDevTLS: devTLS or stop (no plain fallback for the boards)
+func mustDevTLS(dir string) *tls.Config {
 	cfg, err := devTLS(dir)
 	if err != nil {
 		log.Fatalf("mtls: %v (tools/pki/feeder_pki.py, server/deploy.sh)", err)
 	}
+	return cfg
+}
+
+// serveDevices: the boards' own mTLS listener, when the app has its plain port (no FEEDER_DOMAIN)
+func serveDevices(addr, dir string) {
+	cfg := mustDevTLS(dir)
 	s := &http.Server{Addr: addr, Handler: withTime(devRoutes()), TLSConfig: cfg,
 		ErrorLog: log.New(os.Stderr, "mtls: ", log.LstdFlags)}
 	log.Printf("mtls: boards on %s", addr)

@@ -34,6 +34,9 @@ setup (slot 1)                                              main (slot 0)
       -> main_why=fallback (feed, one check-in)       --->    cable SETUP -> setup_why=cable
 ```
 
+After a `cable` start the setup firmware holds its own check-ins (the old network is still stored) until the phone's
+credentials are checked, the cable leaves, `switch_to_main now`, or 120 s (`CABLE_SETUP_S`, switch_to_main.c).
+
 Flash keys (easyflash): `wifi_ssid`, `wifi_psk`, `pair_pin`, `tls_ca`, `tls_crt`, `tls_key`, `setup_why`, `main_ver`,
 `main_sha`, `main_broken` (setup's `ota.c`), `main_starts` (main's boot guard), `main_why` (setup's `fallback` for the main firmware). HBN RAM (survives resets and the
 switch, `bl616_common/bl616_feeder.ld.in`): the crash record, the fallback clock, the metrics, the wall clock, the event

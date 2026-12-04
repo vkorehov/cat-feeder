@@ -4,7 +4,7 @@
  *   failed (stall, home, nofood, battery, noreport): LED fast 100 ms on / 150 ms off, beep 3 x 200 ms;
  *   empty (out of granules):                         LED slow 200 ms on / 1800 ms off, beep 1 x 800 ms.
  * The beeps at once and every period; the LED on USB power all the time, on the cell for a 10 s burst after each beep
- * (the board stays awake for it). No alarm: the LED off. `led: fast|slow|off` on each change. The square wave on IO22 is timer1's compare interrupt toggling the
+ * (the board stays awake for it) and for as long as any other wake lasts (a flash at each check-in). No alarm: the LED off. `led: fast|slow|off` on each change. The square wave on IO22 is timer1's compare interrupt toggling the
  * pin (timer0 is the motor's), so a tone keeps its pitch whatever the tasks do; it ends by itself. Console:
  *   buzz [hz] [ms]       a tone (default 4000 Hz, 200 ms; 100..10000 Hz, at most 5000 ms): `buzz: <hz> Hz <ms> ms`
  *   beep                 the alarm's state and the next beep
@@ -195,8 +195,10 @@ static uint32_t led_kind(void)
         return led_hold;
     if (!open_now())
         return 0;
-    if (!metrics_usb_power() && (int32_t)(burst_until - rtc_clock_s()) <= 0)
-        return 0;                            /* on the cell only in the burst after a beep */
+    /* on the cell too, whenever the board is awake: the 10 s burst after a beep (beep_busy() keeps it awake for that)
+     * and every other wake while the alarm is open - the check-ins come every 15-20 s then, each shows at least the
+     * rhythm's first flash at no extra awake time (user 2026-12-03: an `empty` alarm on the cell looked dead between
+     * the 5 min beeps) */
     return st.open;
 }
 

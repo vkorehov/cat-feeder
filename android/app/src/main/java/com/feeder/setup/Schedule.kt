@@ -8,16 +8,21 @@ import java.time.temporal.ChronoUnit
 
 /**
  * A feeder's schedule as the app shows and sends it (DESIGN.md 9.1, 11; user 2026-11-25): exactly four feeding times
- * of the day in the phone's time zone, each on or off (an off time keeps its value, greyed). Default 07:00, 12:00,
- * 17:00, 22:00, all on: the first at 7 AM, then every 5 h, no night feeding. Kept on the server
- * (`PUT /v1/devices/<id>/schedule` {"times":[{"at":"HH:MM","on":true}, x4],"zone":"<IANA zone>"}), which works out the
- * next feeding. Pure logic, no Android (unit tests: src/test/.../ScheduleTest.kt).
+ * of the day in the phone's time zone, each on or off (an off time keeps its value, greyed) and each with its portion,
+ * small or big (user 2026-12-04: big the default; the board fills to the 40 % beam for small, 60 % for big).
+ * Default 07:00, 12:00, 17:00, 22:00, all on, all big: the first at 7 AM, then every 5 h, no night feeding. Kept on
+ * the server (`PUT /v1/devices/<id>/schedule` {"times":[{"at":"HH:MM","on":true,"portion":"big"}, x4],
+ * "zone":"<IANA zone>"}), which works out the next feeding and its portion. Pure logic, no Android (unit tests:
+ * src/test/.../ScheduleTest.kt).
  */
 object Schedule {
     const val COUNT = 4
 
-    /** one feeding time: "HH:MM" (24 h) and whether it feeds */
-    data class Slot(val at: String, val on: Boolean = true) {
+    const val SMALL = "small"
+    const val BIG = "big"
+
+    /** one feeding time: "HH:MM" (24 h), whether it feeds and how much ([SMALL] or [BIG]) */
+    data class Slot(val at: String, val on: Boolean = true, val portion: String = BIG) {
         val time: LocalTime get() = LocalTime.parse(at)
     }
 
@@ -35,16 +40,17 @@ object Schedule {
     fun sorted(slots: List<Slot>) = slots.sortedBy { it.at }
 
     fun toJson(slots: List<Slot>, zone: String): JSONObject = JSONObject()
-        .put("times", JSONArray().apply { for (s in slots) put(JSONObject().put("at", s.at).put("on", s.on)) })
+        .put("times", JSONArray().apply { for (s in slots) put(JSONObject().put("at", s.at).put("on", s.on).put("portion", s.portion)) })
         .put("zone", zone)
 
-    /** the server's answer: exactly four valid times, else null (shown as the default) */
+    /** the server's answer: exactly four valid times, else null (shown as the default); a missing portion is big (a
+     *  schedule stored before portions), an unknown one too */
     fun fromJson(j: JSONObject): List<Slot>? {
         val a = j.optJSONArray("times") ?: return null
         if (a.length() != COUNT)
             return null
         val slots = (0 until a.length()).map { a.optJSONObject(it) ?: return null }
-            .map { Slot(it.optString("at"), it.optBoolean("on", true)) }
+            .map { Slot(it.optString("at"), it.optBoolean("on", true), if (it.optString("portion") == SMALL) SMALL else BIG) }
         if (slots.any { !HHMM.matches(it.at) })
             return null
         return sorted(slots)

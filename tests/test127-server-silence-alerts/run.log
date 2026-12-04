@@ -1,0 +1,48 @@
+23:34:18 test127-server-silence-alerts: 0 metric rows MISSING: none
+23:34:24 the server's watch: every 2 s, offline after 10 s, no report after 75 s; check-in interval 37 s; Firebase key there
+23:34:31 home (short): at 372 steps (the rest position)
+23:34:31 CHECK pass the motor homed before the test (`motor home`) 
+23:34:33 CHECK pass the check-in interval 37 s taken by the board check-in every 37 s
+23:34:39 sample start {'bl_mem': (243368, 166744, 213684, 66, 67132, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 354, 'bat': 4196, 'vdd': 3340, 'chg': 1, 'die': 35.4}
+23:34:39 CHECK pass the server's pushes can reach the phone (a Firebase key at the server) 
+23:35:23 CHECK pass 1: the feeding told, fed and reported ok 42 s
+23:35:31 CHECK pass 1: nothing for the phone: no alarm, no offline, no unconfirmed feeding at the server, no push in its log ({'open': False}, [])
+23:35:39 CHECK pass 1: no card in the app, no push in its log {}
+23:35:39 sample after the check-in and the report of the quiet feeding {'tdie': 348, 'bat': 4198, 'vdd': 3342, 'chg': 1, 'die': 34.8}
+23:35:43 CHECK pass 2: a check-in, then the radio off (`wifi off`) 
+23:36:31 CHECK pass 2: offline at the server the interval + 10 s after the last check-in, within one watch tick (2 s) +2.1 s from the rule's time
+23:36:31 CHECK pass 2: a notice, not the alarm: state offline, no alarm open ('offline', {'open': False})
+23:36:32 CHECK pass 2: the `offline` push reached the phone, once 1
+23:36:39 CHECK pass 2: the app's card Feeder offline, no alarm screen {'title': 'Feeder offline — 7C3E8262BA4F', 'text': 'No check-in since 23:35. It may still feed by itself: without the server it gives one serving every 7 hours.', 'steps': '1. Check that the Wi-Fi router is on and the feeder is in its range.\n2. Wi-Fi name or password changed? Bring the phone to the
+23:36:47 CHECK pass 2: once per silence: one `offline` in the server's log after two more watch ticks ['offline']
+23:36:49 CHECK pass 3: `wifi on`: the next check-in ends it: one `online` in the server's log, offline_since cleared ['offline', 'online']
+23:36:50 CHECK pass 3: the `online` push reached the phone, once 1
+23:36:54 CHECK pass 3: the card gone in the app, the board's missed count back to 0 0
+23:36:54 sample after the check-in that ends the silence {'bl_mem': (243368, 166744, 213684, 66, 67132, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 349, 'bat': 4187, 'vdd': 3340, 'chg': 1, 'die': 34.9}
+23:37:00 CHECK pass 4-5: a feeding told to the board, then the radio off 
+23:37:39 CHECK pass 4-5: the board fed, its report waits in it 39 s
+23:38:16 CHECK pass 4-5: the alarm `noreport` 75 s after the feeding's time, within one watch tick (2 s) +0.9 s from the rule's time, alarm {'open': True, 'reason': 'noreport', 'since': 1796333819}
+23:38:16 CHECK pass 4-5: the check-in is overdue too: offline as well 1796333819
+23:38:16 CHECK pass 4: the `feed_failed` push reached the phone, once 1
+23:38:20 CHECK pass 4: the app shows the problem card {'title': 'Feeder offline — 7C3E8262BA4F', 'text': 'No check-in since 23:36. It may still feed by itself: without the server it gives one serving every 7 hours. The feeding at 23:36 was not given.', 'steps': '1. Check that the Wi-Fi router is on and the feeder is in its range.\n2. Wi-Fi name or pass
+23:38:23 CHECK pass 5: `wifi on`: the late report (ok) arrives and closes the alarm ('ok', {'open': False})
+23:38:31 CHECK pass 5: the card gone in the app {}
+23:38:31 sample after the check-in and the late report (ok) {'bl_mem': (243368, 166744, 213684, 66, 67132, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 354, 'bat': 4184, 'vdd': 3342, 'chg': 1, 'die': 35.4}
+23:38:50 CHECK FAIL 6: a feeding told to the board, then the radio off 
+23:39:42 CHECK pass 6: the board fed, its report waits in it 52 s
+23:40:23 CHECK FAIL 6: the alarm `noreport` 75 s after the feeding's time, within one watch tick (2 s) +17.3 s from the rule's time, alarm {'open': True, 'reason': 'nofood', 'since': 1796333984}
+23:40:23 CHECK FAIL 6: the check-in is overdue too: offline as well 0
+23:40:26 CHECK pass 6: the late report (nofood) keeps the alarm open, its reason now `nofood` {'open': True, 'reason': 'nofood', 'since': 1796333984}
+23:40:26 CHECK FAIL 6: no second alarm for the same feeding in the server's log ['offline', 'failed', 'online']
+23:40:26 sample after the check-in and the late report (nofood) {'bl_mem': (243368, 166744, 213684, 66, 67132, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 371, 'bat': 4183, 'vdd': 3344, 'chg': 1, 'die': 37.1}
+23:40:32 CHECK pass 7: silent, and its last phone removed at the server 
+23:40:36 phone: Dozing: woken
+23:41:27 CHECK pass 7: no `offline` for a board with no user, two watch ticks past the rule's time []
+23:41:29 CHECK pass 7: a user again, the radio on: it checks in, still the main firmware ('main', 0)
+23:41:31 CHECK pass 8: a check-in, then the radio off again 
+23:42:20 CHECK pass 8: silent again: offline at the server 1796334091
+23:42:29 CHECK pass 8: after the restart the same silence is kept, nothing pushed again (1796334091, [])
+23:42:39 BL616 port missing: the VM's USB controller reset (xhci unbind/bind)
+23:43:04 BL616 port missing
+23:43:34 BL616 port missing
+23:44:04 BL616 port missing

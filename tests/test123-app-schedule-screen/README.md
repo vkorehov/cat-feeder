@@ -1,6 +1,6 @@
-# test123: the app's Schedule screen - four times, on/off switches, saved to the server
+# test123: the app's Schedule screen - four times, portions, on/off switches, saved to the server
 
-Status: **planned, not run** (written 2026-11-25). App only: no board needed (the server on the Pi, or a local one
+Status: **pass** 2026-12-02 (run.py, 14/14 checks). App only: no board needed (the server on the Pi, or a local one
 through adb reverse).
 
 DESIGN.md 9.1 and 11 (user, 2026-11-25): one screen with exactly four feeding times a day, default 07:00 / 12:00 /
@@ -27,6 +27,9 @@ App: the Schedule screen (MainActivity `screen schedule <id>`), the time picker,
 3. **Change a time:** set 12:00 -> 12:30 with the picker, Save: the server has 12:30; reopen the screen: 12:30 shown.
 4. **Switch one off:** 17:00 off: the row greys, the time kept; Save: the server has 17:00 with on false. The Feeders
    status text's next feeding skips 17:00.
+4b. **Portion:** every row's Small - Big switch at Big by default; 07:00 set to Small (its label tapped), Save: the server has 07:00
+   `"portion":"small"`, the others big; reopened: Small shown. (The check-in answer's `"portion"` is in the server's
+   Go test TestSchedulePortion.)
 5. **All four off:** allowed; Save; the server answers the board's next check-in with `"feed":-1`; the Feeders status
    says no feeding planned.
 6. **Two equal times refused:** set 22:00 -> 07:00: Save disabled with a short reason under it ("two feedings at the
@@ -38,19 +41,24 @@ App: the Schedule screen (MainActivity `screen schedule <id>`), the time picker,
 9. **Recovers by itself:** the schedule changed on the server by another phone (`PUT` from the runner) while the
    screen is closed: reopening shows the new one; while open: the next refresh shows it (no stale view kept).
 10. **Screenshot check** (skill leakcam-app-ux): the screen at default, with one off, all off, the refused state: rows
-    = time + switch only, the buttons in the same place in all four shots.
+    = time + portion switch + on/off switch only, the buttons in the same place in all four shots.
 
 ## Pass
 
-The four times and switches round-trip to the server exactly (values, on/off, zone), the default appears on a new
+The four times, portions and switches round-trip to the server exactly (values, small/big, on/off, zone), the default appears on a new
 board and on an empty server, invalid input is refused before sending, a failure is named and never shown as saved,
 every step under 15 s.
 
 ## Result
 
-Not run.
+**14/14 checks pass**, 2026-12-02, run.py on the bench phone with a fake board at the Pi's server: the default times
+with "these are the default times" when none are stored; Save keeps the four times with the phone's zone; a picked
+time, a switched-off time (its time kept), all four off (the board's check-in is told no feeding, the Feeders status
+"Next feed: none planned"); two equal times switch Save off with the reason; a change made elsewhere shows on
+reopening; with the server stopped Save says "Not saved" and keeps the times, and succeeds when it is back. The
+server's start again is in the run's `finally`; the fake board is removed there too.
 
-Open (test quality review, 2026-11-25): no run.py yet; restore of the schedule stored for the test device not stated; step 7 stops the server: its start again must be in a finally.
+Open: step 4b (the portion, 2026-12-04) is written but not run yet.
 
 ## Metrics
 
@@ -58,12 +66,12 @@ Open (test quality review, 2026-11-25): no run.py yet; restore of the schedule s
 |---|---|---|---|
 | Boot, reset -> BL616 shell (median / max) | n/a: app only, no board | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: app only, no board | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - |  |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Screen open -> times shown (s) | **MISSING** | - |  |
-| Save -> confirmed (s) | **MISSING** | - |  |
-| Server down -> named failure (s) | **MISSING** | - |  |
-| App memory (PSS) start / end | **MISSING** | - |  |
+| Test run time | 173 s automated (run.py, 2026-12-02), no setup | - |  |
+| Speed against the top | slowest user step 4.1 s = 28 % of the 15 s budget | skill feeder-test-metrics 3 | % of the top |
+| Screen open -> times shown (s) | 3.7 first, 3.8 again | - |  |
+| Save -> confirmed (s) | 4.0 | - |  |
+| Server down -> named failure (s) | 4.1 | - |  |
+| App memory (PSS) start / end | 75915 / 94347 KB | - |  |
 | Current idle / during (min / avg / peak) | n/a: app only, no board | - | USB-C 1 VBUS meter; the motor's from the cell |
 | Voltage under load (min) | n/a: app only, no board | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: app only, no board | - | per feeding for the motor |

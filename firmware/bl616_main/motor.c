@@ -4,7 +4,7 @@
  *   hall                         IO11: `hall: on` (low: the magnet over U2) / `hall: off`
  *   motor move <steps> [rate]    RAW: exactly the steps asked (the tests need that), negative = the other way; full
  *                                steps on both windings (the DRV8833 inputs AIN1 IO0, AIN2 IO1, BIN1 IO10, BIN2 IO15 in
- *                                tools/motor_bench.py's two-phase sequence), ramped 40 -> rate (default 184) -> 40
+ *                                tools/motor_bench.py's two-phase sequence), ramped 40 -> rate (default 320) -> 40
  *                                steps/s at 600 steps/s^2 (a short move is a triangle), VMOT_EN (IO29: the boost and
  *                                nSLEEP) on 5 ms before, off after. `motor: edge on|off +<n>` per Hall edge (n = steps
  *                                from the move's start), then `motor: moved <steps> in <ms> ms, hall on|off`
@@ -563,7 +563,7 @@ static bool hall_gone(void)
 static bool to_rest_edge(int32_t limit)
 {
     struct motor_move m;
-    motor_run(HOME_DIR * limit, MOTOR_RATE, false, hall_gone, false, &m);
+    motor_run(HOME_DIR * limit, HOME_REST_RATE, false, hall_gone, false, &m);
     for (uint32_t i = 0; i < edges && i < EDGES; i++)
         if (!edge_on[i]) {
             position = HOME_DIR * (HOME_EDGE_OFF + (abs(m.done) - (int32_t)edge_n[i]));

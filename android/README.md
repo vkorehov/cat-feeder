@@ -7,10 +7,10 @@ setup app (k230d-hw/LEAKCAM/android) on 2026-11-25, the setup use case unchanged
 [SOFTWARE.md](../SOFTWARE.md). Screen by screen and message by message: [APP.txt](APP.txt).
 
 Package and applicationId `com.feeder.setup`, app name "Feeder". Android 8.0 (API 26) and later; the only library is
-Firebase Cloud Messaging (the server's push). **The push needs the Firebase project's `app/google-services.json`**,
-which does not exist yet (the same gap LEAKCAM had): the google-services plugin is applied only when the file is there,
-so the app builds and runs without it, logs "no Firebase in this build" and gets no push; the debug build's
-`TEST_ALERT` broadcast shows every kind without FCM.
+Firebase Cloud Messaging (the server's push). **The push needs the Firebase project's `app/google-services.json`**
+(Firebase project cat-feeder-ace438, app `com.feeder.setup`; the file is not in git: download it from the Firebase console's
+project settings). The google-services plugin is applied only when the file is there: a build without it runs, logs
+"no Firebase in this build" and gets no push. The debug build's `TEST_ALERT` broadcast shows every kind without FCM.
 
 ## Screens
 
@@ -29,8 +29,10 @@ so the app builds and runs without it, logs "no Firebase in this build" and gets
   alert: full screen over the lock screen, the emergency attention signal (`res/raw/feed_alarm.wav`) on the alarm stream
   repeating until **I see it**, vibration, through silent mode and Do Not Disturb (channel `feed_alarm`, `feed_alarm_dnd`
   once DND access is granted). I see it opens Feeders with that feeder picked and its **alarm panel** on top (what failed
-  and when, from the server's `alarm`): **Feed again**, **All clear**. The permissions (notifications, full screen,
-  DND access) are asked at setup Done; with notifications off the Feeders status says so with a link.
+  and when, from the server's `alarm`): **Feed again**, **All clear**. Every permission is asked at the app's first
+  start, in one request (Bluetooth and notifications together, then the full-screen and DND settings pages, once per
+  install; user 2026-12-04), not only after a setup: a reinstall or a second phone sees its feeders from the server
+  without one. With notifications off the Feeders status says so with a link.
 - **The problem card** (DESIGN.md 9.3, tests/test130-134): on Feeders the picked feeder's problem in the red card:
   stuck (Retry, Dismiss, how to clean), out of food (Feed now; told again at every feeding time), offline (Set up
   again: the setup screen with that board listed), battery low (how to charge), switched off for its battery (how to
@@ -52,7 +54,7 @@ app):
 |---|---|---|
 | service | `4644a000-4645-4544-4552-000000000001` | |
 | SSID | `...0002` | UTF-8, 1-32 bytes |
-| passphrase | `...0003` | 8-63 bytes; not written for an open network |
+| passphrase | `...0003` | 1-63 bytes; not written for an open network |
 | commit | `...0004` | `0x01` check then store, `0x02` store without checking; then the attempt id (LE32) |
 | status | `...0005` | read/notify: state, detail (LE16), attempt id (LE32); `firmware/bl616_common/wifi_check_calc.h` |
 
@@ -78,11 +80,11 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 
 | Route | When |
 |---|---|
-| `GET /v1/phones/{phone}/devices` | the Feeders list, every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`) |
+| `GET /v1/devices` | the Feeders list (every Feeder on the server, the same on every allowed phone), every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`) |
 | `GET /v1/devices/{id}/pin?phone={phone}` | before each pairing (also makes the phone the board's user) |
 | `GET /v1/devices/{id}` | after a link lost post-commit: checked in on the new network = Done |
 | `PUT /v1/devices/{id}/wifi` | Change Wi-Fi (`{"ssid","psk"}`; the answer's `at` = its next check-in) |
-| `DELETE /v1/devices/{id}/phones/{phone}` | Delete, and taking back the user entry of a setup that failed |
+| `DELETE /v1/devices/{id}` | Delete (for every phone), and taking back the user entry of a setup that failed |
 | `GET /v1/devices/{id}/schedule` | the Schedule screen, on opening and every 10 s while unchanged; setup Done (404: none stored) |
 | `POST /v1/devices/{id}/feed-again` | Feed now, and the alarm panel's Feed again (`{"within_s","at"}`) |
 | `GET /v1/devices/{id}/feeds?n=30` | the History screen, on opening and every 10 s |
@@ -102,6 +104,15 @@ reason stall [--es at <unix s>]` (or `--es type offline|online --es since <unix 
 `com.feeder.setup.TEST_ACK` clears every notification of the app and closes the alarm screen (tests/test125, test127,
 as LEAKCAM's test133).
 
+`adb shell am broadcast -a com.feeder.setup.TEST_PLUG -p com.feeder.setup [--es id <12 hex>]` (debug builds) plugs a
+simulated Feeder into the cable (FakeBoard.kt: a new board on its setup firmware whose Wi-Fi check passes; default ID
+02AB12CD34EF); `com.feeder.setup.TEST_UNPLUG` pulls it. At the check's internet step it logs `FeederFake: checkin <ID>
+ssid=<name>` (never the password) for a bench script to make the board's check-in at a mock server, as the real
+check's API step does. `--es fail wrong_password|not_found|no_address|no_internet|no_api` makes its check fail at
+that step with the board's failure state (no check-in); a resend with another password passes. For walking the USB setup without a free board; it never
+talks to a server, so the PIN fetch and the list need one (the Pi, or a local server through
+`adb reverse tcp:8093 tcp:8093` with a build made with `-PfeederServer=http://127.0.0.1:8093`).
+
 ## Building
 
 ```bash
@@ -118,6 +129,27 @@ The APK is signed with the debug key. The SDK needs `platforms;android-35` and `
 ```bash
 ./gradlew assembleDebug assembleDebugAndroidTest -Pandroid.aapt2FromMavenOverride=$HOME/.local/opt/aapt2-x86/aapt2
 ```
+
+## Release, sharing and sign-in (user 2026-12-04)
+
+- **Release build** (`./gradlew assembleRelease`): signed with `.secrets/android-release.jks` (password in
+  `.secrets/android-release.pass`, read by app/build.gradle.kts, never on a command line; **keep a copy of `.secrets`:
+  without that key no update installs over the app**), R8-shrunk, talks only TLS to
+  `https://chaplin-feeder.duckdns.org` (src/release/res/xml/network_security_config.xml: no plain HTTP), the
+  bench's hooks out (the TEST_ALERT receiver is in src/debug/AndroidManifest.xml; TEST_PLUG and the fast timing act
+  only in debug builds). Debug builds keep the bench's LAN server.
+- **Sharing:** not in Google Play: Google's free limited-distribution developer account (up to 20 devices) and the
+  APK from our server. `android/publish.sh` (raise `versionCode` / `versionName` first) builds, verifies the
+  signature, refuses a version not above the published one and puts `feeder.apk` + `app.json` on the Pi
+  (server/app.go). A phone opens `https://chaplin-feeder.duckdns.org/app`, taps Download, allows the browser to
+  install apps once, taps Install. The app asks `/v1/app` when it comes to the front (at most every 6 h) and offers
+  a newer version once (Update.kt).
+- **Phone key (no Google sign-in; user 2026-12-04):** the server's app side lets in only phones on its list
+  (server/auth.go, `~/feeder-server/allowed_phones.txt` on the Pi). The app makes its own key once in the Android
+  Keystore (PhoneKey in Auth.kt; the private key never leaves it) and shows it as the TLS client certificate on
+  every https request (Api.open). Refused (401 / 403): "This phone is not allowed yet" with the phone's code
+  (`7F3A-91C2-0B4D-E615`) and "Send the code" (the phone's share sheet) for the owner, who adds the line on the Pi.
+  A reinstall makes a new key, a new code.
 
 ## Test driver
 

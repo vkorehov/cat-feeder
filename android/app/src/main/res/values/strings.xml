@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Feeder</string>
+    <string name="update_title">Feeder %1$s is available</string>
+    <string name="update_text">Download it and tap Install: your Feeders and settings stay.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="not_allowed_title">This phone is not allowed yet</string>
+    <string name="not_allowed_text">The Feeder server does not know this phone. Send its code to the Feeder\'s owner to add it:\n\n%1$s</string>
+    <string name="not_allowed_send">Send the code</string>
+    <string name="not_allowed_message">Please allow my phone on the Feeder server: %1$s</string>
     <string name="intro">Connect your Feeder to Wi-Fi: plug it into the phone or bring it near.</string>
 
     <!-- the four steps, shown as a list; the current one is highlighted -->
@@ -27,15 +35,14 @@
     <string name="wifi_pending">Takes \"%2$s\" at the next check-in (%3$s). If it cannot join it, it keeps its old network.</string>
     <string name="setup_change">Change Wi-Fi</string>
     <string name="delete">Delete</string>
-    <string name="delete_ask">Remove %1$s from this phone? With no phone left it goes back to setup mode.</string>
+    <string name="delete_ask">Remove %1$s for everyone? It leaves every phone\'s list and goes back to setup mode.</string>
     <string name="help_change">Enter the new Wi-Fi for %1$s. It switches at its next check-in (%2$s); if it cannot join the new network, it keeps its old one.</string>
     <string name="hidden_password">••••••••</string>
     <string name="err_password_retype">The Feeder keeps its password hidden (••••••••): type it to save this network again.</string>
     <string name="mine_never">Last check-in: none yet</string>
     <string name="mine_checkin">Last check-in: %1$s</string>
     <string name="mine_unknown">Status unknown: the Feeder server was not reached.</string>
-    <string name="checkin_at">about %1$s</string>
-    <string name="checkin_now">any moment now</string>
+    <string name="checkin_at">at %1$s</string>
     <string name="checkin_unknown">not known yet</string>
     <string name="icon_wifi">present at the server over Wi-Fi</string>
     <string name="icon_bluetooth">in Bluetooth range</string>
@@ -56,6 +63,9 @@
     <string name="pending_wifi_sent">Change Wi-Fi to \"%1$s\" (sent, its answer comes next)</string>
     <string name="busy_sending">Sending…</string>
     <string name="looking">Looking for Feeders nearby…</string>
+    <string name="usb_reading">Feeder on the cable: reading it…</string>
+    <string name="help_usb_reading">Keep the cable in: this takes a few seconds.</string>
+    <string name="err_usb_silent">The Feeder on the cable does not answer. Unplug it, wait 5 seconds and plug it in again.</string>
 
     <!-- what to do now, in the status block -->
     <string name="help_plug">Plug the Feeder into the phone, or bring it near (on battery it can take up to 5 minutes).</string>
@@ -70,8 +80,6 @@
     <string name="help_check_internet">Connected to the router. Checking that the internet can be reached…</string>
     <string name="help_done">Done. %1$s joined \"%2$s\" and stored it. Another one? Plug it in or bring it near.</string>
     <string name="help_done_unchecked">Saved without checking. %1$s stored \"%2$s\" and tries it at its next check-in.</string>
-    <string name="done_note">Done. Joined \"%2$s\".</string>
-    <string name="done_unchecked_note">Saved without checking. Stored \"%2$s\"; tried at the next check-in.</string>
 
     <!-- problems -->
     <string name="err_no_bluetooth">This phone has no Bluetooth, which the setup needs.</string>
@@ -81,7 +89,7 @@
     <string name="err_scan">Scanning failed (error %1$d). Turn Bluetooth off and on: the app looks again by itself.</string>
     <string name="err_pick">Pick your board in the list first.</string>
     <string name="err_ssid">The Wi-Fi name must be 1 to 32 characters long.</string>
-    <string name="err_password">The Wi-Fi password must be 8 to 63 characters long, or empty for an open network.</string>
+    <string name="err_password">The Wi-Fi password can be at most 63 characters long (empty for an open network).</string>
     <string name="err_timeout">The Feeder did not answer. Keep it near and try again.</string>
     <string name="err_disconnected">The Feeder disconnected (status %1$d). Keep it nearby, then try again.</string>
     <string name="err_pairing_refused">Pairing did not go through. Try again (the phone needs internet for the pairing code).</string>
@@ -127,8 +135,11 @@
     <string name="schedule_save">Save</string>
     <string name="schedule_row_desc">feeding %1$d</string>
     <string name="schedule_loading">Loading the schedule…</string>
-    <string name="schedule_default">No schedule stored yet: these are the default times. Tap a time to change it, use the switch to turn it off, then Save.</string>
-    <string name="schedule_help">Tap a time to change it, use the switch to turn it off, then Save.</string>
+    <string name="schedule_default">No schedule stored yet: these are the default times. Tap a time to change it, pick Small or Big for the portion, use the switch to turn it off, then Save.</string>
+    <string name="schedule_help">Tap a time to change it, pick Small or Big for the portion, use the switch to turn it off, then Save.</string>
+    <string name="portion_small">Small</string>
+    <string name="portion_big">Big</string>
+    <string name="schedule_portion_desc">portion %1$d</string>
     <string name="schedule_next">Next feeding %1$s.</string>
     <string name="schedule_none">No feeding planned: all four are off.</string>
     <string name="schedule_twice">Two feedings at the same time (%1$s): change one of them to save.</string>

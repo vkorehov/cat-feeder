@@ -22,3 +22,4 @@ __pycache__/
 firmware/*/build/
 # Go build output
 server/feeder-server
+android/app/google-services.json

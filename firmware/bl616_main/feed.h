@@ -21,9 +21,13 @@ struct feed_result {
 /* one serving; "ok" or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
 const char *feed_once(struct feed_result *r);
-/* a feeding as the server orders it: feed_once(), or on the simulated chamber while `feed mode sim` is kept (test
- * only, feed.c) */
-const char *feed_run(struct feed_result *r);
+/* at the start, after easyflash: the simulated mode stored by older images removed (feed.c) */
+void feed_start(void);
+/* the serving's size, the server's answer "portion" (user 2026-12-04): the fill stops at the 40 % beam or the 60 % */
+enum { FEED_SMALL = 1, FEED_BIG = 2 };
+/* a feeding as the server orders it, of that portion: feed_once(), or on the simulated chamber after `feed mode sim`
+ * until a reset (test only, feed.c) */
+const char *feed_run(struct feed_result *r, int portion);
 /* a feeding running: no HBN sleep */
 bool feed_busy(void);
 

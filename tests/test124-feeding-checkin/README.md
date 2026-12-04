@@ -1,7 +1,8 @@
 # test124: feeding driven by the server - an OK feeding and a failed one, the phone's alarm (whole product flow)
 
-Status: **planned, not run** (written 2026-11-25). The server's part is covered by its Go tests (server/,
-`go test -run TestFeed`); this test runs the whole loop: server -> board -> motor -> server -> phone.
+Status: **pass, steps 1-5** (2026-12-03 22:25, 9/9 checks, 612 s; run.py simulates the hopper with `feed mode sim`,
+no hand step). Steps 6-7 are not in run.py yet. The server's part is also covered by its Go tests (server/,
+`go test -run TestFeed`).
 
 DESIGN.md 11 (user, 2026-11-25): the server drives the feeding through the check-in answer (`"feed"`, `"servings"`);
 **every feeding ends with `POST /v1/devices/{id}/feed`, OK or failed**, whose answer sets the next feeding and
@@ -22,28 +23,22 @@ App: push token, the alert screen and sound, Feed again, All clear (brought back
 
 ## Steps
 
-1. **The plan reaches the board:** `PUT /v1/devices/<id>/schedule` with a feeding 40 s ahead, 1 serving. The next
-   check-in's answer carries `"feed"` <= 40 and `"servings":1`; the board's console logs the planned time.
-2. **OK feeding:** at the planned time (+- 2 s) the board feeds one serving: home -> upper open (fill) -> home -> lower
-   open (drop) -> home, every move ramped, at 184 steps/s. Then at once `POST .../feed` with `result=ok`,
-   `servings=1`, the step counts and the fill level. Pass: the server keeps it (`GET /v1/devices/<id>` last feed ok),
-   its answer carries the next feeding from the schedule, **no push** reaches the phone, the next check-in comes at the
-   normal 20 s.
-3. **Failed feeding (stall):** a wooden stick through the lower disc's opening (TODO.txt SAFETY: never a finger), a
-   feeding 30 s ahead. The stall detection stops the motor (Hall home not reached at the expected count), backs off
-   ramped, retries its few times, gives up, motor off, the red LED shows the fault. Then `POST .../feed` with
-   `result=stall`. Pass:
-   - the server keeps it and opens the alarm (`GET /v1/devices/<id>`: alarm open, reason stall, since);
-   - the phone: the full-screen alert over the lock screen within 10 s of the report, the alarm sound repeating, also
-     with the phone silent / Do Not Disturb (the app's driver reads the alert screen; the sound by the media volume
-     state);
-   - the board's next check-ins come every 15 s (`checkin` 15 in the answer).
-4. **Feed again from the phone:** remove the stick; on the alert "I see it" (stops the sound), then **Feed again**. The
-   next check-in's answer carries `"feed":0`, the board feeds at once, reports `ok`; the alarm closes on the server,
-   the check-ins go back to 20 s, the app's alert is gone.
-5. **Out of granules:** hopper empty, a feeding 30 s ahead. The fill level reads empty before the move: no move (or
-   the move, then `nofood`: whichever the feeding firmware decides; record it), `result=empty`, the red LED blinking,
-   the alarm on the phone as step 3. **All clear** in the app closes it; the red LED keeps blinking until food is seen.
+run.py (steps 1-5, hands-free): the hopper and the chamber are simulated by the firmware (`feed mode sim <fill> [<after>]`:
+the fill level before and after the move), the motor really turns at `MOTOR_RATE` (320 steps/s). Check-in interval 20 s
+for the run; the schedule, the interval, the alarm and the phone's notifications are put back at the end.
+
+1. **The plan reaches the board:** one of the schedule's times moved to the minute after next (`PUT
+   /v1/devices/<id>/schedule`), `presence now`; the board's `presence` names the feeding within 5 s of the planned time.
+2. **OK feeding** (`feed mode sim 50`): fed at the planned time, `POST .../feed` with `result=ok`, one serving, the
+   report's end at most 75 s after the planned time; no alarm, the next feeding from the schedule.
+3. **Failed feeding** (`feed mode sim 50 0`: nothing leaves the chamber): reported `nofood`, the alarm open with that
+   reason at the server (a real push goes to the bench phone); the check-ins come every 15 s while it is open.
+4. **Feed again** (`POST .../feed-again`, the app's button is test130's): fed at the next check-in, `ok`, the alarm
+   closed, the order off the list; the check-ins back at 20 s.
+5. **Out of granules** (`feed mode sim 0`): reported `empty`, 0 servings, the alarm `empty`.
+
+Not in run.py yet:
+
 6. **Server unreachable at the feeding time:** the server stopped (`ssh pi@192.168.1.159 sudo systemctl stop
    feeder-server`) 10 s before a planned feeding: the board feeds at the time it was told, keeps the result in flash,
    tries its check-ins; the server started again: the record arrives (`at` = the feeding's time, not the arrival's),
@@ -59,9 +54,13 @@ and causes no extra one.
 
 ## Result
 
-Not run.
+Pass 2026-12-03, steps 1-5: the plan reached the board, the OK feeding's report ended 28 s after the planned minute,
+`nofood` opened the alarm and the check-ins came every 17 s, Feed again fed at the next check-in and closed it, an
+empty hopper was reported `empty` with 0 servings.
 
-Open (test quality review, 2026-11-25): no run.py yet; no restore step (the schedule, the 20 s interval, an open alarm left on the server); step 3's stick is a hand step with no prompt or bound; the 15 s check-ins while an alarm is open have no bound on their count.
+Open: steps 6-7 (the server stopped at the feeding time, the resend) are not in run.py. The phone's side of the alarm
+(push, full screen, sound) is not read here: test125 and test130. The run sends real pushes to the bench phone
+(`nofood`, `empty`): it takes their notifications away at its end (they showed up in test125's first case before).
 
 ## Metrics
 
@@ -70,12 +69,12 @@ Open (test quality review, 2026-11-25): no run.py yet; no restore step (the sche
 | Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 6.90 / 6.90 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.43 s, shell +3.09 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
 | Test run time | 588 s automated (run.py, 2026-11-27), no setup | - |  |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Feeding start error vs the planned time (s) | **MISSING** | - |  |
-| One serving's motor time (s) | **MISSING** | - |  |
-| Report -> push on the phone (s) | **MISSING** | - |  |
-| Feed again -> feeding started (s) | **MISSING** | - |  |
-| Offline record delivered after the server's restart (s) | **MISSING** | - |  |
+| Speed against the top | 320 steps/s (`MOTOR_RATE`) = 100 % of the chosen speed | skill feeder-test-metrics 3 | % of the top |
+| Feeding start error vs the planned time (s) | n/a: the report carries the feeding's end time only (row Planned feeding: end - planned) | - |  |
+| One serving's motor time (s) | n/a: the motor's own lines are not read by this run (the report has steps, no time) | - |  |
+| Report -> push on the phone (s) | n/a: this run does not read the phone (test125 times the alarm screen) | - |  |
+| Feed again -> feeding started (s) | POST feed-again -> the ok report at the server within 42 s (the wait for the check-in + the feeding itself; from the log of 2026-12-03, run.py records it from the next run) | - |  |
+| Offline record delivered after the server's restart (s) | n/a: steps 6-7 (server stopped at the feeding time, resend) are not in run.py yet | - |  |
 | Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB-C 1 VBUS meter; the motor's from the cell |
 | Voltage under load (min) | VBAT min 4196 mV (`bat`), VDD min 3344 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |

@@ -1,6 +1,7 @@
 # test109: the battery level on every channel and the app's icon (high level: firmware + server + app)
 
-Status: **planned, not run** (written 2026-11-25; from LEAKCAM test131, where the K230 measured; here the BL616's
+Status: **app part pass** 2026-12-02 (run.py, 10/10 checks); the board part (steps with the real board,
+the meter and the relay box) not run (written 2026-11-25; from LEAKCAM test131, where the K230 measured; here the BL616's
 BAT_SENSE reading, tests/test007).
 
 DESIGN.md 7 (from LEAKCAM 5.3.9): the board reports its level on every channel - the check-in (`bat=<mV>&chg=<0|1>`;
@@ -44,9 +45,15 @@ fill, colour and text right on battery, on USB, low and unknown.
 
 ## Result
 
-Not run.
+App part (`run.py`, a fake board at the Pi's server, the bench phone): **10/10 checks pass**, 2026-12-02: no percent
+before a reading; the percent by the app's curve at 4180 / 3950 / 3700 / 3450 / 3200 mV with the battery icon; on USB
+power the plug in place of the battery icon; no row redraw over three identical check-ins (found and fixed that day:
+the rows were rebuilt each time the minute of "Last check-in" changed, HISTORY.md).
 
-Open (test quality review, 2026-11-25): no run.py yet; steps 3 and 4 switch the phone's Wi-Fi / Bluetooth off and delete the board from the app with no restore step; step 5's bench supply in place of the cell is a hand step; step 7's "not redrawn" needs the app's redraw count in its log.
+The board part (the real board's reading on each channel against a meter, plug / unplug through the relay box) is not
+run.
+
+Open (test quality review, 2026-11-25): no run.py for the board part; steps 3 and 4 switch the phone's Wi-Fi / Bluetooth off and delete the board from the app with no restore step; step 5's bench supply in place of the cell is a hand step; step 7's "not redrawn" needs the app's redraw count in its log.
 
 ## Metrics
 
@@ -55,11 +62,11 @@ Open (test quality review, 2026-11-25): no run.py yet; steps 3 and 4 switch the 
 | Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.82 / 7.82 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.34 s, shell +4.11 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
 | Test run time | 79 s automated (run.py, 2026-11-27), no setup | - |  |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Server / BLE / cable reading vs meter (mV) | **MISSING** | - |  |
-| Plug -> `chg=1` at the server (s) | **MISSING** | - |  |
-| Unplug -> `chg=0` at the server (s) | **MISSING** | - |  |
-| App memory (PSS) start / end | **MISSING** | - |  |
+| Speed against the top | n/a: no speed in this test (the row follows the check-in at the app's next refresh, timed in HISTORY.md) | skill feeder-test-metrics 3 | % of the top |
+| Server / BLE / cable reading vs meter (mV) | n/a: the board part, a hand run with a meter; run.py is the app part with a fake board | - |  |
+| Plug -> `chg=1` at the server (s) | n/a: the board part (relay box), not in run.py | - |  |
+| Unplug -> `chg=0` at the server (s) | n/a: the board part (relay box), not in run.py | - |  |
+| App memory (PSS) start / end | n/a: not read by run.py | - |  |
 | Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB-C 1 VBUS meter; the motor's from the cell |
 | Voltage under load (min) | VBAT min 4119 mV (`bat`), VDD min 3342 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-27) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |

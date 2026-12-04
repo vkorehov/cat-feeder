@@ -1,0 +1,13 @@
+22:15:44 test124-feeding-checkin: 6 metric rows MISSING: Speed against the top, Feeding start error vs the planned time (s), One serving's motor time (s), Report -> push on the phone (s), Feed again -> feeding started (s), Offline record delivered after the server's restart (s)
+22:15:53 CHECK pass 1: the planned feeding reaches the board (`presence`: next feeding in N s) in 127 s; planned in 127 s
+22:18:28 CHECK pass 2: fed at the planned time and reported ok, one serving report's end time +28 s after the planned one, home_err 38, bat_min 4138
+22:18:28 CHECK pass 2: no alarm, the next feeding from the schedule ({'open': False}, 1796415480)
+22:20:43 CHECK pass 3: the failed feeding reported, the alarm open with its reason ('nofood', {'open': True, 'reason': 'nofood', 'since': 1796329243})
+22:21:34 CHECK pass 3: the check-ins come faster while the alarm is open (the server's 15 s) [17]
+22:22:16 CHECK pass 4: Feed again: fed at the next check-in, ok, the alarm closed, the order off the list ('ok', {'open': False}, [])
+22:23:05 CHECK pass 4: the check-ins back at 20 s [21]
+22:25:49 phone: Dozing: woken
+22:25:55 CHECK pass 5: an empty hopper: reported `empty`, 0 servings, the alarm `empty` (('empty', 0), {'open': True, 'reason': 'empty', 'since': 1796329555})
+22:25:55 CHECK pass no crash record crash: no record
+22:25:56 sample end {'bl_mem': (242584, 164692, 211476, 70, 67888, 14, 0), 'lwip': (60, 4692, 17916, 0, 0, 2, 0), 'tdie': 358, 'bat': 4172, 'vdd': 3330, 'chg': 1, 'die': 35.8}
+22:25:56 test124-feeding-checkin: PASS; filled 0: -; still MISSING 6: Speed against the top, Feeding start error vs the planned time (s), One serving's motor time (s), Report -> push on the phone (s), Feed again -> feeding started (s), Offline record delivered after the server's restart (s); run in HISTORY.md - README Status/Result by hand

@@ -74,8 +74,8 @@ func putWifi(w http.ResponseWriter, r *http.Request) {
 		PSK  string `json:"psk"`
 	}
 	if !idRe.MatchString(id) || json.NewDecoder(http.MaxBytesReader(w, r.Body, 512)).Decode(&b) != nil ||
-		len(b.SSID) < 1 || len(b.SSID) > 32 || len(b.PSK) > 63 || (len(b.PSK) > 0 && len(b.PSK) < 8) {
-		http.Error(w, "body {\"ssid\": 1-32 bytes, \"psk\": none or 8-63 bytes}", http.StatusBadRequest)
+		len(b.SSID) < 1 || len(b.SSID) > 32 || len(b.PSK) > 63 {
+		http.Error(w, "body {\"ssid\": 1-32 bytes, \"psk\": none or up to 63 bytes}", http.StatusBadRequest)
 		return
 	}
 	mu.Lock()

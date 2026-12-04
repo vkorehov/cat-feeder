@@ -61,7 +61,7 @@ def register(dev):
 
 
 def unregister(dev):
-    http("DELETE", f"/v1/devices/{dev}/phones/{PHONE}")
+    http("DELETE", f"/v1/devices/{dev}")
 
 
 def device(dev):
@@ -156,8 +156,8 @@ adb("shell", "settings", "put", "global", "feeder_phone_id", PHONE)
 log(f"phone {PHONE}, fake board {FAKE}, real board {REAL}")
 if REAL:
     unregister(REAL)            # a killed run's leftover
-for d in http("GET", f"/v1/phones/{PHONE}/devices")[1] or []:   # any board a killed run or a demo left under this id
-    if isinstance(d, dict):
+for d in http("GET", "/v1/devices")[1] or []:   # any test board a killed run left (the bench server's list only)
+    if isinstance(d, dict) and d.get("id", "").startswith("02") and d["id"] != REAL:
         unregister(d["id"])
 try:
     # 1. no boards -> Setup at once

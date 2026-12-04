@@ -227,8 +227,8 @@ def to_firmware(want, cmd=None, secs=60):
 
 
 def hold_setup(dev, secs=90):
-    """the setup firmware, held there: this phone removed as the board's user first (only the bench phone uses it),
-    so the setup firmware's own check-ins get 410 and it stays (with a user and a network stored it checks in at its
+    """the setup firmware, held there: the board off the server's list first (the bench server, only the bench phone
+    on it), so the setup firmware's own check-ins get 410 and it stays (with a user and a network stored it checks in at its
     start and goes straight back to the main firmware); the main firmware is sent by `switch_to_setup unused`, or
     by its next check-in's 410. Seconds, None if not in secs"""
     unregister(dev)
@@ -494,8 +494,8 @@ def phone_id():
 
 
 def phone_boards():
-    """the boards the server lists for this phone (GET /v1/phones/<phone>/devices): the app's list"""
-    with urllib.request.urlopen(f"{SERVER}/v1/phones/{phone_id()}/devices", timeout=5) as f:
+    """the boards the server lists (GET /v1/devices: every phone sees them all, user 2026-12-04): the app's list"""
+    with urllib.request.urlopen(f"{SERVER}/v1/devices", timeout=5) as f:
         return [d["id"] for d in json.loads(f.read())]
 
 
@@ -508,8 +508,9 @@ def register(dev):
 
 
 def unregister(dev):
-    """this phone no longer a user of dev (the app's delete); True when the server confirmed"""
-    req = urllib.request.Request(f"{SERVER}/v1/devices/{dev}/phones/{phone_id()}", method="DELETE")
+    """dev off the server's list for every phone (the app's delete, DELETE /v1/devices/<id>): its check-ins get 410;
+    True when the server confirmed (404: not on the list)"""
+    req = urllib.request.Request(f"{SERVER}/v1/devices/{dev}", method="DELETE")
     try:
         with urllib.request.urlopen(req, timeout=5) as f:
             return f.status == 200
@@ -518,7 +519,10 @@ def unregister(dev):
 
 
 def only_boards(*devs):
-    """the app's list (the server's, for this phone) holds just these: the run's starting state"""
+    """the app's list (the server's, every phone's) holds just these: the run's starting state. It deletes every other
+    board on SERVER, so it runs only against the bench's own server: never the family's public one"""
+    if not SERVER.startswith("http://"):
+        raise RuntimeError(f"only_boards would delete every feeder on {SERVER}: bench tests need the bench server")
     for d in phone_boards():
         if d not in devs:
             unregister(d)

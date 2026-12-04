@@ -1,6 +1,6 @@
 # test125: the app's failed-feeding alarm, emergency style (from LEAKCAM test133, the leak alert)
 
-Status: **planned, not run** (written 2026-11-25). App only: no board (the trigger is the debug build's broadcast,
+Status: **pass** 2026-12-03 (run.py, 37/37 checks, 104 s). App only: no board (the trigger is the debug build's broadcast,
 then the server's push).
 
 DESIGN.md 11 (user, 2026-11-25: "failed feeding produces alarm on phone, same as with leaks"): a failed feeding
@@ -47,9 +47,11 @@ gone after it; Feed again and All clear reach the server; one alert per failure.
 
 ## Result
 
-Not run.
+Pass 2026-12-03 (37 of 37 checks): every reason shows the full-screen alarm from a dark screen in 4.4-5.2 s, names the
+feeder and the reason, and nothing is left after the acknowledgement.
 
-Open (test quality review, 2026-11-25): no run.py yet; the steps have the 15 s bound (good); after each alarm the runner must leave no notification (phone_clean) and the server's alarm closed.
+The run takes the app's notifications away at its start (`ui.ack_all()`): test124's real `empty` push, left on the
+phone, was read as this test's alarm once (HISTORY 2026-12-03).
 
 ## Metrics
 
@@ -58,11 +60,11 @@ Open (test quality review, 2026-11-25): no run.py yet; the steps have the 15 s b
 | Boot, reset -> BL616 shell (median / max) | n/a: app only, no board | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: app only, no board | floor image | what this test's part adds to the boot |
 | Test run time | 99 s automated (run.py, 2026-11-27), no setup | - |  |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Trigger -> full screen (s) | **MISSING** | - |  |
-| Server report -> full screen (s) | **MISSING** | - |  |
-| Feed again -> server has it (s) | **MISSING** | - |  |
-| App memory (PSS) start / end | **MISSING** | - |  |
+| Speed against the top | slowest user step 5.0 s = 34 % of the 15 s budget | skill feeder-test-metrics 3 | % of the top |
+| Trigger -> full screen (s) | 4.5 to 5.0 over 8 reasons | - |  |
+| Server report -> full screen (s) | n/a: the alarm is raised by the bench's broadcast here; the server's push is tests/test127's | - |  |
+| Feed again -> server has it (s) | n/a: not a step of run.py (tests/test130 presses Retry) | - |  |
+| App memory (PSS) start / end | n/a: not read by run.py | - |  |
 | Current idle / during (min / avg / peak) | n/a: app only, no board | - | USB-C 1 VBUS meter; the motor's from the cell |
 | Voltage under load (min) | n/a: app only, no board | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | n/a: app only, no board | - | per feeding for the motor |

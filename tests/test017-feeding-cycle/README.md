@@ -9,7 +9,7 @@ on during the opening and during the emptying"; the vibration motor was dropped 
 alone shakes the granules enough, so the firmware has none):
 
 1. home (the last approach seals the upper valve);
-2. fill: upper disc opening while the beams are read, stop when `FILL_STOP_BEAM` (default 40 %) is
+2. fill: upper disc opening while the beams are read, stop when the portion's beam (small 40 %, big 60 %: the default since 2026-12-04) is
    blocked; fully open and not reached in `FILL_TIMEOUT_MS` -> `empty`;
 3. close: home, `fill_before` read;
 4. empty: lower disc open all the way, until all four beams are open + `EMPTY_MARGIN_MS`;
@@ -43,7 +43,7 @@ Main firmware: `feed` (the cycle, DESIGN.md 11), `level` (test011), `motor` / `h
    current back to the floor (test020). The discs stay where the moves left them while unpowered (the next home is
    found within the test015 spread).
 2. **The serving size:** 10 cycles, each serving weighed: mean and spread (g); `fill_before` (the beams after the
-   close) per cycle: how full the chamber ended up for `FILL_STOP_BEAM` 40 %. Repeat with the stop beam at 20 % and
+   close) per cycle: how full the chamber ended up for each portion (`feed small`: 40 %, `feed`: 60 %). Repeat with the stop beam at 20 % and
    60 %: **pick the beam that gives a chamber about half full after the close** (the granules still falling while it
    closes) and the steadiest weight. Record the opening steps at which the beam blocked.
 3. **Emptying is complete:** each cycle's `fill_after` all beams open; the video: nothing left falling after the

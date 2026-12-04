@@ -235,8 +235,8 @@ func TestOnlineByToldInterval(t *testing.T) {
 // saved, or failed -> the 5-min wake mode (only ever sooner than the board's own interval)
 func TestWifiChange(t *testing.T) {
 	s := testServer(t)
-	if r := do(t, http.MethodPut, s.URL+"/v1/devices/"+TestID+"/wifi", `{"ssid":"new","psk":"short"}`); r.StatusCode != http.StatusBadRequest {
-		t.Errorf("a 5-byte passphrase: %d, want 400", r.StatusCode)
+	if r := do(t, http.MethodPut, s.URL+"/v1/devices/"+TestID+"/wifi", `{"ssid":"new","psk":"'+strings.Repeat("k", 64)+'"}`); r.StatusCode != http.StatusBadRequest {
+		t.Errorf("a 64-byte passphrase: %d, want 400", r.StatusCode) // any shorter one goes (user 2026-12-04)
 	}
 	do(t, http.MethodPut, s.URL+"/v1/devices/"+TestID+"/wifi", `{"ssid":"new","psk":"secret123"}`)
 	if d := getDevice(t, s); d.WifiChange != "pending" || len(d.Pending) != 1 || d.Pending[0].State != "waiting" {
@@ -276,8 +276,9 @@ func TestWifiChange(t *testing.T) {
 	}
 }
 
-// the PIN as the firmware derives it; the phone it is issued to becomes a user and lists the board; its delete leaves
-// no user: 410 at the next check-in, no next check-in time; the users survive a restart
+// the PIN as the firmware derives it; the phone it is issued to becomes a user; every phone lists the board (one that
+// never set it up too); Delete takes it off for everyone: 410 at the next check-in, no next check-in time, no phone
+// lists it; the users survive a restart
 func TestPhonesPinAnd410(t *testing.T) {
 	s := testServer(t)
 	r, err := http.Get(s.URL + "/v1/devices/" + TestID + "/pin?phone=" + TestPhone)
@@ -297,25 +298,31 @@ func TestPhonesPinAnd410(t *testing.T) {
 		t.Errorf("a bad phone ID: %s", r.Status)
 	}
 	checkIn(t, s, setupForm)
-	r, err = http.Get(s.URL + "/v1/phones/" + TestPhone + "/devices")
-	if err != nil {
-		t.Fatal(err)
+	listed := func() []Device {
+		r, err := http.Get(s.URL + "/v1/devices")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var list []Device
+		json.NewDecoder(r.Body).Decode(&list)
+		r.Body.Close()
+		return list
 	}
-	var list []Device
-	json.NewDecoder(r.Body).Decode(&list)
-	r.Body.Close()
-	if len(list) != 1 || list[0].ID != TestID || list[0].Phones != 1 || !list[0].Online {
-		t.Fatalf("the phone's boards: %+v", list)
+	if list := listed(); len(list) != 1 || list[0].ID != TestID || list[0].Phones != 1 || !list[0].Online {
+		t.Fatalf("the boards: %+v", list)
 	}
 	mu.Lock()
 	phones = map[string][]string{} // a restart: read back from the file
 	mu.Unlock()
 	loadPhones()
-	if r := do(t, http.MethodDelete, s.URL+"/v1/devices/"+TestID+"/phones/"+TestPhone, ""); r.StatusCode != http.StatusOK {
+	if r := do(t, http.MethodDelete, s.URL+"/v1/devices/"+TestID, ""); r.StatusCode != http.StatusOK {
 		t.Fatalf("delete: %s", r.Status)
 	}
-	if r := do(t, http.MethodDelete, s.URL+"/v1/devices/"+TestID+"/phones/"+TestPhone, ""); r.StatusCode != http.StatusNotFound {
+	if r := do(t, http.MethodDelete, s.URL+"/v1/devices/"+TestID, ""); r.StatusCode != http.StatusNotFound {
 		t.Errorf("delete twice: %s", r.Status)
+	}
+	if list := listed(); len(list) != 0 {
+		t.Errorf("deleted, still listed: %+v", list)
 	}
 	if _, r := checkIn(t, s, setupForm); r.StatusCode != http.StatusGone {
 		t.Errorf("no user left: %s, want 410", r.Status)

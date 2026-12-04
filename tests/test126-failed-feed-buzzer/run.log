@@ -1,0 +1,49 @@
+00:42:23 test126-failed-feed-buzzer: 0 metric rows MISSING: none
+00:42:32 home (short): at 373 steps (the rest position)
+00:42:32 CHECK pass the motor homed before the test (`motor home`) 
+00:42:35 CHECK pass part A: the check-in interval 600 s (no answer closes the board's own alarm meanwhile) check-in every 600 s
+00:42:35 sample start {'bl_mem': (243388, 167692, 213712, 65, 67124, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 322, 'bat': 4179, 'vdd': 3338, 'chg': 1, 'die': 32.2}
+00:42:35 CHECK pass 9: no alarm at the start: `beep` closed, the LED off ({'open': None, 'next': 0, 'period': 300, 'override': False}, ('off', 'auto', 'none'))
+00:42:37 CHECK pass 9: check-in 1 of a healthy board ends 1.6 s
+00:42:37 sample after healthy check-in 1 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4179, 'vdd': 3336, 'chg': 1, 'die': 33.1}
+00:42:38 CHECK pass 9: check-in 2 of a healthy board ends 1.4 s
+00:42:39 sample after healthy check-in 2 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 325, 'bat': 4180, 'vdd': 3338, 'chg': 1, 'die': 32.5}
+00:42:39 CHECK pass 9: no beep for a healthy board []
+00:42:39 CHECK pass the beep period shortened to 5 s (RAM only) {'open': None, 'next': 0, 'period': 5, 'override': True}
+00:43:31 beep: bouffalolab />buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:43:31 CHECK pass 8: an `empty` feeding beeps at once: 1 x 800 ms (out of granules) result empty, the beep +0.00 s from the result line
+00:43:31 CHECK pass 8a: the LED slow (200 / 1800 ms), by the alarm ('slow', 'auto', 'out of granules')
+00:43:31 CHECK pass 8: `beep` open for out of granules {'open': 'out of granules', 'next': 0, 'period': 5, 'override': True}
+00:43:37 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:43:43 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:43:43 CHECK pass 8: it beeps again every period (5 s + the 0.8 s beep) [5.8, 5.8]
+00:43:49 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:43:54 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:00 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:06 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:12 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:18 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:24 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:29 beep: buzz: 1 x 800 ms at 4000 Hz (out of granules)
+00:44:34 beep: bouffalolab />buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:44:34 CHECK pass 8a: a failed feeding on top beeps at once: 3 x 200 ms (a failed feeding) result nofood, the beep +0.00 s from the result line
+00:44:34 CHECK pass 8a: the LED fast (100 / 150 ms): the failure wins over empty (('fast', 'auto', 'a failed feeding'), {'open': 'a failed feeding', 'next': 0, 'period': 5, 'override': True})
+00:44:35 sample before the beep periods {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 362, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 36.2}
+00:44:40 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:44:40 sample beep 1 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 362, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 36.2}
+00:44:46 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:44:46 sample beep 2 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 365, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 36.5}
+00:44:52 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:44:52 sample beep 3 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 365, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 36.5}
+00:44:58 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:44:58 sample beep 4 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 352, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 35.2}
+00:45:04 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:45:04 sample beep 5 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 363, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 36.3}
+00:45:10 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:45:10 sample beep 6 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 359, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 35.9}
+00:45:16 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:45:16 sample beep 7 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 355, 'bat': 4179, 'vdd': 3340, 'chg': 1, 'die': 35.5}
+00:45:22 beep: buzz: 3 x 200 ms at 4000 Hz (a failed feeding)
+00:45:22 sample beep 8 {'bl_mem': (243368, 167692, 213692, 66, 67144, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 354, 'bat': 4180, 'vdd': 3340, 'chg': 1, 'die': 35.4}
+00:45:22 CHECK pass 2: 8 more beeps a period apart (5 s + the 1 s beep, +- 2 s), nothing between [6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0]
+00:45:25 CHECK pass 6: the server stopped: the contact fails, the alarm stays open ('presence: last check-in state 0x15 detail 0, 0 s ago, missed 1 of 3', {'open': 'a failed feeding', 'next': 3, 'period': 5, 'override': True})

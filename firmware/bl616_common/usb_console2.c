@@ -10,6 +10,7 @@
  * credentials on a console). Its own product ID (fee0; LEAKCAM's is ffff:ffff): LEAKCAM's udev rules never claim a
  * feeder, tools/99-feeder.rules names the ports. The device detaches around the setup firmware's PDS sleep.
  */
+#include "evlog.h"
 #include "usb_console.h"
 #include "usb_console2.h"
 #include "setup_port.h"
@@ -439,6 +440,20 @@ polling_continue:
     return false;
 }
 
+/* the bus events into the retained log (evlog.h EV_USBBUS), each only when it differs from the one before: a host
+ * that suspends, resets or drops the device while the board runs on is then readable afterwards */
+static void bus_event_log(uint8_t usb_event)
+{
+    static int last;
+    int what = usb_event == USBD_EVENT_RESET ? 1 : usb_event == USBD_EVENT_SUSPEND ? 2 :
+               usb_event == USBD_EVENT_RESUME ? 3 : usb_event == USBD_EVENT_DISCONNECTED ? 4 :
+               usb_event == USBD_EVENT_CONFIGURED ? 5 : usb_event == USBD_EVENT_ERROR ? 6 : 0;
+    if (what && what != last) {
+        last = what;
+        evlog_add(EV_USBBUS, what, 0);
+    }
+}
+
 static void usb_console_task(void *arg)
 {
     BaseType_t wait_result;
@@ -456,6 +471,7 @@ static void usb_console_task(void *arg)
         usb_event = usb_console.usb_event;
         usb_console.usb_event = USB_CONSOLE_EVENT_IDLE;
         bflb_irq_restore(flags);
+        bus_event_log(usb_event);
 
         retry = false;
         flush_waiting = false;

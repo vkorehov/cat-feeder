@@ -112,6 +112,11 @@ static uint32_t wait_s(void)
     return left < s ? left : s;
 }
 
+#define CABLE_SETUP_S 120
+static volatile bool cable_setup;       /* started by the cable's SETUP: no check-in of its own yet (checkin_task) */
+static bool cable_first;                /* the start's own ask, which is the one to skip */
+static TickType_t cable_until;
+
 static void checkin_task(void *arg)
 {
     (void)arg;
@@ -119,6 +124,22 @@ static void checkin_task(void *arg)
         /* asked (start, credentials, plug, `switch_to_main now`) or due again; nothing to do without a network */
         bool asked = ulTaskNotifyTake(pdTRUE, network_stored() ? (TickType_t)wait_s() * configTICK_RATE_HZ
                                                                : portMAX_DELAY) != 0;
+        if (cable_setup) {
+            /* sent here by a phone on the cable for a new setup (the main firmware's SETUP line, setup_why "cable"):
+             * the network stored is the one being replaced. The check-in at the start joined it, succeeded and
+             * switched back to the main firmware 1.7 s into the app's "now joining" - the cable dropped and the app
+             * said "unplugged before it confirmed" (tests/test104, 2026-12-03). The start's own ask and the due
+             * check-ins are skipped until the phone's credentials ask (switch_to_main_after_credentials()), the cable
+             * leaves or CABLE_SETUP_S pass (a setup given up: back to the main firmware with the old network); any
+             * other ask (`switch_to_main now`, a plug) ends the hold */
+            bool start = cable_first;
+            cable_first = false;
+            if ((start || !asked) && setup_usb_present() && (int32_t)(xTaskGetTickCount() - cable_until) < 0) {
+                busy = false;
+                continue;
+            }
+            cable_setup = false;
+        }
         if (!network_stored()) {
             last = RUN_NO_NETWORK;          /* the state as it is now, not the last check-in's (an erase after a 410
                                              * still read "410", tests/test112 2026-11-27) */
@@ -158,6 +179,7 @@ void switch_to_main_on_usb(void)
 
 void switch_to_main_after_credentials(void)
 {
+    cable_setup = false;                    /* the phone's setup is done: its check-in runs */
     ask();
 }
 
@@ -175,6 +197,10 @@ bool switch_to_main_start(void)
         vAssertCalled();                    /* a flash error: kept, it would decide the next start too */
     if (!strcmp(why, "guard"))
         ota_guard();                        /* three main starts without a check-in: kept out of slot 0 */
+    if (!strcmp(why, "cable")) {
+        cable_setup = cable_first = true;
+        cable_until = xTaskGetTickCount() + (TickType_t)CABLE_SETUP_S * configTICK_RATE_HZ;
+    }
     bool stored = network_stored();
     if (stored)
         busy = true;                        /* the first check-in follows at once: no sleep before it */

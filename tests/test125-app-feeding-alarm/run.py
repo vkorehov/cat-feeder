@@ -2,7 +2,7 @@
 """test125 (README.md): the app's failed-feeding alarm: from a dark, locked screen the full-screen alarm names the
 feeder and the reason in words, for every reason the server can send; its channel is important and passes Do Not
 Disturb; I see it leads to the feeder's card; nothing is left after it. App only, a fake board; the push itself is the
-bench's broadcast (no Firebase project yet). Run quiet (`feeder_quiet`): the sound itself is not played or judged here.
+bench's broadcast (TEST_ALERT, not Firebase). Run quiet (`feeder_quiet`): the sound itself is not played or judged here.
     tests/test125-app-feeding-alarm/run.py
 """
 import os
@@ -43,6 +43,7 @@ if why:
     sys.exit(1)
 b = ui.FakeBoard(PHONE)
 try:
+    ui.ack_all()        # an alarm left on the phone by a test before would be the one the first case reads
     b.register()
     b.checkin()
     ui.start(PHONE)
@@ -106,6 +107,13 @@ try:
     n, t3 = ui.dump_until(lambda n: not ui.card(n) and ui.find(n, res="feed_now"))
     check("7: the alarm cleared at the server: the card and its notification go by themselves", t3 is not None
           and b.id not in ui.notifications())
+    alarms = [v for k, v in steps.items() if k.startswith("alarm screen") and v is not None]
+    worst = max((v for v in steps.values() if v is not None), default=None)
+    r.set("speed", f"slowest user step {worst:.1f} s = {100 * worst / 15:.0f} % of the 15 s budget" if worst else "n/a: no step timed")
+    r.set(r"^Trigger -> full screen", f"{min(alarms):.1f} to {max(alarms):.1f} over {len(alarms)} reasons" if alarms else "n/a: no alarm screen seen")
+    r.set(r"^Server report -> full screen", "n/a: the alarm is raised by the bench's broadcast here; the server's push is tests/test127's")
+    r.set(r"^Feed again -> server has it", "n/a: not a step of run.py (tests/test130 presses Retry)")
+    r.set(r"^App memory \(PSS\)", "n/a: not read by run.py")
 finally:
     b.unregister()
     ui.leave()

@@ -12,7 +12,8 @@ red 0603 KT-0603R; V2 yellow): no firmware control.
 
 What it shows (DESIGN.md 9.2): **failed feeding: fast, 100 ms on / 150 ms off (4 Hz)**; **out of granules: slow, 200 ms
 on / 1800 ms off (0.5 Hz)**; failed wins when both hold; on USB power it blinks all the time, on the cell in a 10 s
-burst at each 5 min beep wake. The main firmware keeps it off without an alarm (beep.c led_task); the setup firmware keeps it off. Faults: a pattern of their own, not decided yet.
+burst at each 5 min beep wake and a flash at every other wake while the alarm is open (the check-ins, 15-20 s
+apart; since 2026-12-03). The main firmware keeps it off without an alarm (beep.c led_task); the setup firmware keeps it off. Faults: a pattern of their own, not decided yet.
 
 ## Setup
 
@@ -88,4 +89,5 @@ Open: steps 2 (the current), 4-8 (seen from the edge, the rhythms' timing, faile
 ## Battery energy
 
 **MISSING**: the LED's current x VBAT x its on-time: per slow period (0.2 s on), per 10 s burst (5 periods), per day
-while out of granules on the cell (a burst every 5 min = 288 a day).
+while out of granules on the cell (a burst every 5 min = 288 a day, plus one 0.2 s flash per check-in wake since
+2026-12-03).

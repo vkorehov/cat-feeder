@@ -2,7 +2,8 @@
  * The feeder's BL616 setup firmware, slot 1 (SOFTWARE.md). It sleeps in PDS
  * and advertises BLE every 2 s, so the app can always reach the board; a phone sets the Wi-Fi (ble_pairing.c,
  * provision.c, wifi_check.c). With a network stored it checks in (switch_to_main.c): at every start, after new
- * credentials, on a USB plug and again later while it stays; an offer in the answer is downloaded into slot 0 (ota.c),
+ * credentials, on a USB plug and again later while it stays (held after a `cable` start while the phone sets it up
+ * anew); an offer in the answer is downloaded into slot 0 (ota.c),
  * then, with a main firmware recorded and intact, the switch to it (slot.c).
  */
 #include "blecore.h"

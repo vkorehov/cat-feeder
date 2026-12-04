@@ -1,0 +1,16 @@
+22:31:29 test128-fallback-feeding-without-server: 0 metric rows MISSING: none
+22:32:23 CHECK pass 1: the server stopped: after three failed contacts the setup firmware 39 s
+22:33:17 CHECK pass 2: fallback feeding 1: to the main firmware when the period is over, back to setup after it fallback: last feeding 393 s ago, next in 0 s (period 40 s, test override until a reset); main after 9 s, there for 44 s
+22:33:17 cycle 1: 54 s
+22:34:22 CHECK pass 3: fallback feeding 2: to the main firmware when the period is over, back to setup after it fallback: last feeding 9 s ago, next in 31 s (period 40 s, test override until a reset); main after 38 s, there for 27 s
+22:34:22 cycle 2: 65 s
+22:35:05 CHECK pass 7: the server back: the setup firmware's check-in is answered, the board stays in the main firmware (15.59989857673645, 'main')
+22:35:05 CHECK pass 7: two feedings made without the server (the board's log), none at the return (113, 115)
+22:35:05 CHECK pass 7: their reports arrive at the server, once each, in order ([114, 115], [111, 112, 113])
+22:35:05 CHECK pass 7: each an OK serving with its own time [(115, 'ok', 1796330060), (114, 'ok', 1796329991)]
+22:35:05 CHECK pass 7: the feeder present again, no alarm left ('ok', {'open': False})
+22:35:13 reboot: port gone 0.38 s, back 3.76 s, shell 7.89 s
+22:35:13 CHECK pass 8: after a reset the period is the real one, 25200 s (7 h) fallback: last feeding 58 s ago, next in 25142 s (period 25200 s)
+22:35:13 CHECK pass no crash record crash: no record
+22:35:14 sample end {'bl_mem': (242644, 167716, 213704, 68, 67848, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 345, 'bat': 4174, 'vdd': 3340, 'chg': 1, 'die': 34.5}
+22:35:14 test128-fallback-feeding-without-server: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

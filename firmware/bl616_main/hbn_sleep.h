@@ -31,6 +31,9 @@ void hbn_sleep_checkin_set(uint32_t rtc_s);
 /* the next feeding the server told (RTC s, 0 none), kept through the sleep: the board wakes for it (presence.c) */
 uint32_t hbn_sleep_feed_due(void);
 void hbn_sleep_feed_set(uint32_t rtc_s);
+/* that feeding's portion (feed.h FEED_SMALL / FEED_BIG; none kept: big), kept through the sleep with it */
+int hbn_sleep_portion(void);
+void hbn_sleep_portion_set(int portion);
 /* the highest feeding number the server holds (its answers' "ack"), kept through the sleep: after a power loss it is
  * 0 and the log's records go once more, which the server ignores (DESIGN.md 11.1) */
 uint32_t hbn_sleep_ack(void);

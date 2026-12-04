@@ -37,6 +37,14 @@ try:
             comps = {get(c, "Name2"): c for c in a.GetComponents(True)}
             assert n in comps, (n, sorted(k for k in comps if "rod" in k))
         comps[n].Transform2 = transform([1, 0, 0, 0, 1, 0, 0, 0, 1], [v * 0.001 for v in (x, -MID_H - HOLDER_S0 - HOLDER_T - ROD_NUT_H, z)])
+    if "sensor_keeper-1" not in comps:               # behind the -Z sensor board, screwed down through the window (2026-12-02)
+        p = sw.OpenDoc6(os.path.join(D, "sensor_keeper.SLDPRT"), 1, 1, "", e, w)
+        sw.ActivateDoc3("feeder_v1_gear2.SLDASM", False, 0, byref_int())
+        c = a.AddComponent5(os.path.join(D, "sensor_keeper.SLDPRT"), 0, "", False, "", 0, 0, 0)
+        assert c is not None, "sensor keeper not added"
+        sw.CloseDoc("sensor_keeper.SLDPRT")
+        comps = {get(c, "Name2"): c for c in a.GetComponents(True)}
+    comps["sensor_keeper-1"].Transform2 = transform([1, 0, 0, 0, 1, 0, 0, 0, 1], [0, KEEP_Y0 * 0.001, 0])
     comps["mid_upper-1"].Transform2 = transform([1, 0, 0, 0, -1, 0, 0, 0, -1], [0, MID_H * 0.001, 0])     # back in its place (the user drags it aside to look and sketch)
     say("rods placed", sorted(k for k in comps if "rod" in k))
     comps["battery-2"].Transform2 = transform([1, 0, 0, 0, 1, 0, 0, 0, 1], [v * 0.001 for v in (BAT_X0, -MID_H + TRAY_Y + TRAY_T + BAT_T, -BAT_L / 2)])

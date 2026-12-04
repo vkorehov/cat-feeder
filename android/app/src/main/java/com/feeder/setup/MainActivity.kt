@@ -75,8 +75,8 @@ fun barCount(dbm: Int) = when {
  * comes back. The plug launches the app (default handler) on the setup screen with the cable's board picked; it shows
  * with a USB icon only while the link is up.
  *
- * Four screens: Feeders (status: this phone's Feeders as the server sees them, BuildConfig.SERVER, GET
- * /v1/phones/<Android ID>/devices every 10 s; no Bluetooth search), Feeder setup (new boards only, one continuous BLE
+ * Four screens: Feeders (status: every Feeder on this server - each allowed phone sees them all, user 2026-12-04 -
+ * BuildConfig.SERVER, GET /v1/devices every 10 s; no Bluetooth search), Feeder setup (new boards only, one continuous BLE
  * scan and the cable, the nearest one offered), Change Wi-Fi (one of mine: only the network, PUT
  * /v1/devices/<id>/wifi, taken at its next check-in) and Schedule (its four feeding times, Schedule.kt). The server is
  * the one source of truth: the app stores no list; the server registers the phone as a board's user when it issues the
@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         const val REQUEST_PERMISSIONS = 1
         const val REQUEST_ENABLE_BT = 2
         const val REQUEST_NOTIFY = 3
+        const val REQUEST_ALL = 4
         const val STEP_PLUG = 1
         const val STEP_FIND = 2
         const val STEP_WIFI = 3
@@ -139,7 +140,9 @@ class MainActivity : Activity() {
         const val STEP_DONE = 5
         const val UNPAIR_MS = 5_000L          // the phone removes an old bond
         const val USB_TAG = "usb"             // the board on the USB cable, in the lists where a BLE address would be
-        const val USB_ID_TRIES = 10           // ID asked once a second until the setup port answers
+        const val TEST_PLUG = "com.feeder.setup.TEST_PLUG"       // debug builds: a simulated plug (FakeBoard.kt)
+        const val TEST_UNPLUG = "com.feeder.setup.TEST_UNPLUG"
+        const val USB_ID_TRIES = 10          // ID asked once a second until the setup port answers
         // the periods; a debug build on the bench runs them 3x faster (`adb shell settings put global
         // feeder_fast_timing 1`): the tests wait for the app's refreshes, not real-time (2026-11-07)
         const val TICK_MS = 10_000L           // the status screen's presence read from the server
@@ -177,6 +180,7 @@ class MainActivity : Activity() {
     private lateinit var schedulePanel: View
     private lateinit var scheduleTimes: List<TextView>
     private lateinit var scheduleOns: List<android.widget.Switch>
+    private lateinit var schedulePortions: List<android.widget.Switch>    // on = big
     private lateinit var scheduleSave: Button
     private lateinit var scheduleStatus: StatusBlock
     private val scheduler = Handler(Looper.getMainLooper())   // the Schedule screen's reads
@@ -234,6 +238,7 @@ class MainActivity : Activity() {
     private fun may(id: String, action: String) = devActions[id]?.contains(action)
     private var resetup = ""                         // an offline board of mine the setup screen may list (Set up again)
     private var shown = ""                           // what the list shows now: rebuilt only when it changes
+    private var shownRows = ""                       // the rows' part of it (render())
     private var scanning = false
     private var step = STEP_PLUG
 
@@ -310,6 +315,23 @@ class MainActivity : Activity() {
         scheduleOns = listOf(R.id.schedule_on_1, R.id.schedule_on_2, R.id.schedule_on_3, R.id.schedule_on_4)
             .map { findViewById(it) }
         scheduleTimes.forEachIndexed { n, v -> v.setOnClickListener { pickTime(n) } }
+        schedulePortions = listOf(R.id.schedule_portion_1, R.id.schedule_portion_2, R.id.schedule_portion_3,
+                                  R.id.schedule_portion_4).map { findViewById(it) }
+        val setPortion = { n: Int, portion: String ->
+            if (slots[n].portion != portion) {
+                slots = slots.mapIndexed { i, s -> if (i == n) s.copy(portion = portion) else s }
+                scheduleDirty = true
+                scheduleNote = ""
+            }
+            drawSchedule()
+        }
+        schedulePortions.forEachIndexed { n, sw ->
+            sw.setOnClickListener { setPortion(n, if (sw.isChecked) Schedule.BIG else Schedule.SMALL) }
+        }
+        listOf(R.id.schedule_small_1, R.id.schedule_small_2, R.id.schedule_small_3, R.id.schedule_small_4)
+            .forEachIndexed { n, id -> findViewById<View>(id).setOnClickListener { if (schedulePortions[n].isEnabled) setPortion(n, Schedule.SMALL) } }
+        listOf(R.id.schedule_big_1, R.id.schedule_big_2, R.id.schedule_big_3, R.id.schedule_big_4)
+            .forEachIndexed { n, id -> findViewById<View>(id).setOnClickListener { if (schedulePortions[n].isEnabled) setPortion(n, Schedule.BIG) } }
         scheduleOns.forEachIndexed { n, sw ->
             sw.setOnClickListener {
                 slots = slots.mapIndexed { i, s -> if (i == n) s.copy(on = sw.isChecked) else s }
@@ -394,12 +416,25 @@ class MainActivity : Activity() {
             registerReceiver(plugReceiver, plug, Context.RECEIVER_EXPORTED)   // attach comes from the system
         else
             registerReceiver(plugReceiver, plug)
+        if (BuildConfig.DEBUG) {          // the bench's simulated plug (FakeBoard.kt), from adb
+            val t = IntentFilter().apply { addAction(TEST_PLUG); addAction(TEST_UNPLUG) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                registerReceiver(testPlug, t, Context.RECEIVER_EXPORTED)
+            else
+                registerReceiver(testPlug, t)
+        }
         PushService.register(this)        // the server can push the feeding alarm to this phone (DESIGN.md 11)
         when {
             intent.hasExtra(PushService.EXTRA_BOARD) -> showBoard(intent)
             intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED -> openSetup(null)
             else -> showStatus()
         }
+        // the dialog first; with nothing left for it, the alarm's settings screens once per install (opening them on
+        // every start would nag: the status line keeps its link)
+        val prefs = getSharedPreferences("start", MODE_PRIVATE)
+        if (!askAll() && !prefs.getBoolean("alert_asked", false))
+            alertPermissions()
+        prefs.edit().putBoolean("alert_asked", true).apply()
     }
 
     /** Back from a screen opened from Feeders (Schedule, History, Change Wi-Fi) goes back to Feeders; from Feeders and
@@ -432,6 +467,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         unregisterReceiver(plugReceiver)
+        if (BuildConfig.DEBUG)
+            unregisterReceiver(testPlug)
         stopUsb()
         ticker.removeCallbacksAndMessages(null)
         scheduler.removeCallbacksAndMessages(null)
@@ -503,7 +540,8 @@ class MainActivity : Activity() {
             return false
         }
         if (!permissionsGranted()) {
-            requestPermissions(neededPermissions(), REQUEST_PERMISSIONS)
+            if (!askingAll)              // the start's request is open: its answer goes on (onRequestPermissionsResult)
+                requestPermissions(neededPermissions(), REQUEST_PERMISSIONS)
             return false
         }
         if (!a.isEnabled) {
@@ -517,13 +555,14 @@ class MainActivity : Activity() {
 
     private var note: Triple<String, String, Long>? = null   // the last action's answer for a board, until its time
 
-    /** when a board's next check-in comes, in the phone's time zone and clock format (user 2026-11-07): "about
-     *  21:52" (a date when not today), "any moment now" when due, or unknown */
+    /** when a board's next check-in comes, in the phone's time zone and clock format (user 2026-11-07): "at
+     *  21:52" (a date when not today), also when near or due; or unknown */
     private fun checkinAt(at: Long): String {
         val ms = at * 1000
         return when {
             at <= 0 -> getString(R.string.checkin_unknown)
-            ms - System.currentTimeMillis() < 30_000 -> getString(R.string.checkin_now)
+            // always the time, also when near or due: it is known (user 2026-12-04: "any moment now"? "you know exact
+            // time, you can calculate")
             else -> getString(R.string.checkin_at, android.text.format.DateUtils.formatDateTime(this, ms,
                 android.text.format.DateUtils.FORMAT_SHOW_TIME or if (android.text.format.DateUtils.isToday(ms)) 0
                 else android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH))
@@ -535,9 +574,26 @@ class MainActivity : Activity() {
         setupMore.visibility = if (anywayOffered) View.VISIBLE else View.INVISIBLE
     }
 
-    // ---------------- the feeding alarm's permissions (DESIGN.md 11), asked once a board is set up ----------------
+    // ---------------- the feeding alarm's permissions (DESIGN.md 11), asked once a board is set up or the list first shows one ----------------
 
     private var askingAlert = false
+    private var askingAll = false        // the start's one request for every permission is open (askAll)
+
+    /** every permission the app needs, asked in ONE request at the start (user 2026-12-04: "always ask for
+     *  notifications during install time", "all permissions at once, better UX"; a reinstall or a second phone sees
+     *  its feeders from the server without a setup, so asking only after a setup never asked them): Bluetooth (or
+     *  location before Android 12) and notifications together, then the alarm's two settings screens (full screen,
+     *  Do Not Disturb, alertPermissions). Nothing missing: false */
+    private fun askAll(): Boolean {
+        val all = neededPermissions().toList() +
+            if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+        val missing = all.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty())
+            return false
+        askingAll = true
+        requestPermissions(missing.toTypedArray(), REQUEST_ALL)
+        return true
+    }
 
     /** the first missing one asked for: notifications, then full screen (Android 14+), then Do Not Disturb access;
      *  again from onResume after each settings screen until all are there */
@@ -562,6 +618,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Update.check(this)                   // a newer app on our server: offered once per version (Update.kt)
         if (settingsOpened) {                // back from the settings link: go on when it was allowed there
             settingsOpened = false
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -577,10 +634,10 @@ class MainActivity : Activity() {
         }
         if (askingAlert)
             alertPermissions()
-        if (onStatus) {
-            shown = ""
-            render()                         // back from the notification settings: the line goes once allowed
-        }
+        if (onStatus)
+            render()                         // back from the notification settings: the line goes once allowed (the
+                                             // permission is part of what render() compares; a resume with nothing
+                                             // changed redraws nothing: tests/test109, 2026-12-02)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
@@ -589,12 +646,23 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 askingAlert = false
+                if (onStatus)                // the status text has its own "Turn on notifications" link
+                    return render()
                 return deniedWithLink(step, R.string.err_notify_permission)
             }
             alertPermissions()
             return
         }
-        if (requestCode != REQUEST_PERMISSIONS)
+        if (requestCode == REQUEST_ALL) {
+            askingAll = false
+            // notifications allowed: on to the alarm's settings screens; denied: the status keeps its link, the
+            // setup its own (no second dialog: a "don't allow" answers at once and looped)
+            if (Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+                alertPermissions()
+            if (onStatus)
+                return render()
+        } else if (requestCode != REQUEST_PERMISSIONS)
             return
         if (!permissionsGranted())
             return deniedWithLink(step, R.string.err_permission)
@@ -623,7 +691,7 @@ class MainActivity : Activity() {
         override fun onScanFailed(errorCode: Int) {
             main.post {
                 stopScan()
-                problem(STEP_FIND, R.string.err_scan, errorCode)
+                problem(findStep(), R.string.err_scan, errorCode)
             }
         }
     }
@@ -631,7 +699,7 @@ class MainActivity : Activity() {
     /** the setup screen's search (user 2026-11-07: it keeps looking for BLE and USB): one Bluetooth scan for as
      *  long as the screen is open (Android drops an app that starts more than 5 in 30 s), and look() */
     private fun startScan() {
-        val scanner = adapter?.bluetoothLeScanner ?: return problem(STEP_FIND, R.string.err_bluetooth_off)
+        val scanner = adapter?.bluetoothLeScanner ?: return problem(findStep(), R.string.err_bluetooth_off)
         stopScan()
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
@@ -660,7 +728,7 @@ class MainActivity : Activity() {
         }
         if (!usbLink.up)
             usbLink.find()
-        if (n == (SCAN_MS / LOOK_MS).toInt() && devices.childCount == 0 && step != STEP_DONE)
+        if (n == (SCAN_MS / LOOK_MS).toInt() && devices.childCount == 0 && step != STEP_DONE && !usbReading())
             show(STEP_PLUG,                 // help, not an error: it goes on looking
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) R.string.help_none_found_location
                 else R.string.help_none_found)
@@ -843,7 +911,9 @@ class MainActivity : Activity() {
         when {
             changeOnly -> show(STEP_WIFI, R.string.help_change, changeFor, checkinAt(nextAt[changeFor] ?: 0))
             tag == USB_TAG -> show(STEP_WIFI, R.string.help_usb_wifi, usbId)
-            tag == null -> show(STEP_FIND, R.string.help_plug)
+            tag == null && usbReading() -> show(STEP_FIND, R.string.help_usb_reading)   // plugged: step 1 done
+            // nothing plugged or found yet: still step 1 (it went 2 -> 1 when the search's first 10 s ended, 2026-12-04)
+            tag == null -> show(STEP_PLUG, R.string.help_plug)
             else -> show(STEP_WIFI, R.string.help_wifi)
         }
     }
@@ -855,9 +925,28 @@ class MainActivity : Activity() {
      *  quietly for the found row's live icons */
     private fun updateBusy() = setupStatus.busy(when {
         sending -> getString(R.string.busy_sending)
+        // a Feeder on the cable from the plug until its ID answers (user 2026-12-04: a spinner while detecting it),
+        // also with Bluetooth off (no scan): the cable never needs it
+        usbReading() -> getString(R.string.usb_reading)
         scanning && devices.checkedRadioButtonId == -1 -> getString(R.string.looking)
         else -> null
     })
+
+    /** a Feeder on the cable whose ID has not answered yet (and may still: under USB_ID_TRIES), on the setup screen */
+    private fun usbReading() = !onStatus && ::usbLink.isInitialized && usbLink.up && usbId.isEmpty() &&
+        usbIdTries < USB_ID_TRIES
+
+    /** the found boards' rows gone: the pick cleared first (RadioGroup keeps the checked ID of a removed row, so the
+     *  "Looking" spinner never came back after a setup and Pair said "Pick your board", 2026-12-04) */
+    private fun clearList() {
+        devices.clearCheck()
+        devices.removeAllViews()
+        updateBusy()
+    }
+
+    /** the step a finding problem belongs to: 2 (Find it) with a board listed or on the cable, else still 1 (nothing
+     *  plugged or found: step 1 must not show its tick, 2026-12-04) */
+    private fun findStep() = if (devices.childCount > 0 || (::usbLink.isInitialized && usbLink.up)) STEP_FIND else STEP_PLUG
 
     /** the setup screen goes on looking after a send that failed */
     private fun keepLooking() {
@@ -882,6 +971,7 @@ class MainActivity : Activity() {
         statusPanel.visibility = View.VISIBLE
         findViewById<TextView>(R.id.screen_title).setText(R.string.mine_title)
         shown = ""                      // back on the list: drawn again
+        shownRows = ""
         render()
         ticker.removeCallbacksAndMessages(null)
         tick()
@@ -907,12 +997,21 @@ class MainActivity : Activity() {
         val now = all.joinToString("|") {
             "${it.first},${it.third},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
             "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]}"
-        } + "|$selected"
+        } + "|$selected|${getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()}"
         if (now == shown)
             return
         shown = now
-        mineList.removeAllViews()
-        for ((id, _, _) in all)
+        // the rows themselves (radio, name, icons) only for a change of theirs: the presence line's text changes with
+        // every minute of "Last check-in", which is the status below, not a row (tests/test109, 2026-12-02)
+        val rowsNow = all.joinToString("|") {
+            "${it.first},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${alarms[it.first]}," +
+            "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]},${devState[it.first]}"
+        } + "|$selected"
+        val rebuild = rowsNow != shownRows
+        shownRows = rowsNow
+        if (rebuild)
+            mineList.removeAllViews()
+        for ((id, _, _) in if (rebuild) all else emptyList())
             mineList.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL    // the name and the icons on one line
@@ -998,6 +1097,8 @@ class MainActivity : Activity() {
         statusPanel.visibility = View.GONE
         setupPanel.visibility = View.VISIBLE
         anywayOffered = false
+        held = false                       // an earlier send's result is not on this new screen (it kept the next
+        heldFor = ""                       // cable board's pick from showing its help, 2026-12-04)
         setupMenu()
         changeFor = id.orEmpty()
         Log.i(TAG, if (changeOnly) "screen change $changeFor" else "screen setup")   // test106
@@ -1006,7 +1107,7 @@ class MainActivity : Activity() {
             v.visibility = if (changeOnly) View.GONE else View.VISIBLE
         sendButton.setText(if (changeOnly) R.string.send_change else R.string.send)
         found.clear()                      // listed again by this screen's own search
-        devices.removeAllViews()
+        clearList()
         ssidField.setText(ssids[changeFor].orEmpty())   // the network it is on now (not secret); the passphrase hidden
         passwordField.text.clear()
         sendButton.isEnabled = true
@@ -1055,6 +1156,20 @@ class MainActivity : Activity() {
         }
     }
 
+    /** debug builds: a simulated Feeder on the cable (FakeBoard.kt), as a real plug: from Feeders straight to Setup.
+     *  `adb shell am broadcast -a com.feeder.setup.TEST_PLUG -p com.feeder.setup [--es id <12 hex>]
+     *  [--es fail wrong_password|not_found|no_address|no_internet|no_api]`, `TEST_UNPLUG` */
+    private val testPlug = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == TEST_UNPLUG)
+                return usbLink.close()
+            Log.i(TAG, "usb plug: simulated")
+            if (onStatus || scheduleFor.isNotEmpty() || historyFor.isNotEmpty())
+                openSetup(null)
+            usbLink.fakePlug(i.getStringExtra("id") ?: "02AB12CD34EF", i.getStringExtra("fail"))
+        }
+    }
+
     /** the Change Wi-Fi screen's send: to the server (PUT /v1/devices/<id>/wifi), handed over at its next
      *  check-in; the board tests it before it keeps it, else keeps its old network (DESIGN.md 8.2). Done at once */
     private fun sendViaServer(id: String, ssid: String, psk: String) {
@@ -1063,7 +1178,7 @@ class MainActivity : Activity() {
         show(STEP_SAVE, R.string.help_server_sending, id)
         Thread {
             val (code, at) = try {
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/wifi").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/wifi")
                 c.requestMethod = "PUT"
                 c.doOutput = true
                 c.connectTimeout = 5000
@@ -1095,17 +1210,22 @@ class MainActivity : Activity() {
         val address = pickedTag()
         val ssid = ssidField.text.toString().toByteArray(Charsets.UTF_8)
         val psk = passwordField.text.toString().toByteArray(Charsets.UTF_8)
+        // the board first, then the fields: with nothing found the screen stays at step 1 (a field error jumped to
+        // step 3 and ticked 1 and 2, 2026-12-04)
+        if (!changeOnly && devices.childCount == 0)   // no list to pick from: nothing found yet, still step 1
+            return problem(STEP_PLUG, R.string.help_none_found)
+        if (!changeOnly && (address == null || (address != USB_TAG && !found.containsKey(address))))
+            return problem(findStep(), R.string.err_pick)
         if (ssid.isEmpty() || ssid.size > 32)
             return problem(STEP_WIFI, R.string.err_ssid)
-        if (psk.isNotEmpty() && psk.size !in 8..63)
+        if (psk.size > 63)
             return problem(STEP_WIFI, R.string.err_password)
         // the dots stand for the stored password, which the app cannot send back: the same network needs it typed
         if (changeOnly && psk.isEmpty() && ssids[changeFor] == ssidField.text.toString())
             return problem(STEP_WIFI, R.string.err_password_retype)
         if (changeOnly)                      // one of mine: at its next check-in
             return sendViaServer(changeFor, ssidField.text.toString(), passwordField.text.toString())
-        if (address == null || (address != USB_TAG && !found.containsKey(address)))
-            return problem(STEP_FIND, R.string.err_pick)
+        address ?: return problem(findStep(), R.string.err_pick)   // checked above: smart cast for what follows
         if (address == USB_TAG)
             return sendUsb(check, ssid, psk)
         val (device, name) = found.getValue(address)
@@ -1153,7 +1273,7 @@ class MainActivity : Activity() {
         Thread {
             val got = try {
                 if (id.isEmpty()) throw IllegalStateException("no device ID advertised")
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/pin?phone=$phoneId").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/pin?phone=$phoneId")
                 c.connectTimeout = 3000
                 c.readTimeout = 3000
                 val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
@@ -1283,7 +1403,7 @@ class MainActivity : Activity() {
         if (id.isNotEmpty())
             Thread {
                 try {
-                    val c = URL("${BuildConfig.SERVER}/v1/devices/$id/phones/$phoneId").openConnection() as HttpURLConnection
+                    val c = Api.open("/v1/devices/$id")     // a new board: nobody else had it on the list
                     c.requestMethod = "DELETE"
                     c.connectTimeout = 3000
                     c.readTimeout = 3000
@@ -1331,16 +1451,15 @@ class MainActivity : Activity() {
     /** the board stored the network: Done, then the Feeders screen with it picked */
     private fun saved() = finishSend {
         remember()
+        // a checked save ends with the board's check-in (the check's API step is its poll, provision.c): the server has
+        // its whole status now, loadMine() below shows it at once (user 2026-12-04)
         found.clear()
-        devices.removeAllViews()
+        clearList()
         show(STEP_DONE, if (checked) R.string.help_done else R.string.help_done_unchecked, boardName, ssidText)
         // Done -> the Feeders screen at once, the board picked, the answer in its status (user 2026-11-08:
         // "once done we need to go to status screen automatically")
-        if (boardId.isNotEmpty()) {
-            selected = boardId
-            note = Triple(boardId, getString(if (checked) R.string.done_note else R.string.done_unchecked_note,
-                                             boardName, ssidText), SystemClock.elapsedRealtime() + 60_000L)
-        }
+        if (boardId.isNotEmpty())
+            selected = boardId           // no "Done. Joined" note: the status keeps its one format (user 2026-12-04)
         showStatus()
         loadMine()
         if (boardId.isNotEmpty())
@@ -1382,7 +1501,7 @@ class MainActivity : Activity() {
                 if (!(reconciling && sending))   // read off the main thread: a stale read costs one more poll
                     return@Thread
                 try {
-                    val c = URL("${BuildConfig.SERVER}/v1/devices/$id").openConnection() as HttpURLConnection
+                    val c = Api.open("/v1/devices/$id")
                     c.connectTimeout = 3000
                     c.readTimeout = 3000
                     val j = if (c.responseCode == 200) JSONObject(c.inputStream.bufferedReader().readText()) else null
@@ -1681,7 +1800,11 @@ class MainActivity : Activity() {
         usbTimer.removeCallbacksAndMessages(null)
         if (up) {
             usbIdTries = 0
-            return askId(0)
+            askId(0)
+            updateBusy()                     // the cable's spinner line until the ID answers
+            if (!onStatus && !sending)       // not on a setup's own switch and return
+                wifiHelp()
+            return
         }
         if (sending && viaUsb && usbSwitching) {
             Log.i(TAG, "usb board $usbId switching to its setup firmware")   // test104
@@ -1707,8 +1830,15 @@ class MainActivity : Activity() {
     /** the setup port may answer a moment after the USB device is listed: ask until answered */
     private fun askId(n: Int) {
         usbIdTries = n
-        if (usbId.isNotEmpty() || !usbLink.up || n >= USB_ID_TRIES)
-            return                           // answered, gone, or never answering
+        if (usbId.isNotEmpty() || !usbLink.up)
+            return                           // answered or gone
+        if (n >= USB_ID_TRIES) {             // never answering: the spinner goes, the user is told (no silent wait)
+            Log.i(TAG, "usb board silent after $USB_ID_TRIES ID tries")
+            updateBusy()
+            if (!onStatus && !sending)
+                problem(STEP_FIND, R.string.err_usb_silent)
+            return
+        }
         usbLink.write("ID")
         usbTimer.postDelayed({ askId(n + 1) }, 1_000L)
     }
@@ -1733,6 +1863,8 @@ class MainActivity : Activity() {
                 }
                 if (usbId == p[1])
                     return
+                if (p[1] != boardId)
+                    held = false                     // another board on the cable: the last one's result goes
                 usbId = p[1]
                 usbStored = p[2] == "1"
                 usbMain = p.getOrNull(5) == "main"   // ID <id> <stored> <mV> <USB power> setup|main (DESIGN.md 3.4a)
@@ -1747,6 +1879,9 @@ class MainActivity : Activity() {
                 // just set up is one of mine now: not listed)
                 if (!onStatus && !sending)
                     addUsbRadio()
+                updateBusy()                         // the cable's spinner line ends with the answer
+                if (!onStatus && !sending && isMine(usbId))
+                    wifiHelp()                       // one of mine: no row, the reading help goes
             }
             p[0] == "STATUS" && p.size >= 4 -> {
                 if (!sending || !viaUsb)
@@ -1779,7 +1914,7 @@ class MainActivity : Activity() {
      *  On the main firmware (a set-up board, DESIGN.md 3.4a): PIN, SETUP, the switch, then those lines */
     private fun sendUsb(check: Boolean, ssid: ByteArray, psk: ByteArray) {
         if (!usbLink.up || usbId.isEmpty())
-            return problem(STEP_FIND, R.string.err_usb_gone, usbId)
+            return problem(STEP_PLUG, R.string.err_usb_gone, usbId)
         stopScan()
         boardName = usbId
         heldFor = USB_TAG
@@ -1830,14 +1965,36 @@ class MainActivity : Activity() {
      *  again opened the setup */
     private fun isMine(id: String) = known().has(id) && id != resetup
 
-    /** this phone's boards from the server (GET /v1/phones/<phone>/devices): the list and each one's presence and
+    private var refusedShown = false
+
+    /** the server does not know this phone's key (server/auth.go): its code said once, to send to the owner, who adds
+     *  it to the server's list; asked again at the next refusal after the dialog is closed */
+    private fun notAllowed() {
+        if (refusedShown)
+            return
+        refusedShown = true
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.not_allowed_title)
+            .setMessage(getString(R.string.not_allowed_text, PhoneKey.code))
+            .setPositiveButton(R.string.not_allowed_send) { _, _ ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, getString(R.string.not_allowed_message, PhoneKey.code)), null))
+            }
+            .setNegativeButton(android.R.string.ok, null)
+            .setOnDismissListener { refusedShown = false }
+            .show()
+    }
+
+    /** every board on the server (GET /v1/devices; each allowed phone sees them all): the list and each one's presence and
      *  network. No server: the list unchanged, said so per row */
     private fun loadMine() {
         Thread {
             val list = try {
-                val c = URL("${BuildConfig.SERVER}/v1/phones/$phoneId/devices").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices")
                 c.connectTimeout = 3000
                 c.readTimeout = 3000
+                if (c.responseCode == 401 || c.responseCode == 403)   // this phone not on the server's list (auth.go)
+                    runOnUiThread { notAllowed() }
                 val a = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
                 c.disconnect()
                 (0 until a.length()).map { a.getJSONObject(it) }
@@ -2051,8 +2208,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.all_clear).isEnabled = false
         Thread {
             val (code, j) = try {
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/${if (again) "feed-again" else "clear"}")
-                    .openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/${if (again) "feed-again" else "clear"}")
                 c.requestMethod = "POST"
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
@@ -2089,6 +2245,7 @@ class MainActivity : Activity() {
                     }
                 }
                 shown = ""
+                shownRows = ""
                 render()
                 loadMine()
             }
@@ -2149,7 +2306,7 @@ class MainActivity : Activity() {
             return
         Thread {
             val got = try {
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/feeds?n=30").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/feeds?n=30")
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
                 val a = if (c.responseCode == 200) org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() }) else null
@@ -2245,7 +2402,7 @@ class MainActivity : Activity() {
         Thread {
             // (code, the four times or null): 200 with four valid times, 404 none stored, -1 no answer
             val (code, got) = try {
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/schedule").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/schedule")
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
                 val code = c.responseCode
@@ -2279,7 +2436,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    /** the rows (time in the phone's format, switch; an off time greyed), Save (off for two equal times or while it
+    /** the rows (time in the phone's format, portion switch Small - Big, on/off switch; an off time greyed), Save (off for two equal times or while it
      *  sends) and the status text; drawn only from [slots] */
     private fun drawSchedule() {
         val fmt = android.text.format.DateFormat.getTimeFormat(this)
@@ -2292,6 +2449,10 @@ class MainActivity : Activity() {
             scheduleTimes[n].isEnabled = scheduleLoaded && !scheduleSaving
             scheduleOns[n].isChecked = s.on
             scheduleOns[n].isEnabled = scheduleLoaded && !scheduleSaving
+            schedulePortions[n].isChecked = s.portion == Schedule.BIG
+            schedulePortions[n].isEnabled = scheduleLoaded && !scheduleSaving
+            schedulePortions[n].alpha = if (s.on) 1f else 0.38f
+            schedulePortions[n].contentDescription = "${getString(R.string.schedule_portion_desc, n + 1)} ${s.portion}"
         }
         val twice = Schedule.duplicate(slots)
         scheduleSave.isEnabled = scheduleLoaded && !scheduleSaving && twice == null
@@ -2353,7 +2514,7 @@ class MainActivity : Activity() {
 
     /** the PUT's HTTP status, -1 when the server did not answer (5 s each way: Save stays under 15 s) */
     private fun putSchedule(id: String, send: List<Schedule.Slot>): Int = try {
-        val c = URL("${BuildConfig.SERVER}/v1/devices/$id/schedule").openConnection() as HttpURLConnection
+        val c = Api.open("/v1/devices/$id/schedule")
         c.requestMethod = "PUT"
         c.doOutput = true
         c.connectTimeout = 5000
@@ -2370,7 +2531,7 @@ class MainActivity : Activity() {
     private fun defaultSchedule(id: String) = Thread {
         for (attempt in 1..3) {
             val code = try {
-                val c = URL("${BuildConfig.SERVER}/v1/devices/$id/schedule").openConnection() as HttpURLConnection
+                val c = Api.open("/v1/devices/$id/schedule")
                 c.connectTimeout = 5000
                 c.readTimeout = 5000
                 val code = c.responseCode
@@ -2393,21 +2554,21 @@ class MainActivity : Activity() {
         }
     }.start()
 
-    /** the delete goes to the server (DELETE /v1/devices/<id>/phones/<phone>): this phone no longer a user; then the
-     *  server's list again. No server: nothing changes, said so */
+    /** the delete goes to the server (DELETE /v1/devices/<id>): off the list of every phone, the board back to setup
+     *  mode at its next check-in (410); then the server's list again. No server: nothing changes, said so */
     private fun forget(id: String) {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.delete_ask, id))
             .setPositiveButton(R.string.delete) { _, _ ->
                 Thread {
                     val ok = try {
-                        val c = URL("${BuildConfig.SERVER}/v1/devices/$id/phones/$phoneId").openConnection() as HttpURLConnection
+                        val c = Api.open("/v1/devices/$id")
                         c.requestMethod = "DELETE"
                         c.connectTimeout = 3000
                         c.readTimeout = 3000
                         val code = c.responseCode
                         c.disconnect()
-                        code == 200 || code == 404     // 404: not a user any more (deleted elsewhere)
+                        code == 200 || code == 404     // 404: already deleted (from another phone)
                     } catch (e: Exception) {
                         false
                     }

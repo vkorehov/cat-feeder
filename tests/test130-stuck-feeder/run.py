@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test130, the UI part: a stuck feeder on the phone (DESIGN.md 9.3 case 1; README.md). A fake board reports a failed
 feeding (`stall`); the alarm screen, the Feeders problem card "Feeder stuck" with its cleaning steps, Retry (one
-serving at the next check-in) and Dismiss. The server's push is the bench's broadcast (no Firebase project yet).
+serving at the next check-in) and Dismiss. The server's push is the bench's broadcast (TEST_ALERT, not Firebase).
     tests/test130-stuck-feeder/run.py          [FEEDER_LOCAL_SERVER=8093,8444 for a server on this machine]
 """
 import os

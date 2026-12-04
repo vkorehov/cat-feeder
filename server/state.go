@@ -4,13 +4,16 @@ import (
 	"bytes"
 	"encoding/json"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 )
 
 // State: what a restart of the server must not forget (DESIGN.md 11.1: the server's side of the synchronisation):
 // the open alarms, the orders from the app not yet acknowledged, the intervals set, every board's last check-in and
-// the watch's own state. Kept in one file (FEEDER_STATE), rewritten when it changed, looked at once a second: a
-// crash loses at most that second, and the boards' next check-ins (fseq, ford) and reports rebuild it. Not in it: a
+// the watch's own state. Kept in one file (FEEDER_STATE), rewritten when it changed, looked at once a second and at a
+// stop (keepState): a crash loses at most that second, and the boards' next check-ins (fseq, ford) and reports rebuild it. Not in it: a
 // waiting Wi-Fi change (it holds the network's password; the app's status shows it gone and the user sends it again)
 type State struct {
 	Alarms       map[string]*Alarm
@@ -79,9 +82,21 @@ func saveState() {
 	stateSaved = b
 }
 
-// keepState: saveState every period, for ever
+// keepState: saveState every period, and once more at a stop (SIGTERM from systemd, SIGINT), then the exit: a
+// change in the second before a restart was lost (tests/test127 step 8, 2026-12-03: a silence noticed 0.5 s before
+// `systemctl stop` came back as no silence). A crash or a power cut still loses up to one period
 func keepState(every time.Duration) {
-	for range time.Tick(every) {
-		saveState()
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
+	tick := time.Tick(every)
+	for {
+		select {
+		case <-tick:
+			saveState()
+		case sig := <-stop:
+			saveState()
+			log.Printf("state: saved at %v, stopping", sig)
+			os.Exit(0)
+		}
 	}
 }

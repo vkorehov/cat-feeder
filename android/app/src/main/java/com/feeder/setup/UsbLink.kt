@@ -53,7 +53,21 @@ class UsbLink(
     @Volatile private var reading = false
     private var reader: Thread? = null
     private var asked = false                       // the permission dialog is open: not asked twice
-    val up get() = conn != null
+    private var fake: FakeBoard? = null             // a simulated plug (debug builds, FakeBoard.kt)
+    val up get() = conn != null || fake != null
+
+    /** a simulated plug (debug builds: MainActivity's TEST_PLUG): the link up after a USB enumeration's ~0.8 s, the
+     *  lines answered by FakeBoard ([fail]: its check fails that way, FakeBoard.FAILS) */
+    fun fakePlug(id: String, fail: String? = null) {
+        if (up)
+            return
+        main.postDelayed({
+            if (up) return@postDelayed
+            fake = FakeBoard(id, fail) { l -> onLine(l) }
+            Log.i(TAG, "usb up (simulated $id)")
+            onUp(true)
+        }, 800)
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -159,12 +173,20 @@ class UsbLink(
 
     /** one line to the board; false: no link or the write failed */
     fun write(l: String): Boolean {
+        fake?.let { it.take(l); return true }
         val c = conn ?: return false
         val b = (l + "\n").toByteArray(Charsets.US_ASCII)
         return c.bulkTransfer(epOut, b, b.size, WRITE_TIMEOUT_MS) == b.size
     }
 
     fun close() {
+        fake?.let {
+            it.stop()
+            fake = null
+            Log.i(TAG, "usb down (simulated)")
+            main.post { onUp(false) }
+            return
+        }
         val c = conn ?: return
         reading = false
         reader?.join(READ_TIMEOUT_MS * 3L)

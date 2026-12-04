@@ -15,7 +15,7 @@ void evlog_add(enum ev ev, int arg, unsigned val)
     evlog_push(&log_store, (uint32_t)bflb_mtimer_get_time_ms(), (uint8_t)ev, (int8_t)arg, val);
 }
 
-static const char *const names[] = { "?", "boot", "usb", "sleep", "adv", "switch", "ota", "mark", "WEDGE", "reg" };
+static const char *const names[] = { "?", "boot", "usb", "sleep", "adv", "switch", "ota", "mark", "WEDGE", "reg", "usbbus" };
 /* bl616_setup/blecore.c's points and registers, in its order */
 static const char *const reg_points[] = { "?", "boot", "sleep+", "sleep-", "parked", "stuck" };
 static const char *const reg_names[] = { "PDS_CTL", "PDS_CTL4", "PDS_CTL5", "DEEPSLCNTL", "BLE_0x100" };
@@ -40,6 +40,11 @@ void evlog_print(void)
             case EV_SWITCH: printf(" to the %s firmware", e->arg ? "setup" : "main"); break;
             case EV_OTA:    printf(" main firmware download %s, %lu B", e->arg > 0 ? "begins" : e->arg ? "failed" : "checked",
                                    (unsigned long)e->val); break;
+            case EV_USBBUS: {
+                static const char *const bus[] = { "?", "reset", "suspend", "resume", "disconnected", "configured", "error" };
+                printf(" bus %s", e->arg >= 1 && e->arg <= 6 ? bus[e->arg] : bus[0]);
+                break;
+            }
             case EV_MARK:   printf(" step %d value %lu", e->arg, (unsigned long)e->val); break;
             case EV_WEDGE:
                 if (e->arg == 1)

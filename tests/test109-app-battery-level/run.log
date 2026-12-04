@@ -1,0 +1,15 @@
+21:56:08 test109-app-battery-level: 0 metric rows MISSING: none
+21:56:22 CHECK pass 6: no reading yet: the row has no percent (-1, 0)
+21:56:24 CHECK pass 1: 4180 mV on the cells: the row shows 98 %, the battery icon (98, 0)
+21:56:28 CHECK pass 1: 3950 mV on the cells: the row shows 70 %, the battery icon (70, 0)
+21:56:31 CHECK pass 1: 3700 mV on the cells: the row shows 30 %, the battery icon (30, 0)
+21:56:34 CHECK pass 1: 3450 mV on the cells: the row shows 5 %, the battery icon (5, 0)
+21:56:37 CHECK pass 1: 3200 mV on the cells: the row shows 1 %, the battery icon (1, 0)
+21:57:08 phone: adb shell timed out: reconnecting
+21:57:09 phone: Dozing: woken
+21:57:12 CHECK pass 1: the row's icon says it is on its battery ['Menu', 'pick 02556313E763', 'needs attention', 'on its battery', 'more actions']
+21:57:14 CHECK pass 2: on USB power: the row says so (99, 1)
+21:57:17 CHECK pass 2: the battery icon gives way to the plug ['Menu', 'pick 02556313E763', 'present at the server over Wi-Fi', 'on USB power', 'more actions']
+22:07:35 CHECK pass 7: the row is not redrawn while the level is steady (three refreshes) 0 redraws
+22:07:36 sample end {'bl_mem': (243336, 166616, 213640, 67, 67156, 14, 0), 'lwip': (60, 4384, 17916, 0, 0, 2, 0), 'tdie': 308, 'bat': 4178, 'vdd': 3338, 'chg': 1, 'die': 30.8}
+22:07:36 test109-app-battery-level: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

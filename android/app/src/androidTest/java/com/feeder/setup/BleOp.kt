@@ -91,6 +91,7 @@ class BleOp {
         try {
             when (val op = arg("op", "")) {
                 "scan" -> scan()
+                "listen" -> listen()
                 "unpair" -> unpair()
                 "session" -> session()
                 "app" -> app()
@@ -127,6 +128,24 @@ class BleOp {
             out.put("rssi", r.rssi)
             out.put("ms", ms())
         }
+    }
+
+    /* every advertisement heard in `secs` (low-latency scan, every match reported): its time from the start (ms) and
+     * RSSI. The gaps between them against the board's advertising interval say how many the phone misses (found
+     * 2026-12-03: the sleeping board, 2 s interval, was found after 0.2 .. 7.9 s at -35 dBm) */
+    private fun listen() {
+        val seen = org.json.JSONArray()
+        val cb = object : ScanCallback() {
+            override fun onScanResult(type: Int, r: ScanResult) {
+                synchronized(seen) { seen.put(org.json.JSONArray().put(ms()).put(r.rssi)) }
+            }
+        }
+        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        bt.bluetoothLeScanner.startScan(listOf(filter), settings, cb)
+        SystemClock.sleep(arg("secs", "20").toLong() * 1000)
+        bt.bluetoothLeScanner.stopScan(cb)
+        synchronized(seen) { out.put("seen", seen) }
     }
 
     private fun unpair() {

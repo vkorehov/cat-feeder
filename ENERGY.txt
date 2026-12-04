@@ -33,11 +33,14 @@ Written 2026-11-26.
   back to HBN                                                             (LEAKCAM test109's estimate)
   Stepper moving, both windings, from the    2.2-2.7 A from the cell      [d] DESIGN.md 2 (2 x 0.36 A at 9.4 V
   cell through the 9.4 V boost               (2.45 A taken below)         through the MT3608); not measured
-  One serving's motor time                   ~33 s                        [e] from the move lengths at 184 steps/s:
-                                                                          short homing 3 s, open + close 2 x 7.8 s,
-                                                                          empty + return 2 x 7.8 s, park 2 s; the
+  One serving's motor time                   ~61 s at 100 steps/s         [e] from the move lengths at 100 steps/s
+                                             (NOT recomputed for the      (2026-12-01; 33 s at 184). MOTOR_RATE is
+                                             320 of 2026-12-02: about     320 since 2026-12-02: this row and what
+                                             a third, to measure)         follows from it below are stale: short
+                                                                          homing 5.5 s, open + close 2 x 14.4 s,
+                                                                          empty + return 2 x 14.4 s, park 3.7 s; the
                                                                           fill stops early when the beam trips
-  One serving                                ~81 A*s = ~22 mAh            [e] 2.45 A x 33 s (+ its report, one
+  One serving                                ~149 A*s = ~42 mAh           [e] 2.45 A x 61 s (+ its report, one
                                                                           more server call: 0.04 mAh)
   Fill-level emitters, beeper, red LED       not counted                  small beside the stepper; an open alarm's
                                                                           beeps and LED are extra (tests/test126)
@@ -50,16 +53,17 @@ Written 2026-11-26.
 
   Check-in every   Check-ins        Sleep      Servings (4)   Self-disch.   Total        Days on ~950 mAh
   ---------------  ---------------  ---------  -------------  ------------  -----------  ----------------
-  1 min            1440 x 0.043     0.9        ~90            0.8           ~154 mAh     ~6
+  1 min            1440 x 0.043     0.9        ~166           0.8           ~230 mAh     ~4
                    = 62 mAh
-  5 min            288 = 12 mAh     0.9        ~90            0.8           ~104 mAh     ~9
-  15 min           96 = 4.1 mAh     0.9        ~90            0.8           ~96 mAh      ~10
-  60 min (the      24 = 1.0 mAh     0.9        ~90            0.8           ~93 mAh      ~10
+  5 min            288 = 12 mAh     0.9        ~166           0.8           ~180 mAh     ~5
+  15 min           96 = 4.1 mAh     0.9        ~166           0.8           ~172 mAh     ~5.5
+  60 min (the      24 = 1.0 mAh     0.9        ~166           0.8           ~169 mAh     ~5.6
   server default)
 
-  - With check-ins every minute the cell lasts about 6 days; the check-ins take 62 mAh a day of the 154.
-  - The stepper is the largest item at every interval: about 90 mAh a day for four servings. Slower check-ins than
-    every 5 min gain almost nothing; ~10 days is the ceiling with this motor time.
+  - With check-ins every minute the cell lasts about 4 days; the check-ins take 62 mAh a day of the 230.
+  - The stepper is the largest item at every interval: about 166 mAh a day for four servings (90 at 184 steps/s: the
+    quieter 100 costs ~4.5 days, 10 -> 5.6). Slower check-ins than every 5 min gain almost nothing; ~5.6 days is the
+    ceiling with this motor time.
   - Without any feeding, check-ins every minute alone would empty the cell in about 15 days; hourly ones in about a
     year (sleep and self-discharge then decide).
   - The bench server gives 60 s (server/deploy.sh's default); the server's own default is 3600 s.
@@ -82,5 +86,5 @@ Written 2026-11-26.
 -------------
 
   - The cell's current with the stepper moving (bench supply's display in place of the cell): replaces the 2.45 A.
-  - One serving's motor time with granules (tests/test017): replaces the 33 s.
+  - One serving's motor time with granules (tests/test017): replaces the 61 s.
   - The HBN floor and one check-in's charge on the feeder (tests/test020 steps 1 and 5).

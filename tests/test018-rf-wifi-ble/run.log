@@ -1,0 +1,40 @@
+00:36:35 test018-rf-wifi-ble: 18 metric rows MISSING: Boot, reset -> BL616 shell (median / max), This part's boot share, Test run time, Speed against the top, Wi-Fi TX at the phone, ch 1 / 6 / 13 at 1 m (median dBm), board - ch 6 (dB), Wi-Fi TX at the phone, ch 1 / 6 / 13 at 5 m (median dBm), board - ch 6 (dB), The phone's drift: home router median per run (dBm), Wi-Fi RX: board join RSSI vs phone, home router, 1 m / 5 m (dBm, difference), BLE at the phone, ch 37 / 38 / 39 at 1 m and 5 m (median dBm), 37 / 39 - 38 (dB); scans found, Current idle / during (min / avg / peak), Voltage under load (min), Power, energy per operation, Per day, Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, Features over the minimal image
+00:36:41 START: the phone stands 1 m from the board, line of sight, the same height (README Setup)
+00:36:41 sample start {'bl_mem': (243400, 166744, 213708, 65, 67112, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 332, 'bat': 4182, 'vdd': 3338, 'chg': 1, 'die': 33.2}
+00:36:42 CHECK pass 1 m: the board joins and checks in state 0x03
+00:36:43 sample after the check-in at 1 m {'bl_mem': (243380, 166744, 213692, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 336, 'bat': 4182, 'vdd': 3338, 'chg': 1, 'die': 33.6}
+00:36:43 CHECK pass 1 m: `metrics` has the join's rssi and channel {'rssi': -45, 'ch': 11, 'scan': 631, 'join': 214, 'dhcp': 50}
+00:36:43 CHECK FAIL firmware has no `wifi ap` the answer: bouffalolab />
+00:39:29 CHECK FAIL 1 m: board and phone both read the home router board -45 dBm, phone - dBm
+00:39:40 CHECK pass the setup firmware for the BLE part 8 s
+00:39:40 CHECK FAIL firmware has no `ble chan` the answer: bouffalolab />
+00:39:44 phone: scan 3.7 s
+00:39:48 phone: scan 3.6 s
+00:39:52 phone: scan 4.1 s
+00:39:52 CHECK pass 1 m: the board's advertising level at the phone before the move -33 dBm
+00:39:52 HAND STEP, now: move the phone on its stand to 5 m from the board, same height, same orientation, line of sight, then step out of the line (waiting 90 s)
+00:39:55 phone: scan 3.5 s
+00:39:59 phone: scan 3.8 s
+00:40:08 phone: scan 8.7 s
+00:40:18 phone: scan 9.2 s
+00:40:23 phone: scan 4.8 s
+00:40:26 phone: scan 3.7 s
+00:40:30 phone: scan 3.6 s
+00:40:34 phone: scan 3.9 s
+00:40:39 phone: scan 4.6 s
+00:40:49 phone: scan 9.3 s
+00:40:54 phone: scan 5.2 s
+00:40:58 phone: scan 3.9 s
+00:41:03 phone: scan 4.3 s
+00:41:08 phone: scan 5.2 s
+00:41:12 phone: scan 3.8 s
+00:41:22 phone: scan 9.3 s
+00:41:26 phone: scan 3.8 s
+00:41:26 OBSTACLE hand step not done in 90 s: move the phone on its stand to 5 m from the board, same height, same orientation, line of sight, then step out of the line
+00:41:26 CHECK FAIL the phone moved to 5 m (the board's BLE level fell at least 6 dB) not seen within 90 s
+00:41:26 stopped at: the phone moved to 5 m (the board's BLE level fell at least 6 dB)
+00:41:37 CHECK pass end: the main firmware, the station checks in main, state 0x03
+00:41:37 sample after the check-in at the end {'bl_mem': (243368, 166744, 213680, 66, 67136, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 325, 'bat': 4180, 'vdd': 3336, 'chg': 1, 'die': 32.5}
+00:41:45 reboot: port gone 0.35 s, back 3.73 s, shell 7.88 s
+00:41:45 sample end {'bl_mem': (243396, 167692, 213712, 65, 67124, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 318, 'bat': 4179, 'vdd': 3336, 'chg': 1, 'die': 31.8}
+00:41:45 test018-rf-wifi-ble: FAIL; filled 13: Boot, reset -> BL616 shell (median / max), This part's boot share, Features over the minimal image, Test run time, Current idle / during (min / avg / peak), Power, energy per operation, Per day, Voltage under load (min), Temperature BL616 die (start / peak / end), Memory BL616 (start / min / end), leak, Image (sizes), Compile flags, Speed against the top; still MISSING 5: Wi-Fi TX at the phone, ch 1 / 6 / 13 at 1 m (median dBm), board - ch 6 (dB), Wi-Fi TX at the phone, ch 1 / 6 / 13 at 5 m (median dBm), board - ch 6 (dB), The phone's drift: home router median per run (dBm), Wi-Fi RX: board join RSSI vs phone, home router, 1 m / 5 m (dBm, difference), BLE at the phone, ch 37 / 38 / 39 at 1 m and 5 m (median dBm), 37 / 39 - 38 (dB); scans found; run in HISTORY.md - README Status/Result by hand

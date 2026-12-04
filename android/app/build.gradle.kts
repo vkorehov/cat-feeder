@@ -1,11 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-// the server's push (FCM, DESIGN.md 11) needs the Firebase project's app/google-services.json (none yet for the
-// feeder): without it the app builds and runs, PushService.register() logs "no Firebase" and no push arrives
+// the server's push (FCM, DESIGN.md 11) needs the Firebase project's app/google-services.json (project
+// cat-feeder-ace438; the file is not in git): without it the app builds and runs, PushService.register() logs "no Firebase" and no push arrives
 if (file("google-services.json").exists())
     apply(plugin = "com.google.gms.google-services")
+
+// the release key (user 2026-12-04: the app shared from our own server, Google's free limited-distribution account):
+// .secrets/android-release.{jks,pass,properties}, made once with keytool, never in git; its password only from the
+// file. Lost key = no update can be installed over the app: keep a copy of .secrets.
+val releaseProps = Properties().apply {
+    rootProject.file("../.secrets/android-release.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
 
 android {
     namespace = "com.feeder.setup"
@@ -15,12 +24,37 @@ android {
         applicationId = "com.feeder.setup"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // raised for every published build (android/publish.sh refuses a version the server already has); the app
+        // offers an update when the server's is higher (Update.kt)
+        versionCode = 4
+        versionName = "1.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // BleOp, Screen: the test driver
-        // the feeder server's plain HTTP port for the app (SOFTWARE.md: 8093 on the Raspberry Pi, clear of 8090-8092 there);
-        // -PfeederServer=http://127.0.0.1:8093 for a test build against a local server through adb reverse
-        buildConfigField("String", "SERVER", "\"${findProperty("feederServer") ?: "http://192.168.1.159:8093"}\"")
+    }
+    signingConfigs {
+        create("release") {
+            if (releaseProps.isNotEmpty()) {
+                storeFile = file(releaseProps.getProperty("storeFile"))
+                storePassword = file(releaseProps.getProperty("passwordFile")).readText().trim()
+                keyAlias = releaseProps.getProperty("keyAlias")
+                keyPassword = storePassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // the bench: the Pi's plain HTTP app port on the LAN (SOFTWARE.md); -PfeederServer=http://127.0.0.1:8093
+            // for a local server through adb reverse
+            buildConfigField("String", "SERVER", "\"${findProperty("feederServer") ?: "http://192.168.1.159:8093"}\"")
+        }
+        release {
+            // the public name, boards and app on one TLS port (server/public.go); no plain HTTP at all
+            // (src/release/res/xml/network_security_config.xml)
+            buildConfigField("String", "SERVER", "\"https://chaplin-feeder.duckdns.org\"")
+            signingConfig = signingConfigs.getByName("release").takeIf { releaseProps.isNotEmpty() }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     buildFeatures {
         buildConfig = true
@@ -36,7 +70,7 @@ android {
 
 dependencies {
     // the server's push for the failed-feeding alarm and the silence notices (DESIGN.md 11): Firebase Cloud
-    // Messaging, the app's only library
+    // Messaging
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
     // host unit tests (src/test: ScheduleTest); org.json is Android's, a stub on the JVM: the real one for the tests

@@ -190,7 +190,8 @@ func TestScheduleRoutes(t *testing.T) {
 	var got Schedule
 	json.NewDecoder(r.Body).Decode(&got)
 	r.Body.Close()
-	want := Schedule{[]FeedTime{{"07:00", true}, {"12:00", true}, {"17:00", false}, {"22:00", true}}, "Europe/Riga"}
+	want := Schedule{[]FeedTime{{"07:00", true, "big"}, {"12:00", true, "big"}, {"17:00", false, "big"},
+		{"22:00", true, "big"}}, "Europe/Riga"} // no portion sent: big
 	if !slices.Equal(got.Times, want.Times) || got.Zone != want.Zone {
 		t.Fatalf("GET after a restart: %+v", got)
 	}
@@ -667,5 +668,63 @@ func TestStateKept(t *testing.T) {
 	ans, _ := checkIn(t, s, setupForm)
 	if ans["feed"] != float64(0) {
 		t.Errorf("the kept order not told at the next check-in: %v", ans)
+	}
+}
+
+// the portion (user 2026-12-04): per time "small" or "big" (absent: big), anything else 400; the answer's "portion" is
+// the next feeding's (1 small, 2 big); Feed now / Feed again: big
+func TestSchedulePortion(t *testing.T) {
+	s := testServer(t)
+	soon := time.Now().In(time.UTC).Add(2 * time.Minute).Format("15:04")
+	later := time.Now().In(time.UTC).Add(3 * time.Hour).Format("15:04")
+	body := func(p string) string {
+		return `{"times":[{"at":"` + soon + `","on":true,"portion":"` + p + `"},{"at":"` + later +
+			`","on":true},{"at":"00:01","on":false},{"at":"00:02","on":false}],"zone":"UTC"}`
+	}
+	if c := putSched(t, s, body("medium")); c != http.StatusBadRequest {
+		t.Errorf("portion medium: %d, want 400", c)
+	}
+	if c := putSched(t, s, body("small")); c != http.StatusOK {
+		t.Fatalf("PUT small: %d", c)
+	}
+	if ans, _ := checkIn(t, s, setupForm); ans["portion"] != float64(1) {
+		t.Errorf("next feeding small: %v", ans)
+	}
+	var got Schedule
+	r := must(http.Get(s.URL + "/v1/devices/" + TestID + "/schedule"))
+	json.NewDecoder(r.Body).Decode(&got)
+	r.Body.Close()
+	for _, f := range got.Times {
+		if want := map[bool]string{true: "small", false: "big"}[f.At == soon]; f.Portion != want {
+			t.Errorf("GET %s portion %q, want %q", f.At, f.Portion, want)
+		}
+	}
+	if c := putSched(t, s, body("big")); c != http.StatusOK {
+		t.Fatalf("PUT big: %d", c)
+	}
+	if ans, _ := checkIn(t, s, setupForm); ans["portion"] != float64(2) {
+		t.Errorf("next feeding big: %v", ans)
+	}
+	putSched(t, s, body("small"))
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil))
+	if ans, _ := checkIn(t, s, setupForm); ans["feed"] != float64(0) || ans["portion"] != float64(2) {
+		t.Errorf("Feed now: %v, want feed 0 portion 2 (big)", ans)
+	}
+}
+
+// TestAlertToEveryPhone: a phone that never set this feeder up (no entry in its users) gets the alert too: every
+// phone of this server sees every feeder (user 2026-12-04)
+func TestAlertToEveryPhone(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	mu.Lock()
+	tokens["dddddddddddddddd"] = "tokD" // a family phone, never at the setup
+	mu.Unlock()
+	at := time.Now().Unix() - 3
+	postFeed(t, s, feedForm("stall", at))
+	a := strconv.FormatInt(at, 10)
+	if p := pushes(); !slices.Equal(p, []string{"tokA feed_failed " + TestID + " stall " + a,
+		"tokB feed_failed " + TestID + " stall " + a, "tokD feed_failed " + TestID + " stall " + a}) {
+		t.Errorf("pushed %v", p)
 	}
 }

@@ -2,10 +2,10 @@
  * One serving, the feeding cycle (DESIGN.md 11; tests/test017), and its console command `feed` (`feed sim [rate]`, test
  * only: the beams' readings come from a simulated chamber that fills and empties by the discs' positions over time,
  * for a cycle without granules; the cycle itself is the same code). Every move ramped at
- * 184 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
+ * 320 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill: the upper disc opened towards the upper-open end (-HOME_DIR) while the beams are read, stopping as soon as
- *      FILL_STOP_BEAM is blocked; fully open and not blocked after FILL_TIMEOUT_MS -> close, `empty`;
+ *      the portion's beam is blocked (small: 40 %, big: 60 %); fully open and not blocked after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
@@ -14,8 +14,9 @@
  *      off, fill_after read.
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
  * Log lines: `feed: home`, `feed: fill open <steps> beam <n> at <ms>`, `feed: close`,
- * `feed: empty open`, `feed: empty at <ms>`, `feed: ok|<reason> ...`. The report to the server (POST .../feed) and the
- * red LED patterns are not built yet. The constants are PLACEHOLDERS until tests/test011 and test017.
+ * `feed: empty open`, `feed: empty at <ms>`, `feed: ok|<reason> ...`. The report to the server (POST .../feed) is
+ * presence.c's (feeding(), send_reports()), the beeps and the red LED beep.c's. The time constants are PLACEHOLDERS until
+ * tests/test011 and test017 (no real granules run yet).
  */
 #include "feed.h"
 #include "easyflash.h"
@@ -34,7 +35,12 @@
 #include "metrics.h"
 #include "motor.h"
 
-#define FILL_STOP_BEAM   1          /* LEVEL1 = the 40 % beam (DESIGN.md 11; test017 picks it; LEVEL0 is the lowest) */
+/* the fill stops at this beam, by the serving's size (user 2026-12-04: per feeding time in the app's schedule, the
+ * server's answer "portion"): small = LEVEL1, the 40 % beam (the first real granules: "about 1 tablespoon with heap"),
+ * big = LEVEL2, the 60 % beam (the default); LEVEL0 is the lowest; test017 */
+#define FILL_BEAM_SMALL  1
+#define FILL_BEAM_BIG    2
+static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed small`) */
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
  * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
@@ -137,8 +143,8 @@ static uint8_t sim_mask(void)
 static bool stop_beam(void)
 {
     if (sim_rate < 0)
-        return level_beam_blocked(FILL_STOP_BEAM);
-    return sim_mask() >> FILL_STOP_BEAM & 1;
+        return level_beam_blocked(fill_beam);
+    return sim_mask() >> fill_beam & 1;
 }
 
 static bool fill_poll(void)
@@ -204,7 +210,7 @@ const char *feed_once(struct feed_result *r)
     }
     r->fill_steps = motor_position();       /* the opening from home (the move itself may start on the rest position) */
     if (full)
-        printf("feed: fill open %ld beam %d at %lu\r\n", (long)motor_position(), FILL_STOP_BEAM, (unsigned long)since(phase_t0));
+        printf("feed: fill open %ld beam %d at %lu\r\n", (long)motor_position(), fill_beam, (unsigned long)since(phase_t0));
 
     /* 3. close */
     printf("feed: close\r\n");
@@ -242,14 +248,26 @@ const char *feed_once(struct feed_result *r)
     return finish("ok");
 }
 
-/* `feed mode sim <rate> [out]` (test only, user 2026-11-27: the real granules "at very end, now replace real granules
- * with simulated"): kept in flash (key feed_mode: it must hold through the HBN sleep's resets), every feeding the
- * server orders then runs on the simulated chamber: rate %/s in at fully open (0: nothing comes, the feeding ends
- * `empty`), out x rate through the lower disc (default 2; 0: nothing leaves, `nofood`). `feed mode real` removes it */
+/* `feed mode sim <rate> [out]` (test only): every feeding the server orders runs on the simulated chamber: rate %/s
+ * in at fully open (0: nothing comes, the feeding ends `empty`), out x rate through the lower disc (default 2; 0:
+ * nothing leaves, `nofood`). `feed mode real` ends it. In RAM only since 2026-12-04 (user: "remove simulated feeding",
+ * the first serving with real granules): any reset, an HBN wake included, ends it, so a board cannot stay on the
+ * simulated chamber unseen. It was kept in flash (key feed_mode) from 2026-11-27: feed_start() deletes that key */
 #define MODE_KEY "feed_mode"
 struct feed_mode {
     int16_t rate, out;
 };
+static struct feed_mode mode;
+static bool mode_sim;
+
+void feed_start(void)
+{
+    size_t n = 0;
+    if (ef_get_env_blob(MODE_KEY, NULL, 0, &n), n) {
+        (void)ef_del_env(MODE_KEY);
+        printf("feed: the stored simulated mode removed: real feedings\r\n");
+    }
+}
 
 static const char *run(struct feed_result *r, int rate, int out)
 {
@@ -267,12 +285,11 @@ static const char *run(struct feed_result *r, int rate, int out)
     return res;
 }
 
-const char *feed_run(struct feed_result *r)
+const char *feed_run(struct feed_result *r, int portion)
 {
-    struct feed_mode m;
-    size_t n = 0;
-    if (ef_get_env_blob(MODE_KEY, &m, sizeof(m), &n) == sizeof(m))
-        return run(r, m.rate, m.out);
+    fill_beam = portion == FEED_SMALL ? FILL_BEAM_SMALL : FILL_BEAM_BIG;
+    if (mode_sim)
+        return run(r, mode.rate, mode.out);
     return run(r, -1, 2);
 }
 
@@ -281,21 +298,24 @@ static void cmd_feed(int argc, char **argv)
     struct feed_result r;
     if (argc > 1 && !strcmp(argv[1], "mode")) {
         struct feed_mode m = { argc > 3 ? (int16_t)atoi(argv[3]) : 50, argc > 4 ? (int16_t)atoi(argv[4]) : 2 };
-        size_t n = 0;
         if (argc > 2 && !strcmp(argv[2], "real"))
-            (void)ef_del_env(MODE_KEY);
-        else if (argc > 2 && !strcmp(argv[2], "sim") && m.rate >= 0 && m.out >= 0)
-            (void)ef_set_env_blob(MODE_KEY, &m, sizeof(m));
-        if (ef_get_env_blob(MODE_KEY, &m, sizeof(m), &n) == sizeof(m))
-            printf("feed: mode sim, in %d %%/s, out x %d (test only: every feeding on the simulated chamber)\r\n", m.rate, m.out);
+            mode_sim = false;
+        else if (argc > 2 && !strcmp(argv[2], "sim") && m.rate >= 0 && m.out >= 0) {
+            mode = m;
+            mode_sim = true;
+        }
+        if (mode_sim)
+            printf("feed: mode sim, in %d %%/s, out x %d (test only, until a reset: every feeding on the simulated "
+                   "chamber)\r\n", mode.rate, mode.out);
         else
             printf("feed: mode real (the beams)\r\n");
         return;
     }
+    fill_beam = argc > 1 && !strcmp(argv[1], "small") ? FILL_BEAM_SMALL : FILL_BEAM_BIG;
     const char *res = argc > 1 && !strcmp(argv[1], "sim") ? run(&r, argc > 2 ? atoi(argv[2]) : 50, argc > 3 ? atoi(argv[3]) : 2)
                                                            : run(&r, -1, 2);
     printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms, home err %ld, "
            "bat min %d mV\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after,
            (unsigned long)r.ms, (long)r.home_err, r.bat_min);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [sim rate: the beams from a simulated chamber]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: to the 40 % beam; sim rate: the beams from a simulated chamber]);

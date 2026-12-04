@@ -23,6 +23,11 @@ enum ev {
                          * done in BLE_START_DEADLINE_MS (the init spin; val = 0). Only the EN pin or a power loss clears
                          * it */
     EV_REG,             /* a register dump (bl616_setup/blecore.h): arg = point * 8 + register, val = its value */
+    EV_USBBUS,          /* what the USB host did on the bus, as the device stack reported it (usb_console2.c): arg = 1
+                         * reset, 2 suspend (the host stopped talking), 3 resume, 4 disconnected, 5 configured, 6 error;
+                         * only when it differs from the one before. A console that leaves the PC with the board alive
+                         * (tests/test127 HISTORY 2026-12-03/04) shows here whether the host suspended, reset or
+                         * nothing reached the board at all */
 };
 
 void evlog_add(enum ev ev, int arg, unsigned val);

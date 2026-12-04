@@ -6,6 +6,8 @@
                                ("test102 --battery")
   run_tests.py --list          which tests have a run.py, and what each still misses
   run_tests.py --stress [...]  the stress runs: each run.py that takes --stress gets it (its repeats)
+  run_tests.py --keep-going .. run on past a failed test (default: the batch stops at the first failure, to be
+                               investigated before anything else runs)
   run_tests.py --essential     the essential suite (tests/README.md "Essential suite"): the server's Go tests, then
                                ESSENTIAL in its order: the short runs, after every firmware, app or server change
   run_tests.py --full          the server's Go tests, then FULL: every automatic whole-flow run once (before a release)
@@ -16,7 +18,7 @@ Regular runs are one pass each (a repeat loop belongs to --stress): the whole se
 after every change. Each run.py runs alone (a fresh process), its output goes to the terminal and to
 tests/<test>/run.log. A run that exceeds TIMEOUT_S is killed. Between tests the BL616 is rebooted after its heap is
 logged, and the suite's start state set (start_state()); the BL616's crash record and the BLE core wedge checked before
-the batch and after every test: either stops the batch.
+the batch and after every test: either stops the batch, and so does a failed test (unless --keep-going).
 """
 import glob
 import os
@@ -123,7 +125,8 @@ def main():
     essential = False
     runs = sorted(glob.glob(os.path.join(TESTS, "test*", "run.py")))
     stress = "--stress" in args
-    args = [a for a in args if a != "--stress"]
+    keep_going = "--keep-going" in args
+    args = [a for a in args if a not in ("--stress", "--keep-going")]
     takes_stress = {r: "--stress" in open(r).read() for r in runs}
     if args[:1] == ["--list"]:
         for r in runs:
@@ -163,14 +166,21 @@ def main():
         t0 = time.time()
         while time.time() - t0 < 20 and not os.path.exists(BL_PORT):
             time.sleep(0.2)
+        if not os.path.exists(BL_PORT):
+            # the relays were already "plugged" and the VM does not have the device (2026-12-03: after a VM restart
+            # VMware attached nothing until a real replug): cut all four wires, then plug
+            relay([{1, 2, 3, 4}, set()], [3000])
+            t0 = time.time()
+            while time.time() - t0 < 20 and not os.path.exists(BL_PORT):
+                time.sleep(0.2)
         print(f"USB-C 1 plugged back by the relay box: console {'back' if os.path.exists(BL_PORT) else 'STILL MISSING'}",
               flush=True)
     if not wedge_check("before the batch"):
         print("batch not started: the BLE core is wedged (power-cycle the board)")
-        return
+        sys.exit(1)
     if not crash_check("before the batch"):
         print("batch not started: see the crash record above")
-        return
+        sys.exit(1)
     for i, (r, x) in enumerate(jobs):
         d = os.path.dirname(r)
         name = os.path.basename(d)
@@ -207,6 +217,12 @@ def main():
                              capture_output=True, text=True).stdout.strip()
         summary.append(f"{(name + ''.join(' ' + a for a in x)):40s} rc={rc} {time.time() - t0:5.0f} s  "
                        f"{chk.splitlines()[0] if chk else ''}")
+        if rc != 0 and not keep_going:
+            # stop on any issue (user 2026-10-30, again 2026-12-03 "always stop and investigate all issues"): a failed
+            # test is investigated before the next one runs; later runs on a faulty state are void
+            summary.append(f"{name:40s} FAILED: batch stopped here, investigate before the next test (--keep-going to run on)")
+            crash_check(f"after {name}")
+            break
         if not crash_check(f"after {name}"):
             summary.append(f"{name:40s} BL616 CRASH RECORD: batch stopped (see above)")
             break
@@ -215,6 +231,8 @@ def main():
             break
     print("\n===== summary =====")
     print("\n".join(summary))
+    if any(" rc=0 " not in l and "SKIPPED" not in l for l in summary):
+        sys.exit(1)        # a failed test, a crash record or a wedge: the caller's exit code says so
 
 
 if __name__ == "__main__":

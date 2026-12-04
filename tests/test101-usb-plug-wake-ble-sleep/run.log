@@ -1,0 +1,118 @@
+09:07:00 test101-usb-plug-wake-ble-sleep: 0 metric rows MISSING: none
+09:07:15 CHECK pass the setup firmware setup
+09:07:16 CHECK pass held: no network stored, still the setup firmware setup
+09:07:16 sample before the cycles {'bl_mem': (151236, 137432, 121580, 107, 74296, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 321, 'bat': 4185, 'vdd': 3338, 'chg': 1, 'die': 32.1}
+09:07:16 CHECK pass cycle 1: on USB before the unplug (`usb`, `metrics`) (True, 'boot', 0, 0), usbw 0
+09:07:17 phone: relay 0.1 s (http), error write failed
+09:07:18 phone: relay 1.4 s (http)
+09:07:18 relay box: unplugged (cycle 1: unplug USB-C 1 (the cell stays in))
+09:07:26 phone: scan 4.6 s
+09:07:26 CHECK pass cycle 1: USB-C 1 out: asleep, found within 6 s 1.1 s
+09:07:27 phone: relay 0.4 s (http)
+09:07:27 relay box: plugged (cycle 1: plug USB-C 1 back in)
+09:07:30 CHECK pass cycle 1: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.7 s
+09:07:30 CHECK pass cycle 1: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'boot', 0, 0) -> (True, 'usb', 1, 1)
+09:07:30 CHECK pass cycle 1: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 0 -> 1
+09:07:30 CHECK pass cycle 1: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [3] in 8 s on the cell
+09:07:34 CHECK pass cycle 1: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:07:34 sample cycle 1: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 309, 'bat': 4184, 'vdd': 3338, 'chg': 1, 'die': 30.9}
+09:07:34 CHECK pass cycle 2: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 1, 1), usbw 1
+09:07:35 phone: relay 0.4 s (http)
+09:07:35 relay box: unplugged (cycle 2: unplug USB-C 1 (the cell stays in))
+09:07:45 phone: scan 6.9 s
+09:07:45 CHECK pass cycle 2: USB-C 1 out: asleep, found within 6 s 3.1 s
+09:07:46 phone: relay 0.4 s (http)
+09:07:46 relay box: plugged (cycle 2: plug USB-C 1 back in)
+09:07:49 CHECK pass cycle 2: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.5 s
+09:07:50 CHECK pass cycle 2: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 1, 1) -> (True, 'usb', 2, 2)
+09:07:50 CHECK pass cycle 2: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 1 -> 2
+09:07:50 CHECK pass cycle 2: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [6] in 11 s on the cell
+09:07:53 CHECK pass cycle 2: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:07:53 sample cycle 2: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 286, 'bat': 4181, 'vdd': 3336, 'chg': 1, 'die': 28.6}
+09:07:53 CHECK pass cycle 3: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 2, 2), usbw 2
+09:07:54 phone: relay 0.2 s (http)
+09:07:54 relay box: unplugged (cycle 3: unplug USB-C 1 (the cell stays in))
+09:08:02 phone: scan 5.3 s
+09:08:02 CHECK pass cycle 3: USB-C 1 out: asleep, found within 6 s 1.8 s
+09:08:03 phone: relay 0.5 s (http)
+09:08:03 relay box: plugged (cycle 3: plug USB-C 1 back in)
+09:08:06 CHECK pass cycle 3: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.5 s
+09:08:07 CHECK pass cycle 3: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 2, 2) -> (True, 'usb', 3, 3)
+09:08:07 CHECK pass cycle 3: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 2 -> 3
+09:08:07 CHECK pass cycle 3: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [4] in 9 s on the cell
+09:08:10 CHECK pass cycle 3: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:08:10 sample cycle 3: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 277, 'bat': 4182, 'vdd': 3336, 'chg': 1, 'die': 27.7}
+09:08:10 CHECK pass cycle 4: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 3, 3), usbw 3
+09:08:11 phone: relay 0.2 s (http)
+09:08:11 relay box: unplugged (cycle 4: unplug USB-C 1 (the cell stays in))
+09:08:23 phone: scan 9.2 s
+09:08:23 CHECK pass cycle 4: USB-C 1 out: asleep, found within 6 s 5.3 s
+09:08:24 phone: relay 0.3 s (http)
+09:08:24 relay box: plugged (cycle 4: plug USB-C 1 back in)
+09:08:27 CHECK pass cycle 4: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.7 s
+09:08:28 CHECK pass cycle 4: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 3, 3) -> (True, 'usb', 4, 4)
+09:08:28 CHECK pass cycle 4: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 3 -> 4
+09:08:28 CHECK pass cycle 4: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [6] in 13 s on the cell
+09:08:31 CHECK pass cycle 4: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:08:31 sample cycle 4: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 272, 'bat': 4182, 'vdd': 3336, 'chg': 1, 'die': 27.2}
+09:08:31 CHECK pass cycle 5: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 4, 4), usbw 4
+09:08:32 phone: relay 0.4 s (http)
+09:08:32 relay box: unplugged (cycle 5: unplug USB-C 1 (the cell stays in))
+09:08:40 phone: scan 5.0 s
+09:08:40 CHECK pass cycle 5: USB-C 1 out: asleep, found within 6 s 1.8 s
+09:08:41 phone: relay 0.3 s (http)
+09:08:41 relay box: plugged (cycle 5: plug USB-C 1 back in)
+09:08:44 CHECK pass cycle 5: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.7 s
+09:08:45 CHECK pass cycle 5: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 4, 4) -> (True, 'usb', 5, 5)
+09:08:45 CHECK pass cycle 5: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 4 -> 5
+09:08:45 CHECK pass cycle 5: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [4] in 9 s on the cell
+09:08:48 CHECK pass cycle 5: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:08:48 sample cycle 5: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 268, 'bat': 4183, 'vdd': 3338, 'chg': 1, 'die': 26.8}
+09:08:48 CHECK pass cycle 6: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 5, 5), usbw 5
+09:08:49 phone: relay 0.3 s (http)
+09:08:49 relay box: unplugged (cycle 6: unplug USB-C 1 (the cell stays in))
+09:09:00 phone: scan 8.3 s
+09:09:00 CHECK pass cycle 6: USB-C 1 out: asleep, found within 6 s 4.4 s
+09:09:01 phone: relay 0.2 s (http)
+09:09:01 relay box: plugged (cycle 6: plug USB-C 1 back in)
+09:09:05 CHECK pass cycle 6: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.7 s
+09:09:05 CHECK pass cycle 6: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 5, 5) -> (True, 'usb', 6, 6)
+09:09:05 CHECK pass cycle 6: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 5 -> 6
+09:09:05 CHECK pass cycle 6: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [6] in 12 s on the cell
+09:09:08 CHECK pass cycle 6: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:09:08 sample cycle 6: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 265, 'bat': 4182, 'vdd': 3336, 'chg': 1, 'die': 26.5}
+09:09:08 CHECK pass cycle 7: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 6, 6), usbw 6
+09:09:09 phone: relay 0.3 s (http)
+09:09:09 relay box: unplugged (cycle 7: unplug USB-C 1 (the cell stays in))
+09:09:19 phone: scan 7.0 s
+09:09:19 CHECK pass cycle 7: USB-C 1 out: asleep, found within 6 s 3.5 s
+09:09:20 phone: relay 0.6 s (http)
+09:09:20 relay box: plugged (cycle 7: plug USB-C 1 back in)
+09:09:24 CHECK pass cycle 7: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.5 s
+09:09:24 CHECK pass cycle 7: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 6, 6) -> (True, 'usb', 7, 7)
+09:09:24 CHECK pass cycle 7: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 6 -> 7
+09:09:24 CHECK pass cycle 7: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [5] in 11 s on the cell
+09:09:27 CHECK pass cycle 7: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:09:27 sample cycle 7: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 265, 'bat': 4179, 'vdd': 3334, 'chg': 1, 'die': 26.5}
+09:09:28 CHECK pass cycle 8: on USB before the unplug (`usb`, `metrics`) (True, 'usb', 7, 7), usbw 7
+09:09:28 phone: relay 0.2 s (http)
+09:09:28 relay box: unplugged (cycle 8: unplug USB-C 1 (the cell stays in))
+09:09:41 phone: scan 10.1 s
+09:09:41 scan: not found: name None
+09:09:41 CHECK FAIL cycle 8: USB-C 1 out: asleep, found within 6 s 
+09:09:42 phone: relay 0.2 s (http)
+09:09:42 relay box: plugged (cycle 8: plug USB-C 1 back in)
+09:09:46 CHECK pass cycle 8: plugged: the console back, `usb plugged` the evlog's latest USB event within 15 s 3.7 s
+09:09:46 CHECK pass cycle 8: one unplug and one plug edge counted, the wake by USB (`usb`) (True, 'usb', 7, 7) -> (True, 'usb', 8, 8)
+09:09:46 CHECK pass cycle 8: woken from PDS by PGOOD's edge (`metrics` usbw rose) usbw 7 -> 8
+09:09:46 CHECK pass cycle 8: it was asleep when plugged (the evlog's `sleep begins` and `sleep ends`, N > 0) advertising wakes [7] in 14 s on the cell
+09:09:49 CHECK pass cycle 8: with USB in no sleep over 3 s, the console answers every poll 9 of 9 polls answered, 0 sleeps begun since the plug
+09:09:50 sample cycle 8: plugged {'bl_mem': (151200, 137432, 121580, 107, 74336, 17, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 264, 'bat': 4182, 'vdd': 3336, 'chg': 1, 'die': 26.4}
+09:09:50 stopped at: cycle 8
+09:10:03 phone: app 13.2 s
+09:10:11 CHECK pass restored: the main firmware with the bench network main
+09:10:12 CHECK pass restored: a check-in now ends if cleared
+[lwip] netif status callback
+�[WPA] CTRL-EVENT-DISCONNECTED bssid=84:
+09:10:12 sample after the main firmware's check-in after the restore {'bl_mem': (243376, 165740, 213688, 66, 67128, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 294, 'bat': 4183, 'vdd': 3336, 'chg': 1, 'die': 29.4}
+09:10:12 test101-usb-plug-wake-ble-sleep: FAIL; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand

@@ -2,7 +2,7 @@ digraph g {
   graph [fontname="Helvetica", fontsize=18, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.5, size="10.5,7.2", margin=0.4];
   node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef3f8", color="#4a6785"];
   edge [fontname="Helvetica", fontsize=9, color="#555555"];
-  label="3. One serving: feed_once() in feed.c (DESIGN.md 11; moves ramped at 184 steps/s, + closes the upper disc)";
+  label="3. One serving: feed_once() in feed.c (DESIGN.md 11; moves ramped at 320 steps/s, + closes the upper disc)";
   rankdir=TB; nodesep=0.5;
   node [fillcolor="#e6f4ea", color="#1b7f3b"];
   start [label="start: rest position\n(just past the Hall off edge)", shape=oval];

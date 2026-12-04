@@ -3,7 +3,7 @@
 server's order, on the SIMULATED chamber (`feed mode sim`: user 2026-11-27, the real granules "at very end"), reports,
 the server opens the alarm, the app's card shows it, the app's button orders the next feeding, an OK one closes it.
 The low-battery cases with the faked battery reading (`bat fake`) and the moved switch-off voltage (`presence batoff`)
-on the cell (the relay box unplugs USB-C 1). No Firebase project yet: the push itself is not delivered, the card is
+on the cell (the relay box unplugs USB-C 1). The push itself is not judged here (the server's log line says it was sent), the card is
 read from the app as the phone's own user (the alarm screen is the UI part's, run.py).
     tools/test-runner/e2e.py 130|131|133|134|136 ...
 The feeder beeps at a failed feeding (3 x 200 ms, or 1 x 800 ms for out of food): that is part of the case.

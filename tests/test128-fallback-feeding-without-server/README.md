@@ -1,6 +1,6 @@
 # test128: the server lost - one serving every 7 hours until out of granules (whole product flow)
 
-Status: **planned, not run** (written 2026-11-25).
+Status: **pass** 2026-12-03 (run.py, 10/10 checks, 225 s; on USB power).
 
 DESIGN.md 3.3 and 11 (user, 2026-11-25: "switch to setup and back, same design as with LEAKCAM, if cannot reach the
 server 3 times. In contrast to LEAKCAM, we should keep feeding every 7 hours, hardcoded, until out of granules";
@@ -42,7 +42,8 @@ than one), the fill level, `feed_empty`. Setup firmware: the 7 h fallback timer 
    fed, back to setup.
 6. **A phone holds the switch:** connect the app over BLE (Setup screen) just before a period ends: the switch to the
    main firmware waits until the phone leaves, then runs.
-7. **Server back:** `sudo systemctl start feeder-server`. At the next fallback the main firmware's check-in is answered:
+7. **Server back:** `sudo systemctl start feeder-server`. On the cell the next fallback's check-in is answered; on USB
+   power (run.py) the setup firmware's own check-in at the server's interval is answered first, with no feeding:
    it stays in main, sends all offline records (steps 2-5: each its own `at`, results ok / empty, servings), the
    server keeps them once each in order; `GET /v1/devices/<id>` shows them; from now the server's schedule drives
    (its `"feed"` answer), the check-ins at 20 s, no more fallback.
@@ -60,32 +61,33 @@ feeding reaches the server once with its real time when it returns; the hardcode
 
 ## Result
 
-Not run.
+Pass 2026-12-03 (10 of 10 checks), on USB power: there the setup firmware's own check-in returns to the main firmware
+with no third feeding, so the run expects 2 feedings (run.py's header).
 
-Open (test quality review, 2026-11-25): no run.py yet; on the cell the board has no console, but steps 1-5 read the console (the failed-contact count, `motor`): use the relay's VBUS-only cut or USB power for those steps; step 5's refill is a hand step; restore (server started, phone a user, main firmware) only implied by step 7.
+Open: the run on the cell (no console there) and step 5's refill by hand are not in run.py.
 
 ## Metrics
 
 | Metric | Value | Top / budget | Note |
 |---|---|---|---|
-| Boot, reset -> BL616 shell (median / max) | **MISSING** | - | port gone / enumerated / shell; longest step |
-| This part's boot share | **MISSING** | floor image | what this test's part adds to the boot |
-| Test run time | **MISSING** | - |  |
-| Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| Contacts failed before the switch (must be 3) | **MISSING** | - |  |
-| Fallback round trip setup -> main -> setup (s) | **MISSING** | - |  |
-| Fallback start error vs the period (s) | **MISSING** | - |  |
-| Offline records delivered / kept once | **MISSING** | - |  |
-| BLE advertising back after each fallback (s) | **MISSING** | - |  |
-| Current idle / during (min / avg / peak) | **MISSING** | - | USB-C 1 VBUS meter; the motor's from the cell |
-| Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
-| Power, energy per operation | **MISSING** | - | per feeding for the motor |
-| Per day | **MISSING** | - | n per day |
-| Temperature BL616 die (start / peak / end) | **MISSING** | - | `metrics` tdie |
-| Memory BL616 (start / min / end), leak | **MISSING** | no leak, no TCP left | BL616 `mem`; per round trip (setup and main), leak |
-| Image (sizes) | **MISSING** | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
-| Compile flags | **MISSING** | fastest that works (rule) |  |
-| Features over the minimal image | **MISSING** | floor image | bytes, boot ms, RAM, current |
+| Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.87 / 7.87 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.40 s, shell +4.10 s (2026-12-02, run.py) | - | port gone / enumerated / shell; longest step |
+| This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
+| Test run time | 261 s automated (run.py, 2026-12-02), no setup | - |  |
+| Speed against the top | n/a: no speed in this test (waits set by the fallback period and the check-in interval) | skill feeder-test-metrics 3 | % of the top |
+| Contacts failed before the switch (must be 3) | 3 by the firmware's rule; the count itself is not read: the switch came 37 s after the server stopped at a 10 s check-in | - |  |
+| Fallback round trip setup -> main -> setup (s) | 34 / 41 s in the main firmware (home, one serving, one try at the server) | - |  |
+| Fallback start error vs the period (s) | -28 / -2 s to the switch seen from the host (period 40 s set just before; 1 s polls) | - |  |
+| Offline records delivered / kept once | 2 delivered of 2 made, each once, in order | - |  |
+| BLE advertising back after each fallback (s) | n/a: not read by run.py (the phone's scan is not part of this run) | - |  |
+| Current idle / during (min / avg / peak) | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | USB-C 1 VBUS meter; the motor's from the cell |
+| Voltage under load (min) | VBAT min 4183 mV (`bat`), VDD min 3342 mV over 1 samples, on USB power (the charger's voltage, not the cell under load) (2026-12-02) | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
+| Power, energy per operation | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | per feeding for the motor |
+| Per day | n/a: not metered on this run (hands-free bench, no meter in USB-C 1 VBUS; a meter run: skill feeder-test-metrics 4) | - | n per day |
+| Temperature BL616 die (start / peak / end) | BL616 die 35.5 / 35.5 / 35.5 C (`metrics` tdie) (2026-12-02) | - | `metrics` tdie |
+| Memory BL616 (start / min / end), leak | BL616 free 242640 / min 213708 / 242640 B, blocks 68 -> 68, deleted 0; leak: n/a, 1 snapshots of a repeated operation (mem_leak.py needs >= 8); lwIP heap used 60 -> 60 B (max 3916), err 0, tcp seg err 0; TCP left after 0 network ops: none (2026-12-02) | no leak, no TCP left | BL616 `mem`; per round trip (setup and main), leak |
+| Image (sizes) | main 1202720 B, setup 1409904 B (the builds in firmware/, 2026-12-02) | slot 0 2 MB, slot 1 1.41 MB | the images this run used |
+| Compile flags | BL616 main and setup firmware -Os -g (SDK Kconfig default), sections + --gc-sections, no LTO (2026-12-02) | fastest that works (rule) |  |
+| Features over the minimal image | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | bytes, boot ms, RAM, current |
 | Optimised build (-O3, LTO, -march) | n/a: not an optimisation test (test builds use the default flags: user, 2026-10-29) | the faster one stays |  |
 
 ## Boot time

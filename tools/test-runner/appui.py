@@ -47,7 +47,7 @@ class FakeBoard:
 
     def unregister(self):
         http("POST", f"/v1/devices/{self.id}/clear")
-        http("DELETE", f"/v1/devices/{self.id}/phones/{self.phone}")
+        http("DELETE", f"/v1/devices/{self.id}")
 
     def checkin(self, **form):
         """a check-in as the board makes it (POST /v1/poll over mTLS); the answer"""
@@ -68,12 +68,13 @@ class FakeBoard:
 
 # --- the phone -----------------------------------------------------------------------------------------------------
 def dump():
-    """the screen's views: text, desc, res (id), enabled, bounds (x1, y1, x2, y2)"""
+    """the screen's views: text, desc, res (id), enabled, checked (a switch's state), bounds (x1, y1, x2, y2)"""
     nodes = []
     for m in re.finditer(r"<node ([^>]*?)/?>", screen_xml()):
         a = {k: html.unescape(v1 or v2) for k, v1, v2 in re.findall(r"""([\w-]+)=(?:"([^"]*)"|'([^']*)')""", m.group(1))}
         nodes.append({"text": a.get("text", ""), "desc": a.get("content-desc", ""), "hint": a.get("hint", ""),
                       "res": a.get("resource-id", "").split("/")[-1], "enabled": a.get("enabled") == "true",
+                      "checked": a.get("checked") == "true",
                       "bounds": list(map(int, re.findall(r"\d+", a.get("bounds", "[0,0][0,0]"))))})
     return nodes
 
@@ -138,7 +139,7 @@ def start(phone, board=None):
 
 
 def trigger(kind, dev, **extra):
-    """the server's push as the bench's broadcast (no Firebase project yet): feed_failed + reason, battery_low + mv,
+    """the server's push as the bench's broadcast (no Firebase needed: the app's TEST_ALERT receiver): feed_failed + reason, battery_low + mv,
     offline / online + since"""
     args = ["shell", "am", "broadcast", "-a", f"{PKG}.TEST_ALERT", "-p", PKG, "--es", "type", kind, "--es", "id", dev]
     for k, v in extra.items():

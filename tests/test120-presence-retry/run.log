@@ -1,0 +1,56 @@
+22:07:41 test120-presence-retry: 0 metric rows MISSING: none
+22:07:47 CHECK pass start: the main firmware main
+22:07:47 CHECK pass start: the feeding mode read (`feed mode`), restored at the end feed mode sim 50 2
+22:07:47 CHECK pass start: the chamber simulated (`feed mode sim 50`): every serving of the run on fake beams 
+22:07:51 home (short): at 373 steps (the rest position)
+22:07:51 CHECK pass start: the motor re-homed (`motor home`, the Hall on) home 373 steps from the old position
+22:07:51 CHECK pass start: the feeding log read (`feedlog`) newest 106
+22:07:53 CHECK pass start: the board's check-in interval held at 3600 s every 3600 s
+22:07:53 sample after the main firmware's check-in {'bl_mem': (243384, 166616, 213684, 66, 67124, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 328, 'bat': 4178, 'vdd': 3340, 'chg': 1, 'die': 32.8}
+22:08:01 CHECK pass the server stopped, the setup firmware (lost) setup
+22:08:02 CHECK pass cycle 1: `fallback` answers in the setup firmware 
+22:08:02 CHECK pass cycle 1: `fallback period 1457` taken as a RAM override {'ago': 1422, 'left': 35, 'period': 1457, 'override': True, 't': 1796328482.1457582}
+22:08:04 CHECK pass cycle 1: the setup firmware's check-ins fail with the server stopped, it stays switch_to_main: check-in failed: setup stays (state 0x19 detail 0), main 0.1+gdbb6bc5-dirty-202612030535
+22:08:04 sample after cycle 1: the setup firmware's failed check-ins {'bl_mem': (151660, 138660, 132696, 106, 73880, 17, 0), 'lwip': (60, 1940, 17916, 0, 0, 2, 0), 'tdie': 309, 'bat': 4176, 'vdd': 3338, 'chg': 1, 'die': 30.9}
+22:08:04 CHECK pass cycle 1: no switch before the period: `fallback` counts down {'ago': 1424, 'left': 33, 'period': 1457, 'override': True, 't': 1796328484.7633271}
+22:08:37 CHECK pass cycle 1: the switch at the period's end, not before, at most 15 s after 32.9 s after `fallback` said next in 33 s
+22:08:41 CHECK pass cycle 1: the main firmware's console 4.3 s after the port went
+22:09:16 CHECK pass cycle 1: one serving on the simulated chamber: feeding 107 ok, 1 serving, no order (`feedlog`) ('ok', 0, 1, 4139), 34 s after the console
+22:09:22 BL616 port missing: the VM's USB controller reset (xhci unbind/bind)
+22:09:26 CHECK pass cycle 1: the server not answering: back in the setup firmware by itself (lost) 10.5 s after the serving, 49.0 s after the switch
+22:09:26 CHECK pass cycle 1: the period counts from this serving, the override gone with the reset {'ago': 11, 'left': 25189, 'period': 25200, 'override': False, 't': 1796328566.7662203}
+22:09:26 CHECK pass cycle 1: exactly one cycle: two slot switches counted (`metrics` sw) sw 1 -> 3
+22:09:27 CHECK pass cycle 2: `fallback` answers in the setup firmware 
+22:09:27 CHECK pass cycle 2: `fallback period 46` taken as a RAM override {'ago': 11, 'left': 35, 'period': 46, 'override': True, 't': 1796328567.1046019}
+22:09:30 CHECK pass cycle 2: the setup firmware's check-ins fail with the server stopped, it stays switch_to_main: check-in failed: setup stays (state 0x19 detail 0), main 0.1+gdbb6bc5-dirty-202612030535
+22:09:30 sample after cycle 2: the setup firmware's failed check-ins {'bl_mem': (151660, 138660, 132696, 106, 73880, 17, 0), 'lwip': (60, 1940, 17916, 0, 0, 2, 0), 'tdie': 331, 'bat': 4179, 'vdd': 3342, 'chg': 1, 'die': 33.1}
+22:09:30 CHECK pass cycle 2: no switch before the period: `fallback` counts down {'ago': 15, 'left': 31, 'period': 46, 'override': True, 't': 1796328570.8789532}
+22:10:01 CHECK pass cycle 2: the switch at the period's end, not before, at most 15 s after 30.9 s after `fallback` said next in 31 s
+22:10:09 CHECK pass cycle 2: the main firmware's console 7.2 s after the port went
+22:10:40 CHECK pass cycle 2: one serving on the simulated chamber: feeding 108 ok, 1 serving, no order (`feedlog`) ('ok', 0, 1, 4140), 31 s after the console
+22:10:46 CHECK pass cycle 2: the server not answering: back in the setup firmware by itself (lost) 6.3 s after the serving, 44.9 s after the switch
+22:10:46 CHECK pass cycle 2: the period counts from this serving, the override gone with the reset {'ago': 7, 'left': 25193, 'period': 25200, 'override': False, 't': 1796328646.756145}
+22:10:46 CHECK pass cycle 2: exactly one cycle: two slot switches counted (`metrics` sw) sw 3 -> 5
+22:10:54 reboot: port gone 0.36 s, back 3.72 s, shell 7.80 s
+22:10:54 CHECK pass reboot in setup: the console back, still the setup firmware 7.8 s
+22:10:54 CHECK pass after a reboot the period is the product's 25200 s (7 h), no override {'ago': 15, 'left': 25185, 'period': 25200, 'override': False, 't': 1796328654.7893758}
+22:10:54 CHECK pass server back: `fallback` answers in the setup firmware 
+22:10:54 CHECK pass server back: `fallback period 70` taken as a RAM override {'ago': 15, 'left': 55, 'period': 70, 'override': True, 't': 1796328654.9110217}
+22:10:57 CHECK pass server back: the setup firmware's check-ins fail with the server stopped, it stays switch_to_main: check-in failed: setup stays (state 0x19 detail 0), main 0.1+gdbb6bc5-dirty-202612030535
+22:10:57 sample after server back: the setup firmware's failed check-ins {'bl_mem': (151652, 133672, 132676, 106, 73880, 17, 0), 'lwip': (60, 2408, 17916, 0, 0, 2, 0), 'tdie': 346, 'bat': 4176, 'vdd': 3342, 'chg': 1, 'die': 34.6}
+22:10:59 CHECK pass server back: the server started and answers 
+22:10:59 CHECK pass server back: no switch before the period: `fallback` counts down {'ago': 20, 'left': 50, 'period': 70, 'override': True, 't': 1796328659.6027348}
+22:11:49 CHECK pass server back: the switch at the period's end, not before, at most 15 s after 50.1 s after `fallback` said next in 50 s
+22:11:53 CHECK pass server back: the main firmware's console 4.1 s after the port went
+22:12:28 CHECK pass server back: one serving on the simulated chamber: feeding 109 ok, 1 serving, no order (`feedlog`) ('ok', 0, 1, 4139), 34 s after the console
+22:12:30 CHECK pass server back: the try answered: the first report (feeding 107) at the server within 15 s 2.3 s after the serving
+22:12:33 CHECK pass server back: every record still in the log at the server (feedings 107..109, the log keeps 4), each ok 5.3 s after the serving; 107 ok, 108 ok, 109 ok
+22:12:34 CHECK pass server back: the check-in answered, the board stays in the main firmware main
+22:12:34 CHECK pass server back: it checks in at the server's interval, present board every 3600 s, server 3600 s
+22:12:36 CHECK pass server back: a check-in now ends tif cleared
+[lwip] netif status callback
+�[WPA] CTRL-EVENT-DISCONNECTED bssid=84
+22:12:36 sample after the answered check-in {'bl_mem': (243380, 167640, 213688, 66, 67120, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 346, 'bat': 4178, 'vdd': 3344, 'chg': 1, 'die': 34.6}
+22:12:39 sample after the check-in after the restore {'bl_mem': (243380, 167640, 213688, 66, 67120, 14, 0), 'lwip': (60, 3916, 17916, 0, 0, 2, 0), 'tdie': 344, 'bat': 4177, 'vdd': 3342, 'chg': 1, 'die': 34.4}
+22:12:39 CHECK pass restored: the server up, the main firmware with the bench network, its normal check-in interval, the feeding mode as found main, every 60 s (server 60 s), feed mode sim 50 2 (was feed mode sim 50 2)
+22:12:39 test120-presence-retry: PASS; filled 0: -; still MISSING 0: -; run in HISTORY.md - README Status/Result by hand
