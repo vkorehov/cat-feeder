@@ -33,8 +33,14 @@ const (
 	FutureS   = 300 // a report's at= at most this far ahead of the server's clock (the board's clock drifts)
 )
 
-// FeedResults: what a feeding report may say; every one but "ok" is a failure (DESIGN.md 11)
-var FeedResults = map[string]bool{"ok": true, "stall": true, "home": true, "empty": true, "battery": true, "nofood": true, "reset": true}
+// FeedResults: what a feeding report may say; every one but "ok" and "over" is a failure (DESIGN.md 11). The portion
+// checked on the closed chamber (user 2026-12-04): "over" fed more than the portion (told in the status and the
+// history only, no alarm: "oversize feeding need no notification, just status report"), "short" fed less (an alarm)
+var FeedResults = map[string]bool{"ok": true, "over": true, "short": true, "stall": true, "home": true, "empty": true,
+	"battery": true, "nofood": true, "reset": true}
+
+// Fed: a result that fed the serving it should (not less)
+func Fed(result string) bool { return result == "ok" || result == "over" }
 
 // AlarmSteps: an open alarm's check-in interval by the time since it opened or the app's last request (user
 // 2026-11-13/17): every 15 s the first day, every minute the second, every 5 min the third, then the
@@ -240,13 +246,13 @@ func alarmView(id string) AlarmView {
 func missedFeeds(id string) int {
 	last := int64(0)
 	for _, f := range feeds[id] {
-		if f.Result == "ok" && f.At > last {
+		if Fed(f.Result) && f.At > last {
 			last = f.At
 		}
 	}
 	n := unreported[id]
 	for _, f := range feeds[id] {
-		if f.Result != "ok" && f.At > last {
+		if !Fed(f.Result) && f.At > last {
 			n++
 		}
 	}
@@ -313,7 +319,7 @@ func feed(w http.ResponseWriter, r *http.Request) {
 	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|stall|home|empty|battery|nofood, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV> and the metrics",
+		http.Error(w, "result=ok|over|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV> and the metrics",
 			http.StatusBadRequest)
 		return
 	}
@@ -357,9 +363,9 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case newest != nil && f.At < newest.At:
 			log.Printf("%s: an older feeding arrived late: stored only", id)
-		case f.Result == "ok":
+		case Fed(f.Result):
 			if alarms[id] != nil {
-				log.Printf("%s: alarm (%s) closed by an OK feeding", id, alarms[id].Reason)
+				log.Printf("%s: alarm (%s) closed by an OK feeding (%s)", id, alarms[id].Reason, f.Result)
 			}
 			delete(alarms, id)
 			delete(unreported, id)

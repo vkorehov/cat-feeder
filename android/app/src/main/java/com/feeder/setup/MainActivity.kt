@@ -2033,7 +2033,7 @@ class MainActivity : Activity() {
                             // the notifications follow the state too: one whose cause is over at the server goes,
                             // whoever ended it (another phone, the feeder's next OK feeding, the charger)
                             val nm = getSystemService(android.app.NotificationManager::class.java)
-                            if (devState[id] !in setOf("stuck", "empty", "shutdown") && alarms[id] == null)
+                            if (devState[id] !in setOf("stuck", "short", "empty", "shutdown") && alarms[id] == null)
                                 FeedAlarm.acknowledge(this, id)
                             if (devState[id] != "battery_low")
                                 nm.cancel(("battery$id").hashCode())
@@ -2070,8 +2070,12 @@ class MainActivity : Activity() {
                       else getString(R.string.mine_checkin, feedAt(java.time.ZonedDateTime.now(zone).minusSeconds(seen)))
         val last = j.optJSONObject("last_feed")?.let {
             val at = feedAt(java.time.Instant.ofEpochSecond(it.optLong("at")).atZone(zone))
-            if (it.optString("result") == "ok") getString(R.string.mine_last_ok, at)
-            else getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
+            when (it.optString("result")) {
+                "ok" -> getString(R.string.mine_last_ok, at)
+                "over" -> getString(R.string.mine_last_over, at)     // a status only, no alarm (user 2026-12-04)
+                "short" -> getString(R.string.mine_last_short, at)
+                else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
+            }
         } ?: getString(R.string.mine_last_none)
         // the next feeding as the server works it out from the schedule (unix s, 0: none planned)
         val feed = j.optLong("next_feed", 0)
@@ -2107,6 +2111,7 @@ class MainActivity : Activity() {
             "shutdown" -> return "shutdown"
             "empty" -> return "empty"
             "stuck" -> return "stuck"
+            "short" -> return "short"
             "offline" -> return if (a == null && fresh) null else "offline"   // not over a fresh answer (below)
             "battery_low" -> return "battery"
             "ok", "new" -> return null
@@ -2115,6 +2120,7 @@ class MainActivity : Activity() {
             a != null -> when (a.first) {
                 "shutdown", "battery" -> "shutdown"
                 "empty" -> "empty"
+                "short" -> "short"
                 "noreport" -> "offline"
                 else -> "stuck"
             }
@@ -2156,6 +2162,11 @@ class MainActivity : Activity() {
                 title = getString(R.string.empty_title, selected)
                 text = notGiven.orEmpty()
                 steps = R.string.empty_steps; primary = R.string.feed_now; dismiss = false
+            }
+            "short" -> {                 // fed less than its portion (user 2026-12-04): Feed now gives more
+                title = getString(R.string.short_title, selected)
+                text = listOf(FeedAlarm.reason(this, "short"), time(a?.second ?: 0)).joinToString(" ")
+                steps = R.string.short_steps; primary = R.string.feed_now; dismiss = true
             }
             "offline" -> {
                 title = getString(R.string.offline_card_title, selected)
@@ -2357,12 +2368,16 @@ class MainActivity : Activity() {
         historyList.removeAllViews()
         val pad = (12 * resources.displayMetrics.density).toInt()
         for (f in feeds) {
-            val ok = f.optString("result") == "ok"
+            val ok = f.optString("result") == "ok" || f.optString("result") == "over"   // over: fed, not red
             val at = android.text.format.DateUtils.formatDateTime(this, f.optLong("at") * 1000,
                 android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_SHOW_DATE or
                 android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_ALL)
             historyList.addView(TextView(this).apply {
-                text = "$at · ${if (ok) getString(R.string.history_ok) else FeedAlarm.reason(context, f.optString("result"))}"
+                text = "$at · ${when (f.optString("result")) {
+                    "ok" -> getString(R.string.history_ok)
+                    "over" -> getString(R.string.history_over)
+                    else -> FeedAlarm.reason(context, f.optString("result"))
+                }}"
                 textSize = 16f
                 setPadding(pad, pad / 2, pad, pad / 2)
                 if (!ok)

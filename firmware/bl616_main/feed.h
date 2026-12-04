@@ -18,7 +18,8 @@ struct feed_result {
     uint32_t ms;
 };
 
-/* one serving; "ok" or the failure: "home", "empty", "nofood", "stall".
+/* one serving; "ok", "over" (fed, more than the portion: the next beam up blocked after the close), "short" (fed, less:
+ * the portion's beam still free after the top-up) or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
 const char *feed_once(struct feed_result *r);
 /* at the start, after easyflash: the simulated mode stored by older images removed (feed.c) */

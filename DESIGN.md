@@ -550,7 +550,7 @@ the board over Wi-Fi only (its check-ins and the server's feed-again), since a U
 
   | State | Red LED D10 | Buzzer BZ1 (every 5 min, section 11) |
   |---|---|---|
-  | **failed feeding** (`stall`, `home`, `nofood`, `battery`, `noreport`) | **fast**: 100 ms on / 150 ms off (4 Hz) | 3 x 200 ms short beeps |
+  | **failed feeding** (`stall`, `home`, `nofood`, `short`, `battery`, `noreport`) | **fast**: 100 ms on / 150 ms off (4 Hz) | 3 x 200 ms short beeps |
   | **out of granules** (`empty`) | **slow**: 200 ms on / 1800 ms off (0.5 Hz) | 1 x 800 ms long beep |
 
   Failed wins when both hold. On USB power the LED blinks all the time; on the cell the board sleeps in HBN between
@@ -593,6 +593,7 @@ notification: it goes when the state does. Only one card shows, the most importa
 | # | Case | From | Told as | Card: what to do | Button | Ends |
 |---|---|---|---|---|---|---|
 | 1 | **Feeder stuck** | a feeding reported `stall`, `home` or `nofood` | alarm, at each failed feeding | take the container off and tip the granules out; clear what is jammed between the discs and in the outlet; put it back, Retry | **Retry** (one serving at its next check-in, the board homes first); Dismiss | an OK feeding, or Dismiss |
+| 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-up) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
 | 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` on the cell | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
@@ -641,6 +642,7 @@ server without them: the app's own reading of the alarm, as before).
 | `shutdown` | its last check-in carried `alert=battery` | its first check-in after the charger | Feeder switched off: battery empty | none | the alarm, again at every scheduled feeding that passes |
 | `empty` | a feeding reported `empty` | an OK feeding; Feed now accepted (back at the next failure) | Out of food | `feed` | the alarm, again with every failed try |
 | `stuck` | a feeding reported `stall`, `home` or `nofood` | an OK feeding; Retry or Dismiss accepted | Feeder stuck | `feed`, `dismiss` | the alarm |
+| `short` | a feeding reported `short` (less than its portion) | an OK feeding; Feed now or Dismiss accepted | Portion too small | `feed`, `dismiss` | the alarm |
 | `offline` | a check-in overdue by the interval + 2 min, or a planned feeding never reported (`noreport`) | its next check-in (for `noreport`: Dismiss, Feed now, or its next OK feeding) | Feeder offline | `setup`; for `noreport` also `dismiss` and, once the feeder checks in again, `feed` (the feeding it missed can be given at once: found 2026-11-27, a feeder back at the server kept Feed now greyed until Dismiss) | the offline notice; the alarm for `noreport` |
 | `battery_low` | a check-in on the cell at or under the notice level | on USB power, or 100 mV higher | Battery low | `feed` | the notice, again with every serving |
 | `ok` | checking in, nothing of the above | - | none | `feed` | none |
@@ -852,24 +854,34 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
 - **One serving, the feeding cycle** (user, 2026-11-25: "first we need to home first, then open until the sensor
   sees half the chamber, then close it back and move all the way until the chamber is empty (IR beams open); the
   vibration motor on during the opening and during the emptying"; the vibration motor dropped 2026-11-26, user: "it
-  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, 184 steps/s (section 10):
+  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, 320 steps/s (`MOTOR_RATE`, section 10):
   1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
-  2. **Fill:** the upper (hopper-side) disc opened towards the upper-open
-     end while the fill level is read (LEVEL_ON on, the four beams 20 / 40 / 60 / 80 % of the serving; a beam blocked
-     reads high). It stops as soon as the portion's beam is blocked (user 2026-12-04: the portion per feeding time in the app's
-     schedule, the answer's `"portion"`): **small** the 40 % beam, LEVEL1, **big** (the default) the 60 % beam, LEVEL2 (LEVEL0 is the lowest beam, 20 %; LEVEL3 the highest, 80 %: found on V1, 2026-11-25); granules still fall while the disc closes; the first real serving at 40 % was "about 1 tablespoon with heap", too
-     small for the default). Fully open (1700 steps) with the stop beam not blocked after
-     `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
-  3. **Close:** back to home (the upper valve sealed). The fill level read again (`fill_before` of the
-     report).
+  2. **Fill, the portion by time** (user 2026-12-04: "measure portion by timing", "measure by timing of first beam
+     blocked", "verify level reached after close", "cap at 1 topup"). LEVEL_ON on: the four beams 20 / 40 / 60 / 80 %
+     of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a beam blocked reads high. The
+     portion per feeding time in the app's schedule, or Feed now's (the answer's `"portion"`): **small** = the 40 %
+     beam reached (LEVEL1, two beams), **big** (the default) = the 60 % one (LEVEL2, three beams). While the disc is
+     open a beam also sees the granules falling past: until 2026-12-04 the fill stopped there, at 907-932 steps in
+     every real feeding, so small and big came out alike. Now the upper (hopper-side) disc opens fast to
+     `FILL_START_STEPS` 870 and slowly on until the first granule is seen, stays open the portion's dose from that
+     moment (`FILL_DOSE_SMALL_MS` / `FILL_DOSE_BIG_MS`), and closes. Fully open (1700 steps) with no granule seen
+     after `FILL_TIMEOUT_MS` -> the hopper is empty: failure `empty` (the red LED blinks, section 9.2).
+  3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
+     settled reading of the closed chamber decides: the portion's beam not blocked -> ONE top-up (open again, fast to
+     just before the gap found, and close the instant a granule is seen: no second dose, "otherwise will produce too
+     much feeding"), read again. That reading is `fill_before` of the report: still under the portion's beam ->
+     the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
+     blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
+     feeding need no notification, just status report").
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1440 steps), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
      Not empty after `EMPTY_TIMEOUT_MS` -> failure `nofood` (granules stuck).
-  5. **Back home** (sealing direction last), LEVEL_ON off, the motor off (no holding current). The fill level read
-     (`fill_after`, all beams open), then the report (`POST .../feed`).
+  5. **Rest:** straight to the rest position by the step count, no homing (the next feeding homes; the upper disc
+     stays sealed), LEVEL_ON off, the motor off (no holding current). The fill level read (`fill_after`, all beams
+     open), then the report (`POST .../feed`).
   Any move whose Hall check fails (home not at the expected count +- the spread) -> stop, ramped back off, a few
-  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the timeouts, the margin) are
-  firmware constants set by tests/test017; the beams and their levels by tests/test011.
+  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the doses, the timeouts, the margins) are
+  firmware constants set by tests/test017 (the doses are placeholders: small 0, big 1000 ms); the beams and their levels by tests/test011.
 - **Synchronisation of the feeder and the server: section 11.1 below** (user 2026-11-27).
 - **Commands are state at the server, acknowledged by the board** (user 2026-11-27: "board should ack all commands
   and eventually consistent state should be achieved"; the rule of LEAKCAM's protocols: state, not events). A Feed now
@@ -888,8 +900,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   schedule (four times, each on or off, and the zone) lives on the server per device; the board keeps no schedule of its own, only the next
   feeding it was told. The board's next wake is whichever comes first, the check-in or the feeding.
 - **Every feeding ends with an API call, success or failure** (user, as LEAKCAM's leak check reports every check):
-  `POST /v1/devices/{id}/feed` over mTLS with the result (`ok` or the failure: `stall`, `home` (home not found after a
-  feed), `empty` (the fill level says no food), `battery` (too low to run the motor), `nofood` (the chamber did not
+  `POST /v1/devices/{id}/feed` over mTLS with the result (`ok`, `over` (fed more than the portion: no alarm), `short`
+  (fed less: an alarm) or the failure: `stall`, `home` (home not found after a feed), `empty` (the fill level says no food), `battery` (too low to run the motor), `nofood` (the chamber did not
   empty: nothing dropped)), the servings done, the step counts and the fill level before and after. Its answer is a
   check-in answer: the next feeding and the next check-in. So a successful feeding calls the API again at once, and the
   server's answer sets what follows.

@@ -504,6 +504,7 @@ func deviceInfo(id string) Device {
 //	shutdown     switched itself off for its battery (the alarm shutdown / battery)   -
 //	empty        out of food (the alarm empty)                                        feed
 //	stuck        a feeding failed (stall, home, nofood)                               feed, dismiss
+//	short        a feeding gave less than its portion (short)                         feed, dismiss
 //	offline      a check-in overdue, or a planned feeding never reported (noreport)   setup; noreport: feed, dismiss too
 //	battery_low  the battery at the notice level on the cell                          feed
 //	ok           checking in, nothing wrong                                           feed
@@ -518,6 +519,8 @@ func deviceState(d Device, feedOrdered bool) (string, []string) {
 		state, acts = "shutdown", nil
 	case d.Alarm.Open && r == "empty":
 		state = "empty"
+	case d.Alarm.Open && r == "short":
+		state, acts = "short", []string{"feed", "dismiss"}
 	case d.Alarm.Open && r == NoReport:
 		state, acts = "offline", []string{"feed", "setup", "dismiss"} // back at the server: the feeding it missed can be given now
 	case d.Alarm.Open:

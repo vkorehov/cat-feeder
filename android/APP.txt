@@ -57,8 +57,8 @@ Icons (no status sentences in the rows):
 
 The status (user 2026-11-26: "no need to show online, and duplicate info from radio button", "no need to show next
 checkin, better only show next feeding, it overloads with info"): three lines, in the phone's time zone and format:
-  the last feeding from the server's `last_feed`: [mine_last_ok] ("Last feed: 17:40"), [mine_last_failed]
-    with the reason of section 7, [mine_last_none] before the first report; the time alone today, else
+  the last feeding from the server's `last_feed`: [mine_last_ok] ("Last feed: 17:40"), [mine_last_over] /
+    [mine_last_short] (more / less than the portion, 2026-12-04), [mine_last_failed] with the reason of section 7, [mine_last_none] before the first report; the time alone today, else
     [feed_yesterday] or the date;
   the next feeding from the server's `next_feed`: [mine_feed] ("Next feed: 22:00"; [feed_tomorrow], or the date
     further out), [mine_no_feed] when none is planned.
@@ -82,8 +82,8 @@ mistake would feed the cat, and the size is picked there), then POST /v1/devices
 the pending list and the button stays off until the board's check-in took it (the server keeps one asked feeding).
 
 History (⋮): its own screen, title [history_title]. GET /v1/devices/<id>/feeds?n=30, spinner [history_loading], read
-again every 10 s; one line per feeding, the newest first: weekday, date and time, then [history_ok] or the reason of
-section 7 in red; the status block above the list says [history_shown] or [history_none]. No answer:
+again every 10 s; one line per feeding, the newest first: weekday, date and time, then [history_ok], [history_over] (fed, more
+than the portion: not red) or the reason of section 7 in red; the status block above the list says [history_shown] or [history_none]. No answer:
 [history_load_failed] and another try every 3 s (a list already shown stays). No actions.
 
 Back (the phone's Back key): from Schedule, History and Change Wi-Fi to this screen; from here it leaves the app.
@@ -285,7 +285,7 @@ cat-feeder-ace438, the file out of git):
 
   feed_failed {id, reason, at}   the alarm: a full-screen screen over the lock screen, dark red, [alarm_title], the
                                  reason ([alarm_why_stall] / [alarm_why_home] / [alarm_why_empty] /
-                                 [alarm_why_battery] / [alarm_why_nofood] / [alarm_why_noreport], another
+                                 [alarm_why_battery] / [alarm_why_nofood] / [alarm_why_short] / [alarm_why_noreport], another
                                  [alarm_why_other]) and the time, the button [alert_ack]. The emergency attention
                                  signal on the alarm stream repeats until then, with vibration, through silent mode
                                  and Do Not Disturb (channel [alarm_channel]). One per feeder: a second replaces it.
@@ -294,13 +294,14 @@ cat-feeder-ace438, the file out of git):
                                  [online_text]); a tap opens Feeders with that feeder picked.
 
 The five failure cases (DESIGN.md 9.3, tests/test130-134). The alarm's title and the card's are per case
-(FeedAlarm.title): [stuck_title] for stall / home / nofood, [empty_title], [shutdown_title] for shutdown / battery,
+(FeedAlarm.title): [stuck_title] for stall / home / nofood, [short_title] for short, [empty_title], [shutdown_title] for shutdown / battery,
 [offline_card_title] for noreport, [alarm_title] else. The card (MainActivity drawAlarm) on top of Feeders for the
 picked feeder, the most important problem only; a feeder with one carries the alert icon [icon_problem] in its row.
 
   case               shown when (server)                   text                                  steps              buttons
   stuck              alarm stall / home / nofood           the reason + [problem_missed_one]     [stuck_steps]      [retry], [dismiss]
                                                            (or [problem_missed] from the 2nd)
+  portion too small  alarm short                           [alarm_why_short] + the time          [short_steps]      [feed_now], [dismiss]
   out of food        alarm empty                           [problem_missed_one] / [..missed]     [empty_steps]      [feed_now]
   switched off       alarm shutdown (or battery)           [shutdown_text] ([battery_feed_text]) [shutdown_steps]   none
                                                            + the feedings not given

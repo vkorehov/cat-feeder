@@ -240,7 +240,7 @@ func TestFeedOK(t *testing.T) {
 // every failure opens the alarm: one push to every phone with a token, the answer's check-in 15 s; a resend of the
 // same report and a second failure while it is open push nothing more; an OK feeding closes it
 func TestFeedFailureAlarm(t *testing.T) {
-	for _, reason := range []string{"stall", "home", "empty", "battery", "nofood"} {
+	for _, reason := range []string{"stall", "home", "empty", "battery", "nofood", "short"} {
 		s := testServer(t)
 		withPhones(t)
 		at := time.Now().Unix() - 3
@@ -743,5 +743,26 @@ func TestAlertToEveryPhone(t *testing.T) {
 	if p := pushes(); !slices.Equal(p, []string{"tokA feed_failed " + TestID + " stall " + a,
 		"tokB feed_failed " + TestID + " stall " + a, "tokD feed_failed " + TestID + " stall " + a}) {
 		t.Errorf("pushed %v", p)
+	}
+}
+
+// the portion checked on the closed chamber (2026-12-04): "over" fed (no alarm, no push, an open alarm closed, the
+// status shows it as the last feeding); "short" is an alarm whose state offers Feed now and Dismiss
+func TestPortionOverAndShort(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	checkIn(t, s, setupForm) // present: Feed now offered
+	at := time.Now().Unix() - 30
+	postFeed(t, s, feedForm("short", at))
+	pushes()
+	if d := getDevice(t, s); !d.Alarm.Open || d.State != "short" || !slices.Equal(d.Actions, []string{"feed", "dismiss"}) {
+		t.Errorf("short: %+v %s %v", d.Alarm, d.State, d.Actions)
+	}
+	postFeed(t, s, feedForm("over", at+10))
+	if p := pushes(); len(p) != 0 {
+		t.Errorf("pushed for an oversize feeding: %v", p)
+	}
+	if d := getDevice(t, s); d.Alarm.Open || d.State != "ok" || d.LastFeed == nil || d.LastFeed.Result != "over" || d.MissedFeeds != 0 {
+		t.Errorf("over: %+v %s %+v missed %d", d.Alarm, d.State, d.LastFeed, d.MissedFeeds)
 	}
 }

@@ -9,7 +9,9 @@
 #define KEY   "feed_log"
 #define MAGIC 0x31474c46u                    /* "FLG1" */
 
-static const char *const names[] = { "started", "ok", "stall", "home", "empty", "battery", "nofood", "reset" };
+/* appended only (the number is what flash keeps): "short" / "over" 2026-12-04, the portion checked on the closed chamber */
+static const char *const names[] = { "started", "ok", "stall", "home", "empty", "battery", "nofood", "reset", "short",
+                                     "over" };
 enum { R_STARTED, R_RESET = 7 };
 
 static struct {

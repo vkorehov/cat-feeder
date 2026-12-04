@@ -7,19 +7,25 @@ digraph g {
   node [fillcolor="#e6f4ea", color="#1b7f3b"];
   start [label="start: rest position\n(just past the Hall off edge)", shape=oval];
   home [label="1. HOME  motor_home()\nshort homing from the rest position (~3 s),\nelse full search by the side kept in flash"];
-  fill [label="2. FILL  emitters on, upper disc fast to -870 (learned: the beam\nblocked at 907-932 in every real feeding),\nthen slowly on at 40 steps/s\n(up to 1700 steps) reading the portion's stop beam\n(small LEVEL1 40 %, big LEVEL2 60 %) every 20 ms"];
-  wait [label="fully open, beam still free:\nwait up to FILL_TIMEOUT_MS (20 s)"];
+  level0 [label="closed chamber already at the portion's beam\n(leftovers): no fill"];
+  fill [label="2. FILL BY TIME  emitters on, upper disc fast to -870,\nthen slowly on at 40 steps/s (up to 1700)\nuntil the first granule is seen (stop beam, every 20 ms);\nheld open the portion's dose from then\n(FILL_DOSE_SMALL_MS / FILL_DOSE_BIG_MS)"];
+  wait [label="fully open, no granule:\nwait up to FILL_TIMEOUT_MS (20 s)"];
   close [label="3. CLOSE  motor_return_home()\ncount back, check the Hall edge (+-40 steps);\nmissed: back off, full homing, 3 tries"];
+  check [label="settle FILL_SETTLE_MS, read the closed chamber:\nthe portion's beam blocked?\n(small LEVEL1 = 2 beams, big LEVEL2 = 3 beams)"];
+  topup [label="ONE TOP-UP  fast to just before the gap found,\nslowly on, close the instant a granule is seen\n(no dose), read again"];
   empty [label="4. EMPTY  open the lower disc all the way,\nmotor off, wait until all 4 beams are free\n+ EMPTY_MARGIN_MS (limit 20 s)"];
   back [label="5. REST  motor_rest(): straight to the rest position\nby the step count, no homing (upper disc stays sealed)\nemitters off, fill_after read, motor unpowered"];
   node [fillcolor="#fde8e8", color="#b03030"];
   r_home [label="home\n(home not found)"]; r_empty [label="empty\n(hopper out of food)"]; r_stall [label="stall\n(Hall not where\nthe count says)"]; r_nofood [label="nofood\n(chamber did not empty)"];
-  ok [label="ok, servings 1", fillcolor="#d6efd9", color="#1b7f3b", shape=oval];
-  fin [label="finish(): emitters off, beep_feeding(result):\na failure beeps now and every 5 min + LED, ok closes the alarm\nresult: steps, beams before/after, home error, lowest battery\n(report to the server, POST .../feed: not built yet)", fillcolor="#fff8dc", color="#8a6d3b", shape=note];
-  start -> home; home -> fill [label="found"]; home -> r_home [label="not found"];
-  fill -> close [label="beam blocked:\nstop at once"]; fill -> wait [label="fully open"]; wait -> close [label="blocked or timeout"];
-  close -> r_stall [label="fails"]; close -> empty [label="closed,\nchamber filled"]; close -> r_empty [label="closed,\nbeam never blocked\n(then park)"];
-  empty -> back; back -> ok [label="all beams free"]; back -> r_nofood [label="not empty\nin time"];
-  { rank=same; r_home r_empty r_stall r_nofood ok }
-  r_home -> fin; r_empty -> fin; r_stall -> fin; r_nofood -> fin; ok -> fin;
+  r_short [label="short, servings 1\n(under the portion's beam\nafter the top-up: alarm)"];
+  ok [label="ok, servings 1\n(over: the next beam up blocked too,\nreported, no alarm)", fillcolor="#d6efd9", color="#1b7f3b", shape=oval];
+  fin [label="finish(): emitters off, beep_feeding(result):\na failure (short too) beeps now and every 5 min + LED, ok / over close the alarm\nresult: steps, beams before/after, home error, lowest battery\nthen the report to the server (POST .../feed, presence.c)", fillcolor="#fff8dc", color="#8a6d3b", shape=note];
+  start -> home; home -> fill [label="found"]; home -> r_home [label="not found"]; home -> level0 [style=dashed]; level0 -> empty;
+  fill -> close [label="dose over"]; fill -> wait [label="fully open"]; wait -> close [label="granule or timeout"];
+  close -> r_stall [label="fails"]; close -> check [label="closed"]; close -> r_empty [label="no granule ever\n(then park)"];
+  check -> empty [label="yes"]; check -> topup [label="no (1st time)"]; topup -> check;
+  check -> empty [label="no after the top-up:\nshort"];
+  empty -> back; back -> ok [label="all beams free"]; back -> r_short [label="all free, short"]; back -> r_nofood [label="not empty\nin time"];
+  { rank=same; r_home r_empty r_stall r_nofood r_short ok }
+  r_home -> fin; r_empty -> fin; r_stall -> fin; r_nofood -> fin; r_short -> fin; ok -> fin;
 }

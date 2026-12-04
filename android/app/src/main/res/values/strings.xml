@@ -151,6 +151,8 @@
     <string name="mine_no_feed">Next feed: none planned</string>
     <string name="feed_tomorrow">tomorrow %1$s</string>
     <string name="mine_last_ok">Last feed: %1$s</string>
+    <string name="mine_last_over">Last feed: %1$s, more than the portion</string>
+    <string name="mine_last_short">Last feed: %1$s, less than the portion</string>
     <string name="mine_last_failed">Last feed: %1$s failed. %2$s</string>
     <string name="mine_last_none">Last feed: none yet</string>
     <string name="feed_yesterday">yesterday %1$s</string>
@@ -164,6 +166,7 @@
     <string name="history_none">No feeding reported yet.</string>
     <string name="history_load_failed">No answer from the Feeder server. Trying again…</string>
     <string name="history_ok">Fed</string>
+    <string name="history_over">Fed, more than the portion</string>
     <string name="history_shown">The latest %1$d feedings, the newest first.</string>
 
     <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->
@@ -173,6 +176,8 @@
     <!-- the five failure cases (DESIGN.md 9.3, APP.txt 7): the alarm's and the problem card's title, what happened, what to do -->
     <string name="stuck_title">Feeder stuck — %1$s</string>
     <string name="empty_title">Out of food — %1$s</string>
+    <string name="short_title">Portion too small — %1$s</string>
+    <string name="short_steps">1. Check that the container has food in it.\n2. Tap Feed now to give a serving now, or Dismiss to wait for the next feeding time.</string>
     <string name="offline_card_title">Feeder offline — %1$s</string>
     <string name="shutdown_title">Feeder switched off: battery empty — %1$s</string>
     <string name="battery_title">Battery low — %1$s</string>
@@ -202,6 +207,8 @@
     <string name="alarm_why_empty">Out of food.</string>
     <string name="alarm_why_battery">The battery is too low to run the motor.</string>
     <string name="alarm_why_nofood">Nothing dropped: the chamber did not empty.</string>
+    <string name="alarm_why_short">Less food than the portion: the chamber did not fill to its level, even after a second try.</string>
+    <string name="alarm_why_over">More food than the portion.</string>
     <string name="alarm_why_reset">The feeder restarted during the feeding.</string>
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>

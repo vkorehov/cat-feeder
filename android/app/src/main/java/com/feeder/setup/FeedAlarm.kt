@@ -81,6 +81,8 @@ object FeedAlarm {
         "empty" -> context.getString(R.string.alarm_why_empty)
         "battery" -> context.getString(R.string.alarm_why_battery)
         "nofood" -> context.getString(R.string.alarm_why_nofood)
+        "short" -> context.getString(R.string.alarm_why_short)
+        "over" -> context.getString(R.string.alarm_why_over)
         "reset" -> context.getString(R.string.alarm_why_reset)
         "noreport" -> context.getString(R.string.alarm_why_noreport)
         "shutdown" -> context.getString(R.string.alarm_why_shutdown)
@@ -91,6 +93,7 @@ object FeedAlarm {
     fun title(context: Context, reason: String, id: String): String = context.getString(when (reason) {
         "stall", "home", "nofood" -> R.string.stuck_title
         "empty" -> R.string.empty_title
+        "short" -> R.string.short_title
         "battery", "shutdown" -> R.string.shutdown_title
         "noreport" -> R.string.offline_card_title
         else -> R.string.alarm_title
