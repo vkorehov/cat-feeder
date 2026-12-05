@@ -34,8 +34,8 @@ const (
 )
 
 // FeedResults: what a feeding report may say; every one but "ok" and "over" is a failure (DESIGN.md 11). The portion
-// checked on the closed chamber (user 2026-12-04): "over" fed more than the portion (told in the status and the
-// history only, no alarm: "oversize feeding need no notification, just status report"), "short" fed less (an alarm)
+// checked on the closed chamber (user 2026-12-04): "over" fed more than the portion (no alarm: "oversize feeding need
+// no notification, just status report"; the app shows it as fed, with its size from servings), "short" fed less (an alarm)
 var FeedResults = map[string]bool{"ok": true, "over": true, "short": true, "stall": true, "home": true, "empty": true,
 	"battery": true, "nofood": true, "reset": true}
 

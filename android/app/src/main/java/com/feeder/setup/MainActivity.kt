@@ -2060,6 +2060,10 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /** "small" / "big" from a feed record's servings (1 = one cycle, 2 = big, DESIGN.md 11) */
+    private fun portionName(f: JSONObject): String =
+        getString(if (f.optInt("servings", 1) >= 2) R.string.portion_big_word else R.string.portion_small_word)
+
     /** the picked board's status (user 2026-11-26: no "online", nothing the row already says, no next check-in;
      *  "maybe leave last checkin as well", "more important info to the bottom"): "Last check-in: 17:52",
      *  "Last feed: 17:40" (or what failed), "Next feed: 22:00" */
@@ -2071,8 +2075,8 @@ class MainActivity : Activity() {
         val last = j.optJSONObject("last_feed")?.let {
             val at = feedAt(java.time.Instant.ofEpochSecond(it.optLong("at")).atZone(zone))
             when (it.optString("result")) {
-                "ok" -> getString(R.string.mine_last_ok, at)
-                "over" -> getString(R.string.mine_last_over, at)     // a status only, no alarm (user 2026-12-04)
+                // fed: the size, not ok/over (user 2026-12-05: a full fill is the portion, "show big/small")
+                "ok", "over" -> getString(R.string.mine_last_ok, at, portionName(it))
                 "short" -> getString(R.string.mine_last_short, at)
                 else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
             }
@@ -2374,8 +2378,7 @@ class MainActivity : Activity() {
                 android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_ALL)
             historyList.addView(TextView(this).apply {
                 text = "$at · ${when (f.optString("result")) {
-                    "ok" -> getString(R.string.history_ok)
-                    "over" -> getString(R.string.history_over)
+                    "ok", "over" -> getString(R.string.history_ok, portionName(f))
                     else -> FeedAlarm.reason(context, f.optString("result"))
                 }}"
                 textSize = 16f

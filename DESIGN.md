@@ -904,8 +904,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
      of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
-     blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
-     feeding need no notification, just status report").
+     blocked too -> `over` (fed more: no notification or alarm, "oversize
+     feeding need no notification, just status report"; the app shows it like `ok`, as fed with its size, small or
+     big from `servings`: user 2026-12-05 "instead show big/small").
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1480 steps), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
      Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
