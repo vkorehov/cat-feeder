@@ -795,7 +795,8 @@ and the short homing of 2026-11-26 are compiled only.
   (upper disc open) ~1750 (stepped out 40 at a time until the user heard it skip, the Hall edge read on the way back):
   a swing of ~3236 steps (designed 3168) with the home ~130 steps to the `+` side of its middle. The openings stop
   ~50 steps before the ribs: upper disc `MOTOR_FILL_STEPS` 1700 (user: at 1440 it was "about 50% open"), lower disc
-  `MOTOR_EMPTY_STEPS` 1440 (user: fully open by +1460). **Travel limits hardcoded** (motor.h, user 2026-11-26): once homed no
+  `MOTOR_EMPTY_STEPS` 1460 since 2026-12-05 (1440 before; upright the user saw it "not fully opening at the end";
+  fully open by +1460 on 2026-11-26). **Travel limits hardcoded** (motor.h, user 2026-11-26): once homed no
   move steps beyond -1720 / +1460 from home, the furthest positions reached with no step lost (`motor: limit`).
 - **The side of home is kept in flash** (`motor_side`: on the magnet, `+`, `-`, parked, unknown): a homing after a
   reset goes towards home from the known side and never searches towards the nearer end rib (it once pushed the
@@ -904,7 +905,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
      blocked too -> `over` (fed more: the status and the history say so, no notification or alarm, "oversize
      feeding need no notification, just status report").
-  4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1440 steps), held
+  4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1460 steps), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
      Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
      (granules stuck; the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in
