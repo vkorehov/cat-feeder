@@ -57,7 +57,7 @@ climate, NetHub SDIO bridge) is left out.
 ### Check-in and OTA of the main firmware
 - Form: `ssid=<ssid>&<image>=<version>&main=<version in slot 0, or none>` + the metrics (as LEAKCAM's api.c/metrics.c,
   minus the K230's and the AHT20's).
-- Answer: `{"checkin":<s>,"feed":<s from now, or -1>,"servings":<1, 0 with no feeding>,"portion":1|2,"alarm":1|0}` (`portion` the next feeding's size: 1 small = the fill stops at the 40 % beam, 2 big = 60 %; Feed now: the size picked in the app, `feed-again?portion=small|big`; Feed again: big) (`alarm` 1 while
+- Answer: `{"checkin":<s>,"feed":<s from now, or -1>,"servings":<1, 0 with no feeding>,"portion":1|2,"alarm":1|0}` (`portion` the next feeding's size: 1 small = one fill to the 40 % beam, 2 big = two such cycles; Feed now: the size picked in the app, `feed-again?portion=small|big`; Feed again: big) (`alarm` 1 while
   the device's alarm is open: the board beeps, DESIGN.md 11) + LEAKCAM's Wi-Fi change fields; and when `FEEDER_IMAGES/bl616_main.bin` holds a
   `feeder-build main <v>` image with v != the form's `main`: `"main":"<v>","main_sha":"<64 hex>","main_size":<bytes>`.
   410 Gone: the board's last phone left -> back to setup (as LEAKCAM).

@@ -5,7 +5,7 @@
  * 320 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
- *      LEVEL0 up to the portion's (small 40 %, big 60 %) was blocked in FILL_AVG_PCT % of its readings of the last
+ *      LEVEL0 up to the 40 % beam was blocked in FILL_AVG_PCT % of its readings of the last
  *      0.3 s (FILL_OPEN_MAX_MS
  *      after the first granule at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam not blocked -> up to
@@ -15,6 +15,7 @@
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
  *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
  *      off, fill_after read; dropped under the portion's beam -> `short`, the beam above it blocked -> `over`.
+ * A big serving is two such cycles (feed_run()).
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
  * Log lines: `feed: home`, `feed: fill open <steps> for <ms> from the first granule at <steps>, beams held|cap, round <n> at <ms>`, `feed: close`,
  * `feed: level reached|short after round <n>`,
@@ -39,15 +40,13 @@
 #include "metrics.h"
 #include "motor.h"
 
-/* the fill stops at this beam, by the serving's size (the server's answer "portion"; LEVEL0 is the lowest): small =
- * LEVEL1, the 40 % beam (two beams), big = LEVEL2, the 60 % beam (three beams), one cycle each. Since 2026-12-05 with
- * the feeder standing upright (user: "now in vertical position, please change back to have two beams for small
- * portion and 3 beams for big"). Mounted at 45 deg (2026-12-04) one cycle gave at most about two tablespoons, so
- * small went to the 60 % beam and big to two such cycles for a night. The beam above the portion's blocked after the
- * close: `over`. test017 */
+/* the fill stops at this beam (LEVEL0 is the lowest): LEVEL1, the 40 % beam (two beams), for both sizes; small is one
+ * cycle, big two (feed_run()). Upright since 2026-12-05: small at two beams "worked well"; big at three beams (one
+ * cycle) came out "almost like small" (user: "change firmware to work twice for big portion instead"). Mounted at
+ * 45 deg (2026-12-04) one cycle gave at most about two tablespoons. The beam above it blocked after the close:
+ * `over`. test017 */
 #define FILL_BEAM_SMALL  1
-#define FILL_BEAM_BIG    2
-static int fill_beam = FILL_BEAM_BIG;   /* this feeding's (feed_run(), `feed small`) */
+static int fill_beam = FILL_BEAM_SMALL;
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
  * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
@@ -398,11 +397,27 @@ static const char *run(struct feed_result *r, int rate, int out)
     return res;
 }
 
-/* a serving of the portion: one cycle to its beam */
+/* a serving of the portion: small one cycle, big two (user 2026-12-05: "work twice for big portion"); the second
+ * only after a cycle that dropped food (ok, over, short). The result: the second cycle's beams, steps and open times,
+ * the servings of both, `short` if either was short, else `over` if either was over */
 static const char *serve(struct feed_result *r, int portion, int rate, int out)
 {
-    fill_beam = portion == FEED_SMALL ? FILL_BEAM_SMALL : FILL_BEAM_BIG;
-    return run(r, rate, out);
+    fill_beam = FILL_BEAM_SMALL;
+    const char *res = run(r, rate, out);
+    if (portion == FEED_SMALL || r->servings == 0)
+        return res;
+    struct feed_result first = *r;
+    printf("feed: big: the second cycle\r\n");
+    const char *res2 = run(r, rate, out);
+    r->servings += first.servings;
+    r->ms += first.ms;
+    if (r->bat_min < 0 || (first.bat_min >= 0 && first.bat_min < r->bat_min))
+        r->bat_min = first.bat_min;
+    if (r->servings < 2)
+        return res2;                        /* the second cycle failed: its failure */
+    if (!strcmp(res, "short") || !strcmp(res2, "short"))
+        return "short";
+    return !strcmp(res, "over") || !strcmp(res2, "over") ? "over" : res2;
 }
 
 const char *feed_run(struct feed_result *r, int portion)
@@ -437,4 +452,4 @@ static void cmd_feed(int argc, char **argv)
            "bat min %d mV\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after,
            (unsigned long)r.ms, (long)r.home_err, r.bat_min);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: to the 40 % beam - big (default) the 60 % - sim rate: the beams from a simulated chamber]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to the 40 % beam - big (default) two - sim rate: the beams from a simulated chamber]);
