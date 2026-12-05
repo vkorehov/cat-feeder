@@ -8,10 +8,10 @@ digraph g {
   start [label="start: rest position\n(just past the Hall off edge)", shape=oval];
   home [label="1. HOME  motor_home()\nshort homing from the rest position (~3 s),\nelse full search by the side kept in flash"];
   level0 [label="closed chamber already at the portion's beam\n(leftovers): no fill"];
-  fill [label="2. FILL BY THE AVERAGED BEAMS  emitters on, upper disc fast to -780,\nthen slowly on at 40 steps/s (up to 1700)\nuntil LEVEL0..2 each blocked in 100 % of\nits readings of the last 1 s (every 40 ms),\n10 s after the first granule at most"];
+  fill [label="2. FILL BY THE AVERAGED BEAMS  emitters on, upper disc fast to -780,\nthen slowly on at 40 steps/s (up to 1700)\nuntil LEVEL0..the portion's each blocked in 100 %\nof its readings of the last 0.3 s (every 30 ms),\n10 s after the first granule at most"];
   wait [label="fully open, no granule:\nwait up to FILL_TIMEOUT_MS (20 s)"];
   close [label="3. CLOSE  motor_return_home()\ncount back, check the Hall edge (+-40 steps);\nlate edge: count set from it; no edge: on up to 400 steps,\nthen back off, full homing, 3 tries"];
-  check [label="settle FILL_SETTLE_MS, read the closed chamber:\nthe portion's beam blocked?\n(LEVEL2 = 3 beams; big = this cycle twice)"];
+  check [label="settle FILL_SETTLE_MS, read the closed chamber:\nthe portion's beam blocked?\n(small LEVEL1 = 2 beams, big LEVEL2 = 3 beams)"];
   topup [label="TOP-UP (2 at most)  fast to just before the gap found,\nslowly on, close by the same\naveraged beams, read again"];
   empty [label="4. EMPTY  open the lower disc all the way,\nmotor off, wait until all 4 beams are free\n+ EMPTY_MARGIN_MS (limit 20 s)"];
   back [label="5. REST  motor_rest(): straight to the rest position\nby the step count, no homing (upper disc stays sealed)\nemitters off, fill_after read, motor unpowered"];
