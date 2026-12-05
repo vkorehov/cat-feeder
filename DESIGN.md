@@ -892,7 +892,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
      `FILL_OPEN_MAX_MS` 10 s after the first granule (the first reading with the portion's beam blocked). The report's
      `open_ms` gives each round's time from its first granule to the close (10000: the cap ended it; a big serving reports its second cycle). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
-     the first granule, all four beams blocked after the close (`over`), **about two tablespoons in the bowl**; the
+     the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.
      Fully open (1700 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
@@ -904,11 +904,11 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
      of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
-     the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the beam two
-     above it blocked too -> `over` (fed more; one beam above is the normal serving: user 2026-12-05 "dont report
-     overfeeding if only one beam over"; `OVER_BEAMS`: no notification or alarm, "oversize
-     feeding need no notification, just status report"; the app shows it like `ok`, as fed with its size, small or
-     big from `servings`: user 2026-12-05 "instead show big/small").
+     the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now), else `ok`; the app
+     shows it as fed with its size, small or big from `servings` (user 2026-12-05 "show big/small"). No "more than the
+     portion" result: `over` (the beam above blocked, 2026-12-04) was dropped 2026-12-05: upright every normal serving
+     fills all four beams (user: "it serves more or less consistent", "remove that over reporting"); old `over`
+     records were turned into `ok`.
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1480 steps), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
      Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
@@ -938,7 +938,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   schedule (four times, each on or off, and the zone) lives on the server per device; the board keeps no schedule of its own, only the next
   feeding it was told. The board's next wake is whichever comes first, the check-in or the feeding.
 - **Every feeding ends with an API call, success or failure** (user, as LEAKCAM's leak check reports every check):
-  `POST /v1/devices/{id}/feed` over mTLS with the result (`ok`, `over` (fed more than the portion: no alarm), `short`
+  `POST /v1/devices/{id}/feed` over mTLS with the result (`ok`, `short`
   (fed less: an alarm) or the failure: `stall`, `home` (home not found after a feed), `empty` (the fill level says no food), `battery` (too low to run the motor), `nofood` (the chamber did not
   empty: nothing dropped)), the servings done, the step counts and the fill level before and after. Its answer is a
   check-in answer: the next feeding and the next check-in. So a successful feeding calls the API again at once, and the

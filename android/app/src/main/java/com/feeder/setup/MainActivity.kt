@@ -2075,8 +2075,7 @@ class MainActivity : Activity() {
         val last = j.optJSONObject("last_feed")?.let {
             val at = feedAt(java.time.Instant.ofEpochSecond(it.optLong("at")).atZone(zone))
             when (it.optString("result")) {
-                // fed: the size, not ok/over (user 2026-12-05: a full fill is the portion, "show big/small")
-                "ok", "over" -> getString(R.string.mine_last_ok, at, portionName(it))
+                "ok" -> getString(R.string.mine_last_ok, at, portionName(it))    // the size (user 2026-12-05: "show big/small")
                 "short" -> getString(R.string.mine_last_short, at)
                 else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
             }
@@ -2372,13 +2371,13 @@ class MainActivity : Activity() {
         historyList.removeAllViews()
         val pad = (12 * resources.displayMetrics.density).toInt()
         for (f in feeds) {
-            val ok = f.optString("result") == "ok" || f.optString("result") == "over"   // over: fed, not red
+            val ok = f.optString("result") == "ok"
             val at = android.text.format.DateUtils.formatDateTime(this, f.optLong("at") * 1000,
                 android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_SHOW_DATE or
                 android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_ALL)
             historyList.addView(TextView(this).apply {
                 text = "$at · ${when (f.optString("result")) {
-                    "ok", "over" -> getString(R.string.history_ok, portionName(f))
+                    "ok" -> getString(R.string.history_ok, portionName(f))
                     else -> FeedAlarm.reason(context, f.optString("result"))
                 }}"
                 textSize = 16f

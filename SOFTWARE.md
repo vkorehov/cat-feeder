@@ -64,7 +64,7 @@ climate, NetHub SDIO bridge) is left out.
 - **Feeding** (DESIGN.md 11): the schedule is four times of the day, each on or off, in the phone's IANA zone
   (`PUT /v1/devices/{id}/schedule` `{"times":[{"at":"HH:MM","on":true|false,"portion":"small"|"big"} x 4],"zone":"Europe/Riga"}`, portion optional: big); the server
   works out `feed` in that zone, one serving per feeding; no schedule or all off: `"feed":-1`. Every feeding ends with
-  `POST /v1/devices/{id}/feed` (mTLS, own ID), form `result=ok|over|short|stall|home|empty|battery|nofood|reset&servings=&steps=&
+  `POST /v1/devices/{id}/feed` (mTLS, own ID), form `result=ok|short|stall|home|empty|battery|nofood|reset&servings=&steps=&
   fill_before=&fill_after=&at=<unix s it ran>`; its answer is a check-in answer (`checkin`, `feed`, `servings`, `alarm`). A
   failure (the newest feeding by `at`) opens an alarm: an FCM data push, priority HIGH,
   `{"type":"feed_failed","id":<device>,"reason":<result>,"at":<unix s>}` to every phone of the device with a token

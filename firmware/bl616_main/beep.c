@@ -140,7 +140,7 @@ static void set_open(uint32_t kind)
 
 void beep_feeding(const char *result)
 {
-    if (!strcmp(result, "ok") || !strcmp(result, "over")) {   /* fed (too much is told in the report only) */
+    if (!strcmp(result, "ok")) {             /* fed */
         if (open_now()) {
             printf("beep: closed (an OK feeding)\r\n");
             set_open(0);

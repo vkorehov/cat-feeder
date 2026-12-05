@@ -82,7 +82,6 @@ object FeedAlarm {
         "battery" -> context.getString(R.string.alarm_why_battery)
         "nofood" -> context.getString(R.string.alarm_why_nofood)
         "short" -> context.getString(R.string.alarm_why_short)
-        "over" -> context.getString(R.string.alarm_why_over)
         "reset" -> context.getString(R.string.alarm_why_reset)
         "noreport" -> context.getString(R.string.alarm_why_noreport)
         "shutdown" -> context.getString(R.string.alarm_why_shutdown)

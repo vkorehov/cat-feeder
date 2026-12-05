@@ -208,7 +208,6 @@
     <string name="alarm_why_battery">The battery is too low to run the motor.</string>
     <string name="alarm_why_nofood">Nothing dropped: the chamber did not empty.</string>
     <string name="alarm_why_short">Less food than the portion: the chamber did not fill to its level, even after a second try.</string>
-    <string name="alarm_why_over">More food than the portion.</string>
     <string name="alarm_why_reset">The feeder restarted during the feeding.</string>
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>

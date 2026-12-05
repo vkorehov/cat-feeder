@@ -9,9 +9,11 @@
 #define KEY   "feed_log"
 #define MAGIC 0x31474c46u                    /* "FLG1" */
 
-/* appended only (the number is what flash keeps): "short" / "over" 2026-12-04, the portion checked on the closed chamber */
+/* appended only (the number is what flash keeps): "short" 2026-12-04, the portion checked on the closed chamber; 9 was
+ * "over" (fed more than the portion) until 2026-12-05, gone (user: "remove that over reporting": upright every normal
+ * serving fills all four beams): an old record with it reads "ok" */
 static const char *const names[] = { "started", "ok", "stall", "home", "empty", "battery", "nofood", "reset", "short",
-                                     "over" };
+                                     "ok" };
 enum { R_STARTED, R_RESET = 7 };
 
 static struct {

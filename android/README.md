@@ -93,8 +93,8 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 | `PUT /v1/devices/{id}/schedule` | Save (`{"times":[{"at":"HH:MM","on":bool} x4],"zone":"<IANA zone>"}`), and the default at setup Done |
 
 Push messages (FCM data, server/README.md): `feed_failed` `{id, reason, at}` (reason `stall`, `home`, `empty`,
-`battery`, `nofood`, `short`, `noreport`, `shutdown`) -> the alarm (an `over` feeding pushes nothing: the status line
-and the history show it as fed, with its size: small / big from `servings`); `offline` / `online` `{id, since}` and `battery_low`
+`battery`, `nofood`, `short`, `noreport`, `shutdown`) -> the alarm (an `ok` feeding shows in the status line and the
+history as fed, with its size: small / big from `servings`); `offline` / `online` `{id, since}` and `battery_low`
 `{id, mv}` -> a notice.
 
 `{phone}` is the Android ID; a debug build takes `settings put global feeder_phone_id <16 hex>` instead (a bench phone

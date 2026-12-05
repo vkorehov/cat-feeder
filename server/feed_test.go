@@ -751,9 +751,9 @@ func TestAlertToEveryPhone(t *testing.T) {
 	}
 }
 
-// the portion checked on the closed chamber (2026-12-04): "over" fed (no alarm, no push, an open alarm closed, the
-// status shows it as the last feeding); "short" is an alarm whose state offers Feed now and Dismiss
-func TestPortionOverAndShort(t *testing.T) {
+// the portion checked on the closed chamber (2026-12-04): "short" is an alarm whose state offers Feed now and Dismiss,
+// an "ok" feeding after it closes it; "over" (dropped 2026-12-05) is refused
+func TestPortionShort(t *testing.T) {
 	s := testServer(t)
 	withPhones(t)
 	checkIn(t, s, setupForm) // present: Feed now offered
@@ -763,11 +763,14 @@ func TestPortionOverAndShort(t *testing.T) {
 	if d := getDevice(t, s); !d.Alarm.Open || d.State != "short" || !slices.Equal(d.Actions, []string{"feed", "dismiss"}) {
 		t.Errorf("short: %+v %s %v", d.Alarm, d.State, d.Actions)
 	}
-	postFeed(t, s, feedForm("over", at+10))
-	if p := pushes(); len(p) != 0 {
-		t.Errorf("pushed for an oversize feeding: %v", p)
+	if FeedResults["over"] {
+		t.Errorf("over still accepted")
 	}
-	if d := getDevice(t, s); d.Alarm.Open || d.State != "ok" || d.LastFeed == nil || d.LastFeed.Result != "over" || d.MissedFeeds != 0 {
-		t.Errorf("over: %+v %s %+v missed %d", d.Alarm, d.State, d.LastFeed, d.MissedFeeds)
+	postFeed(t, s, feedForm("ok", at+10))
+	if p := pushes(); len(p) != 0 {
+		t.Errorf("pushed for an ok feeding: %v", p)
+	}
+	if d := getDevice(t, s); d.Alarm.Open || d.State != "ok" || d.LastFeed == nil || d.LastFeed.Result != "ok" || d.MissedFeeds != 0 {
+		t.Errorf("ok after short: %+v %s %+v missed %d", d.Alarm, d.State, d.LastFeed, d.MissedFeeds)
 	}
 }
