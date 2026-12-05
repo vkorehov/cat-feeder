@@ -272,6 +272,15 @@ it the board sends one final `battery` alert and shuts itself down** (no feeding
 RTC wake); only the USB plug wakes it. The shutdown state is kept across resets. tests/test129 proves it, talking to
 the board over Wi-Fi only (its check-ins and the server's feed-again), since a USB cable would power the board.
 
+**The threshold from a real run-down (user 2026-12-05):** test129's bench sweep (11-27) moved the motor without
+granules: it works to ~2.75 V in the move, loses steps at 2.65 V, stalls at 2.55 V; cutting a granule needs more and
+was not measured. So the mounted feeder runs on its cell, feeding by its schedule, until the first feeding that stalls
+(`stall`, or a large `home_err` / a rescue); the low-battery voltage then becomes the cell's rest voltage (the report's
+`bat`) of the feeding **two servings before that first stall** ("let it go to first stall over next days then will
+report low battery at level which was 2 servings before that first stall"). For the run the firmware's switch-off
+`BAT_OFF_MV` is 3000 mV (was 3300, which could have stopped the motor before any stall). Started 2026-12-05 at
+4075 mV rest / 3877 mV in the moves (the last charge 2026-12-03).
+
 ## 4. Main firmware upgrades over the air, done by the setup firmware (feeder, 2026-11-25)
 
 - **Why:** the main firmware (the feeding firmware) is developed over the air, without the programming header: build,
