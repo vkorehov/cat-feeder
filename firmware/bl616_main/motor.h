@@ -22,13 +22,14 @@
 #define MOTOR_FILL_STEPS  1700      /* the upper disc */
 /* the lower disc (user 2026-11-26: "already fully open" by +1460). Shortened to 1380 for a few hours on 2026-11-27 on
  * a wrong reading of "bar hit edge" (it was the home search after a restart, motor.c 'x'); restored the same day */
-#define MOTOR_EMPTY_STEPS 1460      /* 1440 until 2026-12-05 (the feeder upright, user: "now it is not fully opening at the
-                                     * end"): the travel limit, ~26 steps before the rib */
+#define MOTOR_EMPTY_STEPS 1480      /* 1440 until 2026-12-05 (the feeder upright, user: "now it is not fully opening at the
+                                     * end"), then 1460, then 1480 with the limit (user: "maybe go to 1480 and make this
+                                     * new limit"): ~6 steps before the rib measured 2026-11-26 */
 /* the travel limits, steps from home: the furthest positions reached with no step lost on the feeder 2026-11-26
  * (- side: lost between -1720 and -1760; + side: none lost at +1460, not pushed further). motor_run() makes no step
  * beyond them once the shaft is homed (`motor: limit`); a homing's own moves are not limited */
 #define MOTOR_LIMIT_FILL  1720      /* towards the upper disc open */
-#define MOTOR_LIMIT_EMPTY 1460      /* towards the lower disc open */
+#define MOTOR_LIMIT_EMPTY 1480      /* towards the lower disc open (1460 until 2026-12-05, user) */
 _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTOR_LIMIT_EMPTY, "a disc opening beyond the travel limit");
 
 /* Measured on the V1 feeder, tests/test015 2026-11-26 (10 round trips at MOTOR_RATE): + closes the upper (hopper-side)

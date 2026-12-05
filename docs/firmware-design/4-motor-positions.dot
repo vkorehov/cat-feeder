@@ -11,7 +11,7 @@ digraph g {
   homep [label="HOME = 0: middle of the Hall window (~716 steps wide), both discs closed", fillcolor="#d6efd9", penwidth=2];
   edgeoff [label="+358 steps: Hall turns OFF moving +", fillcolor="#fff8dc"];
   rest [label="REST position, just past +358 (~24 deg): upper disc furthest closed,\nlower disc a crescent open (accepted)", fillcolor="#eef3f8", penwidth=2];
-  emptyp [label="EMPTY position, +1460 steps: lower disc open", fillcolor="#e6f4ea"];
+  emptyp [label="EMPTY position, +1480 steps: lower disc open", fillcolor="#e6f4ea"];
   ribp [label="+ end rib, ~1486 steps from home", fillcolor="#dddddd"];
   ribm -> fillp -> edgein -> homep -> edgeoff -> rest -> emptyp -> ribp [arrowhead=none, penwidth=3, color="#888888", weight=10];
   ribp -> notes [style=invis];
