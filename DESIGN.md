@@ -552,8 +552,10 @@ report low battery at level which was 2 servings before that first stall"). For 
 
 - **The red LED D10 (IO21) blinking means the feeder is out of granules:** the fill level sensors say the hopper /
   dosing chamber is empty. It is the main firmware's signal (the feeding firmware's, to come).
-- The placeholder main firmware already blinks it at 1 Hz, but only as a sign of life until the feeding firmware
-  exists (built); the setup firmware keeps it off.
+- The main firmware drives it (beep.c): slow, 200 ms in 2 s, while the hopper is empty; fast, 100 ms in 250 ms,
+  after a failed feeding; otherwise off. The setup firmware keeps it off (board_pins_park()). The SDK's boot2 lit it
+  for a moment at every boot, so at every HBN wake about once a minute (its UART download sets IO21 up as UART0 TX,
+  idle high): the feeder's own boot2 (firmware/boot2, 2026-12-05) drives IO21 low instead.
 - **Two rhythms, the LED and the buzzer alike** (user, 2026-11-25: "if end of granules also a different rhythm,
   buzzer and blinking LED: fast blinking on failed and slow blinking on empty granules"):
 

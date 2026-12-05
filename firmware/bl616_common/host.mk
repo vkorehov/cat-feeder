@@ -58,7 +58,7 @@ keep_elf = t="$(call build_tag,$(1:.elf=.bin))"; [ -n "$$t" ] || { echo "no feed
 	set -- $$t; mkdir -p $(ELF_KEEP); cp $(1) "$(ELF_KEEP)/$$2-$$3.elf"; echo "$$t"
 
 ifdef FLASH_SLOT1
-# `make flash` (bl616_setup only, SOFTWARE.md "Flash layout"): boot2 at 0, the partition table into both of boot2's
+# `make flash` (bl616_setup only, SOFTWARE.md "Flash layout"): boot2 at 0 (firmware/boot2: the SDK's with IO21 kept low), the partition table into both of boot2's
 # copies (0xE000, 0xF000) with the FW entry's active index 1, and this image into slot 1 (0x210000). Slot 0 is not
 # touched: it holds the main firmware once the setup firmware downloaded one (ota.c). A blank board so starts the setup
 # firmware; a board with a main firmware starts it too, checks in and switches to the main firmware by itself
@@ -71,7 +71,8 @@ flash: $(FLASHER)
 	python3 $(TOOLS)/image_check.py $(IMAGE_MAX) $(BIN)
 	python3 $(TOOLS)/partition_slot1.py build/build_out/partition.bin build/partition_slot1.bin
 	printf '[cfg]\nerase = 1\nskip_mode = 0x0, 0x0\nboot2_isp_mode = 0\n' > $(FLASH_INI)
-	printf '\n[boot2]\nfiledir = %s\naddress = 0x0\n' $(abspath $(wildcard build/build_out/boot2_*.bin)) >> $(FLASH_INI)
+	$(MAKE) -C $(FEEDER_ROOT)/firmware/boot2       # the feeder's boot2 (no UART on the LED pin), not the SDK's
+	printf '\n[boot2]\nfiledir = %s\naddress = 0x0\n' $(FEEDER_ROOT)/firmware/boot2/build/boot2_feeder_bl616.bin >> $(FLASH_INI)
 	printf '\n[partition]\nfiledir = %s\naddress = 0xE000\n' $(CURDIR)/build/partition_slot1.bin >> $(FLASH_INI)
 	printf '\n[partition1]\nfiledir = %s\naddress = 0xF000\n' $(CURDIR)/build/partition_slot1.bin >> $(FLASH_INI)
 	printf '\n[FW1]\nfiledir = %s\naddress = 0x210000\n' $(abspath $(BIN)) >> $(FLASH_INI)

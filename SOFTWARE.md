@@ -25,7 +25,8 @@ climate, NetHub SDIO bridge) is left out.
   (starts at 0.1) + git describe, as LEAKCAM's version_gen.cmake.
 
 ### Flash layout (as LEAKCAM)
-- boot2 + partition table (both copies 0xE000, 0xF000), slot 0 = **main** at 0x10000 (0x200000 long), slot 1 =
+- boot2 (the feeder's own, firmware/boot2: the SDK's boot2_isp without the UART download on IO21/IO22, so the red
+  LED stays dark at every boot and HBN wake, 2026-12-05) + partition table (both copies 0xE000, 0xF000), slot 0 = **main** at 0x10000 (0x200000 long), slot 1 =
   **setup** at 0x210000. `make flash` in bl616_setup writes the setup image into slot 1 and the partition table with
   slot 1 active when slot 0 holds no main firmware yet (first flash of a blank board through PR1).
 

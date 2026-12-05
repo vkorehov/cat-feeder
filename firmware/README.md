@@ -59,7 +59,9 @@ them). The first build compiles the whole SDK (~15-20 min); after it only change
 ## Flash
 
 `make flash` exists only in `bl616_setup`. **It does not build: `make` first** (2026-11-27: a fix "flashed" twice was
-the binary of hours before). It writes boot2 (0x0), the partition table into both copies (0xE000,
+the binary of hours before). It writes boot2 (0x0: `firmware/boot2`, built by it: the SDK's boot2_isp with IO21 driven low instead of
+UART0 TX, which lit the red LED D10 at every boot and so at every HBN wake; `make flash` in `firmware/boot2` writes only
+it), the partition table into both copies (0xE000,
 0xF000) with the FW entry's active index set to 1 (`tools/partition_slot1.py`), and the setup image into slot 1
 (0x210000); `make flash` never writes slot 0 (the bench's `make usb` in `bl616_main` does, below). A blank board therefore starts the setup firmware; a board that holds a
 main firmware starts setup too, checks in and switches to it by itself. Then `tools/provision_pin.py` (the pairing PIN
