@@ -8,7 +8,7 @@ digraph g {
   start [label="start: rest position\n(just past the Hall off edge)", shape=oval];
   home [label="1. HOME  motor_home()\nshort homing from the rest position (~3 s),\nelse full search by the side kept in flash"];
   level0 [label="closed chamber already at the portion's beam\n(leftovers): no fill"];
-  fill [label="2. FILL BY THE AVERAGED BEAMS  emitters on, upper disc fast to -780,\nthen slowly on at 40 steps/s (up to 1700)\nuntil LEVEL0 and LEVEL1 each blocked in 100 %\nof its readings of the last 0.3 s (every 30 ms),\n10 s after the first granule at most"];
+  fill [label="2. FILL BY THE AVERAGED BEAMS  emitters on, upper disc fast to -780,\nslowing to 40 steps/s without a stop, on (up to 1700)\nuntil LEVEL0 and LEVEL1 each blocked in 100 %\nof its readings of the last 0.3 s (every 30 ms),\n10 s after the first granule at most"];
   wait [label="fully open, no granule:\nwait up to FILL_TIMEOUT_MS (20 s)"];
   close [label="3. CLOSE  motor_return_home()\ncount back, check the Hall edge (+-40 steps);\nlate edge: count set from it; no edge: on up to 400 steps,\nthen back off, full homing, 3 tries"];
   check [label="settle FILL_SETTLE_MS, read the closed chamber:\nthe portion's beam blocked?\n(LEVEL1 = 2 beams; big = this cycle twice)"];

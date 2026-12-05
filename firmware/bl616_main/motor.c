@@ -85,6 +85,8 @@ static volatile bool stop_hall;
 static volatile int32_t edge_on_at;     /* the first "on" edge of this move, -1 none */
 static int phase;                       /* seq index, kept across moves: the rotor is where the last one left it */
 static float rate;
+static int32_t slow_at;                 /* from this step on at rate_slow, the ramp down to it before (motor_run_slow()) */
+static float rate_slow;
 static volatile bool hall_last;
 static volatile uint32_t edge_n[EDGES]; /* edges in the ISR, printed by the caller's task */
 static volatile bool edge_on[EDGES];
@@ -333,7 +335,15 @@ static float speed(int32_t i)
 {
     int32_t s = i < total - 1 - i ? i : total - 1 - i;
     float v = sqrtf(v0 * v0 + 2.0f * accel * (float)(s > 0 ? s : 0));
-    return v > rate ? rate : v;
+    float cap = rate;
+    if (i >= slow_at)
+        cap = rate_slow;
+    else {                                   /* down to rate_slow by slow_at, never a stop between the two speeds */
+        float d = sqrtf(rate_slow * rate_slow + 2.0f * accel * (float)(slow_at - 1 - i));
+        if (d < cap)
+            cap = d;
+    }
+    return v > cap ? cap : v;
 }
 
 /* the move ends after the ramp-down from where it is now (interrupts off or in the ISR) */
@@ -451,7 +461,21 @@ void motor_restore(int32_t p, int8_t d, int ph)
     homed = side_get() != '?';               /* the position kept through HBN counts from a home only then */
 }
 
+static void run(int32_t steps, float r, int32_t slow_from, float r_slow, bool stop_on_hall, bool (*poll)(void),
+                bool verbose, struct motor_move *m);
+
 void motor_run(int32_t steps, float r, bool stop_on_hall, bool (*poll)(void), bool verbose, struct motor_move *m)
+{
+    run(steps, r, INT32_MAX, r, stop_on_hall, poll, verbose, m);
+}
+
+void motor_run_slow(int32_t steps, int32_t fast, float r, float r_slow, bool (*poll)(void), struct motor_move *m)
+{
+    run(steps, r, fast, r_slow, false, poll, false, m);
+}
+
+static void run(int32_t steps, float r, int32_t slow_from, float r_slow, bool stop_on_hall, bool (*poll)(void),
+                bool verbose, struct motor_move *m)
 {
     init();
     if (!homing && homed) {                  /* never into an end rib (motor.h, measured) */
@@ -480,6 +504,8 @@ void motor_run(int32_t steps, float r, bool stop_on_hall, bool (*poll)(void), bo
     total = abs(steps);
     dir = steps < 0 ? -1 : 1;
     rate = r;
+    slow_at = slow_from < 0 ? 0 : slow_from;
+    rate_slow = r_slow;
     done = 0;
     edges = 0;
     edge_on_at = -1;

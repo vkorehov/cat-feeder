@@ -90,6 +90,10 @@ struct motor_move {
  * is called every 20 ms from the caller's task and decelerates the move when it returns true. Prints `motor: edge
  * on|off +<n>` per edge when verbose. Blocks for the move */
 void motor_run(int32_t steps, float rate, bool stop_on_hall, bool (*poll)(void), bool verbose, struct motor_move *m);
+/* motor_run() in one direction at rate for the first `fast` steps, then on at rate_slow to `steps` without stopping
+ * between them (ramped down to rate_slow by step `fast`; user 2026-12-05: "when speed changes and direction not
+ * changing ... it can be improved to not stop"; a turn-around keeps its stop). No Hall stop, not verbose */
+void motor_run_slow(int32_t steps, int32_t fast, float rate, float rate_slow, bool (*poll)(void), struct motor_move *m);
 bool motor_hall(void);
 int32_t motor_position(void);
 int8_t motor_last_dir(void);

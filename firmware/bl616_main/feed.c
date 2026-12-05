@@ -52,8 +52,9 @@
 static int fill_beam = FILL_BEAM_SMALL;
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
- * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed, so that move is
- * flat (35 s from the first gap to fully open) */
+ * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed (35 s from the first gap to fully open). One move since
+ * 2026-12-05: ramped down from MOTOR_RATE to FILL_SLOW_RATE by FILL_START_STEPS and on, no stop between (user: "when
+ * speed changes and direction not changing ... it can be improved to not stop") */
 #define FILL_START_STEPS 780          /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
                                        * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
                                        * degrees more"). To learn from real feedings: the reports' steps of 12-01..12-03
@@ -280,9 +281,16 @@ const char *feed_once(struct feed_result *r)
          * beams; fully open: on until they hold, FILL_OPEN_MAX_MS from the first granule, FILL_TIMEOUT_MS if none */
         memset(&avg, 0, sizeof(avg));
         int32_t fast = gap ? gap - FILL_GAP_MARGIN : FILL_START_STEPS;
-        motor_run(-HOME_DIR * fast - motor_position(), MOTOR_RATE, false, fill_poll, false, &m);
-        if (!avg.held)
-            motor_run(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_SLOW_RATE, false, fill_poll, false, &m);
+        int32_t to_fast = -HOME_DIR * fast - motor_position(), to_open = -HOME_DIR * MOTOR_FILL_STEPS - motor_position();
+        if (to_fast != 0 && (to_fast > 0) == (to_open > 0))
+            /* one move, slowing down at the fast part's end without a stop (user 2026-12-05: a stop only where the
+             * direction turns) */
+            motor_run_slow(to_open, to_fast > 0 ? to_fast : -to_fast, MOTOR_RATE, FILL_SLOW_RATE, fill_poll, &m);
+        else {                                  /* already past the fast part: back to it, a turn-around, then on */
+            motor_run(to_fast, MOTOR_RATE, false, fill_poll, false, &m);
+            if (!avg.held)
+                motor_run(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_SLOW_RATE, false, fill_poll, false, &m);
+        }
         uint64_t t = bflb_mtimer_get_time_ms();
         while (!avg.held && (avg.flow ? since(avg.flow_t) < FILL_OPEN_MAX_MS : since(t) < FILL_TIMEOUT_MS)) {
             avg_step();
