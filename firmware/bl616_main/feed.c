@@ -14,7 +14,7 @@
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
  *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
- *      off, fill_after read; dropped under the portion's beam -> `short`, the beam above it blocked -> `over`.
+ *      off, fill_after read; dropped under the portion's beam -> `short`, OVER_BEAMS beams above it blocked -> `over`.
  * A big serving is two such cycles (feed_run()).
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
  * Log lines: `feed: home`, `feed: fill open <steps> for <ms> from the first granule at <steps>, beams held|cap, round <n> at <ms>`, `feed: close`,
@@ -43,9 +43,12 @@
 /* the fill stops at this beam (LEVEL0 is the lowest): LEVEL1, the 40 % beam (two beams), for both sizes; small is one
  * cycle, big two (feed_run()). Upright since 2026-12-05: small at two beams "worked well"; big at three beams (one
  * cycle) came out "almost like small" (user: "change firmware to work twice for big portion instead"). Mounted at
- * 45 deg (2026-12-04) one cycle gave at most about two tablespoons. The beam above it blocked after the close:
- * `over`. test017 */
+ * 45 deg (2026-12-04) one cycle gave at most about two tablespoons. The beam OVER_BEAMS above it blocked after the
+ * close: `over`. test017 */
 #define FILL_BEAM_SMALL  1
+/* `over` only this many beams above the portion's (user 2026-12-05: "dont report overfeeding if only one beam over";
+ * upright the granules settle on past the stop and one beam more is the normal, consistent serving) */
+#define OVER_BEAMS       2
 static int fill_beam = FILL_BEAM_SMALL;
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
@@ -323,8 +326,8 @@ const char *feed_once(struct feed_result *r)
     }
     r->fill_before = beams();
     /* the portion as the closed chamber shows it (user 2026-12-04): still under its beam after the top-ups -> `short`
-     * (an alarm at the server), the next beam up blocked too -> `over` (told in the report, no alarm) */
-    bool over = fill_beam + 1 < LEVEL_BEAMS && (r->fill_before >> (fill_beam + 1) & 1);
+     * (an alarm at the server), the beam OVER_BEAMS up blocked too -> `over` (told in the report, no alarm) */
+    bool over = fill_beam + OVER_BEAMS < LEVEL_BEAMS && (r->fill_before >> (fill_beam + OVER_BEAMS) & 1);
     if (!flowed && !full)
         return finish(motor_park() ? "empty" : "home");   /* nothing to drop; back on the rest position */
     /* level short after the top-ups: what is in is dropped all the same, reported `short` */

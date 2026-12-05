@@ -22,7 +22,7 @@ struct feed_result {
                                      * beam or the 10 s cap ended it); 0: the round did not run or saw no granule */
 };
 
-/* one serving; "ok", "over" (fed, more than the portion: the next beam up blocked after the close), "short" (fed, less:
+/* one serving; "ok", "over" (fed, more than the portion: the beam two above the portion's blocked after the close), "short" (fed, less:
  * the portion's beam still free after the top-ups) or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
 const char *feed_once(struct feed_result *r);

@@ -903,8 +903,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
      of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
-     the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the next beam up
-     blocked too -> `over` (fed more: no notification or alarm, "oversize
+     the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now); the beam two
+     above it blocked too -> `over` (fed more; one beam above is the normal serving: user 2026-12-05 "dont report
+     overfeeding if only one beam over"; `OVER_BEAMS`: no notification or alarm, "oversize
      feeding need no notification, just status report"; the app shows it like `ok`, as fed with its size, small or
      big from `servings`: user 2026-12-05 "instead show big/small").
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1480 steps), held
