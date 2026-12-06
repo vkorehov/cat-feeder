@@ -30,7 +30,7 @@ struct feed_result {
 const char *feed_once(struct feed_result *r);
 /* at the start, after easyflash: the simulated mode stored by older images removed (feed.c) */
 void feed_start(void);
-/* the serving's size, the server's answer "portion" (user 2026-12-04): small one fill to the 40 % beam, big two such cycles (feed_run(), upright, since 2026-12-05) */
+/* the serving's size, the server's answer "portion" (user 2026-12-04): small one fill to the top beam (all four, since 2026-12-06), big two such cycles (feed_run(), since 2026-12-05) */
 enum { FEED_SMALL = 1, FEED_BIG = 2 };
 /* a feeding as the server orders it, of that portion: feed_once(), or on the simulated chamber after `feed mode sim`
  * until a reset (test only, feed.c) */

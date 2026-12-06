@@ -5,8 +5,8 @@
  * 320 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
- *      LEVEL0 up to the 40 % beam was blocked in FILL_AVG_PCT % of its readings of the last
- *      0.3 s (FILL_OPEN_MAX_MS
+ *      LEVEL0 up to the top one (all four) was blocked in FILL_AVG_PCT % of its readings of the last
+ *      0.9 s (FILL_OPEN_MAX_MS
  *      after the first granule at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the portion's beam not blocked -> up to
  *      two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
@@ -40,13 +40,15 @@
 #include "metrics.h"
 #include "motor.h"
 
-/* the fill stops at this beam (LEVEL0 is the lowest): LEVEL1, the 40 % beam (two beams), for both sizes; small is one
- * cycle, big two (feed_run()). Upright since 2026-12-05: small at two beams "worked well"; big at three beams (one
+/* the fill stops at this beam (LEVEL0 is the lowest): LEVEL3, the top one (all four beams), for both sizes; small is
+ * one cycle, big two (feed_run()). Mounted at 45 deg the other way round since 2026-12-06: two beams gave "too low
+ * portion" (user: "need to use 4 beams not 2 to detect chamber full"). Before, at LEVEL1 (two beams):
+ * upright since 2026-12-05: small at two beams "worked well"; big at three beams (one
  * cycle) came out "almost like small" (user: "change firmware to work twice for big portion instead"). Mounted at
  * 45 deg (2026-12-04) one cycle gave at most about two tablespoons. No "more than the portion" result (`over`, the
  * beam above it blocked, 2026-12-04 to 12-05): upright the granules settle on past the stop and every normal serving
  * fills all four beams (user: "it serves more or less consistent", "remove that over reporting"). test017 */
-#define FILL_BEAM_SMALL  1
+#define FILL_BEAM_SMALL  3
 static int fill_beam = FILL_BEAM_SMALL;
 /* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
  * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
@@ -69,15 +71,15 @@ static int fill_beam = FILL_BEAM_SMALL;
  * the level holds every beam below it. So from the start of the opening the beams LEVEL0 up to the portion's (fill_beam) are read
  * every FILL_AVG_PERIOD_MS (all of them, ~7 ms each, level_beam_blocked()), each beam's blocked readings counted over
  * the last FILL_AVG_N, and the opening stops - and the disc closes at once - only when EVERY one of those beams was
- * blocked in FILL_AVG_PCT % of its readings of the window (0.3 s); at the latest FILL_OPEN_MAX_MS after the first granule
- * (the first reading with the portion's beam blocked; the report's open_ms counts from it). The closed chamber's settled
+ * blocked in FILL_AVG_PCT % of its readings of the window (0.9 s); at the latest FILL_OPEN_MAX_MS after the first granule
+ * (the first reading with any of those beams blocked; the report's open_ms counts from it). The closed chamber's settled
  * reading then decides: the portion's beam not blocked -> a top-up by the same rule, read again, two at most (FILL_TOPUPS;
  * still short after them: what is in is dropped, `short`). The window and the share are PLACEHOLDERS until real
  * granules (test017); what falls while the disc closes comes on top */
-#define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (3 beams take ~21 ms) */
-#define FILL_AVG_N         10       /* the window: 10 x 30 ms = 0.3 s, also the shortest time to a close (1 s at 45 deg;
-                                     * user 2026-12-05: "make it trip faster, average should be faster in vertical
-                                     * position") */
+#define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (4 beams take ~28 ms) */
+#define FILL_AVG_N         30       /* the window: 30 x 30 ms = 0.9 s, also the shortest time to a close (user
+                                     * 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
+                                     * more then current"; 0.3 s upright 12-05, 1 s at 45 deg before that) */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
 #define FILL_OPEN_MAX_MS   10000    /* the longest opening after the first granule (a flow that stops under the beam) */
 #define FILL_TOPUPS        2        /* top-ups at most (user 2026-12-04: "cap at 1 topup", then "maybe raise topup
@@ -184,13 +186,16 @@ static bool beam(int n)
 }
 
 /* the averaged beams (above): one reading every FILL_AVG_PERIOD_MS whoever calls; held = every beam up to fill_beam
- * blocked in FILL_AVG_PCT % of its last FILL_AVG_N readings; flow = fill_beam seen blocked once (the first granule) */
+ * blocked in FILL_AVG_PCT % of its last FILL_AVG_N readings; flow = any of them that was free before the opening seen blocked once (the first granule;
+ * the portion's beam alone until 2026-12-06: the top beam may not see the falling granules at 45 deg, and a fill
+ * without `flow` ends as `empty`) */
 static struct {
     bool win[FILL_AVG_N][LEVEL_BEAMS];
     int hits[LEVEL_BEAMS], n;
     uint64_t t, flow_t;
     bool held, flow;
     int32_t flow_pos;
+    uint8_t base;           /* the beams blocked before the opening (leftovers, a top-up's level): not a first granule */
 } avg;
 
 static bool avg_step(void)
@@ -206,7 +211,7 @@ static bool avg_step(void)
         avg.hits[b] += x - avg.win[i][b];
         avg.win[i][b] = x;
         all = all && avg.hits[b] * 100 >= FILL_AVG_PCT * FILL_AVG_N;
-        if (b == fill_beam && x && !avg.flow) {
+        if (x && !(avg.base >> b & 1) && !avg.flow) {
             avg.flow = true;
             avg.flow_t = now;
             avg.flow_pos = -HOME_DIR * motor_position();
@@ -279,6 +284,7 @@ const char *feed_once(struct feed_result *r)
          * 27-41 steps off; held at 40 steps/s a move lost 3 steps in 700, tests/test015), both ended by the averaged
          * beams; fully open: on until they hold, FILL_OPEN_MAX_MS from the first granule, FILL_TIMEOUT_MS if none */
         memset(&avg, 0, sizeof(avg));
+        avg.base = beams();
         int32_t fast = gap ? gap - FILL_GAP_MARGIN : FILL_START_STEPS;
         int32_t to_fast = -HOME_DIR * fast - motor_position(), to_open = -HOME_DIR * MOTOR_FILL_STEPS - motor_position();
         if (to_fast != 0 && (to_fast > 0) == (to_open > 0))
@@ -461,4 +467,4 @@ static void cmd_feed(int argc, char **argv)
            "bat min %d mV, top-ups %d\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
            r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.topups);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to the 40 % beam - big (default) two - sim rate: the beams from a simulated chamber]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to the top beam - big (default) two - sim rate: the beams from a simulated chamber]);

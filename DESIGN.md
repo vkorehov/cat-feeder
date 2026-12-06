@@ -894,7 +894,10 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      tripping"; "all beams return tripped at the same time with averaging"; then "average all beams and all should
      report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). LEVEL_ON on: the
      four beams 20 / 40 / 60 / 80 % of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a
-     beam blocked reads high. Since 2026-12-05, the feeder standing upright: every cycle fills to the 40 % beam
+     beam blocked reads high. **Since 2026-12-06, the feeder mounted at 45 deg the other way round: every cycle fills
+     to the top beam (LEVEL3, all four beams), averaged over 0.9 s** (user: "recalibrate feeding algorithm, increase
+     averaging timing to be 3x more then current and need to use 4 beams not 2 to detect chamber full, otherwise too
+     low portion"). Before that, 2026-12-05, standing upright: every cycle filled to the 40 % beam
      (LEVEL1, two beams); **small** is one cycle, **big** (the default) two whole cycles one after the other, each
      emptied (user: small at two beams "worked well"; big at three beams in one cycle came out "almost like small",
      "change firmware to work twice for big portion instead", "so 2 beams will be always"). The portion per feeding
@@ -904,11 +907,13 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      the same: the beams were all blocked by then, `open_ms` 480.) While the disc is open the beams also see the
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
-     on, and from the start of the opening the beams LEVEL0 and LEVEL1 are read every `FILL_AVG_PERIOD_MS`
-     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 10 (0.3 s; 1 s at 45 deg, user 2026-12-05:
-     "make it trip faster, average should be faster in vertical position"). The opening stops and the disc closes only when
+     on, and from the start of the opening the beams LEVEL0 to LEVEL3 are read every `FILL_AVG_PERIOD_MS`
+     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 30 (0.9 s since 2026-12-06; 0.3 s upright
+     12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
-     `FILL_OPEN_MAX_MS` 10 s after the first granule (the first reading with the portion's beam blocked). The report's
+     `FILL_OPEN_MAX_MS` 10 s after the first granule (the first reading with a beam blocked that was free before the
+     opening; the portion's beam alone until 2026-12-06: at 45 deg the top beam may not see the falling granules, and a
+     fill that sees none ends as `empty`). The report's
      `open_ms` gives each round's time from its first granule to the close (10000: the cap ended it; a big serving reports its second cycle); `topups` the rounds after the first, a jammed close's reopen among them, both cycles' for a big serving (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
@@ -917,7 +922,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: the portion's beam not blocked -> a top-up (open again, fast to
-     just before the gap found, slowly on, and close by the same averaged beams: their 0.3 s window is also the
+     just before the gap found, slowly on, and close by the same averaged beams: their 0.9 s window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
@@ -952,7 +957,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   the cell's floor only); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
   mode sim <in> [out]`, `bat fake <mV>`, `presence batoff <mV>` (tools/test-runner/e2e.py).
 - **The server drives the feeding.** Every check-in answer says when the next feeding is (`"feed":<s>`, seconds from
-  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to the 40 % beam, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
+  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to the top beam, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
   schedule (four times, each on or off, and the zone) lives on the server per device; the board keeps no schedule of its own, only the next
   feeding it was told. The board's next wake is whichever comes first, the check-in or the feeding.
 - **Every feeding ends with an API call, success or failure** (user, as LEAKCAM's leak check reports every check):
