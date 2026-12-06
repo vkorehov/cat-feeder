@@ -914,12 +914,12 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 30 (0.9 s since 2026-12-06; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
-     `FILL_OPEN_MAX_MS` 10 s after the disc stood fully open (counted from the first granule until 2026-12-06: it ran
+     `FILL_OPEN_MAX_MS` 30 s (10 s until 2026-12-06, user: "increase this to 30sec") after the disc stood fully open (counted from the first granule until 2026-12-06: it ran
      out during the up to 23 s of slow opening and closed the disc the moment it was fully open, the beams not held:
      seq 138, `open_ms` 13018, then a top-up). The first granule: the first reading with a beam blocked that was free
      before the opening ( the portion's beam alone until 2026-12-06: at 45 deg the top beam may not see the falling granules, and a
      fill that sees none ends as `empty`). The report's
-     `open_ms` gives each round's time from its first granule to the close (the cap ended it when the round lasted 10 s fully open; a big serving reports its second cycle); `topups` the rounds after the first, a jammed close's reopen among them, both cycles' for a big serving (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
+     `open_ms` gives each round's time from its first granule to the close (the cap ended it when the round lasted 30 s fully open; a big serving reports its second cycle); `topups` the rounds after the first, a jammed close's reopen among them, both cycles' for a big serving (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.

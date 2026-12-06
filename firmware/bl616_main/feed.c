@@ -81,7 +81,8 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
                                      * more then current"; 0.3 s upright 12-05, 1 s at 45 deg before that) */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
-#define FILL_OPEN_MAX_MS   10000    /* the longest wait fully open with granules seen (a flow that stops under the beam) */
+#define FILL_OPEN_MAX_MS   30000    /* the longest wait fully open with granules seen (a flow that stops under the beam);
+                                     * 10 s until 2026-12-06 (user: "increase this to 30sec") */
 #define FILL_TOPUPS        2        /* top-ups at most (user 2026-12-04: "cap at 1 topup", then "maybe raise topup
                                      * amount to 2"; each adds what falls while the disc closes) */
 _Static_assert(FILL_TOPUPS + 1 == FEED_ROUNDS, "feed.h FEED_ROUNDS: one per fill round");
