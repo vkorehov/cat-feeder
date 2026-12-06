@@ -17,18 +17,22 @@
                                        184 by ear 2026-11-24 before */
 /* a disc open, steps from home. The end ribs, measured on the V1 feeder 2026-11-26: + (lower disc open) ~1486 steps
  * from home (tests/test015 HISTORY), - (upper disc open) ~1750 (stepped out 40 at a time until the user heard it
- * skip, then the Hall edge read on the way back). The home lies ~130 steps to the + side of the swing's middle. Each
- * opening stops ~50 steps before its rib */
-#define MOTOR_FILL_STEPS  1700      /* the upper disc */
+ * skip, then the Hall edge read on the way back). The home lies ~130 steps to the + side of the swing's middle. The
+ * openings go to their ribs (the lower disc ~6 steps before it) */
+#define MOTOR_FILL_STEPS  1750      /* the upper disc: to its rib since 2026-12-06 (user: "it could travel futher", "go to rib,
+                                     * 1750"); 1700 before, ~50 steps short of it. The rib was measured at ~1750 with
+                                     * steps lost between -1720 and -1760: a few may be lost against it, the return's
+                                     * home edge then sets the count (motor.c home_quick()) */
 /* the lower disc (user 2026-11-26: "already fully open" by +1460). Shortened to 1380 for a few hours on 2026-11-27 on
  * a wrong reading of "bar hit edge" (it was the home search after a restart, motor.c 'x'); restored the same day */
 #define MOTOR_EMPTY_STEPS 1480      /* 1440 until 2026-12-05 (the feeder upright, user: "now it is not fully opening at the
                                      * end"), then 1460, then 1480 with the limit (user: "maybe go to 1480 and make this
                                      * new limit"): ~6 steps before the rib measured 2026-11-26 */
 /* the travel limits, steps from home: the furthest positions reached with no step lost on the feeder 2026-11-26
- * (- side: lost between -1720 and -1760; + side: none lost at +1460, not pushed further). motor_run() makes no step
+ * (- side: lost between -1720 and -1760, the limit put on the rib itself 2026-12-06 by the user; + side: none lost at
+ * +1460, not pushed further). motor_run() makes no step
  * beyond them once the shaft is homed (`motor: limit`); a homing's own moves are not limited */
-#define MOTOR_LIMIT_FILL  1720      /* towards the upper disc open */
+#define MOTOR_LIMIT_FILL  1750      /* towards the upper disc open: the rib (1720 until 2026-12-06, user) */
 #define MOTOR_LIMIT_EMPTY 1480      /* towards the lower disc open (1460 until 2026-12-05, user) */
 _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTOR_LIMIT_EMPTY, "a disc opening beyond the travel limit");
 

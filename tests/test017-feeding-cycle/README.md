@@ -80,7 +80,7 @@ Chosen constants written into firmware/bl616_main and DESIGN.md 11.
 No serving yet, board 7C3E8262BA4F (V1), 2026-11-26 (HISTORY.md): the first `feed` reset the board as the vibration
 switched on (rst=01, not reproduced by hand; the vibration motor is out of the firmware since, user), the second (without it) opened the
 upper disc 1440 steps, the 40 % beam never blocked in 20 s: `empty`, 40.3 s. Whether the hopper held food: not
-confirmed. The openings since 2026-11-26: upper disc 1700 steps (- rib ~1750), lower disc 1440 (+ rib ~1486), test015.
+confirmed. The openings: upper disc 1750 steps since 2026-12-06 (to its rib; 1700 from 2026-11-26), lower disc 1480 since 2026-12-05 (+ rib ~1486; 1440 before), test015.
 
 Open (test quality review, 2026-11-25): no run.py yet; no time bound for one cycle (suggest 2-3x step 2's measured cycle); memory only before / after 60 cycles (a `mem` per cycle for mem_leak.py); step 10 on the cell has no console with USB-C 1 out (the relay's VBUS-only cut, which keeps D+/D- and the console, is not a cable.py step yet); steps 2-3, 5-8 are hand steps (scale, video, food, stick) with no prompt or bound.
 

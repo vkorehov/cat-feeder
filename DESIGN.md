@@ -814,12 +814,14 @@ and the short homing of 2026-11-26 are compiled only.
   ~168 steps between the directions: play + the sensor's hysteresis). Edges repeat within 10-23 steps.
   `HOME_CLEAR_STEPS` 600. The end ribs (2026-11-26): `+` (lower disc open) ~1486 steps from home, `-`
   (upper disc open) ~1750 (stepped out 40 at a time until the user heard it skip, the Hall edge read on the way back):
-  a swing of ~3236 steps (designed 3168) with the home ~130 steps to the `+` side of its middle. The openings stop
-  ~50 steps before the ribs: upper disc `MOTOR_FILL_STEPS` 1700 (user: at 1440 it was "about 50% open"), lower disc
+  a swing of ~3236 steps (designed 3168) with the home ~130 steps to the `+` side of its middle. The openings:
+  upper disc `MOTOR_FILL_STEPS` 1750, to its rib, since 2026-12-06 (user: "it could travel futher", "go to rib,
+  1750"; 1700 before, ~50 steps short; at 1440 it was "about 50% open"; steps were lost between -1720 and -1760 when
+  measured, so a few may be lost against the rib: the return's home edge then sets the count), lower disc
   `MOTOR_EMPTY_STEPS` 1480 since 2026-12-05 (1440 before; upright the user saw it "not fully opening at the end",
   then "maybe go to 1480 and make this new limit": the limit +1480, ~6 steps before the rib; fully open by +1460 on
   2026-11-26). **Travel limits hardcoded** (motor.h, user 2026-11-26): once homed no
-  move steps beyond -1720 / +1480 from home (+1460 until 2026-12-05), the furthest positions reached with no step lost (`motor: limit`).
+  move steps beyond -1750 / +1480 from home (-1720 until 2026-12-06, +1460 until 2026-12-05; `motor: limit`).
 - **The side of home is kept in flash** (`motor_side`: on the magnet, `+`, `-`, parked, unknown): a homing after a
   reset goes towards home from the known side and never searches towards the nearer end rib (it once pushed the
   lower disc against its rib, test015 HISTORY). Blind only with no side kept, 1450 steps at most each way.
@@ -923,7 +925,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.
-     Fully open (1700 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
+     Fully open (1750 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
      empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:

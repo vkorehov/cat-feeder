@@ -6,7 +6,7 @@ digraph g {
   rankdir=TB; nodesep=1.6; ranksep=0.3;
   node [shape=box];
   ribm [label="- end rib (upper disc fully open side)", fillcolor="#dddddd"];
-  fillp [label="FILL position, -1700 steps: upper disc open (102 deg)", fillcolor="#e6f4ea"];
+  fillp [label="FILL position, -1750 steps: upper disc open to its rib (105 deg)", fillcolor="#e6f4ea"];
   edgein [label="-358 steps: Hall turns ON moving +", fillcolor="#fff8dc"];
   homep [label="HOME = 0: middle of the Hall window (~716 steps wide), both discs closed", fillcolor="#d6efd9", penwidth=2];
   edgeoff [label="+358 steps: Hall turns OFF moving +", fillcolor="#fff8dc"];
