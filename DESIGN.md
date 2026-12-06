@@ -292,7 +292,9 @@ measure not only while idle, but under load?", "maybe dont switch off, just repo
 until stuck", "stuck already has proper notification", "make sure stuck with low battery reports straight away stuck
 because low battery". So:
 - the board keeps feeding; `BAT_OFF_MV` is 3000 again, only the cell's floor (the shutdown below stays as above);
-- the server calls the battery low at 4100 mV idle (a check-in's `bat`, `FEEDER_BAT_LOW_MV`) or 3805 mV under load (a
+- the server calls the battery low at 3700 mV idle (a check-in's `bat`, `FEEDER_BAT_LOW_MV`) or 3300 mV under load
+  (4100 / 3805 for some hours; lowered the same day, the feeder repositioned: "lower battery low warning for now to
+  3.7V idle or 3.3V under load i positioned now differently so it might not stuck") (a
   report's `bat_min`, `FEEDER_BAT_LOAD_LOW_MV`), not on USB power: the `battery_low` notice, again with each serving;
 - a feeding stuck (`stall`, `home`, `reset`) while the battery is low opens the alarm `stuck_battery`, pushed at once;
   the app says the motor got stuck because the battery is low and asks for a charge.
@@ -624,10 +626,10 @@ notification: it goes when the state does. Only one card shows, the most importa
 | 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-ups) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
-| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (4100 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3805 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
+| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (3700 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3300 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
 | 5 | **Switched off: battery empty** | the board's last check-in with `alert=battery` (section 3.6), or a feeding reported `battery` | alarm at once, and at every feeding it then misses; no "offline" notice on top | plug a USB-C charger; it starts by itself and shows again within a minute; Feed now then if a feeding was missed; ~1.5 h | none (nothing can be asked of a feeder that is off) | its first check-in after the charger is in |
 
-- **`BatLowMV` 4100 mV idle, `BatLoadLowMV` 3805 mV under load** (2026-12-06, the run-down, section 3.6): the board
+- **`BatLowMV` 3700 mV idle, `BatLoadLowMV` 3300 mV under load** (user 2026-12-06, "for now", section 3.6): the board
   feeds on until it is stuck; its shutdown is only at the cell's floor (3000 mV).
 - **The cleaning steps of case 1 are a first wording**: tests/test130 step 7 checks them on the real mechanism.
 - **Feed now is off for a feeder that cannot take it** (user 2026-11-27: "feed now should be disabled if feeder
