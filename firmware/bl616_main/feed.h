@@ -24,8 +24,8 @@ struct feed_result {
                                      * beam or the 10 s cap ended it); 0: the round did not run or saw no granule */
 };
 
-/* one serving; "ok" (fed, the portion's beam blocked after the close), "short" (fed, less:
- * the portion's beam still free after the top-ups) or the failure: "home", "empty", "nofood", "stall".
+/* one serving; "ok" (fed, the chamber at most one beam under the portion's after the close), "short" (fed, less:
+ * still lower after the top-ups) or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
 const char *feed_once(struct feed_result *r);
 /* at the start, after easyflash: the simulated mode stored by older images removed (feed.c) */

@@ -93,8 +93,8 @@ type Feed struct {
 	// the feeding's number in the board's own log (DESIGN.md 11.1): a report is stored once per number, and every
 	// answer's "ack" tells the board the highest one held; nil: a board without the log
 	Seq *int `json:"seq,omitempty"`
-	// per fill round, ms the upper disc stayed open after its first granule ("a,b,c"; 0 a round not run; 10000 the
-	// cap, else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
+	// per fill round, ms the upper disc stayed open after its first granule ("a,b,c"; 0 a round not run; over 10000: the
+	// cap of 10 s fully open may have ended it, else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
 	OpenMs string `json:"open_ms,omitempty"`
 	// the fill rounds after the first (a jammed close's reopen among them; a big serving: both cycles'; user
 	// 2026-12-06: "also report how many topups was done"); nil: a board before it
