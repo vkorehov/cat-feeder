@@ -803,6 +803,9 @@ func main() {
 	if v, err := strconv.Atoi(os.Getenv("FEEDER_BAT_LOW_MV")); err == nil && v > 0 {
 		BatLowMV = v
 	}
+	if v, err := strconv.Atoi(os.Getenv("FEEDER_BAT_LOAD_LOW_MV")); err == nil && v > 0 {
+		BatLoadLowMV = v
+	}
 	for name, d := range map[string]*time.Duration{"FEEDER_WATCH_S": &WatchEvery, "FEEDER_NOREPORT_AFTER_S": &NoReportAfter,
 		"FEEDER_OFFLINE_AFTER_S": &OfflineAfter} {
 		if v, err := strconv.Atoi(os.Getenv(name)); err == nil && v > 0 {

@@ -2195,9 +2195,11 @@ class MainActivity : Activity() {
                 steps = R.string.battery_steps; primary = null; dismiss = false
             }
             else -> {
-                title = getString(R.string.stuck_title, selected)
+                val battery = a?.first == "stuck_battery"   // stuck on a low battery: charge, not clean (2026-12-06)
+                title = getString(if (battery) R.string.stuck_battery_title else R.string.stuck_title, selected)
                 text = listOfNotNull(FeedAlarm.reason(this, a?.first.orEmpty()), notGiven).joinToString(" ")
-                steps = R.string.stuck_steps; primary = R.string.retry; dismiss = true
+                steps = if (battery) R.string.stuck_battery_steps else R.string.stuck_steps
+                primary = R.string.retry; dismiss = true
             }
         }
         Log.i(TAG, "problem $selected $kind")           // the tests read the card's kind

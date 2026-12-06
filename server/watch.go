@@ -29,9 +29,16 @@ const (
 	BatLowClearMV = 100        // the low-battery state ends this far above BatLowMV (or on USB power)
 )
 
-// BatLowMV: the battery at or under this on the cell is "low" (FEEDER_BAT_LOW_MV). Above the board's own switch-off
-// (BAT_OFF_MV 4027, the run-down 2026-12-06, DESIGN.md 3.6), so this notice comes first
-var BatLowMV = 4100
+// BatLowMV: the battery at or under this idle on the cell is "low" (FEEDER_BAT_LOW_MV); BatLoadLowMV the same for a
+// feeding's lowest reading in the motor's moves, bat_min (FEEDER_BAT_LOAD_LOW_MV). From the run-down (DESIGN.md 3.6):
+// 2026-12-06 the user saw the motor stall at 4027 mV idle / 3805 mV under load and decided the board does not switch
+// off but keeps feeding until it is stuck, with the low battery reported ("maybe dont switch off, just report low
+// battery instead, try to feed until stuck"; "better measure not only while idle, but under load")
+var BatLowMV, BatLoadLowMV = 4100, 3805
+
+// StuckBattery: the alarm's reason for a feeding that got stuck (stall, home, reset) on a low battery: the push says
+// so at once (user 2026-12-06: "make sure stuck with low battery reports straight away stuck because low battery")
+const StuckBattery = "stuck_battery"
 
 var (
 	planned      = map[string]time.Time{} // per device the feeding it was last told, not yet reported

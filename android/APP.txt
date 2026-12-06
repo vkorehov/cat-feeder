@@ -286,7 +286,7 @@ The server's push (FCM; it needs the Firebase project's google-services.json in 
 cat-feeder-ace438, the file out of git):
 
   feed_failed {id, reason, at}   the alarm: a full-screen screen over the lock screen, dark red, [alarm_title], the
-                                 reason ([alarm_why_stall] / [alarm_why_home] / [alarm_why_empty] /
+                                 reason ([alarm_why_stall] / [alarm_why_stuck_battery] / [alarm_why_home] / [alarm_why_empty] /
                                  [alarm_why_battery] / [alarm_why_nofood] / [alarm_why_short] / [alarm_why_noreport], another
                                  [alarm_why_other]) and the time, the button [alert_ack]. The emergency attention
                                  signal on the alarm stream repeats until then, with vibration, through silent mode
@@ -296,12 +296,13 @@ cat-feeder-ace438, the file out of git):
                                  [online_text]); a tap opens Feeders with that feeder picked.
 
 The five failure cases (DESIGN.md 9.3, tests/test130-134). The alarm's title and the card's are per case
-(FeedAlarm.title): [stuck_title] for stall / home / nofood, [short_title] for short, [empty_title], [shutdown_title] for shutdown / battery,
+(FeedAlarm.title): [stuck_title] for stall / home / nofood, [stuck_battery_title] for stuck_battery, [short_title] for short, [empty_title], [shutdown_title] for shutdown / battery,
 [offline_card_title] for noreport, [alarm_title] else. The card (MainActivity drawAlarm) on top of Feeders for the
 picked feeder, the most important problem only; a feeder with one carries the alert icon [icon_problem] in its row.
 
   case               shown when (server)                   text                                  steps              buttons
   stuck              alarm stall / home / nofood           the reason + [problem_missed_one]     [stuck_steps]      [retry], [dismiss]
+  stuck, battery low alarm stuck_battery                 [alarm_why_stuck_battery] + [problem_missed_one] [stuck_battery_steps] [retry], [dismiss]
                                                            (or [problem_missed] from the 2nd)
   portion too small  alarm short                           [alarm_why_short] + the time          [short_steps]      [feed_now], [dismiss]
   out of food        alarm empty                           [problem_missed_one] / [..missed]     [empty_steps]      [feed_now]

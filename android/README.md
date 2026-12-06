@@ -34,7 +34,7 @@ project settings). The google-services plugin is applied only when the file is t
   install; user 2026-12-04), not only after a setup: a reinstall or a second phone sees its feeders from the server
   without one. With notifications off the Feeders status says so with a link.
 - **The problem card** (DESIGN.md 9.3, tests/test130-134): on Feeders the picked feeder's problem in the red card:
-  stuck (Retry, Dismiss, how to clean), out of food (Feed now; told again at every feeding time), offline (Set up
+  stuck (Retry, Dismiss, how to clean; stuck on a low battery: charge it, 2026-12-06), out of food (Feed now; told again at every feeding time), offline (Set up
   again: the setup screen with that board listed), battery low (how to charge), switched off for its battery (how to
   charge). A feeder with a problem carries an alert icon in its row. The battery-low push is a normal notification.
 - **Offline / online notices** (tests/test127): a normal high-priority notification (channel `presence`, no alarm

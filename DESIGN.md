@@ -266,7 +266,8 @@ on the way down; the next USB plug recharges it. That the bought 604050 has a pr
 LEAKCAM's cell, to be confirmed on the cell. A battery-low rule of the feeder's own (stop feeding, tell the user) comes
 with the BAT_SENSE reading (section 7).
 
-**The battery-low rule (decided by the user 2026-11-26, not built):** the lowest working voltage is found on the bench
+**The battery-low rule (decided by the user 2026-11-26; replaced 2026-12-06 by "feed until stuck", the run-down's
+result below: the shutdown only at the cell's floor `BAT_OFF_MV` 3000):** the lowest working voltage is found on the bench
 with a supply in place of the cell (tests/test021 the brown-out, tests/test129 step 1 a serving's moves); **10 % above
 it the board sends one final `battery` alert and shuts itself down** (no feeding, no beeps, no check-ins, HBN with no
 RTC wake); only the USB plug wakes it. The shutdown state is kept across resets. tests/test129 proves it, talking to
@@ -281,13 +282,20 @@ report low battery at level which was 2 servings before that first stall"). For 
 `BAT_OFF_MV` was 3000 mV (3300 before, which could have stopped the motor before any stall). Started 2026-12-05 at
 4075 mV rest / 3877 mV in the moves (the last charge 2026-12-03).
 
-**Result (2026-12-06): `BAT_OFF_MV` 4027 mV.** The user saw it stall several times and found no power in the battery
-("stalled now several time, no power in battery"), then decided: "dont go lower voltage as in last feeding". That
-feeding (05:00 UTC, seq 137) had a rest `bat` of 4027 mV, a lowest `bat_min` of 3805 mV in the moves and home_err 9999
-(the magnet missed on the close, found by the extra steps; result `ok`). The next check-in read 3997 mV. The reports
-alone did not show an empty cell: these readings look near full on a Li-ion curve. So the gap between what `bat`
-reads and what the cell delivers is open; the threshold follows what was seen, not the curve. The server's
-low-battery notice (`FEEDER_BAT_LOW_MV`) is 4100 mV, above the switch-off, so it comes first.
+**Result (2026-12-06): feed until stuck, the low battery reported, no early switch-off.** The user saw the motor
+stall several times and found no power in the battery ("stalled now several time, no power in battery"). That feeding
+(05:00 UTC, seq 137) had a rest `bat` of 4027 mV, a lowest `bat_min` of 3805 mV in the moves and home_err 9999 (the
+magnet missed on the close, found by the extra steps; result `ok`); the next check-in read 3997 mV. These readings
+look near full on a Li-ion curve, so the gap between what `bat` reads and what the cell delivers is open. First
+`BAT_OFF_MV` became 4027 ("dont go lower voltage as in last feeding"); within the hour the user changed it: "better
+measure not only while idle, but under load?", "maybe dont switch off, just report low battery instead, try to feed
+until stuck", "stuck already has proper notification", "make sure stuck with low battery reports straight away stuck
+because low battery". So:
+- the board keeps feeding; `BAT_OFF_MV` is 3000 again, only the cell's floor (the shutdown below stays as above);
+- the server calls the battery low at 4100 mV idle (a check-in's `bat`, `FEEDER_BAT_LOW_MV`) or 3805 mV under load (a
+  report's `bat_min`, `FEEDER_BAT_LOAD_LOW_MV`), not on USB power: the `battery_low` notice, again with each serving;
+- a feeding stuck (`stall`, `home`, `reset`) while the battery is low opens the alarm `stuck_battery`, pushed at once;
+  the app says the motor got stuck because the battery is low and asks for a charge.
 
 ## 4. Main firmware upgrades over the air, done by the setup firmware (feeder, 2026-11-25)
 
@@ -612,15 +620,15 @@ notification: it goes when the state does. Only one card shows, the most importa
 | # | Case | From | Told as | Card: what to do | Button | Ends |
 |---|---|---|---|---|---|---|
 | 1 | **Feeder stuck** | a feeding reported `stall`, `home` or `nofood` | alarm, at each failed feeding | take the container off and tip the granules out; clear what is jammed between the discs and in the outlet; put it back, Retry | **Retry** (one serving at its next check-in, the board homes first); Dismiss | an OK feeding, or Dismiss |
+| 1c | **Stuck: battery low** | a feeding reported `stall`, `home` or `reset` while the battery is low (row 4; 2026-12-06) | alarm `stuck_battery` at once ("stuck because the battery is low") | plug a USB-C charger, then Feed now | **Feed now**, Dismiss | an OK feeding |
 | 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-ups) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
-| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` on the cell | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
+| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (4100 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3805 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
 | 5 | **Switched off: battery empty** | the board's last check-in with `alert=battery` (section 3.6), or a feeding reported `battery` | alarm at once, and at every feeding it then misses; no "offline" notice on top | plug a USB-C charger; it starts by itself and shows again within a minute; Feed now then if a feeding was missed; ~1.5 h | none (nothing can be asked of a feeder that is off) | its first check-in after the charger is in |
 
-- **`BatLowMV` is a placeholder (3500 mV)** until the lowest working voltage is measured (tests/test021, test129): the
-  board's own shutdown is 10 % above that (section 3.6), the notice must come at least a day of servings earlier
-  (tests/test133 step 8).
+- **`BatLowMV` 4100 mV idle, `BatLoadLowMV` 3805 mV under load** (2026-12-06, the run-down, section 3.6): the board
+  feeds on until it is stuck; its shutdown is only at the cell's floor (3000 mV).
 - **The cleaning steps of case 1 are a first wording**: tests/test130 step 7 checks them on the real mechanism.
 - **Feed now is off for a feeder that cannot take it** (user 2026-11-27: "feed now should be disabled if feeder
   self-shutdown and not presence"): greyed while the feeder has switched itself off for its battery or is not present
@@ -940,8 +948,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   board that sends no order acknowledges with a feeding made after the order. The report itself is kept by the board
   until the server has it (in RAM for now: the flash record of an unreachable server is not built).
 - **Built 2026-11-27 (main firmware, presence.c):** the feeding told by the answer (kept through the HBN sleep), run by
-  `feed_run()`, always followed by `POST .../feed`; `alert=battery` and the switch-off (section 3.6: `BAT_OFF_MV` 4027,
-  from the run-down 2026-12-06); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
+  `feed_run()`, always followed by `POST .../feed`; `alert=battery` and the switch-off (section 3.6: `BAT_OFF_MV` 3000,
+  the cell's floor only); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
   mode sim <in> [out]`, `bat fake <mV>`, `presence batoff <mV>` (tools/test-runner/e2e.py).
 - **The server drives the feeding.** Every check-in answer says when the next feeding is (`"feed":<s>`, seconds from
   now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to the 40 % beam, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The

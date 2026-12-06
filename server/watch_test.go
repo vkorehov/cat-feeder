@@ -299,3 +299,43 @@ func TestBatteryShutdown(t *testing.T) {
 		t.Errorf("still open after its next check-in: %+v", d.Alarm)
 	}
 }
+
+// the battery under load: a feeding whose bat_min came to BatLoadLowMV makes the battery low (the notice), and a stuck
+// feeding on a low battery is told as stuck because of it at once; with a good battery a stall stays a stall
+func TestStuckOnLowBattery(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV+BatLowClearMV+100), "chg", "0"))
+	now := time.Now().Unix()
+	stall := feedForm("stall", now)
+	stall.Set("bat_min", strconv.Itoa(BatLoadLowMV+50))
+	postFeed(t, s, stall)
+	if got := strings.Join(pushes(), ","); !strings.Contains(got, "feed_failed "+TestID+" stall ") ||
+		strings.Contains(got, "battery_low") {
+		t.Fatalf("a stall on a good battery: pushed %q", got)
+	}
+	ok := feedForm("ok", now+1)
+	ok.Set("bat_min", strconv.Itoa(BatLoadLowMV))
+	postFeed(t, s, ok)
+	if k := kinds(); k != "tokA battery_low,tokB battery_low" || !getDevice(t, s).BatteryLow {
+		t.Fatalf("the cell sagged to the mark under load: pushed %q, low %v", k, getDevice(t, s).BatteryLow)
+	}
+	stall = feedForm("stall", now+2)
+	stall.Set("bat_min", strconv.Itoa(BatLoadLowMV+200)) // low already: the stall is the battery's
+	postFeed(t, s, stall)
+	if got := strings.Join(pushes(), ","); !strings.Contains(got, "tokA feed_failed "+TestID+" "+StuckBattery+" ") {
+		t.Fatalf("stuck on the low battery: pushed %q", got)
+	}
+	if r := getDevice(t, s).Alarm.Reason; r != StuckBattery {
+		t.Fatalf("alarm reason %q", r)
+	}
+	charged := feedForm("ok", now+3)
+	charged.Set("bat_min", strconv.Itoa(BatLoadLowMV-100))
+	charged.Set("bat", "4150")
+	charged.Set("chg", "1") // on USB power: the reading is not the cell's
+	checkIn(t, s, withForm("bat", "4150", "chg", "1"))
+	postFeed(t, s, charged)
+	if getDevice(t, s).BatteryLow {
+		t.Fatal("low on USB power")
+	}
+}

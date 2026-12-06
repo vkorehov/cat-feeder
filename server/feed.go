@@ -378,6 +378,15 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		feeds[id] = append(feeds[id], f)
 		log.Printf("%s: feeding %s at %s: %d servings, %d steps, fill %d -> %d", id, f.Result,
 			time.Unix(f.At, 0).UTC().Format(time.RFC3339), f.Servings, f.Steps, f.FillBefore, f.FillAfter)
+		// the battery under load: the cell sagged to the mark in the moves (not on USB power) -> low, as idle
+		if f.BatMin != nil && *f.BatMin > 0 && *f.BatMin <= BatLoadLowMV && f.Metrics["chg"] != true && !batLow[id] {
+			batLow[id] = true
+			log.Printf("%s: battery low under load (%d mV in the moves)", id, *f.BatMin)
+		}
+		reason := f.Result
+		if batLow[id] && (f.Result == "stall" || f.Result == "home" || f.Result == "reset") {
+			reason = StuckBattery // stuck on a low cell: the alarm says why at once
+		}
 		switch {
 		case newest != nil && f.At < newest.At:
 			log.Printf("%s: an older feeding arrived late: stored only", id)
@@ -389,18 +398,18 @@ func feed(w http.ResponseWriter, r *http.Request) {
 			delete(unreported, id)
 		case alarms[id] != nil && alarms[id].Reason == NoReport:
 			// the unconfirmed feeding's report came: its own failure instead (watch.go), no second push
-			log.Printf("%s: alarm %s -> %s", id, NoReport, f.Result)
-			alarms[id].Reason, alarms[id].At = f.Result, f.At
+			log.Printf("%s: alarm %s -> %s", id, NoReport, reason)
+			alarms[id].Reason, alarms[id].At = reason, f.At
 		default:
 			// every failed feeding is told, also with the alarm open already (user 2026-11-26: out of granules "again
 			// and again", with each attempt by the schedule); the alarm shows the newest one, its back-off keeps running
 			if alarms[id] == nil {
-				alarms[id] = &Alarm{Reason: f.Result, At: f.At, Opened: time.Now()}
+				alarms[id] = &Alarm{Reason: reason, At: f.At, Opened: time.Now()}
 			} else {
-				alarms[id].Reason, alarms[id].At = f.Result, f.At
+				alarms[id].Reason, alarms[id].At = reason, f.At
 			}
-			log.Printf("%s: alarm: feeding failed (%s)", id, f.Result)
-			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": f.Result,
+			log.Printf("%s: alarm: feeding failed (%s)", id, reason)
+			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": reason,
 				"at": strconv.FormatInt(f.At, 10)})
 		}
 		// a serving on a low battery: the notice again with each one (user 2026-11-26)

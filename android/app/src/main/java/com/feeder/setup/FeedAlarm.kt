@@ -77,6 +77,7 @@ object FeedAlarm {
     /** the failure in words (the server's `reason`, a feeding report's result or the watchdog's `noreport`) */
     fun reason(context: Context, reason: String): String = when (reason) {
         "stall" -> context.getString(R.string.alarm_why_stall)
+        "stuck_battery" -> context.getString(R.string.alarm_why_stuck_battery)
         "home" -> context.getString(R.string.alarm_why_home)
         "empty" -> context.getString(R.string.alarm_why_empty)
         "battery" -> context.getString(R.string.alarm_why_battery)
@@ -91,6 +92,7 @@ object FeedAlarm {
     /** the alarm's and the problem card's title for a reason: stuck, out of food, switched off, offline */
     fun title(context: Context, reason: String, id: String): String = context.getString(when (reason) {
         "stall", "home", "nofood" -> R.string.stuck_title
+        "stuck_battery" -> R.string.stuck_battery_title
         "empty" -> R.string.empty_title
         "short" -> R.string.short_title
         "battery", "shutdown" -> R.string.shutdown_title
