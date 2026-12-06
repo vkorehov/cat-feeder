@@ -111,6 +111,7 @@ void feedlog_end(uint32_t seq, const char *result, const struct feed_result *r, 
             e->home_err = (int16_t)r->home_err;
             e->bat_min = (int16_t)r->bat_min;
             memcpy(e->open_ms, r->open_ms, sizeof(e->open_ms));
+            e->topups = (uint8_t)r->topups;
         }
         store();
         return;

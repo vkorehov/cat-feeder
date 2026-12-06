@@ -901,7 +901,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      "make it trip faster, average should be faster in vertical position"). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
      `FILL_OPEN_MAX_MS` 10 s after the first granule (the first reading with the portion's beam blocked). The report's
-     `open_ms` gives each round's time from its first granule to the close (10000: the cap ended it; a big serving reports its second cycle). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
+     `open_ms` gives each round's time from its first granule to the close (10000: the cap ended it; a big serving reports its second cycle); `topups` the rounds after the first, a jammed close's reopen among them, both cycles' for a big serving (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.

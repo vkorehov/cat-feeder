@@ -95,6 +95,9 @@ type Feed struct {
 	// per fill round, ms the upper disc stayed open after its first granule ("a,b,c"; 0 a round not run; 10000 the
 	// cap, else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
 	OpenMs string `json:"open_ms,omitempty"`
+	// the fill rounds after the first (a jammed close's reopen among them; a big serving: both cycles'; user
+	// 2026-12-06: "also report how many topups was done"); nil: a board before it
+	Topups *int `json:"topups,omitempty"`
 	// the board's metrics as it sent the report (every board call carries them); not part of a report's identity
 	Metrics map[string]any `json:"metrics,omitempty"`
 }
@@ -104,7 +107,7 @@ type Feed struct {
 func sameFeed(a, b Feed) bool {
 	return a.Device == b.Device && a.Result == b.Result && a.Servings == b.Servings && a.Steps == b.Steps &&
 		a.FillBefore == b.FillBefore && a.FillAfter == b.FillAfter && a.At == b.At && sameInt(a.HomeErr, b.HomeErr) &&
-		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs
+		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs && sameInt(a.Topups, b.Topups)
 }
 
 func sameInt(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -323,13 +326,18 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		bad = bad || !OpenMsRe.MatchString(v)
 		f.OpenMs = v
 	}
+	if v := q.Get("topups"); v != "" {
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < 0 || n > 10
+		f.Topups = &n
+	}
 	at, err := strconv.ParseInt(q.Get("at"), 10, 64)
 	if err == nil && at == 0 && f.Seq != nil {
 		at = f.Received // a board that does not know the time (no answer of the server yet): the server's
 	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms,ms,ms> and the metrics",
+		http.Error(w, "result=ok|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms,ms,ms>, topups=<n> and the metrics",
 			http.StatusBadRequest)
 		return
 	}

@@ -167,6 +167,11 @@
     <string name="history_none">No feeding reported yet.</string>
     <string name="history_load_failed">No answer from the Feeder server. Trying again…</string>
     <string name="history_ok">Fed, %1$s</string>
+    <string name="topups_none">no top-ups</string>
+    <plurals name="topups">
+        <item quantity="one">%1$d top-up</item>
+        <item quantity="other">%1$d top-ups</item>
+    </plurals>
     <string name="history_shown">The latest %1$d feedings, the newest first.</string>
 
     <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->

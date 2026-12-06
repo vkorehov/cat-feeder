@@ -24,7 +24,9 @@ struct feedlog_rec {
     uint8_t result;         /* feedlog_result() */
     uint8_t servings, fill_before, fill_after;
     uint16_t open_ms[FEED_ROUNDS];  /* feed.h; added 2026-12-04 (a log of the older size is read over, load()) */
+    uint8_t topups;         /* feed.h; 2026-12-06, in what was padding: the record's size and layout stay */
 };
+_Static_assert(sizeof(struct feedlog_rec) == 32, "feedlog_rec: the stored log's size");
 
 /* once at the start, after easyflash: a record still `started` becomes `reset` */
 void feedlog_boot(void);

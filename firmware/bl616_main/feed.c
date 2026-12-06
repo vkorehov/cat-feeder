@@ -274,6 +274,7 @@ const char *feed_once(struct feed_result *r)
     bool full = level_reached();            /* leftovers already at the level: nothing to add */
     bool flowed = false;
     for (int round = 0; !full && round <= FILL_TOPUPS; round++) {
+        r->topups = round;
         /* open: fast to just before the gap, then one slow move (not small start-stop moves: 23 of them put the count
          * 27-41 steps off; held at 40 steps/s a move lost 3 steps in 700, tests/test015), both ended by the averaged
          * beams; fully open: on until they hold, FILL_OPEN_MAX_MS from the first granule, FILL_TIMEOUT_MS if none */
@@ -312,6 +313,7 @@ const char *feed_once(struct feed_result *r)
         bool home = motor_return_home();
         while (!home && round < FILL_TOPUPS) {
             round++;                        /* the reopen counts as a top-up */
+            r->topups = round;
             printf("feed: close jammed: open %d steps again, home, round %d\r\n", UNJAM_STEPS, round);
             motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
             home = motor_home();
@@ -407,7 +409,7 @@ static const char *run(struct feed_result *r, int rate, int out)
 
 /* a serving of the portion: small one cycle, big two (user 2026-12-05: "work twice for big portion"); the second
  * only after a cycle that dropped food (ok, short). The result: the second cycle's beams, steps and open times,
- * the servings of both, `short` if either was short */
+ * the servings and top-ups of both, `short` if either was short */
 static const char *serve(struct feed_result *r, int portion, int rate, int out)
 {
     fill_beam = FILL_BEAM_SMALL;
@@ -418,6 +420,7 @@ static const char *serve(struct feed_result *r, int portion, int rate, int out)
     printf("feed: big: the second cycle\r\n");
     const char *res2 = run(r, rate, out);
     r->servings += first.servings;
+    r->topups += first.topups;
     r->ms += first.ms;
     if (r->bat_min < 0 || (first.bat_min >= 0 && first.bat_min < r->bat_min))
         r->bat_min = first.bat_min;
@@ -455,7 +458,7 @@ static void cmd_feed(int argc, char **argv)
     const char *res = argc > 1 && !strcmp(argv[1], "sim") ? serve(&r, FEED_SMALL, argc > 2 ? atoi(argv[2]) : 50, argc > 3 ? atoi(argv[3]) : 2)
                                                            : serve(&r, portion, -1, 2);
     printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms, home err %ld, "
-           "bat min %d mV\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before, r.fill_after,
-           (unsigned long)r.ms, (long)r.home_err, r.bat_min);
+           "bat min %d mV, top-ups %d\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
+           r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.topups);
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to the 40 % beam - big (default) two - sim rate: the beams from a simulated chamber]);
