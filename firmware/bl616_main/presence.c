@@ -201,7 +201,7 @@ static void take_answer(const char *body)
 #define BAT_OFF_MV  3000        /* only the cell's floor (the usual Li-ion end; its protection ~2.4 V): above it the
                                  * board feeds until it is stuck and the server reports the low battery (user
                                  * 2026-12-06: "maybe dont switch off, just report low battery instead, try to feed
-                                 * until stuck"; the server's marks 3700 idle / 3300 under load, DESIGN.md 3.6).
+                                 * until stuck"; the server's marks 4100 idle / 3805 under load, DESIGN.md 3.6).
                                  * 4027 for an hour that day, 3300 until 2026-12-05 */
 #define BAT_OFF_KEY "bat_off"
 

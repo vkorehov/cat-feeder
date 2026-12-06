@@ -33,10 +33,12 @@ const (
 // feeding's lowest reading in the motor's moves, bat_min (FEEDER_BAT_LOAD_LOW_MV). From the run-down (DESIGN.md 3.6):
 // 2026-12-06 the user saw the motor stall at 4027 mV idle / 3805 mV under load and decided the board does not switch
 // off but keeps feeding until it is stuck, with the low battery reported ("maybe dont switch off, just report low
-// battery instead, try to feed until stuck"; "better measure not only while idle, but under load"). The marks were
-// 4100 / 3805 for some hours; the same day, the feeder repositioned: "lower battery low warning for now to 3.7V idle
-// or 3.3V under load i positioned now differently so it might not stuck"
-var BatLowMV, BatLoadLowMV = 3700, 3300
+// battery instead, try to feed until stuck"; "better measure not only while idle, but under load"). The marks:
+// 4100 / 3805; the same day, the feeder repositioned: "lower battery low warning for now to 3.7V idle
+// or 3.3V under load i positioned now differently so it might not stuck" (3700 / 3300), and back after the next
+// feeding: "barely feeded with low battery, please restore warning back to previous level, it is valid, it is not
+// possible to feed reliably with that battery level"
+var BatLowMV, BatLoadLowMV = 4100, 3805
 
 // StuckBattery: the alarm's reason for a feeding that got stuck (stall, home, reset) on a low battery: the push says
 // so at once (user 2026-12-06: "make sure stuck with low battery reports straight away stuck because low battery")
