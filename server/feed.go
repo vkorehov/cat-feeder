@@ -13,6 +13,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -457,12 +458,30 @@ func notify(msgs []map[string]string) {
 			log.Printf("%s: %s: no phone with an FCM token", msg["id"], msg["type"])
 		}
 		for _, t := range ts {
-			if err := push(t, msg); err != nil {
+			if err := push(t, msg); errors.Is(err, ErrUnregistered) {
+				forgetToken(t)
+			} else if err != nil {
 				log.Printf("%s: %s not pushed: %v", msg["id"], msg["type"], err)
 			} else {
 				log.Printf("%s: %s pushed", msg["id"], msg["type"])
 			}
 		}
+	}
+}
+
+// forgetToken: a token FCM does not know any more, off every phone that had it (the app sends a new one at its next
+// start, putToken)
+func forgetToken(t string) {
+	mu.Lock()
+	defer mu.Unlock()
+	for phone, pt := range tokens {
+		if pt == t {
+			delete(tokens, phone)
+			log.Printf("phone %s: FCM token not registered any more: forgotten", phone)
+		}
+	}
+	if err := saveJSON(tokenFile, tokens); err != nil {
+		log.Printf("tokens %s: %v", tokenFile, err)
 	}
 }
 

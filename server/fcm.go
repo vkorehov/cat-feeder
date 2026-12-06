@@ -115,6 +115,10 @@ func accessToken() (string, error) {
 	return fcmToken, nil
 }
 
+// ErrUnregistered: FCM no longer knows the token (404 NotRegistered / UNREGISTERED: the app was removed or its data
+// cleared); notify() forgets it (2026-12-06: three such tokens failed every push for days)
+var ErrUnregistered = errors.New("FCM: the token is not registered")
+
 // fcmSend: one data message to one phone, priority HIGH; the app shows it (its full-screen alarm)
 func fcmSend(token string, data map[string]string) error {
 	if fcmKey == nil {
@@ -135,6 +139,9 @@ func fcmSend(token string, data map[string]string) error {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return ErrUnregistered
+	}
 	if resp.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 		return fmt.Errorf("FCM %s: %s", resp.Status, strings.TrimSpace(string(msg)))

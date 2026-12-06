@@ -23,6 +23,9 @@ var (
 func fakePush(token string, data map[string]string) error {
 	pushMu.Lock()
 	defer pushMu.Unlock()
+	if token == "tokGone" {
+		return ErrUnregistered
+	}
 	pushed = append(pushed, strings.Join([]string{token, data["type"], data["id"], data["reason"], data["at"]}, " "))
 	return nil
 }
@@ -778,5 +781,29 @@ func TestPortionShort(t *testing.T) {
 	}
 	if d := getDevice(t, s); d.Alarm.Open || d.State != "ok" || d.LastFeed == nil || d.LastFeed.Result != "ok" || d.MissedFeeds != 0 {
 		t.Errorf("ok after short: %+v %s %+v missed %d", d.Alarm, d.State, d.LastFeed, d.MissedFeeds)
+	}
+}
+
+// a token FCM no longer knows is forgotten at the first push that finds it out; the others still get it
+func TestUnregisteredTokenForgotten(t *testing.T) {
+	testServer(t)
+	withPhones(t)
+	mu.Lock()
+	tokens["cccccccccccccccc"] = "tokGone"
+	mu.Unlock()
+	notify([]map[string]string{{"type": "battery_low", "id": TestID}})
+	if k := kinds(); k != "tokA battery_low,tokB battery_low" {
+		t.Fatalf("pushed %q", k)
+	}
+	mu.Lock()
+	_, kept := tokens["cccccccccccccccc"]
+	mu.Unlock()
+	if kept {
+		t.Fatal("the unregistered token kept")
+	}
+	var saved map[string]string
+	loadJSON(tokenFile, &saved)
+	if _, ok := saved["cccccccccccccccc"]; ok || saved["aaaaaaaaaaaaaaaa"] != "tokA" {
+		t.Fatalf("saved %v", saved)
 	}
 }
