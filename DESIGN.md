@@ -900,7 +900,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). LEVEL_ON on: the
      four beams 20 / 40 / 60 / 80 % of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a
      beam blocked reads high. **Since 2026-12-06, the feeder mounted at 45 deg the other way round: every cycle fills
-     to the top beam (LEVEL3, all four beams), averaged over 0.9 s** (user: "recalibrate feeding algorithm, increase
+     to the third beam (LEVEL2, three beams), averaged over 0.9 s** (four beams for the first feedings that day, then
+     user: "change feed to 3 beams"; before that, user: "recalibrate feeding algorithm, increase
      averaging timing to be 3x more then current and need to use 4 beams not 2 to detect chamber full, otherwise too
      low portion"). Before that, 2026-12-05, standing upright: every cycle filled to the 40 % beam
      (LEVEL1, two beams); **small** is one cycle, **big** (the default) two whole cycles one after the other, each
@@ -912,7 +913,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      the same: the beams were all blocked by then, `open_ms` 480.) While the disc is open the beams also see the
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
-     on, and from the start of the opening the beams LEVEL0 to LEVEL3 are read every `FILL_AVG_PERIOD_MS`
+     on, and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
      30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 30 (0.9 s since 2026-12-06; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
@@ -930,7 +931,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
      user 2026-12-06, after a top-up's close jammed, "i would recommend not toping up if one beam less only";
-     `FILL_OK_BELOW` 1, so with the top beam as the portion's the third beam must be blocked) -> a top-up (open again, fast to
+     `FILL_OK_BELOW` 1, so with the third beam as the portion's the second must be blocked) -> a top-up (open again, fast to
      just before the gap found, slowly on, and close by the same averaged beams: their 0.9 s window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
@@ -966,7 +967,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   the cell's floor only); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
   mode sim <in> [out]`, `bat fake <mV>`, `presence batoff <mV>` (tools/test-runner/e2e.py).
 - **The server drives the feeding.** Every check-in answer says when the next feeding is (`"feed":<s>`, seconds from
-  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to the top beam, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
+  now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to three beams, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The
   schedule (four times, each on or off, and the zone) lives on the server per device; the board keeps no schedule of its own, only the next
   feeding it was told. The board's next wake is whichever comes first, the check-in or the feeding.
 - **Every feeding ends with an API call, success or failure** (user, as LEAKCAM's leak check reports every check):
