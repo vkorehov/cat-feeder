@@ -83,9 +83,10 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * more then current" = 0.9 s, then "make window 1.5sec"; 0.3 s upright 12-05, 1 s
                                      * at 45 deg before that) */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
-#define FILL_OPEN_MAX_MS   15000    /* the longest wait fully open with granules seen (a flow that stops under the beam);
+#define FILL_OPEN_MAX_MS   20000    /* the longest wait fully open with granules seen (a flow that stops under the beam);
                                      * 10 s until 2026-12-06, 30 s for an hour (user: "increase this to 30sec"), then
-                                     * "make it 15 second timeout" */
+                                     * "make it 15 second timeout", then (seq 139 closed on the limit) "increase
+                                     * timeout to 20 secs" */
 #define FILL_TOPUPS        2        /* top-ups at most (user 2026-12-04: "cap at 1 topup", then "maybe raise topup
                                      * amount to 2"; each adds what falls while the disc closes) */
 _Static_assert(FILL_TOPUPS + 1 == FEED_ROUNDS, "feed.h FEED_ROUNDS: one per fill round");
