@@ -625,7 +625,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        Update.check(this)                   // a newer app on our server: offered once per version (Update.kt)
+        Update.check(this)                   // a newer app on our server: offered at every open until installed (Update.kt)
         if (settingsOpened) {                // back from the settings link: go on when it was allowed there
             settingsOpened = false
             if (Build.VERSION.SDK_INT >= 33 &&

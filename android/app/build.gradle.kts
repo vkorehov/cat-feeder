@@ -26,8 +26,8 @@ android {
         targetSdk = 35
         // raised for every published build (android/publish.sh refuses a version the server already has); the app
         // offers an update when the server's is higher (Update.kt)
-        versionCode = 11
-        versionName = "1.0.10"
+        versionCode = 12
+        versionName = "1.0.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // BleOp, Screen: the test driver
     }
     signingConfigs {

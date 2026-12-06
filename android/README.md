@@ -143,8 +143,9 @@ The APK is signed with the debug key. The SDK needs `platforms;android-35` and `
   APK from our server. `android/publish.sh` (raise `versionCode` / `versionName` first) builds, verifies the
   signature, refuses a version not above the published one and puts `feeder.apk` + `app.json` on the Pi
   (server/app.go). A phone opens `https://chaplin-feeder.duckdns.org/app`, taps Download, allows the browser to
-  install apps once, taps Install. The app asks `/v1/app` when it comes to the front (at most every 6 h) and offers
-  a newer version once (Update.kt).
+  install apps once, taps Install. The app asks `/v1/app` every time it comes to the front and offers a newer version
+  until it is installed; Later hides it until the app is started anew (Update.kt; until 2026-12-06 at most every 6 h
+  and once per version, so a second version on the same day was not offered).
 - **Phone key (no Google sign-in; user 2026-12-04):** the server's app side lets in only phones on its list
   (server/auth.go, `~/feeder-server/allowed_phones.txt` on the Pi). The app makes its own key once in the Android
   Keystore (PhoneKey in Auth.kt; the private key never leaves it) and shows it as the TLS client certificate on
