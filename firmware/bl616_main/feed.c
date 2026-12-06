@@ -6,7 +6,7 @@
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
  *      LEVEL0 up to LEVEL2 (three beams) was blocked in FILL_AVG_PCT % of its readings of the last
- *      0.9 s (FILL_OPEN_MAX_MS
+ *      1.5 s (FILL_OPEN_MAX_MS
  *      fully open at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the beam under the portion's not blocked -> up to
  *      two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
@@ -72,15 +72,16 @@ static int fill_beam = FILL_BEAM_SMALL;
  * the level holds every beam below it. So from the start of the opening the beams LEVEL0 up to the portion's (fill_beam) are read
  * every FILL_AVG_PERIOD_MS (all of them, ~7 ms each, level_beam_blocked()), each beam's blocked readings counted over
  * the last FILL_AVG_N, and the opening stops - and the disc closes at once - only when EVERY one of those beams was
- * blocked in FILL_AVG_PCT % of its readings of the window (0.9 s); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
+ * blocked in FILL_AVG_PCT % of its readings of the window (1.5 s); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
  * (the report's open_ms counts from the first granule: the first reading with one of those beams blocked). The closed chamber's settled
  * reading then decides: the beam under the portion's not blocked (one beam less is enough, FILL_OK_BELOW) -> a top-up by the same rule, read again, two at most (FILL_TOPUPS;
  * still short after them: what is in is dropped, `short`). The window and the share are PLACEHOLDERS until real
  * granules (test017); what falls while the disc closes comes on top */
 #define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (3 beams take ~21 ms) */
-#define FILL_AVG_N         30       /* the window: 30 x 30 ms = 0.9 s, also the shortest time to a close (user
+#define FILL_AVG_N         50       /* the window: 50 x 30 ms = 1.5 s, also the shortest time to a close (user
                                      * 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
-                                     * more then current"; 0.3 s upright 12-05, 1 s at 45 deg before that) */
+                                     * more then current" = 0.9 s, then "make window 1.5sec"; 0.3 s upright 12-05, 1 s
+                                     * at 45 deg before that) */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
 #define FILL_OPEN_MAX_MS   15000    /* the longest wait fully open with granules seen (a flow that stops under the beam);
                                      * 10 s until 2026-12-06, 30 s for an hour (user: "increase this to 30sec"), then

@@ -900,7 +900,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). LEVEL_ON on: the
      four beams 20 / 40 / 60 / 80 % of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a
      beam blocked reads high. **Since 2026-12-06, the feeder mounted at 45 deg the other way round: every cycle fills
-     to the third beam (LEVEL2, three beams), averaged over 0.9 s** (four beams for the first feedings that day, then
+     to the third beam (LEVEL2, three beams), averaged over 1.5 s** (four beams for the first feedings that day, then
      user: "change feed to 3 beams"; before that, user: "recalibrate feeding algorithm, increase
      averaging timing to be 3x more then current and need to use 4 beams not 2 to detect chamber full, otherwise too
      low portion"). Before that, 2026-12-05, standing upright: every cycle filled to the 40 % beam
@@ -914,7 +914,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
      on, and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
-     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 30 (0.9 s since 2026-12-06; 0.3 s upright
+     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 50 (1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
      `FILL_OPEN_MAX_MS` 15 s (10 s until 2026-12-06, then 30 s for an hour, then user: "make it 15 second timeout") after the disc stood fully open (counted from the first granule until 2026-12-06: it ran
@@ -932,7 +932,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
      user 2026-12-06, after a top-up's close jammed, "i would recommend not toping up if one beam less only";
      `FILL_OK_BELOW` 1, so with the third beam as the portion's the second must be blocked) -> a top-up (open again, fast to
-     just before the gap found, slowly on, and close by the same averaged beams: their 0.9 s window is also the
+     just before the gap found, slowly on, and close by the same averaged beams: their 1.5 s window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
      as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
