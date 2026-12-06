@@ -153,7 +153,8 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
 - **The threshold is not chosen from this sweep:** the motor's limit is the voltage in the move (2.75 V works), and what
   rest voltage gives that depends on the source's resistance (cells 0.12 ohm, these leads 0.5 ohm). User in the run:
   "we should not even go to 2.6V". `BAT_OFF_MV` stayed 3300 until 2026-12-05, then 3000 for the run-down with real
-  granules (DESIGN.md 3.6: the threshold = the rest `bat` two servings before the first stall).
+  granules; 4027 since 2026-12-06, the rest `bat` of that run's last feeding (user: "dont go lower voltage as in last
+  feeding"; DESIGN.md 3.6).
 - **`run.py` (2026-12-02, not run yet)** tests the rule at a test threshold of 3900 mV (Setup). The firmware as read
   then differs from the rule above in five points, each a check that fails or a note in the run: one reading decides
   (no `BAT_LOW_READS` in a row), no kept shutdown state, no `BAT_RESUME_MV`, no alert after the USB plug when the

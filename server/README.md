@@ -113,7 +113,7 @@ read again when its time stamp or size changes: publishing needs no restart.
 | `FEEDER_CRASHES` | `/home/pi/feeder-server/crashes.jsonl` | the crash records |
 | `FEEDER_METRICS` | `/home/pi/feeder-server/metrics.jsonl` | every check-in: device, time, image, version, main, battery, metrics |
 | `FEEDER_CHECKIN_S` | 3600 | the default check-in interval (the bench deploy sets 60) |
-| `FEEDER_BAT_LOW_MV` | 3500 | the battery at or under this on the cell is "low" (a placeholder until tests/test021 / test129) |
+| `FEEDER_BAT_LOW_MV` | 4100 | the battery at or under this on the cell is "low"; above the board's switch-off `BAT_OFF_MV` 4027 (DESIGN.md 3.6) so the notice comes first |
 | `FEEDER_STATE` | `/home/pi/feeder-server/state.json` | what a restart must keep: alarms, open orders, intervals, last check-ins, the silence watch (state.go); rewritten within 1 s of a change and at a stop (SIGTERM) |
 | `FEEDER_WATCH_S`, `FEEDER_NOREPORT_AFTER_S`, `FEEDER_OFFLINE_AFTER_S` | 30, 600, 120 | the silence watch's times; shortened only for a test server (tests/test132, test134) |
 | `FEEDER_SCHEDULE` | `/home/pi/feeder-server/schedule.json` | per device its feedings |

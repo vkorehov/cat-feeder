@@ -195,14 +195,12 @@ static void take_answer(const char *body)
         printf("presence: next feeding in %ld s%s\r\n", f, feed_order ? " (ordered from the app)" : "");
 }
 
-/* The low-battery rule (DESIGN.md 3.6; the voltage a placeholder until tests/test021 and test129 measure where the
- * supply gives up): on the cell, at or under BAT_OFF_MV the board does not run the motor any more; it tells the
+/* The low-battery rule (DESIGN.md 3.6; the voltage from the run-down on real granules): on the cell, at or under BAT_OFF_MV the board does not run the motor any more; it tells the
  * server in one last check-in (alert=battery: the phone's alarm) and sleeps with no RTC wake until the USB plug.
  * `presence batoff <mV>` (test only, key bat_off in flash) moves the voltage */
-#define BAT_OFF_MV  3000        /* 3300 until 2026-12-05: lowered for the run to the first stall (user: "let it go to
-                                 * first stall over next days then will report low battery at level which was 2
-                                 * servings before that first stall"); 3000 = the usual Li-ion floor, the cell's
-                                 * protection ~2.4 V; the final value from that run (DESIGN.md 3.6) */
+#define BAT_OFF_MV  4027        /* the rest `bat` of the last feeding of the run-down (2026-12-06 05:00 UTC, seq 137;
+                                 * user: "dont go lower voltage as in last feeding", after "stalled now several time,
+                                 * no power in battery"); 3000 for the run, 3300 before (DESIGN.md 3.6) */
 #define BAT_OFF_KEY "bat_off"
 
 static int bat_off_mv(void)

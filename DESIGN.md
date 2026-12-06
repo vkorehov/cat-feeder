@@ -278,8 +278,16 @@ was not measured. So the mounted feeder runs on its cell, feeding by its schedul
 (`stall`, or a large `home_err` / a rescue); the low-battery voltage then becomes the cell's rest voltage (the report's
 `bat`) of the feeding **two servings before that first stall** ("let it go to first stall over next days then will
 report low battery at level which was 2 servings before that first stall"). For the run the firmware's switch-off
-`BAT_OFF_MV` is 3000 mV (was 3300, which could have stopped the motor before any stall). Started 2026-12-05 at
+`BAT_OFF_MV` was 3000 mV (3300 before, which could have stopped the motor before any stall). Started 2026-12-05 at
 4075 mV rest / 3877 mV in the moves (the last charge 2026-12-03).
+
+**Result (2026-12-06): `BAT_OFF_MV` 4027 mV.** The user saw it stall several times and found no power in the battery
+("stalled now several time, no power in battery"), then decided: "dont go lower voltage as in last feeding". That
+feeding (05:00 UTC, seq 137) had a rest `bat` of 4027 mV, a lowest `bat_min` of 3805 mV in the moves and home_err 9999
+(the magnet missed on the close, found by the extra steps; result `ok`). The next check-in read 3997 mV. The reports
+alone did not show an empty cell: these readings look near full on a Li-ion curve. So the gap between what `bat`
+reads and what the cell delivers is open; the threshold follows what was seen, not the curve. The server's
+low-battery notice (`FEEDER_BAT_LOW_MV`) is 4100 mV, above the switch-off, so it comes first.
 
 ## 4. Main firmware upgrades over the air, done by the setup firmware (feeder, 2026-11-25)
 
@@ -932,8 +940,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   board that sends no order acknowledges with a feeding made after the order. The report itself is kept by the board
   until the server has it (in RAM for now: the flash record of an unreachable server is not built).
 - **Built 2026-11-27 (main firmware, presence.c):** the feeding told by the answer (kept through the HBN sleep), run by
-  `feed_run()`, always followed by `POST .../feed`; `alert=battery` and the switch-off (section 3.6: `BAT_OFF_MV` 3300,
-  a placeholder); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
+  `feed_run()`, always followed by `POST .../feed`; `alert=battery` and the switch-off (section 3.6: `BAT_OFF_MV` 4027,
+  from the run-down 2026-12-06); test-only switches kept in flash for the end-to-end runs without granules or a bench supply: `feed
   mode sim <in> [out]`, `bat fake <mV>`, `presence batoff <mV>` (tools/test-runner/e2e.py).
 - **The server drives the feeding.** Every check-in answer says when the next feeding is (`"feed":<s>`, seconds from
   now, or -1: none planned) and how much (`"servings":1`, 0 when none; `"portion"`: 1 small = one fill to the 40 % beam, 2 big = two such cycles, that time's, user 2026-12-04), besides the next check-in (`"checkin"`). The

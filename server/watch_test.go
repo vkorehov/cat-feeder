@@ -227,7 +227,7 @@ func withForm(extra ...string) url.Values {
 func TestBatteryLow(t *testing.T) {
 	s := testServer(t)
 	withPhones(t)
-	checkIn(t, s, withForm("bat", "3900", "chg", "0"))
+	checkIn(t, s, withForm("bat", strconv.Itoa(BatLowMV+BatLowClearMV+100), "chg", "0"))
 	if k := kinds(); k != "" || getDevice(t, s).BatteryLow {
 		t.Fatalf("a good battery: %s", k)
 	}

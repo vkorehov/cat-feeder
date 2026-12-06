@@ -29,10 +29,9 @@ const (
 	BatLowClearMV = 100        // the low-battery state ends this far above BatLowMV (or on USB power)
 )
 
-// BatLowMV: the battery at or under this on the cell is "low" (FEEDER_BAT_LOW_MV). A PLACEHOLDER until the lowest
-// working voltage is measured (tests/test021, test129): the board's own shutdown comes 10 % above that, this notice
-// earlier
-var BatLowMV = 3500
+// BatLowMV: the battery at or under this on the cell is "low" (FEEDER_BAT_LOW_MV). Above the board's own switch-off
+// (BAT_OFF_MV 4027, the run-down 2026-12-06, DESIGN.md 3.6), so this notice comes first
+var BatLowMV = 4100
 
 var (
 	planned      = map[string]time.Time{} // per device the feeding it was last told, not yet reported
