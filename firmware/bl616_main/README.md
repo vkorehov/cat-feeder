@@ -74,7 +74,7 @@ beep kept in HBN RAM (a reset keeps them) and an RTC wake on the cell; the LED a
 after each beep on the cell; `led: fast|slow|off` on each change. Closed by a check-in answer `"alarm":0` (All clear)
 or the board's own next OK feeding.
 
-The steps are timed by timer0's compare interrupt (1 MHz); the shell task only waits and prints the edges; a stop (the
+The steps are timed by timer0's compare interrupt (1 MHz); the interrupt computes in floating point and keeps the interrupted code's FPU state itself (`step_isr()`, since 2026-12-07: a step interrupt in the Wi-Fi task with the FPU off crashed the 05:00 feeding); the shell task only waits and prints the edges; a stop (the
 Hall edge while homing, the stop beam while filling) shortens the move to its ramp-down. Every return home has the
 stall check of TODO.txt SAFETY: the Hall must come at the expected count; from the upper-open side a late or early edge
 sets the count from it (lost steps, 2026-12-04), no edge -> on up to `HOME_EXTRA_STEPS` 400 until the magnet; only then

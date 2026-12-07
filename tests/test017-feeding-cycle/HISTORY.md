@@ -27,6 +27,15 @@ Earlier runs, superseded findings and obstacles, newest first. Current state: RE
 
 ## Obstacles
 
+- 2026-12-07: **the board crashed and reset in the 05:00 UTC feeding (seq 142, report `reset`, no serving given)**,
+  on USB power with Wi-Fi up, firmware 57201bc. Crash record: `exception in task 'wifi fw'`, mcause 2 (illegal
+  instruction), mepc `pwm_drive()` motor.c:261, mtval 0xf622 = `fsw fs0`, the function's first FPU instruction, run
+  in the step interrupt. Cause: the step interrupt computes in floating point; the FreeRTOS port neither turns the
+  FPU on for an interrupt nor keeps its registers across one, and the interrupted code ran with the FPU off (mstatus
+  FS 0). Fix: `step_isr()` turns the FPU on, saves all its registers and fcsr, does the work (`step_work()`) and
+  restores all (motor.c). Open: which code leaves the Wi-Fi task with FS 0 (the port starts every task with FS
+  clean; three feedings before on the same build and power did not hit it), and the case forced on the bench (a
+  task with FS 0 spinning during a move): the mounted feeder has no console.
 - 2026-11-26: **the board reset when the first `feed` switched the vibration on** (rst=01, no crash record: taken
   as a supply dip, not proven; no scope). Not reproduced in four tries by hand with the same loads. Open: what differs
   in `feed` (the emitters held on, the beam reads every 20 ms during the move, the homing just before), a brown-out

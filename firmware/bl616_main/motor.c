@@ -28,6 +28,7 @@
  * The steps are timed by timer0 (1 MHz from the 40 MHz crystal): its compare interrupt drives the outputs and sets the
  * next period, so neither the scheduler nor Wi-Fi tasks move a step; a stop (the Hall, a caller's condition) shortens
  * the move to the steps its ramp-down needs. The position counts from this boot until the first home.
+ * The interrupt's work is in floating point: step_isr() keeps the interrupted code's FPU state round it.
  */
 #include "motor.h"
 
@@ -355,10 +356,42 @@ static void stop_soon_locked(void)
         total = done + down;
 }
 
+static void step_work(void);
+
+/* The step interrupt computes in floating point (the ramp's sqrtf, the microsteps' sin and cos), and it arrives in
+ * whatever task runs: the FreeRTOS port keeps a task's FPU registers only across a switch (when they are dirty), not
+ * across an interrupt, and a task may run with the FPU off (mstatus FS 0), where the first FPU instruction is an
+ * illegal one. 2026-12-07 05:00:07 UTC, in the 05:00 feeding: crash "exception in task 'wifi fw'", mcause 2, mepc
+ * pwm_drive()'s first instruction `fsw fs0` (mtval 0xf622), the board reset, the serving not given (report `reset`).
+ * So the interrupt keeps the interrupted code's FPU state itself: the FPU on, all its registers and fcsr saved, the
+ * work, all restored, FS as it was. This function itself has no floating point (its entry code must not touch the
+ * FPU before it is on); step_work() does, and is never inlined into it. Never floating point in another interrupt
+ * handler without the same */
+#define FS_MASK 0x6000u
+static uint32_t fpu_keep[33];
+#define F4(op, n) #op " f" #n ", 4*" #n "(%0)\n"
+#define F32(op) F4(op, 0) F4(op, 1) F4(op, 2) F4(op, 3) F4(op, 4) F4(op, 5) F4(op, 6) F4(op, 7) F4(op, 8) F4(op, 9) \
+    F4(op, 10) F4(op, 11) F4(op, 12) F4(op, 13) F4(op, 14) F4(op, 15) F4(op, 16) F4(op, 17) F4(op, 18) F4(op, 19) \
+    F4(op, 20) F4(op, 21) F4(op, 22) F4(op, 23) F4(op, 24) F4(op, 25) F4(op, 26) F4(op, 27) F4(op, 28) F4(op, 29) \
+    F4(op, 30) F4(op, 31)
+_Static_assert(__riscv_flen == 32, "fpu_keep holds 32-bit FPU registers");
+
 static void step_isr(int irq, void *arg)
 {
     (void)irq;
     (void)arg;
+    uint32_t was, fs = FS_MASK;
+    __asm volatile("csrrs %0, mstatus, %1" : "=r"(was) : "r"(fs));
+    __asm volatile(F32(fsw) "frcsr t0\n sw t0, 4*32(%0)" : : "r"(fpu_keep) : "t0", "memory");
+    step_work();
+    __asm volatile("lw t0, 4*32(%0)\n fscsr t0\n" F32(flw) : : "r"(fpu_keep) : "t0", "memory");
+    __asm volatile("csrc mstatus, %0" : : "r"(fs));
+    was &= FS_MASK;
+    __asm volatile("csrs mstatus, %0" : : "r"(was));
+}
+
+static void __attribute__((noinline)) step_work(void)
+{
     if (!bflb_timer_get_compint_status(timer, TIMER_COMP_ID_0))
         return;
     bflb_timer_compint_clear(timer, TIMER_COMP_ID_0);
