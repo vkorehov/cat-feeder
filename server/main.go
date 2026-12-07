@@ -97,6 +97,8 @@ var MetricKeys = map[string]bool{ // true: an integer, false: text
 	"rssi": true, "ch": true, "scan": true, "join": true, "dhcp": true, "fails": true, // this check-in's Wi-Fi
 	"sw": true, "usbw": true, "hbnw": true, // since the last good check-in: slot switches, USB wakes, HBN wakes
 	"wchg": true, // the last Wi-Fi change through the server: its wifi_check state (wifi.go)
+	// the FPU found off in running code since the boot (crash_rec.c): how often, the first find's pc (hex) and task
+	"fpoff": true, "fpoffpc": false, "fpofft": false,
 }
 
 // Sample is one check-in's metrics in the history file

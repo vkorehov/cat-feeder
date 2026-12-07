@@ -398,6 +398,7 @@ because low battery". So:
 | `free`, `minfree`, `blocks` | the heap: free, lowest since boot, live allocations |
 | `rssi`, `ch`, `scan`, `join`, `dhcp`, `fails` | this check-in's access point, the time of each step (ms), failed check-ins before it |
 | `sw`, `usbw` | since the last good check-in: firmware switches, USB plug wakes |
+| `fpoff`, `fpoffpc`, `fpofft` | only when found: how often since the boot running code had the FPU off (mstatus FS 0; looked for at every tick and in the motor's step interrupt), the first find's pc (hex) and task. The search for what crashed the feeding of 2026-12-07 05:00 UTC (tests/test017 HISTORY) |
 | `wchg` | the result of a remote Wi-Fi change (section 6.2), only after one |
 
 - Sensors are read before the radio starts (metrics_sample()). Counters live in HBN RAM, start again after a check-in

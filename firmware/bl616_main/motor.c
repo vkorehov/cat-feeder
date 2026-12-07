@@ -382,6 +382,7 @@ static void step_isr(int irq, void *arg)
     (void)arg;
     uint32_t was, fs = FS_MASK;
     __asm volatile("csrrs %0, mstatus, %1" : "=r"(was) : "r"(fs));
+    crash_rec_fp_check(was);                 /* who runs with the FPU off: counted for the metrics */
     __asm volatile(F32(fsw) "frcsr t0\n sw t0, 4*32(%0)" : : "r"(fpu_keep) : "t0", "memory");
     step_work();
     __asm volatile("lw t0, 4*32(%0)\n fscsr t0\n" F32(flw) : : "r"(fpu_keep) : "t0", "memory");

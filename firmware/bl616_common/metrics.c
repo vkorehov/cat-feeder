@@ -274,6 +274,9 @@ size_t metrics_form(char *form, size_t len, size_t cap)
         (unsigned long)rec.hbn_wakes);
     if (rec.wifi_change)
         ADD("&wchg=%ld", (long)rec.wifi_change);
+    const struct crash_rec_fp_off *f = crash_rec_fp_off();
+    if (f->count)                            /* the FPU found off in running code since the boot (crash_rec.c) */
+        ADD("&fpoff=%lu&fpoffpc=%08lx&fpofft=%s", (unsigned long)f->count, (unsigned long)f->pc, f->task);
     return len;
 }
 

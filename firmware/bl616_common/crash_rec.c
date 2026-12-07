@@ -131,10 +131,42 @@ void crash_rec_fed(void)
     last_feed_ms = (uint32_t)bflb_mtimer_get_time_ms();
 }
 
+/* The FPU found off (mstatus FS 0) in running code, kept since the boot for the metrics (fpoff, fpoffpc, fpofft):
+ * 2026-12-07 the main firmware's step interrupt met the task 'wifi fw' with the FPU off and its first FPU instruction
+ * crashed the board in a feeding. Every task starts with FS clean and no mstatus write in the image clears it (each
+ * restores a value it read), so who leaves it off is not known: looked for here at every tick (an interrupt sees the
+ * interrupted code's FS, only dirty turned clean) and in the step interrupt. The first find's task and its saved pc
+ * (pxTopOfStack [0]: the interrupted instruction in an interrupt; an older one when the tick is counted from a task,
+ * xTaskResumeAll()) */
+static struct crash_rec_fp_off fp_off;
+
+void crash_rec_fp_check(uint32_t mstatus)
+{
+    if (mstatus & 0x6000u)
+        return;
+    if (!fp_off.count++) {
+        TaskHandle_t t = xTaskGetCurrentTaskHandle();
+        if (t) {
+            const char *n = pcTaskGetName(t);
+            fp_off.pc = (*(uint32_t **)t)[0];
+            for (size_t i = 0; i + 1 < sizeof(fp_off.task) && n[i]; i++)
+                fp_off.task[i] = n[i] == ' ' ? '_' : n[i];
+        }
+    }
+}
+
+const struct crash_rec_fp_off *crash_rec_fp_off(void)
+{
+    return &fp_off;
+}
+
 /* runs in the tick interrupt: the watchdog's feed task (priority max - 1) has not run for HANG_MS, so something above it spins;
  * the interrupted task's saved context sits at the top of its stack (FreeRTOS RISC-V port: [0] mepc, [2] ra) */
 void vApplicationTickHook(void)
 {
+    uint32_t ms;
+    __asm__ volatile("csrr %0, mstatus" : "=r"(ms));
+    crash_rec_fp_check(ms);
     uint32_t now = (uint32_t)bflb_mtimer_get_time_ms();
     if (recording || !last_feed_ms || now - last_feed_ms < HANG_MS)
         return;
