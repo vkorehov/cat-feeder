@@ -923,7 +923,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      seq 138, `open_ms` 13018, then a top-up). The first granule: the first reading with a beam blocked that was free
      before the opening ( the portion's beam alone until 2026-12-06: at 45 deg the top beam may not see the falling granules, and a
      fill that sees none ends as `empty`). The report's
-     `open_ms` gives each round's time from its first granule to the close (the cap ended it when the round lasted 20 s fully open; a big serving reports its second cycle); `topups` the rounds after the first, a jammed close's reopen among them, both cycles' for a big serving (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
+     `open_ms` gives each round's time from its first granule to the close (the cap ended it when the round lasted 20 s fully open; a big serving reports its second cycle); `topups` the rounds after the first, both cycles' for a big serving (a jammed close's reopen counted as one until 2026-12-07); `tries` 1 + the extra attempts to get the discs home in the serving (the longer search for the magnet, each back-off with a full homing, each reopen of a jammed close), shown by the app as ", N attempts" when above 1 (user 2026-12-07: "need to report attempt count if more then one attempt was done to serve. because it was jammed last time a bit") (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.
@@ -935,8 +935,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      `FILL_OK_BELOW` 1, so with the third beam as the portion's the second must be blocked) -> a top-up (open again, fast to
      just before the gap found, slowly on, and close by the same averaged beams: their 1.5 s window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
-     trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully while a top-up is left (it counts
-     as one; user: "it can also unjam motor on second try"); only then `stall`. Every round ends with the settled reading
+     trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully, `UNJAM_TRIES` 5 times at most per close (user 2026-12-07: "also
+     increase unjamming attempts", "to 5"; until then only while a top-up was left, two at most, counted as a top-up;
+     user: "it can also unjam motor on second try"); only then `stall`. Each reopen is one of the report's `tries`. Every round ends with the settled reading
      of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now), else `ok`; the app
      shows it as fed with its size, small or big from `servings` (user 2026-12-05 "show big/small"). No "more than the

@@ -18,8 +18,11 @@ struct feed_result {
     int32_t home_err;       /* the last return home that found it: the magnet against the step count (motor.h); 0 none; HOME_ERR_UNSEEN: not seen, found by the full homing */
     int bat_min;            /* mV: the lowest battery reading during the moves, -1 none */
     uint32_t ms;
-    int topups;             /* fill rounds after the first (a jammed close's reopen among them); a big serving: both
-                             * cycles' (user 2026-12-06: "also report how many topups was done") */
+    int topups;             /* fill rounds after the first; a big serving: both cycles' (user 2026-12-06: "also report
+                             * how many topups was done"; a jammed close's reopen was one of them until 2026-12-07) */
+    int tries;              /* 1 + the extra attempts to get the discs home in this serving: the longer search for the
+                             * magnet, each back-off with a full homing, each reopen of a jammed close (user
+                             * 2026-12-07: "report attempt count if more then one attempt was done to serve") */
     uint16_t open_ms[FEED_ROUNDS];  /* per fill round: ms the disc stayed open after its first granule (the averaged
                                      * beam or the 10 s cap ended it); 0: the round did not run or saw no granule */
 };

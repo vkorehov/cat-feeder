@@ -25,6 +25,7 @@ struct feedlog_rec {
     uint8_t servings, fill_before, fill_after;
     uint16_t open_ms[FEED_ROUNDS];  /* feed.h; added 2026-12-04 (a log of the older size is read over, load()) */
     uint8_t topups;         /* feed.h; 2026-12-06, in what was padding: the record's size and layout stay */
+    uint8_t tries;          /* feed.h; 2026-12-07, the last padding byte; 0: a record from before it */
 };
 _Static_assert(sizeof(struct feedlog_rec) == 32, "feedlog_rec: the stored log's size");
 

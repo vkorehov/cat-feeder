@@ -85,7 +85,7 @@ the pending list and the button stays off until the board's check-in took it (th
 
 History (⋮): its own screen, title [history_title]. GET /v1/devices/<id>/feeds?n=30, spinner [history_loading], read
 again every 10 s; one line per feeding, the newest first: weekday, date and time, then [history_ok] ("Fed, small" / "Fed, big" from
-servings, then the top-ups: ", no top-ups" / ", 1 top-up" [topups], none for an older board's report: not red) or the reason of section 7 in red; the status block above the list says [history_shown] or [history_none]. No answer:
+servings, then the top-ups: ", no top-ups" / ", 1 top-up" [topups], none for an older board's report: not red) or the reason of section 7 in red; either followed by ", 3 attempts" [tries] when the report's tries is above 1 (the feeder needed more than one attempt to get its discs home: a jammed close reopened, a longer search for the magnet, a back-off); the status block above the list says [history_shown] or [history_none]. No answer:
 [history_load_failed] and another try every 3 s (a list already shown stays). No actions.
 
 Back (the phone's Back key): from Schedule, History and Change Wi-Fi to this screen; from here it leaves the app.

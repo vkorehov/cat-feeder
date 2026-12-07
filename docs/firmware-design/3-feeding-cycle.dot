@@ -22,7 +22,7 @@ digraph g {
   fin [label="finish(): emitters off, beep_feeding(result):\na failure (short too) beeps now and every 5 min + LED, ok / over close the alarm\nresult: steps, beams before/after, home error, lowest battery\nthen the report to the server (POST .../feed, presence.c)", fillcolor="#fff8dc", color="#8a6d3b", shape=note];
   start -> home; home -> fill [label="found"]; home -> r_home [label="not found"]; home -> level0 [style=dashed]; level0 -> empty;
   fill -> close [label="beam held"]; fill -> wait [label="fully open"]; wait -> close [label="granule or timeout"];
-  close -> r_stall [label="fails, no top-up left"]; close -> topup [label="jammed: reopen 200,\nfull homing", style=dashed]; close -> check [label="closed"]; close -> r_empty [label="no granule ever\n(then park)"];
+  close -> r_stall [label="still jammed after\n5 reopens"]; close -> close [label="jammed: reopen 200,\nfull homing (5 at most)", style=dashed]; close -> check [label="closed"]; close -> r_empty [label="no granule ever\n(then park)"];
   check -> empty [label="yes"]; check -> topup [label="no (a top-up left)"]; topup -> check;
   check -> empty [label="no after 2 top-ups:\nshort"];
   empty -> back; back -> ok [label="all beams free"]; back -> r_short [label="all free, short"]; back -> r_nofood [label="not empty\nin time"];

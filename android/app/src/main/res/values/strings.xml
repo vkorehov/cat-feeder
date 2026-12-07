@@ -172,6 +172,7 @@
         <item quantity="one">%1$d top-up</item>
         <item quantity="other">%1$d top-ups</item>
     </plurals>
+    <string name="tries">%1$d attempts</string>
     <string name="history_shown">The latest %1$d feedings, the newest first.</string>
 
     <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->

@@ -36,7 +36,7 @@ void api_poll_alert(const char *alert);
  * last order it executed */
 void api_poll_sync(unsigned long fseq, long ford);
 /* a feeding's report (DESIGN.md 11): POST /v1/devices/<id>/feed of form (the caller's: result=..&servings=..&steps=..
- * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=a,b,c&topups=n, len bytes of it written, >= API_FEED_FORM_CAP
+ * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=a,b,c&topups=n&tries=n, len bytes of it written, >= API_FEED_FORM_CAP
  * in all) with the metrics added; 200 expected, the answer (a check-in answer) into body */
 #define API_FEED_FORM_CAP 512
 void api_feed_target(struct wifi_check_target *t, char *path, char *form, size_t len, char *body, size_t body_cap);

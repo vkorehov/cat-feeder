@@ -145,5 +145,8 @@ bool motor_return_home(void);
                                        * found home after it: the report must not read as a clean return (it read 0
                                        * before 2026-11-27) */
 int32_t motor_home_error(void);
+/* how often since the boot a return home needed more than its one move: the search HOME_EXTRA_STEPS further and
+ * every back-off with a full homing, one each (the feeding report's tries, feed.c) */
+uint32_t motor_home_retries(void);
 
 #endif

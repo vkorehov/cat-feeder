@@ -2067,9 +2067,15 @@ class MainActivity : Activity() {
     /** ", 1 top-up" / ", no top-ups" from a feed record's topups (user 2026-12-06: "also report how many topups was
      *  done", "this is more important than over"); "" for a report from a board before it */
     private fun topupsText(f: JSONObject): String =
-        if (!f.has("topups")) "" else ", " + f.optInt("topups").let {
+        (if (!f.has("topups")) "" else ", " + f.optInt("topups").let {
             if (it == 0) getString(R.string.topups_none) else resources.getQuantityString(R.plurals.topups, it, it)
-        }
+        }) + triesText(f)
+
+    /** ", 3 attempts" when the feeder needed more than one attempt to get its discs home in the serving (a jammed
+     *  close reopened, the magnet searched further, a back-off; user 2026-12-07: "need to report attempt count if
+     *  more then one attempt was done to serve"); "" for one attempt or a board before it */
+    private fun triesText(f: JSONObject): String =
+        f.optInt("tries", 1).let { if (it > 1) ", " + getString(R.string.tries, it) else "" }
 
     /** the picked board's status (user 2026-11-26: no "online", nothing the row already says, no next check-in;
      *  "maybe leave last checkin as well", "more important info to the bottom"): "Last check-in: 17:52",
@@ -2084,7 +2090,7 @@ class MainActivity : Activity() {
             when (it.optString("result")) {
                 "ok" -> getString(R.string.mine_last_ok, at, portionName(it)) + topupsText(it)   // the size (user 2026-12-05)
                 "short" -> getString(R.string.mine_last_short, at) + topupsText(it)
-                else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result")))
+                else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result"))) + triesText(it)
             }
         } ?: getString(R.string.mine_last_none)
         // the next feeding as the server works it out from the schedule (unix s, 0: none planned)
@@ -2388,7 +2394,7 @@ class MainActivity : Activity() {
                 text = "$at · ${when (f.optString("result")) {
                     "ok" -> getString(R.string.history_ok, portionName(f)) + topupsText(f)
                     "short" -> FeedAlarm.reason(context, "short") + topupsText(f)
-                    else -> FeedAlarm.reason(context, f.optString("result"))
+                    else -> FeedAlarm.reason(context, f.optString("result")) + triesText(f)
                 }}"
                 textSize = 16f
                 setPadding(pad, pad / 2, pad, pad / 2)

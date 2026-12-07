@@ -9,7 +9,8 @@
  *      1.5 s (FILL_OPEN_MAX_MS
  *      fully open at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the beam under the portion's not blocked -> up to
- *      two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, as a top-up); fill_before read;
+ *      two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, UNJAM_TRIES times at most);
+ *      fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
  *      EMPTY_MARGIN_MS;
  *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
@@ -91,8 +92,12 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * amount to 2"; each adds what falls while the disc closes) */
 _Static_assert(FILL_TOPUPS + 1 == FEED_ROUNDS, "feed.h FEED_ROUNDS: one per fill round");
 #define UNJAM_STEPS        200      /* a close that fails (a granule jammed in the closing disc, user 2026-12-04: "it can
-                                     * also unjam motor on second try"): open this far again, then a full homing, while
-                                     * a top-up is left */
+                                     * also unjam motor on second try"): open this far again, then a full homing,
+                                     * UNJAM_TRIES times at most per close */
+#define UNJAM_TRIES        5        /* user 2026-12-07, after a close that "jammed a bit": "also increase unjamming
+                                     * attempts", "to 5" (until then while a top-up was left: two at most, and it
+                                     * counted as a top-up) */
+static int unjams;                  /* this serving's reopens, for its tries */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
 #define FILL_GAP_MARGIN    40       /* a top-up goes fast to this many steps before the gap found */
 #define EMPTY_TIMEOUT_MS 20000      /* placeholder: test017 step 7 */
@@ -330,10 +335,9 @@ const char *feed_once(struct feed_result *r)
         /* 3. close (the stall check), then the settled reading decides */
         printf("feed: close\r\n");
         bool home = motor_return_home();
-        while (!home && round < FILL_TOPUPS) {
-            round++;                        /* the reopen counts as a top-up */
-            r->topups = round;
-            printf("feed: close jammed: open %d steps again, home, round %d\r\n", UNJAM_STEPS, round);
+        for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
+            unjams++;
+            printf("feed: close jammed: open %d steps again, home, try %d of %d\r\n", UNJAM_STEPS, k, UNJAM_TRIES);
             motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
             home = motor_home();
         }
@@ -429,7 +433,21 @@ static const char *run(struct feed_result *r, int rate, int out)
 /* a serving of the portion: small one cycle, big two (user 2026-12-05: "work twice for big portion"); the second
  * only after a cycle that dropped food (ok, short). The result: the second cycle's beams, steps and open times,
  * the servings and top-ups of both, `short` if either was short */
+static const char *cycles(struct feed_result *r, int portion, int rate, int out);
+
+/* the serving and its tries: 1 + every extra attempt to get the discs home in it (motor_home_retries(): the longer
+ * search for the magnet, each back-off with a full homing) + every reopen of a jammed close (user 2026-12-07: "need
+ * to report attempt count if more then one attempt was done to serve. because it was jammed last time a bit") */
 static const char *serve(struct feed_result *r, int portion, int rate, int out)
+{
+    uint32_t base = motor_home_retries();
+    unjams = 0;
+    const char *res = cycles(r, portion, rate, out);
+    r->tries = 1 + (int)(motor_home_retries() - base) + unjams;
+    return res;
+}
+
+static const char *cycles(struct feed_result *r, int portion, int rate, int out)
 {
     fill_beam = FILL_BEAM_SMALL;
     const char *res = run(r, rate, out);
@@ -477,7 +495,7 @@ static void cmd_feed(int argc, char **argv)
     const char *res = argc > 1 && !strcmp(argv[1], "sim") ? serve(&r, FEED_SMALL, argc > 2 ? atoi(argv[2]) : 50, argc > 3 ? atoi(argv[3]) : 2)
                                                            : serve(&r, portion, -1, 2);
     printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms, home err %ld, "
-           "bat min %d mV, top-ups %d\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
-           r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.topups);
+           "bat min %d mV, top-ups %d, tries %d\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
+           r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.topups, r.tries);
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to three beams - big (default) two - sim rate: the beams from a simulated chamber]);

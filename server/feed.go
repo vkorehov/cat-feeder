@@ -99,6 +99,10 @@ type Feed struct {
 	// the fill rounds after the first (a jammed close's reopen among them; a big serving: both cycles'; user
 	// 2026-12-06: "also report how many topups was done"); nil: a board before it
 	Topups *int `json:"topups,omitempty"`
+	// 1 + the extra attempts to get the discs home in the serving: the longer search for the magnet, each back-off
+	// with a full homing, each reopen of a jammed close (user 2026-12-07: "need to report attempt count if more then
+	// one attempt was done to serve"); nil: a board before it
+	Tries *int `json:"tries,omitempty"`
 	// the board's metrics as it sent the report (every board call carries them); not part of a report's identity
 	Metrics map[string]any `json:"metrics,omitempty"`
 }
@@ -108,7 +112,7 @@ type Feed struct {
 func sameFeed(a, b Feed) bool {
 	return a.Device == b.Device && a.Result == b.Result && a.Servings == b.Servings && a.Steps == b.Steps &&
 		a.FillBefore == b.FillBefore && a.FillAfter == b.FillAfter && a.At == b.At && sameInt(a.HomeErr, b.HomeErr) &&
-		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs && sameInt(a.Topups, b.Topups)
+		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs && sameInt(a.Topups, b.Topups) && sameInt(a.Tries, b.Tries)
 }
 
 func sameInt(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -331,6 +335,11 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		n, err := strconv.Atoi(v)
 		bad = bad || err != nil || n < 0 || n > 10
 		f.Topups = &n
+	}
+	if v := q.Get("tries"); v != "" {
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < 1 || n > 255
+		f.Tries = &n
 	}
 	at, err := strconv.ParseInt(q.Get("at"), 10, 64)
 	if err == nil && at == 0 && f.Seq != nil {

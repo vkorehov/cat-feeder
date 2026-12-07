@@ -723,6 +723,12 @@ bool motor_home(void)
 }
 
 static int32_t home_error;
+static uint32_t home_retries;           /* motor_home_retries() */
+
+uint32_t motor_home_retries(void)
+{
+    return home_retries;
+}
 
 int32_t motor_home_error(void)
 {
@@ -755,6 +761,7 @@ static bool home_quick(void)
              * HOME_EXTRA_STEPS, until the magnet turns on, then home on it exactly (motor_home() from on the
              * magnet). Not from the lower-open side (its move ends past home on purpose) */
             if (from * HOME_DIR < 0) {
+                home_retries++;
                 printf("motor: magnet not seen on the way back: %d steps further\r\n", HOME_EXTRA_STEPS);
                 motor_run(HOME_DIR * HOME_EXTRA_STEPS, MOTOR_RATE, true, NULL, false, &m);
                 if (hall_on())
@@ -789,6 +796,7 @@ bool motor_return_home(void)
     for (int k = 0; k < STALL_TRIES; k++) {
         /* stop, reverse a little, release (no holding current), then the full homing */
         struct motor_move m;
+        home_retries++;
         printf("motor: home not at the expected count (%ld; try %d of %d): back off\r\n", (long)home_error, k + 1,
                STALL_TRIES);
         motor_run(-last_dir * BACKOFF_STEPS, MOTOR_RATE, false, NULL, false, &m);   /* ends de-energised */

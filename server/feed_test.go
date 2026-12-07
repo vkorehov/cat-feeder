@@ -459,7 +459,7 @@ func TestFeedMetrics(t *testing.T) {
 	withPhones(t)
 	at := time.Now().Unix() - 5
 	form := feedForm("empty", at)
-	for k, v := range map[string]string{"home_err": "-7", "bat_min": "3412", "open_ms": "640,10000,0", "topups": "2", "bat": "3650", "chg": "0", "vdd": "3301", "up": "40",
+	for k, v := range map[string]string{"home_err": "-7", "bat_min": "3412", "open_ms": "640,10000,0", "topups": "2", "tries": "3", "bat": "3650", "chg": "0", "vdd": "3301", "up": "40",
 		"boots": "12", "rst": "30", "free": "245000"} {
 		form.Set(k, v)
 	}
@@ -479,8 +479,8 @@ func TestFeedMetrics(t *testing.T) {
 	}
 	f := got[0]
 	if f.HomeErr == nil || *f.HomeErr != -7 || f.BatMin == nil || *f.BatMin != 3412 || f.OpenMs != "640,10000,0" ||
-		f.Topups == nil || *f.Topups != 2 {
-		t.Fatalf("home_err %v bat_min %v open_ms %q topups %v", f.HomeErr, f.BatMin, f.OpenMs, f.Topups)
+		f.Topups == nil || *f.Topups != 2 || f.Tries == nil || *f.Tries != 3 {
+		t.Fatalf("home_err %v bat_min %v open_ms %q topups %v tries %v", f.HomeErr, f.BatMin, f.OpenMs, f.Topups, f.Tries)
 	}
 	if f.Metrics["bat"] != 3650 || f.Metrics["up"] != int64(40) || f.Metrics["rst"] != "30" || f.Metrics["boots"] != int64(12) {
 		t.Fatalf("metrics %v", f.Metrics)
@@ -509,6 +509,11 @@ func TestFeedMetrics(t *testing.T) {
 	bad.Set("topups", "-1")
 	if code, _ := postFeed(t, s, bad); code != http.StatusBadRequest {
 		t.Fatalf("bad topups: %d", code)
+	}
+	bad = feedForm("ok", at+5)
+	bad.Set("tries", "0")
+	if code, _ := postFeed(t, s, bad); code != http.StatusBadRequest {
+		t.Fatalf("bad tries: %d", code)
 	}
 }
 
