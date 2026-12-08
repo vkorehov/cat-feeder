@@ -14,6 +14,13 @@ Motor supply (bug-001; waits for the oscilloscope traces, which pick between 1 a
 2. Capacitor footprints at the boost: input 220-470 uF (10 V or more) beside C7; VMOT about 100 uF (16 V or more)
    beside C6. Today 10 uF each, and a 10 uF ceramic at 9.4 V holds a fraction of that. Fitted or left empty by the
    traces. On BAT a large input capacitor sparks at the cells' plug and may trip their protection for a moment.
+   The part (user 2026-12-08): an SMD aluminium electrolytic (can), placed by JLCPCB like the rest, no hand-soldered
+   leaded part. A can is tall: 100 uF 16 V is typically 6.3 mm across and 5.4-7.7 mm high, where the tallest part
+   near the boost today is the inductor. The board sits top layer down on its posts, so the can needs that height
+   in the printed part under it: check the clearance in the assembly when it is placed, and cut a pocket in the
+   plastic if it does not fit ("maybe we will need to cut plastic"). With the boost on the cells (item 1) the cells
+   are the input's reservoir and C7 takes the switching, so the input can is likely not needed; the VMOT one is
+   decided by the trace.
 3. If the traces blame the boost itself (VMOT sagging with its input held): a boost with a higher current limit and
    an inductor to match, in place of the MT3608 / APH0630T100M.
 
