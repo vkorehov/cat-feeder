@@ -21,6 +21,11 @@ Motor supply (bug-001; waits for the oscilloscope traces, which pick between 1 a
    plastic if it does not fit ("maybe we will need to cut plastic"). With the boost on the cells (item 1) the cells
    are the input's reservoir and C7 takes the switching, so the input can is likely not needed; the VMOT one is
    decided by the trace.
+   Part picked 2026-12-08: AISHI SVZ1EM101E06E00RAXXX, LCSC C320569, 100 uF 25 V polymer aluminium, D 6.3 x 6 mm
+   high, Extended, $0.083, 30k in stock. Polymer and not a plain wet can ($0.014, e.g. C37308, 16 V, 5.4 mm high):
+   the plain cans are rated 60-90 mA of ripple and have close to an ohm of series resistance, too little beside a
+   boost. Libraries: electronics/SVZ1EM101E06E00RAXXX.SchLib / .PcbLib (pad 1 = plus), model in electronics/models;
+   in the project, not placed in a sheet yet.
 3. If the traces blame the boost itself (VMOT sagging with its input held): a boost with a higher current limit and
    an inductor to match, in place of the MT3608 / APH0630T100M.
 
