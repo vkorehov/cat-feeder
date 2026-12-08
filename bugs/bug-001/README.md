@@ -91,4 +91,15 @@ None done. Order by cost; the measurement picks.
 4. **The plug:** JB1 (PH 2.0) is rated 2 A; the cells' leads soldered to its pads, or two pins in parallel in a
    next revision.
 
+Pictures (drawn from the board export by `draw.py` in this folder; top layer seen from the top side):
+
+- [rework-1-overview.png](rework-1-overview.png): the cut at C7 and the wire from JB1.2 to L1.1;
+- [rework-2-cut.png](rework-2-cut.png): the cut close up. It ends at the pour's lower edge (y 29.5): right below it
+  sits a GND via of C8, which must stay whole;
+- [rework-3-caps.png](rework-3-caps.png): the capacitors of fix 2: A across C7 (plus on C7.1 or L1.1, minus on
+  C7.2), B across C6 (plus on C6.1 or D8's cathode, minus on C6.2).
+
+Fix 3 alone (cut + wire) is the whole cure if the traces show the charger's switch as the cause; the capacitors
+only when a trace shows VMOT or the boost's input dipping at single steps with the wire in.
+
 A next revision takes 3 and 4 into the layout, with the capacitor footprints of 2.
