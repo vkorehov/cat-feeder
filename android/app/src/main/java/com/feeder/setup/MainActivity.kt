@@ -80,7 +80,7 @@ fun barCount(dbm: Int) = when {
  * scan and the cable, the nearest one offered), Change Wi-Fi (one of mine: only the network, PUT
  * /v1/devices/<id>/wifi, taken at its next check-in) and Schedule (its four feeding times, Schedule.kt). The server is
  * the one source of truth: the app stores no list; the server registers the phone as a board's user when it issues the
- * PIN, and a delete goes to the server (the board back in setup when no user is left). An empty list opens the setup screen. Each board advertises its device ID and a flags byte (scan response,
+ * PIN, and a delete goes to the server (the board back in setup when no user is left). An empty list answered by the server opens the setup screen (a list not read: a spinner). Each board advertises its device ID and a flags byte (scan response,
  * manufacturer data, company 0xFFFF: the BL616's factory MAC, bit 0 a stored network, bit 1 USB power, then the
  * battery in 20 mV steps). The app never stores Wi-Fi credentials. The SSID is not secret: each board reports its
  * network with every check-in and the server passes it on, so the list shows it and Change Wi-Fi starts from it; the
@@ -146,6 +146,9 @@ class MainActivity : Activity() {
         // the periods; a debug build on the bench runs them 3x faster (`adb shell settings put global
         // feeder_fast_timing 1`): the tests wait for the app's refreshes, not real-time (2026-11-07)
         const val TICK_MS = 10_000L           // the status screen's presence read from the server
+        const val RETRY_FIRST_MS = 1_000L     // a failed presence read asked again: the network of a phone just woken
+        const val RETRY_LATER_MS = 3_000L     // comes back within seconds; from FAILS_SHOWN on, while the app is in front
+        const val FAILS_SHOWN = 3             // failed reads in a row before the rows say "Status unknown"
         const val LOOK_MS = 2_000L            // the setup screen's look at its list
         const val UNSEEN_MS = 45_000L         // a board not advertising for this long leaves the setup list
     }
@@ -218,6 +221,10 @@ class MainActivity : Activity() {
     /* the server is the one source of truth (DESIGN.md 6.3): this phone's boards are the server's list, held here
      * only in memory, never stored on the phone */
     private var mine = JSONObject()
+    private var loaded = false                       // the server answered with its list at least once in this activity
+    private var fails = 0                            // presence reads failed in a row (loadMine)
+    private var loadSeq = 0                          // the newest read asked: an older one's late answer is dropped
+    private var front = false                        // between onResume and onPause
     private val phoneId by lazy { PushService.phoneId(this) }   // the phone as the server knows its user
     private var selected = ""                        // the Feeder picked on the status screen (radio)
     private var rows = listOf<Triple<String, String, String>>()   // the remembered ones: ID, name, presence line
@@ -408,7 +415,7 @@ class MainActivity : Activity() {
         }
         Log.i(TAG, "phone $phoneId")      // the tests register this phone at the server by it
         // two screens (user 2026-11-07): the status of this phone's boards (the server's list, no Bluetooth or cable
-        // search), and the setup screen that keeps looking for Feeders; an empty status list opens the setup at once
+        // search), and the setup screen that keeps looking for Feeders; an empty list answered by the server opens the setup at once
         // (loadMine), so does a Feeder plugged in (the plug opened the app)
         usbLink = UsbLink(this, ::onUsbLine, ::onUsbUp)
         val plug = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED)
@@ -623,8 +630,32 @@ class MainActivity : Activity() {
         }
     }
 
+    /** the list read now, not at the ticker's next turn: the app back in front (after the phone slept the ticker,
+     *  which does not count sleep, was up to 10 s away and the last read may have failed without a network) */
+    private fun refreshNow() {
+        if (!onStatus)
+            return
+        fails = 0
+        ticker.removeCallbacksAndMessages(null)
+        tick()
+    }
+
+    override fun onPause() {
+        front = false
+        super.onPause()
+    }
+
+    /** the keyguard gone with the app already resumed behind it: no onResume then, the focus tells */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && front)
+            refreshNow()
+    }
+
     override fun onResume() {
         super.onResume()
+        front = true
+        refreshNow()
         Update.check(this)                   // a newer app on our server: offered at every open until installed (Update.kt)
         if (settingsOpened) {                // back from the settings link: go on when it was allowed there
             settingsOpened = false
@@ -979,6 +1010,8 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.screen_title).setText(R.string.mine_title)
         shown = ""                      // back on the list: drawn again
         shownRows = ""
+        if (!loaded)                    // no list yet (a fresh start): a spinner, never the setup for a list not read
+            mainStatus.busy(getString(R.string.busy_server))
         render()
         ticker.removeCallbacksAndMessages(null)
         tick()
@@ -1004,7 +1037,8 @@ class MainActivity : Activity() {
         val now = all.joinToString("|") {
             "${it.first},${it.third},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
             "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]}"
-        } + "|$selected|${getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()}"
+        } + "|$selected|${getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()}" +
+            "|$loaded,${fails >= FAILS_SHOWN}"
         if (now == shown)
             return
         shown = now
@@ -1049,7 +1083,9 @@ class MainActivity : Activity() {
         // (user 2026-11-07: "always include next checkin time in status")
         val status = android.text.SpannableStringBuilder(listOfNotNull(
             note?.takeIf { it.first == selected && SystemClock.elapsedRealtime() < it.third }?.second,
-            all.firstOrNull { it.first == selected }?.third).joinToString("\n"))
+            all.firstOrNull { it.first == selected }?.third,
+            // a fresh start whose list is not read yet: said under the spinner once it keeps failing
+            getString(R.string.mine_unknown).takeIf { !loaded && fails >= FAILS_SHOWN }).joinToString("\n"))
         // notifications off: always said here, with the way to turn them on (user 2026-11-08): without them a
         // failed feeding reaches no one
         if (!getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) {
@@ -1993,8 +2029,10 @@ class MainActivity : Activity() {
     }
 
     /** every board on the server (GET /v1/devices; each allowed phone sees them all): the list and each one's presence and
-     *  network. No server: the list unchanged, said so per row */
+     *  network. No server: the list unchanged, asked again after 1 s, said so per row from the third failed read in a
+     *  row on (then every 3 s while the app is in front) */
     private fun loadMine() {
+        val seq = ++loadSeq
         Thread {
             val list = try {
                 val c = Api.open("/v1/devices")
@@ -2009,6 +2047,28 @@ class MainActivity : Activity() {
                 null
             }
             runOnUiThread {
+                if (seq != loadSeq)                  // a newer read is out: its answer counts
+                    return@runOnUiThread
+                if (list == null) {
+                    // one read lost (the phone just woken, a network change) is no news: the rows stay as last read
+                    // and it is asked again at once; "Status unknown" only when it keeps failing, and the setup
+                    // never opens for a list that was not read (it did after a restart without a network: the
+                    // Feeders were gone, 2026-12-08)
+                    fails++
+                    Log.i(TAG, "mine not read ($fails)")
+                    if (onStatus && (front || fails < FAILS_SHOWN)) {
+                        ticker.removeCallbacksAndMessages(null)
+                        ticker.postDelayed({ tick() }, if (fails < FAILS_SHOWN) RETRY_FIRST_MS else RETRY_LATER_MS)
+                    }
+                    if (fails < FAILS_SHOWN)
+                        return@runOnUiThread
+                } else {
+                    fails = 0
+                    if (!loaded) {
+                        loaded = true
+                        mainStatus.busy(null)
+                    }
+                }
                 if (list != null) {
                     mine = JSONObject().apply { for (j in list) put(j.getString("id"), JSONObject()) }
                     for (j in list) {
@@ -2051,8 +2111,8 @@ class MainActivity : Activity() {
                         ?: mine.keys().asSequence().map { Triple(it, it, getString(R.string.mine_unknown)) }.toList())
                 for (r in rows)
                     Log.i(TAG, "mine ${r.first}: ${r.third}")
-                // an empty status list is no screen: straight to the setup (user 2026-11-07)
-                if (onStatus && mine.length() == 0)
+                // an empty status list is no screen: straight to the setup (user 2026-11-07); only one the server gave
+                if (onStatus && list != null && mine.length() == 0)
                     openSetup(null)
                 else if (onStatus)
                     render()

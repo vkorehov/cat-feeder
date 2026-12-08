@@ -28,8 +28,7 @@ The ☰ menu switches screens: Feeders, Setup (with no boards yet: Setup alone; 
 ------------------------------
 
 The app opens here (a Feeder plugged into the phone opens Setup instead, section 2). The list is the server's
-(GET /v1/devices: every Feeder on the server, the same on every allowed phone), read again every 10 s; the phone stores no list. An empty list opens the setup
-screen at once (section 2).
+(GET /v1/devices: every Feeder on the server, the same on every allowed phone), read again every 10 s; the phone stores no list. An empty list the server answered with opens the setup screen at once; a list not read yet (a fresh start without a network) shows the spinner [busy_server] and never the setup. Also read at once when the app comes back in front (resume, or the lock screen gone); a failed read is asked again after 1 s and the rows stay as last read, [mine_unknown] only from the third failed read in a row, then asked every 3 s while the app is in front. (2026-12-08: after a restart without a network the Feeders were gone and only the setup showed.) (Setup: section 2.)
 
   ☰ Feeders
   +----------------------------------------------+   the alarm panel, only while the server has the picked
@@ -68,7 +67,7 @@ Nothing the row already says (serial, network, online: the Wi-Fi icon and the re
 named only where something waits for it (the pending list's title, Feed now's question, the notes after an action).
 Above them, the first line (user 2026-11-26: "maybe leave last checkin as well", "more important info to the bottom"): [mine_checkin] ("Last check-in: 11:42", from the
 server's `last_seen_s`; with [feed_yesterday] or the date when older), [mine_never] before the first one. It also
-tells how long an offline board (red name, no Wi-Fi icon) has been silent. No server: [mine_unknown].
+tells how long an offline board (red name, no Wi-Fi icon) has been silent. No server for three reads in a row: [mine_unknown].
   The last action's answer ([wifi_pending], [schedule_saved]) stands above it for a minute; a setup adds none (user
   2026-12-04: the status keeps one format).
 

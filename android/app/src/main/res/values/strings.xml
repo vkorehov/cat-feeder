@@ -62,6 +62,7 @@
     <string name="pending_feed">Feed one serving</string>
     <string name="pending_wifi_sent">Change Wi-Fi to \"%1$s\" (sent, its answer comes next)</string>
     <string name="busy_sending">Sending…</string>
+    <string name="busy_server">Reading your Feeders from the server…</string>
     <string name="looking">Looking for Feeders nearby…</string>
     <string name="usb_reading">Feeder on the cable: reading it…</string>
     <string name="help_usb_reading">Keep the cable in: this takes a few seconds.</string>

@@ -20,7 +20,7 @@ project settings). The google-services plugin is applied only when the file is t
   at its next check-in), **Schedule**, and **⋮ > History, Change Wi-Fi, Delete** (Delete confirmed). An empty list opens the setup
   screen. Back from Schedule, History and Change Wi-Fi returns here.
 - **History**: the picked board's latest 30 feedings from the server, the newest first, one line each: when, and
-  "Fed, big, 1 top-up" (the size and the top-ups) or what failed (red), with ", 3 attempts" when the feeder needed more than one attempt to get its discs home; read again every 10 s.
+  "Fed, big, 1 top-up" (the size and the top-ups) or what failed (red), with ", 3 attempts" when the feeder needed more than one attempt to get its discs home; read again every 10 s, at once when the app comes back in front, and 1 s after a failed read ("Status unknown" only from the third failure in a row; a list never read shows a spinner, not the setup).
 - **Feeder setup**: new boards only (one set up from this phone is never listed); it keeps scanning BLE and watching
   the USB cable, the cable's board first, else the nearest new one is offered; a plug opens the app here; the Wi-Fi name and password, **Pair, check and save**; the board checks the network before it
   stores it; Done goes back to Feeders with the board picked. **⋮ > Save without checking** after a check that may
