@@ -1,0 +1,5 @@
+Cat feeder V1 board bugs
+One folder per bug: bugs/bug-NNN/README.md (problem, evidence, cause, measurements to take, fixes) + its pictures.
+
+ID       Found       Status                          Title
+bug-001  2026-12-08  open, cause not measured yet   Motor stalls with the cells still near full (4.0 V rest): the boost is fed through the charger's battery switch (VBAT = BQ24072 OUT), which drops and cuts off near the motor's 2.2-2.7 A

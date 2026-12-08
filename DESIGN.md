@@ -80,7 +80,7 @@ These apply to every part of the project (from LEAKCAM, user 2026-09/10).
 | One chip | The BL616 alone; no K230 (2026-11-15, the board started from the LEAKCAM main board) | A feeder needs a motor, a few sensors and the radios, no camera computer |
 | USB | USB-C 1 goes **straight to the BL616's USB** (U11.27/28), as well as to PR1.1/PR1.2 | The console and `make flash` (through the running firmware's `isp`) work over a plain USB-C cable; only a blank chip needs PR1's BOOT strap and EN. No CH340, no relay through another chip |
 | Power | BQ24072 charger (U1, the RGT variant: LEAKCAM bug-001, the T variant never charged), TPS63802 3V3_SLEEP, 604050 cell (6 x 40 x 50 mm, 3-wire with its own 10 k NTC on TS: V2 JB1.3; on the version 1 board JB1 is 2-pin GND / BAT and the NTC goes to the separate 2-pin JT, JT.1 = TS) | As LEAKCAM; a 2-wire cell does not charge (TS open) |
-| Motor | NEMA 16 stepper (16HS2405L20) through a DRV8833 (no current regulation) from an MT3608 boost at 9.4 V. One winding draws 1.1-1.4 A from the cell, both 2.2-2.7 A, and the charger's battery path trips above ~2 A (TODO.txt "Firmware notes", 2026-11-20); the feed speed uses both windings (section 10) | The cell alone is too low for the stepper's torque |
+| Motor | NEMA 16 stepper (16HS2405L20) through a DRV8833 (no current regulation) from an MT3608 boost at 9.4 V. One winding draws 1.1-1.4 A from the cell, both 2.2-2.7 A, and the charger's battery path trips above ~2 A (the datasheet's worst case, 2 to 6 A by part and temperature, never measured on the board: bugs/bug-001; TODO.txt "Firmware notes", 2026-11-20); the feed speed uses both windings (section 10) | The cell alone is too low for the stepper's torque |
 | Home position | DRV5032 Hall switch (U2) under a magnet in the stop arm: low while the discs are both closed; the other positions by step count | One cheap sensor; the end stops are mechanical ribs |
 | Fill level | Four IR beams across the dosing chamber at 20/40/60/80 % of a serving: IR26-21C emitters switched together by LEVEL_ON (Q5), PT26-21C phototransistors on four ADC pins (beam free = low, blocked = high) | electronics/README.md "Chamber fill" |
 | Vibration motor | Q6 switch with a flyback diode, IO30 | Not used (user 2026-11-26: the stepper alone shakes the granules enough); the firmware only parks IO30 low |
@@ -286,7 +286,7 @@ report low battery at level which was 2 servings before that first stall"). For 
 stall several times and found no power in the battery ("stalled now several time, no power in battery"). That feeding
 (05:00 UTC, seq 137) had a rest `bat` of 4027 mV, a lowest `bat_min` of 3805 mV in the moves and home_err 9999 (the
 magnet missed on the close, found by the extra steps; result `ok`); the next check-in read 3997 mV. These readings
-look near full on a Li-ion curve, so the gap between what `bat` reads and what the cell delivers is open. First
+look near full on a Li-ion curve, so the gap between what `bat` reads and what the cell delivers is open. A likely cause (bugs/bug-001, 2026-12-08, not measured): the boost is fed through the charger's battery switch, whose drop and cut-off `bat` cannot see. First
 `BAT_OFF_MV` became 4027 ("dont go lower voltage as in last feeding"); within the hour the user changed it: "better
 measure not only while idle, but under load?", "maybe dont switch off, just report low battery instead, try to feed
 until stuck", "stuck already has proper notification", "make sure stuck with low battery reports straight away stuck

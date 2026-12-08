@@ -1,0 +1,94 @@
+# bug-001: the motor stalls with the cells still near full
+
+Found 2026-12-08 (schematic + datasheet review after the run-down of 2026-12-06). Board: V1 (the only revision).
+Status: **open. The cause below is read from the schematic, the board export and the datasheet; nothing of it is
+measured yet.** Next: the oscilloscope traces of section "Measure first" (user 2026-12-08: "lets maybe trace with
+oscilloscope first").
+
+## Problem
+
+The feeder uses only the top of its cells' charge. On 2026-12-06 the motor stalled several times at a rest `bat` of
+4027 mV and 3805 mV in the moves (DESIGN.md 3.6); the server therefore calls the battery low at 4100 mV idle. A Li-ion
+cell at 4.0 V rest is roughly 80 % full.
+
+## What the circuit does (checked)
+
+- **The boost is fed through the charger, not from the cells.** Net VBAT = U1 (BQ24072) OUT 10/11, and on it: U3.5
+  (MT3608 IN), L1.1, C7, and also U5 (TPS63802, the 3.3 V) and the vibrator. All motor current passes U1's internal
+  battery switch (BAT -> OUT). Netlist: POWER.SchDoc.
+- **That switch (datasheet SLUS810K):** VBAT - VOUT 50 mV typical, 100 mV maximum at 1 A (VBAT > 3 V), so 50-100
+  mohm at 25 C. With VBAT - VOUT above VO(SC2) 200 / 250 / 300 mV for tDGL(SC2) 250 us it switches OUT off, and tries
+  again after tREC(SC2) 60 ms. That is a cut-off somewhere between 2 A (100 mohm, 200 mV) and 6 A (50 mohm, 300 mV).
+- **The motor's draw is there:** 9.4 V on 25 ohm windings without current regulation = 0.38 A per winding, 7.1 W for
+  both; measured from the cells 2.2-2.7 A (DESIGN.md 2), peaks above that not measured.
+- **Constant power:** the boost holds 9.4 V, so a lower cell voltage means more input current and more drop.
+- **`bat` cannot see it:** BAT_SENSE (R16 / R17) is on the cell side of the switch. The 0.22 V between rest and move
+  on 12-06 is lost in the cells, their protection board, the leads and the PH plug JB1 (rated 2 A); what the switch
+  takes after that (0.12-0.27 V at 2.4 A by the datasheet) is in no reading.
+- **No torque reserve:** U4 (DRV8833) has AISEN / BISEN on GND, so the winding current, and the torque, follow VMOT.
+- **Little capacitance:** 10 uF at the boost's input (C7; C3 and C15 further away on the same net), 10 uF (C6) +
+  10 uF (C8) on VMOT at 9.4 V bias.
+- **The feed track:** the boost side hangs on the charger side by a pour 3.5 mm wide and one 0.51 mm track (top layer,
+  y 30.0, x 38.0-40.5); neither limits.
+
+## What does not fit yet
+
+A cut-off of OUT would also take the 3.3 V away (U5 is on the same net, 30 uF hold only microseconds at the motor's
+current, about 1 ms at the board's own) and reset the BL616. The stalls seen were mostly quiet (result `ok` with
+`home_err` 9999, or `stall`), not `reset`. So it may be VMOT sagging (the boost at its limit on a lower input) and not
+a full cut-off. The server's feed history has to be checked for `reset` results at the stalls (the home network was
+not reachable on 2026-12-08).
+
+The "~2 A battery path" in DESIGN.md 2 and TODO.txt is this datasheet limit, never measured on the board.
+
+## Measure first (oscilloscope)
+
+On the cells, USB-C unplugged (with USB the charger's input feeds OUT too and hides the fault). A feeding by the
+app's Feed now, or the schedule. Twice: cells full, and at about 4.0 V rest. Ground clip on C7.2.
+
+| Probe | Where | Why |
+|---|---|---|
+| VMOT | C6.1 (or D8 cathode, U4.12) | the motor's voltage: the torque |
+| VBAT | C7.1 (or L1.1) | the boost's input, after the charger's switch |
+| BAT | C11.1 (or JB1.2) | the cells at the board; BAT - VBAT is the switch's drop |
+| 3V3 | C14.1 | whether the processor's rail dips |
+
+1. VMOT + VBAT, single shot, trigger VMOT falling through 8.5 V, 20 ms/div, 20 % pre-trigger. No trigger in a whole
+   feeding: VMOT holds, look elsewhere (mechanics).
+2. VBAT + BAT, 200 ms/div over a move (trigger VBAT falling 0.3 V below its rest), then the same at 20 ms/div.
+3. VMOT at 1 us/div, AC coupled: the ripple; and the switch node U3.1 for the duty.
+
+Reading the result:
+
+| Seen | Meaning | Fix that follows |
+|---|---|---|
+| VBAT falls to ~0 for ~60 ms, BAT stays up | the charger's switch cuts off (SC2) | boost from BAT (below) |
+| BAT - VBAT above ~0.15 V, no cut-off, VMOT sags | the switch's resistance starves the boost | boost from BAT |
+| VBAT stays above ~3.4 V and VMOT still sags | the boost itself: current limit, inductor, output capacitors | capacitors on VMOT, then the boost |
+| BAT itself sags far (below ~3.4 V at the board) | cells, protection board, leads, PH plug | leads soldered, plug, cells |
+| VMOT dips only at single steps, recovers | too little capacitance | capacitors |
+
+## Fixes, all possible on the V1 board (user 2026-12-08: "we can do all things even on current revision if cut traces?")
+
+None done. Order by cost; the measurement picks.
+
+1. **Firmware:** one winding at a time as the normal move (half the current, about 70 % of the torque), both
+   windings only for the retry after a stall. TODO.txt "Firmware notes" planned this; the feed speed later went to
+   both windings.
+2. **Capacitors, soldered on:** a few hundred uF across C7 (boost input) and about 100 uF, 16 V or more, across C6
+   (VMOT).
+3. **Boost from the cells directly (trace cut + one wire):** from the board export (ODB++ of 2026-11-18; check on
+   the board before cutting):
+   - take C7 off; cut the top-layer VBAT pour between its pads, a line at x 40.45 from y 29.5 to y 33.1 (3.6 mm; it
+     also cuts the 0.51 mm track at y 30.0). West of the cut stay U1 OUT, C3, C15, U5, R12 and the vibrator; east of
+     it C7.1, L1.1 and U3.5, joined by their own pour. Nothing else of VBAT crosses on the bottom layer there;
+   - check with a meter: C7.1 to C15.1 open, C7.1 to L1.1 and U3.5 closed; C7 back on;
+   - one wire, 0.5 mm2, from JB1.2's solder pad (the cells' plus) to L1.1's pad, about 30 mm.
+   What it changes: the motor's current no longer passes the charger (no drop, no cut-off, and the 3.3 V no longer
+   shares the motor's sag). The motor branch is then guarded only by the cells' protection board, not by the
+   charger's short-circuit cut-off: the user's decision. As now, VMOT idles at the cell voltage through L1 / D8 with
+   the boost off (R19 + R20 draw ~35 uA) and the motor needs the cells (USB alone cannot feed it).
+4. **The plug:** JB1 (PH 2.0) is rated 2 A; the cells' leads soldered to its pads, or two pins in parallel in a
+   next revision.
+
+A next revision takes 3 and 4 into the layout, with the capacitor footprints of 2.
