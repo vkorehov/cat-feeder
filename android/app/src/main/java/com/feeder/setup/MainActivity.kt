@@ -809,7 +809,10 @@ class MainActivity : Activity() {
         if (known().has(id) && online[id] == true)
             icons.add(RowIcon(getDrawable(R.drawable.ic_wifi)!!, getString(R.string.icon_wifi)))
         if (address == null && problemOf(id) != null)   // on Feeders: something to do about it (its card says what)
-            icons.add(RowIcon(getDrawable(R.drawable.ic_alert)!!, getString(R.string.icon_problem)))
+            // red here: the drawable itself is the notifications' white status bar icon, which was invisible on the
+            // list and left an icon-wide gap between Wi-Fi and the battery (user 2026-12-08)
+            icons.add(RowIcon(getDrawable(R.drawable.ic_alert)!!.mutate().apply { setTint(0xFFC62828.toInt()) },
+                              getString(R.string.icon_problem)))
         if (address == USB_TAG)
             icons.add(RowIcon(getDrawable(R.drawable.ic_usb)!!, getString(R.string.icon_usb)))   // the link implies its power
         else if (address != null) {
