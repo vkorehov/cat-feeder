@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """bug-001's pictures from the board's ODB++ export: the top layer round the charger and the boost with the cut,
 the wire and the capacitor places marked.
-  python3 bugs/bug-001/draw.py "electronics/Project Outputs for catfeeder/catfeeder.tgz" bugs/bug-001
+**The V1 board's export, not the working tree's** (that one is V2, laid out differently round the boost):
+  git show "9bfecff:electronics/Project Outputs for catfeeder/catfeeder.tgz" | git lfs smudge > /tmp/v1.tgz
+  python3 bugs/bug-001/draw.py /tmp/v1.tgz bugs/bug-001
 Needs Pillow and the skill analyze-altium-pcb's odbpp.py."""
 import os, sys, math
 sys.path.insert(0, os.path.expanduser('~/.claude/skills/analyze-altium-pcb/scripts'))
@@ -108,31 +110,31 @@ def pin(des, name):
     raise KeyError((des, name))
 
 
-CUT = (40.45, 29.5, 33.1)                            # x, y from, y to (the VBAT pour between C7's pads)
+CUT = (39.0, 29.45, 31.6)       # x, y from, y to: V1's VBAT pour and track between the 3.3 V's branch and C7
 MAG = (200, 0, 200)
 
 
 def cut_marks(d, X, Y, s):
     x, ya, yb = CUT
     d.line([X(x), Y(ya), X(x), Y(yb)], fill=MAG + (255,), width=max(3, int(s * 0.18)))
-    label(d, X(x) - 250, Y(yb) - 34, '1. C7 off, cut the copper here (3.6 mm), C7 back', s, MAG, 0.75)
+    label(d, X(x) - 330, Y(ya) + 12, '1. cut the copper here (2.2 mm, pour + track)', s, MAG, 0.75)
 
 
 def wire_marks(d, X, Y, s):
     cut_marks(d, X, Y, s)
     a, b = pin('JB1', '2'), pin('L1', '1')
-    pts = [a, (46.5, 12.0), (46.5, 33.0), b]
+    pts = [a, (33.0, 26.5), (33.0, 37.0), (42.5, 38.5), b]
     d.line([(X(p[0]), Y(p[1])) for p in pts], fill=(255, 140, 0, 255), width=max(4, int(s * 0.35)), joint='curve')
     for p in (a, b):
         d.ellipse([X(p[0]) - s * .5, Y(p[1]) - s * .5, X(p[0]) + s * .5, Y(p[1]) + s * .5], outline=(255, 140, 0), width=4)
     label(d, X(a[0]) + 24, Y(a[1]) + 22, 'JB1.2 = cells plus', s, (200, 100, 0), 0.9)
     label(d, X(b[0]) - 20, Y(b[1]) - 52, 'L1.1', s, (200, 100, 0), 0.9)
-    label(d, X(46.5) - 300, Y(21.0), '2. wire 0.5 mm2, any route', s, (200, 100, 0), 0.9)
+    label(d, X(33.0) - 150, Y(38.2), '2. wire 0.5 mm2, any route', s, (200, 100, 0), 0.9)
 
 
 def cap_marks(d, X, Y, s):
     cut_marks(d, X, Y, s)
-    for des, txt, col, lx, ly in (('C7', 'A. boost input: 220-470 uF, 10 V or more\n   + on C7.1 (or L1.1), - on C7.2', (160, 0, 0), -6.5, 6.0),
+    for des, txt, col, lx, ly in (('C7', 'A. boost input: 220-470 uF, 10 V or more\n   + on C7.1 (or L1.1), - on C7.2', (160, 0, 0), -7.6, 4.3),
                                   ('C6', 'B. motor supply: 100 uF, 16 V or more\n   + on C6.1 (or D8 cathode), - on C6.2', (0, 40, 160), -4.5, -3.0)):
         p1, p2 = pin(des, '1'), pin(des, '2')
         for p, sign in ((p1, '+'), (p2, '-')):
@@ -145,6 +147,6 @@ def cap_marks(d, X, Y, s):
             label(d, tx, ty + k * 30, line, s, col, 0.7)
 
 
-picture('rework-1-overview.png', 24, 2, 54, 43, 30, wire_marks, 'bug-001 rework: cut at C7, wire from the cells to L1.1')
-picture('rework-2-cut.png', 33, 26, 46, 35, 90, cut_marks, 'bug-001 rework: the cut between C7\'s pads')
-picture('rework-3-caps.png', 33, 24, 50, 40, 70, cap_marks, 'bug-001: where the extra capacitors go')
+picture('rework-1-overview.png', 25, 14, 56, 42, 30, wire_marks, 'bug-001 rework, V1 board: the cut, and the wire from the cells to L1.1')
+picture('rework-2-cut.png', 34, 27, 46, 37, 90, cut_marks, 'bug-001 rework, V1 board: the cut')
+picture('rework-3-caps.png', 34, 24, 54, 40, 60, cap_marks, 'bug-001, V1 board: where the extra capacitors go')

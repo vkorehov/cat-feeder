@@ -1,0 +1,37 @@
+Cat feeder V2: changes for the next board
+========================================
+V2 is the working tree's schematic and layout (electronics/, not ordered). V1 is the board in use (hand-soldered
+2026-11-24, export at git 9bfecff). Already in V2: JB1 3-pin with the cell's NTC (no JT), D1 yellow and D10 red
+side-view at the board edge, the USB-C area 2 mm higher. Still to put in, from the V1 bring-up; bugs with details:
+bugs.txt and bugs/bug-NNN/.
+
+Motor supply (bug-001; waits for the oscilloscope traces, which pick between 1 and 2-3)
+---------------------------------------------------------------------------------------
+1. The boost on the cells, not on the charger's output: U3.5 (MT3608 IN), L1.1 and C7.1 from net VBAT to net BAT
+   (POWER.SchDoc). The motor's 2.2-2.7 A then no longer pass U1's battery switch (50-100 mohm, cut-off between 2 and
+   6 A), and the 3.3 V no longer shares the motor's sag. The user's decision: the motor branch is then guarded by the
+   cells' protection board only. Layout: a pour from JB1.2 to L1.1, sized like item 4.
+2. Capacitor footprints at the boost: input 220-470 uF (10 V or more) beside C7; VMOT about 100 uF (16 V or more)
+   beside C6. Today 10 uF each, and a 10 uF ceramic at 9.4 V holds a fraction of that. Fitted or left empty by the
+   traces. On BAT a large input capacitor sparks at the cells' plug and may trip their protection for a moment.
+3. If the traces blame the boost itself (VMOT sagging with its input held): a boost with a higher current limit and
+   an inductor to match, in place of the MT3608 / APH0630T100M.
+
+Battery path
+------------
+4. BAT copper for 3 A and more: the V2 review (TODO.txt, 2026-11-18) gave 2.4 A at +10 C / 3.3 A at +20 C through the
+   1.0 mm track to U1; with item 1 the motor's share leaves that track, the pour to the boost carries it.
+5. The cells' plug: JB1 (PH 2.0) is rated 2 A per pin and the motor draws 2.2-2.7 A. A part rated 3 A or more, or one
+   plug per cell (two cells in parallel since 2026-11-27, soldered together on V1).
+
+What the firmware cannot see on V1
+----------------------------------
+6. The motor's supply under load: a divider from VMOT (or the boost's input) to an ADC pin, beside BAT_SENSE, which
+   sits on the cells' side of everything. Needs a free BL616 pin: none on V1 (tests/test014).
+7. U4 nFAULT (DRV8833) to a BL616 pin (tests/test014 step 9); the same lack of a pin.
+8. A pull-down for LEVEL_ON on the main board (tests/test003 HISTORY: only the emitter board's R15 holds it on V1).
+
+Open, not decided
+-----------------
+- Winding current regulation (sense resistors on U4's AISEN / BISEN instead of GND): the torque would stop following
+  VMOT. Changes the motor's whole tuning (speed, ramp, sound); only if the traces show VMOT cannot be held.

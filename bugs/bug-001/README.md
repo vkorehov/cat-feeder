@@ -1,6 +1,9 @@
 # bug-001: the motor stalls with the cells still near full
 
-Found 2026-12-08 (schematic + datasheet review after the run-down of 2026-12-06). Board: V1 (the only revision).
+Found 2026-12-08 (schematic + datasheet review after the run-down of 2026-12-06). Board: V1, the boards in use
+(export at git 9bfecff, 2026-11-16). The working tree's schematic and layout are V2, not ordered: the same circuit
+(V1's POWER sheet has the same VBAT, BAT and VMOT nets), the parts round the boost placed differently. What goes into
+V2: [../v2.txt](../v2.txt).
 Status: **open. The cause below is read from the schematic, the board export and the datasheet; nothing of it is
 measured yet.** Next: the oscilloscope traces of section "Measure first" (user 2026-12-08: "lets maybe trace with
 oscilloscope first").
@@ -28,8 +31,8 @@ cell at 4.0 V rest is roughly 80 % full.
 - **No torque reserve:** U4 (DRV8833) has AISEN / BISEN on GND, so the winding current, and the torque, follow VMOT.
 - **Little capacitance:** 10 uF at the boost's input (C7; C3 and C15 further away on the same net), 10 uF (C6) +
   10 uF (C8) on VMOT at 9.4 V bias.
-- **The feed track:** the boost side hangs on the charger side by a pour 3.5 mm wide and one 0.51 mm track (top layer,
-  y 30.0, x 38.0-40.5); neither limits.
+- **The feed track (V1):** the boost side hangs on the charger side by a pour about 2 mm wide and one 0.51 mm track
+  (top layer, y 30.0, from x 38.0); neither limits.
 
 ## What does not fit yet
 
@@ -77,29 +80,33 @@ None done. Order by cost; the measurement picks.
    both windings.
 2. **Capacitors, soldered on:** a few hundred uF across C7 (boost input) and about 100 uF, 16 V or more, across C6
    (VMOT).
-3. **Boost from the cells directly (trace cut + one wire):** from the board export (ODB++ of 2026-11-18; check on
-   the board before cutting):
-   - take C7 off; cut the top-layer VBAT pour between its pads, a line at x 40.45 from y 29.5 to y 33.1 (3.6 mm; it
-     also cuts the 0.51 mm track at y 30.0). West of the cut stay U1 OUT, C3, C15, U5, R12 and the vibrator; east of
-     it C7.1, L1.1 and U3.5, joined by their own pour. Nothing else of VBAT crosses on the bottom layer there;
-   - check with a meter: C7.1 to C15.1 open, C7.1 to L1.1 and U3.5 closed; C7 back on;
-   - one wire, 0.5 mm2, from JB1.2's solder pad (the cells' plus) to L1.1's pad, about 30 mm.
+3. **Boost from the cells directly (trace cut + one wire), V1 board:** from the V1 export (check on the board before
+   cutting; the first pictures of 2026-12-08 were drawn from the V2 layout by mistake and showed a cut under C7 that
+   does not exist on V1: redrawn the same day):
+   - cut the top-layer VBAT copper east of the 3.3 V's branch: a line at x 39.0 from y 29.45 to y 31.6 (2.2 mm),
+     through the pour and the 0.51 mm track at y 30.0. No part sits on the line, nothing comes off. West of the cut
+     stay U1 OUT, C3, C15, U5, R12 and the vibrator; east of it C7.1, L1.1 and U3.5. No VBAT copper crosses on the
+     bottom layer there;
+   - check with a meter: C7.1 to C15.1 open, C7.1 to L1.1 and U3.5 closed;
+   - one wire, 0.5 mm2, from JB1.2 (the cells' plus, a through-hole pin on V1) to L1.1's pad, about 30 mm.
    What it changes: the motor's current no longer passes the charger (no drop, no cut-off, and the 3.3 V no longer
    shares the motor's sag). The motor branch is then guarded only by the cells' protection board, not by the
-   charger's short-circuit cut-off: the user's decision. As now, VMOT idles at the cell voltage through L1 / D8 with
-   the boost off (R19 + R20 draw ~35 uA) and the motor needs the cells (USB alone cannot feed it).
+   charger's short-circuit cut-off: the user's decision. No new back-feed path: from the cells the current can only
+   go forward through L1 and D8 into VMOT. As now, VMOT idles at the cell voltage through L1 / D8 with the boost off
+   (R19 + R20 draw ~35 uA) and the motor needs the cells (USB alone cannot feed it). A capacitor of fix 2 at the
+   boost's input then sits straight on the cells: a spark at plugging the cells in, and their protection may trip
+   for a moment (USB wakes it).
 4. **The plug:** JB1 (PH 2.0) is rated 2 A; the cells' leads soldered to its pads, or two pins in parallel in a
    next revision.
 
-Pictures (drawn from the board export by `draw.py` in this folder; top layer seen from the top side):
+Pictures (drawn from the **V1** board export by `draw.py` in this folder; top layer seen from the top side):
 
-- [rework-1-overview.png](rework-1-overview.png): the cut at C7 and the wire from JB1.2 to L1.1;
-- [rework-2-cut.png](rework-2-cut.png): the cut close up. It ends at the pour's lower edge (y 29.5): right below it
-  sits a GND via of C8, which must stay whole;
+- [rework-1-overview.png](rework-1-overview.png): the cut and the wire from JB1.2 to L1.1;
+- [rework-2-cut.png](rework-2-cut.png): the cut close up, between C15 and the track's bend towards C7;
 - [rework-3-caps.png](rework-3-caps.png): the capacitors of fix 2: A across C7 (plus on C7.1 or L1.1, minus on
   C7.2), B across C6 (plus on C6.1 or D8's cathode, minus on C6.2).
 
 Fix 3 alone (cut + wire) is the whole cure if the traces show the charger's switch as the cause; the capacitors
 only when a trace shows VMOT or the boost's input dipping at single steps with the wire in.
 
-A next revision takes 3 and 4 into the layout, with the capacitor footprints of 2.
+V2 takes 3 and 4 into the layout, with the capacitor footprints of 2: [../v2.txt](../v2.txt).
