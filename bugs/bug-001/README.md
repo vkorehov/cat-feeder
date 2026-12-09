@@ -82,6 +82,9 @@ C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
 - **Motor loaded by hand (the user's fingers on the shaft): the ripple did not change** (user, watching the scope).
   The scope's own readings at that moment: 9.60 V average, 8.56 to 10.64 V (2.08 V peak to peak), against 1.92 V
   unloaded. No picture kept of it.
+- **Bench supply in place of the cell, 3.5 V, motor turning at 320 steps/s: 1.29 A** (the supply's display, read by
+  the user) = 4.5 W in. The model's 2.0-2.3 A at 4.0 V is for both windings fully on (7.1 W, `motor hold`); a
+  microstepped move at 320 steps/s takes about half of that.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
