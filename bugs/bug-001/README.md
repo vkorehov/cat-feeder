@@ -136,6 +136,15 @@ measured with the 220 uF yet.
   the 220 uF or a solder bridge; the bench-supply readings above (the 4.4 V sawtooth on VMOT, the dips to 2.5 V) say
   nothing about the cell. Also to know: a drive loop of mine kept sending `motor move` about once a minute from 20:52
   to 22:23 whenever the board was on USB, the soldering time included.
+- **Bench supply at 4.0 V (22:29):** the first move ran its full 62 s (4060 mV before). Battery rail in it:
+
+  ![battery rail on the 4.0 V bench supply, 1 V/div, 1 ms/div](scope/bench_4v0_bat_1ms.png)
+
+  3.35 V average for 4.0 V set, 2.44 to 3.96 V (1.52 V peak to peak), a dip in every step: 0.65 V lost at about
+  1.4 A = about 0.45 ohm between the supply and the board. The next move, started right after it, lost the board:
+  "battery 3992 mV before, lowest 522 mV at 260 ms, DID NOT END", USB power gone too in `evlog`, a power-on boot.
+  0.5 V on the battery node is the supply's output gone (its limit or protection at the start, when both windings
+  are held fully on), not a sag. The supply's limit setting is not recorded.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
