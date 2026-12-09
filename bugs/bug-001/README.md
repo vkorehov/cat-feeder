@@ -218,10 +218,20 @@ measured with the 220 uF yet.
   | 3.5 V | 1.46 A | 2.78 V | 2.24-3.28 V | 5.1 W | 4.1 W |
   | 3.3 V | 1.38 A | 2.64 V | 2.12-3.12 V | 4.6 W | 3.6 W |
   | 3.2 V | 1.30 A | 2.57 V | 2.08-3.04 V | 4.2 W | 3.3 W |
+  | 3.0 V | 1.0 A (user: "3V and 1V") | 2.06 V | 1.60-2.68 V | 3.0 W | 2.1 W |
 
   ([scope/c1000_3v5_bat_d.png](scope/c1000_3v5_bat_d.png), [scope/c1000_3v3_bat.png](scope/c1000_3v3_bat.png)).
   From 3.5 V to 3.3 V the current falls with the voltage: the boost no longer takes what the motor asks, it is at
   its limit, so the motor supply must be sagging (not probed in this run). The board keeps running at 2.64 V.
+- At 3.0 V ([scope/c1000_3v0_bat.png](scope/c1000_3v0_bat.png)) the rail sits flat at about 2.0 V between short
+  rises: the MT3608's undervoltage lockout is 1.98 V, so the boost pulls its own input down to where it switches
+  off. (2.06 V at the board for 3.0 V at the supply would be 1.9 A through the leads' 0.5 ohm, not 1.0 A: one of
+  the two readings is off, not resolved.) The motor's sound changes clearly on the way down (user), and **not
+  because of the ripple** (user): the ripple is about 1.0 V peak to peak at every setting from 4.0 V to 3.0 V;
+  what changes is the power the boost can deliver.
+- **Where it stands:** full power down to about 2.8 V average at the board's battery node; under that the boost
+  is at its limit and the motor weakens; the board itself still runs at 2.06 V. For a cell with about 0.25 ohm
+  including its plug, 2.8 V at the node under 1.5 A is about 3.15 V open circuit (an estimate, not measured).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
