@@ -119,8 +119,8 @@ measured with the 220 uF yet.
 - The same at 3.9 V on the battery plug (21:29, the board read 3900 mV before): reset at the move's start again, and
   **the 3.3 V rail goes to ground at that moment** (user, on the scope). So with 220 uF on the boost's output the
   start of the boost takes the 3.3 V rail down, USB in or not.
-  ![3.3 V rail at the start of a move with 220 uF on VMOT, 2 V/div, 1 ms/div](scope/c220_3v3_at_start_1ms.png)
-  The rail leaves 3.3 V with a few small dips and is near 0 V about 1 ms later, then stays there for the rest of the
+  ![3V3_SLEEP at the start of a move with 220 uF on VMOT, 2 V/div, 1 ms/div](scope/c220_3v3_at_start_1ms.png)
+  Probed on **3V3_SLEEP** (user). The rail leaves 3.3 V with a few small dips and is near 0 V about 1 ms later, then stays there for the rest of the
   screen (4 ms and more). The jump back to 3.3 V in the middle of the screen is at the trigger point and looks like
   two sweeps drawn over each other, not something the rail did.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
