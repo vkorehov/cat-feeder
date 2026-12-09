@@ -194,6 +194,8 @@ measured with the 220 uF yet.
 - Rough translation to a cell (not measured): the board needs about 2.45 V average at its plug while it draws
   about 1.6 A; a cell with 0.25 ohm including its plug would then be at about 2.85 V open circuit, under where its
   protection and the feeder's 3.0 V limit stop it anyway.
+- **1000 uF, supply 4.0 V, 1.11 A** (user, 23:03, no USB) ([scope/c1000_4v0_bat_b.png](scope/c1000_4v0_bat_b.png)):
+  3.47 V average, 2.96 to 3.96 V (1.00 V peak to peak); 0.53 V lost at 1.11 A = 0.48 ohm.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
