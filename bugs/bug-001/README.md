@@ -184,6 +184,16 @@ measured with the 220 uF yet.
   (1.08-1.24 V), 1.40 A. No gain worth the name at this setting: the wave at the step rate is about 0.3 V in both,
   the rest is a band of fast ripple (the scope counts above 25 kHz) that the electrolytic does not take out.
   0.72 V lost at 1.46 A = 0.49 ohm.
+- **The low end on the bench supply (1000 uF, no USB, the long move started 22:58):** the user turned the supply
+  down from 3.5 V; **audibly weaker at about 3.2 V, then the motor stopped; 3.0 V could not be measured.** The
+  board's check-ins in that run: 22:58:56 battery 3270 mV, VDD 3340 mV; **22:59:57 battery 2426 mV, VDD still
+  3340 mV, the board alive 124 s after its boot**; 23:00:14 a new boot, rst=45 (power lost), no crash record. So
+  the 3.3 V rail and the MCU held with the battery node at 2.43 V average, and the board lost its power within the
+  next 16 s somewhere below that. With the 0.5 ohm of the bench leads that is about 3.2 V at the supply. (`motor
+  bat` keeps only the lowest reading written to flash before the end: 2837 mV at 47 s.)
+- Rough translation to a cell (not measured): the board needs about 2.45 V average at its plug while it draws
+  about 1.6 A; a cell with 0.25 ohm including its plug would then be at about 2.85 V open circuit, under where its
+  protection and the feeder's 3.0 V limit stop it anyway.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
