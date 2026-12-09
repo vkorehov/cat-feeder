@@ -247,7 +247,8 @@ measured with the 220 uF yet.
   1.11 A); the shape is a sawtooth of about 0.7 V per motor step with a burst of fast ripple at its foot, where
   the 1000 uF gave a smooth wave of about 0.3 V. The motor seemed noisier without the capacitor (user), but with
   it soldered back and the supply at 3.5 V again the noise was the same (user, 23:21): no audible difference by
-  the capacitor.
+  the capacitor. Confirmed directly at 23:23: the capacitor taken off while the motor ran, no change in the sound
+  (user). The board is now without a capacitor on the battery node.
 - Read across the two runs: with or without the capacitor the current peaks at 3.5 V (1.46 A with 1000 uF, 1.38 A
   without) and falls below it, 1.09 A at 3.0 V; every row fits 0.46-0.51 ohm in the leads. At the lower settings
   the step-rate wave on the rail fades (user: "no ripple on lower voltages"; 1.28 V peak to peak at 4.0-3.5 V,
