@@ -236,7 +236,7 @@ class MainActivity : Activity() {
     private val missedFeeds = HashMap<String, Int>()    // device ID -> feedings in a row not given (server)
     private val batteryLow = HashMap<String, Boolean>() // device ID -> its battery low on the cell (server)
     // The server's state machine per device (DESIGN.md 9.4; user 2026-11-27: "drive UI buttons from server", "base on
-    // device state machine"): its state (shutdown, empty, stuck, offline, battery_low, ok, new) and the actions it
+    // device state machine"): its state (empty, stuck, offline, battery_low, ok, new) and the actions it
     // offers there (feed, dismiss, setup). The card, the buttons and the notifications follow these, nothing is
     // worked out here; absent (an older server): the app's own reading of the alarm, as before
     private val devState = HashMap<String, String>()
@@ -1108,11 +1108,11 @@ class MainActivity : Activity() {
         mainStatus.text.movementMethod = android.text.method.LinkMovementMethod.getInstance()
         drawAlarm()
         // one asked feeding waits at most (the server keeps one): off until the board took it
-        // off for a feeder that cannot take it: switched itself off for its battery, or not present at the server (user
-        // 2026-11-27: "feed now should be disabled if feeder self-shutdown and not presence")
-        // (the server's "feed" action says so: not switched off, present, no feeding ordered or in progress)
+        // off for a feeder that cannot take it: not present at the server (user 2026-11-27: "feed now should be disabled
+        // if ... not presence"; the board no longer switches itself off, 2026-12-09)
+        // (the server's "feed" action says so: present, no feeding ordered or in progress)
         feedNowButton.isEnabled = selected.isNotEmpty() && !feedSending &&
-            (may(selected, "feed") ?: (!feedWaits(selected) && online[selected] == true && problemOf(selected) != "shutdown"))
+            (may(selected, "feed") ?: (!feedWaits(selected) && online[selected] == true))
         scheduleButton.isEnabled = selected.isNotEmpty()
         // what waits for its check-ins, in the server's order (user 2026-11-07): one Wi-Fi change and one asked
         // feeding at most
@@ -2096,7 +2096,7 @@ class MainActivity : Activity() {
                             // the notifications follow the state too: one whose cause is over at the server goes,
                             // whoever ended it (another phone, the feeder's next OK feeding, the charger)
                             val nm = getSystemService(android.app.NotificationManager::class.java)
-                            if (devState[id] !in setOf("stuck", "short", "empty", "shutdown") && alarms[id] == null)
+                            if (devState[id] !in setOf("stuck", "short", "empty") && alarms[id] == null)
                                 FeedAlarm.acknowledge(this, id)
                             if (devState[id] != "battery_low")
                                 nm.cancel(("battery$id").hashCode())
@@ -2187,7 +2187,6 @@ class MainActivity : Activity() {
         val a = alarms[id]
         val fresh = note?.takeIf { it.first == id && SystemClock.elapsedRealtime() < it.third } != null
         when (devState[id]) {                // the server's state machine decides (see devState)
-            "shutdown" -> return "shutdown"
             "empty" -> return "empty"
             "stuck" -> return "stuck"
             "short" -> return "short"
@@ -2197,7 +2196,6 @@ class MainActivity : Activity() {
         }
         return when {
             a != null -> when (a.first) {
-                "shutdown", "battery" -> "shutdown"
                 "empty" -> "empty"
                 "short" -> "short"
                 "noreport" -> "offline"
@@ -2215,8 +2213,8 @@ class MainActivity : Activity() {
     /** the picked board's problem card on top of the Feeders screen, as the server has it (read with the list every
      *  10 s: it goes when the server's state does): a title, what happened, what to do, and the one thing to tap:
      *  Retry / Feed now (one serving at its next check-in), Set up again (the setup screen, this board allowed);
-     *  Dismiss only where it means something (stuck, a feeding never reported). Out of food, switched off and battery
-     *  low stay until the feeder itself is fine again */
+     *  Dismiss only where it means something (stuck, a feeding never reported). Out of food and battery low stay until the
+     *  feeder itself is fine again */
     private fun drawAlarm() {
         val panel = findViewById<View>(R.id.alarm_panel)
         val kind = problemOf(selected)
@@ -2231,12 +2229,6 @@ class MainActivity : Activity() {
                                 else getString(R.string.problem_missed_one, time(it.second)) }
         val title: String; val text: String; val steps: Int; val primary: Int?; val dismiss: Boolean
         when (kind) {
-            "shutdown" -> {
-                title = getString(R.string.shutdown_title, selected)
-                text = listOfNotNull(getString(if (a?.first == "battery") R.string.battery_feed_text else R.string.shutdown_text,
-                                               time(a?.second ?: 0)), notGiven.takeIf { missed > 0 }).joinToString(" ")
-                steps = R.string.shutdown_steps; primary = null; dismiss = false
-            }
             "empty" -> {
                 title = getString(R.string.empty_title, selected)
                 text = notGiven.orEmpty()

@@ -22,8 +22,6 @@ CASES = {
     "home": ("Feeder stuck — {}", "The disc did not get back to its home position."),
     "nofood": ("Feeder stuck — {}", "Nothing dropped: the chamber did not empty."),
     "empty": ("Out of food — {}", "Out of food."),
-    "battery": ("Feeder switched off: battery empty — {}", "The battery is too low to run the motor."),
-    "shutdown": ("Feeder switched off: battery empty — {}", "It switched itself off: the battery is empty."),
     "noreport": ("Feeder offline — {}", "The feeder did not report the feeding."),
     "reset": ("Feeding failed — Feeder {}", "The feeder restarted during the feeding."),
 }
@@ -62,11 +60,9 @@ try:
     for reason, (title, words) in CASES.items():
         ui.adb("logcat", "-c")
         # the server holds the alarm too, as in the product: the app takes a notification away whose cause the
-        # server does not have (DESIGN.md 9.4; a bare broadcast for `shutdown` was cleared before it was read)
+        # server does not have (DESIGN.md 9.4)
         at = int(time.time())
-        if reason == "shutdown":
-            b.checkin(alert="battery", bat="3200", chg="0")
-        elif reason == "noreport":           # the watchdog's own reason: no report can make it; the app closed, so
+        if reason == "noreport":           # the watchdog's own reason: no report can make it; the app closed, so
             ui.adb("shell", "input", "keyevent", "KEYCODE_HOME")   # nothing reconciles it away before it is read
         else:
             b.feed(reason, at)
@@ -87,8 +83,6 @@ try:
         check(f"1/4: {reason}: and the reason in words", any(words in x for x in texts), texts[:5])
         ui.ack_all()
         ui.http("POST", f"/v1/devices/{b.id}/clear")
-        if reason == "shutdown":
-            b.checkin(bat="4000", chg="1")   # charged: its next check-in ends the shutdown
         left = ui.notifications()
         check(f"1/4: {reason}: nothing left after the acknowledgement", b.id not in left, left[:120])
 

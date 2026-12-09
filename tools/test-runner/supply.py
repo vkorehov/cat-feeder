@@ -1,4 +1,4 @@
-"""The feeder on a variable bench supply in place of its cells (tests/test021, test129): USB-C 1 is out (it would power
+"""The feeder on a variable bench supply in place of its cells (tests/test021): USB-C 1 is out (it would power
 the board, and must not be in while the supply sits on the cell's terminals), so there is no console. The board is read
 through its check-ins at the server (GET /v1/devices/<id>: bat, chg, vdd, up, boots, rst, crash, hbnw, free) and a
 person sets the supply: each hand step is told in one line (harness.Run.hand) and detected here from the next

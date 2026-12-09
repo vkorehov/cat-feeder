@@ -109,18 +109,6 @@ try:
     b.feed("ok", int(time.time()) + 2)
     screen(lambda c, f: not c)
 
-    # shutdown: nothing to tap, Feed now greyed
-    b.checkin(bat="3200", chg="0", alert="battery")
-    c, f, t = screen(lambda c, f: c.get("title", "").startswith("Feeder switched off"))
-    steps["shutdown -> card"] = t
-    check("shutdown: the server: shutdown, no action", srv() == ("shutdown", []), srv())
-    check("shutdown: the card without buttons, Feed now greyed", c.get("title", "").startswith("Feeder switched off") and
-          c.get("buttons") == {} and f is False, (c.get("title"), c.get("buttons"), f))
-    b.checkin(bat="3900", chg="1")
-    c, f, t = screen(lambda c, f: not c and f)
-    steps["charger -> ok"] = t
-    check("charged: ok again, Feed now enabled", srv() == ("ok", ["feed"]) and not c and f is True, (srv(), c, f))
-
     # not present: three check-ins missed (10 s interval): no feed
     time.sleep(32)
     c, f, t = screen(lambda c, f: f is False, 20)

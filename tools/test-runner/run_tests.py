@@ -41,7 +41,7 @@ ESSENTIAL = ["test118", "test114", "test111", "test116", "test113", "test108", "
 # change). Repeats are --stress, apart from both
 FULL = ["test106", "test118", "test114", "test117", "test111", "test116", "test102", "test110", "test119",
         "test108", "test102 --battery", "test119 --battery", "test108 --battery", "test103", "test112", "test121",
-        "test113", "test130", "test131", "test132", "test133", "test134", "test135"]
+        "test113", "test130", "test131", "test132", "test133", "test135"]
 
 
 def reset_bl616():

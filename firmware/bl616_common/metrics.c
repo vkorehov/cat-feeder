@@ -160,7 +160,7 @@ static void bat_read(struct bflb_device_s *adc)
     bat_raw = (int)(raw_sum / got);
     bat_mv = (int)(2 * mv_sum / got);        /* the divider halves it */
     /* `bat fake <mV>` (test only, key bat_fake in flash so it holds through the HBN sleep's resets): the low-battery
-     * cases of tests/test133, test134, test129 without a bench supply or a drained cell */
+     * notice of tests/test133 without a bench supply or a drained cell */
     int32_t fake;
     size_t fn = 0;
     if (ef_get_env_blob(BAT_FAKE_KEY, &fake, sizeof(fake), &fn) == sizeof(fake))

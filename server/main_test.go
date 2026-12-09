@@ -39,7 +39,7 @@ func resetState(t *testing.T) string {
 	alarms, askedAt, feedNow = map[string]*Alarm{}, map[string]time.Time{}, map[string]bool{}
 	feedTold = map[string]bool{}
 	planned, missed, offlineSince = map[string]time.Time{}, map[string]time.Time{}, map[string]time.Time{}
-	unreported, shutdown, batLow = map[string]int{}, map[string]time.Time{}, map[string]bool{}
+	unreported, batLow = map[string]int{}, map[string]bool{}
 	tokens, tokenFile, push = map[string]string{}, dir+"/tokens.json", fakePush
 	stateFile, stateSaved, started = dir+"/state.json", nil, time.Time{}
 	pushMu.Lock()

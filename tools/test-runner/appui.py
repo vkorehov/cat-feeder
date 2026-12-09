@@ -1,4 +1,4 @@
-"""The app on the bench phone as a person sees it, for the UI tests with a fake board (tests/test130-134): the screen's
+"""The app on the bench phone as a person sees it, for the UI tests with a fake board (tests/test130-133, test135): the screen's
 views (dump / find / tap), the app's log, the bench's alert trigger, and the fake board's calls to the server (a
 check-in, a feeding report) with its own test certificate. The phone is another, throwaway user (debug
 `feeder_phone_id`), so the person's own list is never touched.

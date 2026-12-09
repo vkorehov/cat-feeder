@@ -4,7 +4,7 @@ Status: **pass** 2026-12-03 (run.py, 37/37 checks, 104 s). App only: no board (t
 then the server's push).
 
 DESIGN.md 11 (user, 2026-11-25: "failed feeding produces alarm on phone, same as with leaks"): a failed feeding
-(`stall`, `home`, `empty`, `battery`, `nofood`) is a full-screen alert over the lock screen, an alarm sound repeating
+(`stall`, `home`, `empty`, `nofood`) is a full-screen alert over the lock screen, an alarm sound repeating
 until acknowledged, vibration, through silent mode and Do Not Disturb; "I see it" stops it and opens the feeder with
 **Feed again** and **All clear**.
 
@@ -29,7 +29,7 @@ permissions asked at setup Done, Feed again / All clear. Server: push, feed-agai
 2. **The channel:** importance high, bypasses Do Not Disturb (`feed_alarm_dnd` once access is granted, LEAKCAM's
    channel-ID rule), the alarm sound.
 3. **Silent mode** and **Do Not Disturb (priority)**: step 1 again, the sound still plays.
-4. **Each reason's text:** `home`, `empty` ("out of food"), `battery`, `nofood`: the right words, one alert each.
+4. **Each reason's text:** `home`, `empty` ("out of food"), `nofood`: the right words, one alert each.
 5. **Through the server:** the runner posts a failed feeding for a registered device: push -> full screen on the
    locked phone, app closed; record report -> full screen.
 6. **I see it -> Feed again:** stops the sound, opens the app on that feeder with the reason on top; Feed again ->

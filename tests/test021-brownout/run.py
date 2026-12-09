@@ -6,8 +6,8 @@ and is detected from the board's next check-in (its `bat`, a start seen in `up` 
 
 Kept from the partial run of 2026-11-27 (README Result): 3V3 steady at 3.334-3.340 V from 3.4 V down to 2.55 V at
 the board with no reset; so the sweep goes 3.70 -> 3.00 -> 2.70 V in two steps and in 0.10 V steps only from there.
-The firmware's own switch-off is moved to its lowest (`presence batoff 2000`) so the supply can go under 2.55 V;
-`presence batoff` takes nothing under 2000 mV: a stop below that cannot be found by this run (it says so).
+The firmware has no battery switch-off of its own since 2026-12-09 (user: "let it just run"), so the sweep goes on
+until the board itself stops.
 The motor does not move. Hands: the swap to the supply, 9 levels, the brown-outs and cuts, the cells back.
     tests/test021-brownout/run.py
 """
@@ -24,7 +24,6 @@ from supply import checkin_now, con, reference   # noqa: E402
 
 START_V = 3.70
 DOWN_V = [3.00, 2.70, 2.60, 2.50, 2.40, 2.30, 2.20, 2.10, 2.00]    # the supply's display; the board reads ~35 mV less
-BATOFF_MV = 2000        # the lowest `presence batoff` takes (presence.c: 2000..5000)
 VDD_MV = (3200, 3400)   # 3V3_SLEEP in band (README Pass)
 CYCLES = 10             # brown-outs at the edge, and fast cuts (README steps 4, 5)
 ASK_MA = (3.70, 3.00, 2.50, 2.00)   # the Metrics row's supply currents (typed by the person, a terminal only)
@@ -47,7 +46,7 @@ if fw != "main" or not dev:
     r.finish(f"not run: the board runs {fw or 'nothing'} on the console, not the main firmware (USB-C 1 in, on the cells)", False)
     sys.exit(1)
 rows, ma, starts = [], {}, []
-v_stop = v_start = fw_off = None
+v_stop = v_start = None
 edge_done = cut_done = 0
 on_supply = asked_back = False
 ref = ref2 = None
@@ -60,12 +59,10 @@ try:
     check("1: a check-in passes before the test", d is not None, f"{d:.1f} s" if d else "no [WIFI_CHK] line")
     r.tcp_check("the reference check-in")
     r.sample("start")
-    off = con(f"presence batoff {BATOFF_MV}", r"battery off at \d+ mV")
-    check(f"1: the firmware's own switch-off moved to its lowest, {BATOFF_MV} mV", str(BATOFF_MV) in off, off)
     intervals(dev, checkin=supply.IV)
 
     # 2. the supply in place of the cells, then down
-    s = supply.to_supply(r, dev, START_V, 1) if str(BATOFF_MV) in off else None
+    s = supply.to_supply(r, dev, START_V, 1)
     check(f"2: the supply in place of the cells at {START_V:.2f} V, the board checks in from it", s is not None,
           volts(s) if s else "see the obstacle")
     if s:
@@ -86,9 +83,6 @@ try:
             log(f"{v:.2f} V: {volts(s)}")
             if v in ASK_MA:
                 ma[v] = supply.ask(f"the supply's current at {v:.2f} V, mA")
-            if s["alarm"].get("reason") == "shutdown":
-                fw_off = v      # its last check-in (alert=battery): the firmware's own switch-off, not a brown-out
-                break
         vdd = [s["vdd"] for _, s in rows if s["vdd"] is not None]
         low = min(rows, key=lambda x: x[0])
         check("2: 3V3 (`vdd`) within 3.20-3.40 V at every level the board answered", len(vdd) == len(rows) and
@@ -98,9 +92,7 @@ try:
               len({s["crash"] for _, s in rows}) == 1, [(v, s["boots"], s["crash"]) for v, s in rows])
         check("2: the input where the BL616 stops is found", v_stop is not None,
               f"silent at {v_stop:.2f} V on the supply, the last answer at {low[0]:.2f} V (bat {low[1]['bat']} mV)"
-              if v_stop else f"not found: the board answered down to bat {low[1]['bat']} mV" +
-              (f", there the firmware's own switch-off ended the sweep (batoff {BATOFF_MV} mV is the lowest `presence "
-               f"batoff` takes): the stop lies lower" if fw_off else ""))
+              if v_stop else f"not found: the board answered down to bat {low[1]['bat']} mV")
 
         # 3. back up slowly: where it starts again, once or in a loop
         if v_stop is not None:
@@ -177,11 +169,10 @@ finally:
     if on_supply and not asked_back:
         supply.to_cells(r, dev)         # a stopped run: the cells back before USB-C 1 returns
     if os.path.exists(BL_PORT):
-        con("presence batoff off", r"battery off at \d+ mV")
         intervals(dev, checkin=0)
     else:
-        r.obstacle(f"no console at the end: the board keeps `presence batoff {BATOFF_MV}` and the {supply.IV} s check-in "
-                   "until `presence batoff off` and PUT .../intervals 0 are sent with USB-C 1 back")
+        r.obstacle(f"no console at the end: the board keeps the {supply.IV} s check-in until PUT .../intervals 0 is "
+                   "sent with USB-C 1 back")
 if len(rows) >= 3:
     vdd = [s["vdd"] for _, s in rows if s["vdd"] is not None]
     low = min(rows, key=lambda x: x[0])
@@ -191,8 +182,7 @@ if len(rows) >= 3:
           f"from {START_V:.2f} V down (2026-11-27: 3.334-3.340 V down to 2.55 V)") +
           f"; below 2.5 V: n/a, no reading once the BL616 stops (a meter on C14.1) ({r.date}, run.py)")
     r.set(r"^Input where the BL616 stops", (f"stops between {low[0]:.2f} and {v_stop:.2f} V on the supply (last `bat` "
-          f"{low[1]['bat']} mV)" if v_stop else f"stops under {low[1]['bat'] / 1000:.2f} V at the board (not reached: "
-          f"`presence batoff` takes no value under {BATOFF_MV} mV)") + " / " +
+          f"{low[1]['bat']} mV)" if v_stop else f"stops under {low[1]['bat'] / 1000:.2f} V at the board (not reached)") + " / " +
           (f"starts again at about {v_start:.2f} V" if v_start else "n/a: no start by the voltage seen (step 3 not run)") +
           f" ({r.date}, run.py)")
     got = {v: x for v, x in ma.items() if x is not None}

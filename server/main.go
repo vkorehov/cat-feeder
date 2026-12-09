@@ -300,7 +300,7 @@ func poll(w http.ResponseWriter, r *http.Request) {
 	checkInWifi(id, in, ans)
 	in.Told = ans["checkin"].(int) // the 5-min wake mode's own interval, when in it
 	seen[id] = in
-	sendLater(append(backOnline(id), checkInBattery(id, in.Bat, in.Chg, q.Get("alert"), in.At)...))
+	sendLater(append(backOnline(id), checkInBattery(id, in.Bat, in.Chg)...))
 	mu.Unlock()
 	// the main firmware on offer to any image whose slot 0 holds another version (the setup firmware fetches it,
 	// the main firmware switches to setup for it)
@@ -503,7 +503,6 @@ func deviceInfo(id string) Device {
 // machine", "feed now should be disabled if feeder self-shutdown and not presence"). One state, the most important
 // first, and the actions the app may offer in it:
 //
-//	shutdown     switched itself off for its battery (the alarm shutdown / battery)   -
 //	empty        out of food (the alarm empty)                                        feed
 //	stuck        a feeding failed (stall, home, nofood)                               feed, dismiss
 //	short        a feeding gave less than its portion (short)                         feed, dismiss
@@ -517,8 +516,6 @@ func deviceInfo(id string) Device {
 func deviceState(d Device, feedOrdered bool) (string, []string) {
 	state, acts := "ok", []string{"feed"}
 	switch r := d.Alarm.Reason; {
-	case d.Alarm.Open && (r == Shutdown || r == "battery"):
-		state, acts = "shutdown", nil
 	case d.Alarm.Open && r == "empty":
 		state = "empty"
 	case d.Alarm.Open && r == "short":

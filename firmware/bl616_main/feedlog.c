@@ -11,7 +11,8 @@
 
 /* appended only (the number is what flash keeps): "short" 2026-12-04, the portion checked on the closed chamber; 9 was
  * "over" (fed more than the portion) until 2026-12-05, gone (user: "remove that over reporting": upright every normal
- * serving fills all four beams): an old record with it reads "ok" */
+ * serving fills all four beams): an old record with it reads "ok"; 5 "battery" (not run for a low battery) is no longer
+ * written since 2026-12-09 (the board never stops for its battery), kept for the numbering */
 static const char *const names[] = { "started", "ok", "stall", "home", "empty", "battery", "nofood", "reset", "short",
                                      "ok" };
 enum { R_STARTED, R_RESET = 7 };
@@ -103,17 +104,15 @@ void feedlog_end(uint32_t seq, const char *result, const struct feed_result *r, 
             if (!strcmp(names[k], result))
                 e->result = (uint8_t)k;
         e->at = at;
-        if (r) {
-            e->servings = (uint8_t)r->servings;
-            e->steps = r->fill_steps < 0 ? -r->fill_steps : r->fill_steps;
-            e->fill_before = r->fill_before;
-            e->fill_after = r->fill_after;
-            e->home_err = (int16_t)r->home_err;
-            e->bat_min = (int16_t)r->bat_min;
-            memcpy(e->open_ms, r->open_ms, sizeof(e->open_ms));
-            e->topups = (uint8_t)r->topups;
-            e->tries = (uint8_t)(r->tries > 255 ? 255 : r->tries);
-        }
+        e->servings = (uint8_t)r->servings;
+        e->steps = r->fill_steps < 0 ? -r->fill_steps : r->fill_steps;
+        e->fill_before = r->fill_before;
+        e->fill_after = r->fill_after;
+        e->home_err = (int16_t)r->home_err;
+        e->bat_min = (int16_t)r->bat_min;
+        memcpy(e->open_ms, r->open_ms, sizeof(e->open_ms));
+        e->topups = (uint8_t)r->topups;
+        e->tries = (uint8_t)(r->tries > 255 ? 255 : r->tries);
         store();
         return;
     }

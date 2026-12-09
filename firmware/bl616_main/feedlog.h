@@ -33,7 +33,7 @@ _Static_assert(sizeof(struct feedlog_rec) == 32, "feedlog_rec: the stored log's 
 void feedlog_boot(void);
 /* a feeding begins: its record (`started`), its number */
 uint32_t feedlog_start(long order);
-/* it ended: result "ok" or the failure, r may be NULL (no cycle run: `battery`) */
+/* it ended: result "ok" or the failure, with the run's figures r */
 void feedlog_end(uint32_t seq, const char *result, const struct feed_result *r, uint32_t at);
 /* the newest feeding's number (0 none), the last order executed (0 none), whether an order is in the log */
 uint32_t feedlog_newest(void);

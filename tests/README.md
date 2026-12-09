@@ -100,7 +100,7 @@ The essential ones above and:
 | test103 BLE-only setup | the whole setup with no USB, and the setup firmware started on the cell (LEAKCAM bug-006's path) |
 | test112 USB handover to main | the plug wakes the sleeping setup firmware, the check-in, the switch |
 | test121 OTA of the main firmware | the only way a new main firmware reaches a board (its second firmware build: kept aside or made by the test itself) |
-| test130-134 (run.py) | the failure cards of the app with a fake board: stuck, out of food, offline, battery low, battery shutdown |
+| test130-133 (run.py) | the failure cards of the app with a fake board: stuck, out of food, offline, battery low |
 
 ## Stability runs (apart from both)
 
@@ -204,12 +204,12 @@ User: "renumber all tests to not have gaps", "low level first, simplest first", 
 | [test126 a failed feeding or empty hopper beeps and blinks at the feeder, each its own rhythm, every 5 minutes (whole product flow)](test126-failed-feed-buzzer/README.md) | written 2026-11-25; run.py written 2026-12-02, not run yet | **planned, not run** |
 | [test127 the server tells the phone when a feeder goes silent - a missed check-in, an unconfirmed feeding](test127-server-silence-alerts/README.md) | written 2026-11-25; run.py written 2026-12-02, not run yet | **fail, step 8 open** 2026-12-03 (steps 1-7 pass; the board's USB leaves the VM in step 8) |
 | [test128 the server lost - one serving every 7 hours until out of granules (whole product flow)](test128-fallback-feeding-without-server/README.md) | written 2026-11-25 | **pass** 2026-12-03 (run.py, 10/10 checks, 225 s; on USB power) |
-| [test129 low battery - the board raises the battery alert and shuts itself down before the supply gives up (whole product flow)](test129-low-battery-shutdown/README.md) |  | **partial 2026-11-27: step 1 (the lowest working voltage on a bench supply) and the shutdown itself with its last check-in ran once; the threshold's choice and the other steps: not run** (written 2026-11-26; run.py written 2026-12-02, not run yet; user: "add test case for self shutdown with alert setting on low |
+| test129 low battery shutdown | | **retired 2026-12-09**: the board no longer switches itself off for its battery (user: "remove this mechanism"; DESIGN.md 3.6); folder deleted, its runs in git history. |
 | [test130 a stuck feeder - the alarm, the card with how to clean it, Retry](test130-stuck-feeder/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (tools/test-runner/e2e.py 130, 12 of 12); the real stall and the cleaning text by hand: not done**: Whole product flow, in two parts: the app's screens with a fake board |
 | [test131 out of granules - told at every feeding time until refilled, the card on the main screen](test131-out-of-food/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (e2e.py 131, 13 of 13); real granules at the very end**: Whole product flow, in two parts: the app's screens with a fake board |
 | [test132 a feeder that stopped checking in - the notice, the card with how to set it up again](test132-feeder-offline/README.md) | written 2026-11-26 | **UI part pass 2026-11-27 (14 of 14 checks; it found the "back online" notice taken away with the "offline" one, fixed); end to end not run: a feeder silent for 2 min needs the router's Wi-Fi changed by hand (no console way to break the network of both firmwares)**: Whole product flow, in two parts: the app's screens with a fake board |
 | [test133 battery low - told beforehand, again with every serving, the card with how to charge](test133-battery-low-notice/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py) and end to end on the real feeder on the two cells with the faked battery reading (e2e.py 133, 10 of 10); the bench-supply steps: not done**: Whole product flow, in two parts: the app's screens with a fake board |
-| [test134 the feeder switched itself off for its battery - the alarm, every missed feeding told, how to charge](test134-battery-shutdown-alarm/README.md) | written 2026-11-26 | **pass 2026-11-27: UI part (run.py, 11 of 11) and end to end on the real feeder on the two cells (e2e.py 134, 9 of 9)**: Whole product flow, in two parts: the app's screens with a fake board |
+| test134 battery shutdown alarm | | **retired 2026-12-09**: no self-shutdown, so no `shutdown` alarm (DESIGN.md 3.6, 9.3); a flat cell shows as offline (test127). Folder deleted, its runs in git history. |
 | [test135 the feeder's state machine drives the app - the card, the buttons and the notifications](test135-state-machine-buttons/README.md) |  | **pass 2026-11-27 (run.py, 24 of 24 checks, against the Pi and against a server on this machine)**. Whole product flow, app + server with a fake board (`run.py`); the same |
 | [test136 the feeder and the server reconcile - a lost report, a restart in a feeding](test136-sync-faults/README.md) |  | **pass 2026-11-27 (e2e.py 136 on the real feeder, 17 of 17 checks; rerun after the home-search fix, no rib contact)**. Whole product flow on the real feeder with the simulated chamber |
 
@@ -252,11 +252,9 @@ setup.
   them from the server's start log and, on the product's times, runs only the quiet case and fails the rest at once
   with that reason. A per-device route (as the intervals') would make it a call instead of a restart of the Pi's
   server.
-- test021, test126, test127 and test129 have a run.py since 2026-12-02, none run on the board yet (compiled; test126's
-  console reader tried on a pseudo-terminal). test021 and test129 are hand tests on the user's bench supply
-  (tools/test-runner/supply.py: each step told in one line and detected from the board's next check-in); test129's
-  run names what the firmware's battery rule still lacks against its README (no `BAT_RESUME_MV`, no alert after the
-  plug when the server was away, no battery event in `evlog`).
+- test021, test126 and test127 have a run.py since 2026-12-02, none run on the board yet (compiled; test126's
+  console reader tried on a pseudo-terminal). test021 is a hand test on the user's bench supply
+  (tools/test-runner/supply.py: each step told in one line and detected from the board's next check-in).
 - test100, test101 and test120 have a run.py since 2026-12-02, none run on the board yet. `fallback period <s>` does
   not wake the setup firmware's check-in task (it takes the new period at its next wake): test120 follows it with
   `switch_to_main now`, one failed check-in per cycle that a notify in the command would save. test018, test019 and

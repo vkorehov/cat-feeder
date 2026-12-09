@@ -33,10 +33,10 @@ project settings). The google-services plugin is applied only when the file is t
   start, in one request (Bluetooth and notifications together, then the full-screen and DND settings pages, once per
   install; user 2026-12-04), not only after a setup: a reinstall or a second phone sees its feeders from the server
   without one. With notifications off the Feeders status says so with a link.
-- **The problem card** (DESIGN.md 9.3, tests/test130-134): on Feeders the picked feeder's problem in the red card:
+- **The problem card** (DESIGN.md 9.3, tests/test130-133): on Feeders the picked feeder's problem in the red card:
   stuck (Retry, Dismiss, how to clean; stuck on a low battery: charge it, 2026-12-06), out of food (Feed now; told again at every feeding time), offline (Set up
-  again: the setup screen with that board listed), battery low (how to charge), switched off for its battery (how to
-  charge). A feeder with a problem carries an alert icon in its row. The battery-low push is a normal notification.
+  again: the setup screen with that board listed), battery low (how to charge). No "switched off" card since 2026-12-09: the board never
+  switches itself off (DESIGN.md 3.6); a flat cell shows as offline. A feeder with a problem carries an alert icon in its row. The battery-low push is a normal notification.
 - **Offline / online notices** (tests/test127): a normal high-priority notification (channel `presence`, no alarm
   screen) when the server says a feeder missed its check-in, and again when it is back.
 - **Change Wi-Fi**: the picked board's network sent to the server, which hands it over at the board's next check-in.
@@ -93,7 +93,7 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 | `PUT /v1/devices/{id}/schedule` | Save (`{"times":[{"at":"HH:MM","on":bool} x4],"zone":"<IANA zone>"}`), and the default at setup Done |
 
 Push messages (FCM data, server/README.md): `feed_failed` `{id, reason, at}` (reason `stall`, `home`, `empty`,
-`battery`, `nofood`, `short`, `noreport`, `shutdown`) -> the alarm (an `ok` feeding shows in the status line and the
+`nofood`, `short`, `reset`, `stuck_battery`, `noreport`) -> the alarm (an `ok` feeding shows in the status line and the
 history as fed, with its size: small / big from `servings`); `offline` / `online` `{id, since}` and `battery_low`
 `{id, mv}` -> a notice.
 

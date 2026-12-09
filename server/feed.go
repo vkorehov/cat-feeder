@@ -36,9 +36,10 @@ const (
 
 // FeedResults: what a feeding report may say; every one but "ok" is a failure (DESIGN.md 11). The portion checked on
 // the closed chamber (user 2026-12-04): "short" fed less (an alarm). "over" (fed more) was dropped 2026-12-05 (user:
-// "remove that over reporting": upright every normal serving fills all four beams)
+// "remove that over reporting": upright every normal serving fills all four beams). "battery" (not run for a low
+// battery) went 2026-12-09 with the board's own battery stops (user: "let it just run")
 var FeedResults = map[string]bool{"ok": true, "short": true, "stall": true, "home": true, "empty": true,
-	"battery": true, "nofood": true, "reset": true}
+	"nofood": true, "reset": true}
 
 // Fed: a result that fed the serving it should (not less)
 func Fed(result string) bool { return result == "ok" }
@@ -86,7 +87,7 @@ type Feed struct {
 	FillAfter  int    `json:"fill_after"`
 	At         int64  `json:"at"`       // unix s: when the feeding ran (an offline record arrives late)
 	Received   int64  `json:"received"` // unix s: when the server got it
-	// optional (tests/test129, to judge a serving without the console): the home found at the end against the step
+	// optional (to judge a serving without the console): the home found at the end against the step
 	// count (signed steps), and the lowest battery reading during the moves (mV); nil: not sent
 	HomeErr *int `json:"home_err,omitempty"`
 	BatMin  *int `json:"bat_min,omitempty"`
@@ -689,9 +690,8 @@ func feedAgain(w http.ResponseWriter, r *http.Request) {
 	askedAt[id] = time.Now()
 	// the command accepted: the alarm it answers is closed at once, on every phone and at the feeder (its beeps stop
 	// with the next answer); the feeding's own report opens it again when it fails too (user 2026-11-27: "pressing
-	// retry should hide popup", "reset notification after server accepted our command"). A battery shutdown stays:
-	// the board cannot feed until it is charged
-	if a := alarms[id]; a != nil && a.Reason != Shutdown {
+	// retry should hide popup", "reset notification after server accepted our command")
+	if a := alarms[id]; a != nil {
 		log.Printf("%s: alarm (%s) closed by Feed again", id, a.Reason)
 		delete(alarms, id)
 	}

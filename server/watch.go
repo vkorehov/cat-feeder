@@ -25,8 +25,7 @@ var (
 const (
 	MatchS        = 300 // a report run up to this long before the planned time is still its own (clock drift)
 	NoReport      = "noreport"
-	Shutdown      = "shutdown" // the alarm's reason once the board said it shuts down for its battery
-	BatLowClearMV = 100        // the low-battery state ends this far above BatLowMV (or on USB power)
+	BatLowClearMV = 100 // the low-battery state ends this far above BatLowMV (or on USB power)
 )
 
 // BatLowMV: the battery at or under this idle on the cell is "low" (FEEDER_BAT_LOW_MV); BatLoadLowMV the same for a
@@ -49,7 +48,6 @@ var (
 	missed       = map[string]time.Time{} // per device the planned feeding whose report never came (the noreport alarm)
 	offlineSince = map[string]time.Time{} // per device its last contact, once its check-in is overdue (pushed)
 	unreported   = map[string]int{}       // per device the planned feedings in a row no report came for (until an OK one)
-	shutdown     = map[string]time.Time{} // per device: it said it shuts down for its battery (its last check-in's alert=battery)
 	batLow       = map[string]bool{}      // per device: its battery at or under BatLowMV on the cell (pushed)
 )
 
@@ -77,25 +75,18 @@ func watchdog(now time.Time) {
 		if s := nextFeed(id, now); s >= 0 {
 			planned[id] = now.Add(time.Duration(s) * time.Second)
 		}
-		reason := NoReport
-		if _, off := shutdown[id]; off {
-			reason = Shutdown // it said why it is silent
-		}
 		if a := alarms[id]; a == nil {
-			alarms[id] = &Alarm{Reason: reason, At: t.Unix(), Opened: now}
-		} else if a.Reason == NoReport || a.Reason == Shutdown {
+			alarms[id] = &Alarm{Reason: NoReport, At: t.Unix(), Opened: now}
+		} else if a.Reason == NoReport {
 			a.At = t.Unix()
 		} // else a failure the board reported stays the alarm's reason
-		log.Printf("%s: alarm: no report for the feeding at %s (%s)", id, t.UTC().Format(time.RFC3339), reason)
-		msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": reason,
+		log.Printf("%s: alarm: no report for the feeding at %s", id, t.UTC().Format(time.RFC3339))
+		msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": NoReport,
 			"at": strconv.FormatInt(t.Unix(), 10)})
 	}
 	for id, c := range seen {
 		if c.Told == 0 || unused(id) {
 			continue // sent back to setup: no check-ins expected
-		}
-		if _, off := shutdown[id]; off {
-			continue // it said it shuts down for its battery: the alarm tells it, no "offline" notice on top
 		}
 		if _, told := offlineSince[id]; told || !now.After(later(c.At, started).Add(time.Duration(c.Told)*time.Second+OfflineAfter)) {
 			continue
@@ -107,30 +98,12 @@ func watchdog(now time.Time) {
 	sendLater(msgs)
 }
 
-// checkInBattery: the battery part of a check-in (bat mV or -1, on USB power, the form's alert=): the board's last
-// word before it shuts itself down for its battery (alert=battery, DESIGN.md 3.6) opens the alarm "shutdown" at once;
-// any later check-in means it runs again (charged) and closes that alarm. At or under BatLowMV on the cell: the notice
-// "battery_low" once, again with each serving (feed.go), until it charges or reads BatLowClearMV more. The pushes; mu
-// held
-func checkInBattery(id string, bat int, chg bool, alert string, now time.Time) []map[string]string {
+// checkInBattery: the battery part of a check-in (bat mV or -1, on USB power). The board never switches itself off
+// for its battery (user 2026-12-09: "let it just run, absence of presence will send notification to user"): a flat
+// cell shows as the offline notice. At or under BatLowMV on the cell: the notice "battery_low" once, again with each
+// serving (feed.go), until it charges or reads BatLowClearMV more. The pushes; mu held
+func checkInBattery(id string, bat int, chg bool) []map[string]string {
 	var msgs []map[string]string
-	if alert == "battery" {
-		if _, told := shutdown[id]; !told {
-			shutdown[id] = now
-			alarms[id] = &Alarm{Reason: Shutdown, At: now.Unix(), Opened: now}
-			log.Printf("%s: alarm: shut down for its battery (%d mV)", id, bat)
-			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": Shutdown,
-				"at": strconv.FormatInt(now.Unix(), 10)})
-		}
-		return msgs
-	}
-	if _, was := shutdown[id]; was {
-		delete(shutdown, id)
-		if a := alarms[id]; a != nil && a.Reason == Shutdown {
-			delete(alarms, id)
-		}
-		log.Printf("%s: back after its battery shutdown", id)
-	}
 	switch {
 	case bat >= 0 && !chg && bat <= BatLowMV && !batLow[id]:
 		batLow[id] = true

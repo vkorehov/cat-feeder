@@ -294,8 +294,9 @@ cat-feeder-ace438, the file out of git):
   online {id, since}             [presence_channel]), no alarm screen; online replaces offline ([online_title] /
                                  [online_text]); a tap opens Feeders with that feeder picked.
 
-The five failure cases (DESIGN.md 9.3, tests/test130-134). The alarm's title and the card's are per case
-(FeedAlarm.title): [stuck_title] for stall / home / nofood, [stuck_battery_title] for stuck_battery, [short_title] for short, [empty_title], [shutdown_title] for shutdown / battery,
+The failure cases (DESIGN.md 9.3, tests/test130-133; case 5 "switched off" gone 2026-12-09: the board never switches
+itself off). The alarm's title and the card's are per case
+(FeedAlarm.title): [stuck_title] for stall / home / nofood, [stuck_battery_title] for stuck_battery, [short_title] for short, [empty_title],
 [offline_card_title] for noreport, [alarm_title] else. The card (MainActivity drawAlarm) on top of Feeders for the
 picked feeder, the most important problem only; a feeder with one carries the alert icon [icon_problem] in its row.
 
@@ -305,8 +306,6 @@ picked feeder, the most important problem only; a feeder with one carries the al
                                                            (or [problem_missed] from the 2nd)
   portion too small  alarm short                           [alarm_why_short] + the time          [short_steps]      [feed_now], [dismiss]
   out of food        alarm empty                           [problem_missed_one] / [..missed]     [empty_steps]      [feed_now]
-  switched off       alarm shutdown (or battery)           [shutdown_text] ([battery_feed_text]) [shutdown_steps]   none
-                                                           + the feedings not given
   offline            offline_since > 0, or alarm noreport  [offline_since_text] (+ the feeding   [offline_steps]    [setup_again]
                                                            not given)                                               (+ [dismiss] with the alarm)
   battery low        battery_low                           [battery_low_text] (percent, volts)   [battery_steps]    none

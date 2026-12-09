@@ -243,7 +243,7 @@ func TestFeedOK(t *testing.T) {
 // every failure opens the alarm: one push to every phone with a token, the answer's check-in 15 s; a resend of the
 // same report and a second failure while it is open push nothing more; an OK feeding closes it
 func TestFeedFailureAlarm(t *testing.T) {
-	for _, reason := range []string{"stall", "home", "empty", "battery", "nofood", "short"} {
+	for _, reason := range []string{"stall", "home", "empty", "nofood", "short"} {
 		s := testServer(t)
 		withPhones(t)
 		at := time.Now().Unix() - 3
@@ -452,7 +452,7 @@ func TestToken(t *testing.T) {
 	}
 }
 
-// TestFeedMetrics: a report carries the board's metrics and the two optional values (tests/test129); the same report
+// TestFeedMetrics: a report carries the board's metrics and the two optional values; the same report
 // sent again with the metrics of a later moment is still the same report
 func TestFeedMetrics(t *testing.T) {
 	s := testServer(t)
@@ -603,10 +603,6 @@ func TestDeviceState(t *testing.T) {
 	is("a failed feeding", "stuck", "feed", "dismiss")
 	postFeed(t, s, feedForm("empty", time.Now().Unix()+1))
 	is("out of food: no dismiss", "empty", "feed")
-	mu.Lock()
-	alarms[TestID] = &Alarm{Reason: Shutdown, At: time.Now().Unix(), Opened: time.Now()}
-	mu.Unlock()
-	is("switched off for its battery: nothing to tap", "shutdown")
 	mu.Lock()
 	alarms[TestID] = &Alarm{Reason: NoReport, At: time.Now().Unix(), Opened: time.Now()}
 	mu.Unlock()

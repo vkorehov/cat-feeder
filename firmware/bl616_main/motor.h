@@ -140,7 +140,7 @@ void motor_rest(void);
  * them (a pinch or lost steps: motor off) */
 bool motor_return_home(void);
 /* how far the last motor_return_home() found home from where the step count had it (signed steps; lost steps, the
- * play): the feeding report's home_err (tests/test129) */
+ * play): the feeding report's home_err */
 #define HOME_ERR_UNSEEN 9999          /* the return did not see the magnet at all (a stall, a block); the full homing
                                        * found home after it: the report must not read as a clean return (it read 0
                                        * before 2026-11-27) */

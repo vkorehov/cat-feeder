@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The failure cases end to end on the real feeder (tests/test130, 131, 133, 134; DESIGN.md 9.3): the board feeds on the
+"""The failure cases end to end on the real feeder (tests/test130, 131, 133, 136; DESIGN.md 9.3): the board feeds on the
 server's order, on the SIMULATED chamber (`feed mode sim`: user 2026-11-27, the real granules "at very end"), reports,
 the server opens the alarm, the app's card shows it, the app's button orders the next feeding, an OK one closes it.
-The low-battery cases with the faked battery reading (`bat fake`) and the moved switch-off voltage (`presence batoff`)
-on the cell (the relay box unplugs USB-C 1). The push itself is not judged here (the server's log line says it was sent), the card is
+The low-battery notice with the faked battery reading (`bat fake`) on the cell (the relay box unplugs USB-C 1); the
+board has no battery switch-off of its own (2026-12-09). The push itself is not judged here (the server's log line says it was sent), the card is
 read from the app as the phone's own user (the alarm screen is the UI part's, run.py).
-    tools/test-runner/e2e.py 130|131|133|134|136 ...
+    tools/test-runner/e2e.py 130|131|133|136 ...
 The feeder beeps at a failed feeding (3 x 200 ms, or 1 x 800 ms for out of food): that is part of the case.
 """
 import os
@@ -195,34 +195,6 @@ def battery_low(dev):
     check("133: the card gone in the app", not card(lambda c: not c, 25), ui.card(ui.dump()))
 
 
-def shutdown(dev):
-    """test134: on the cell under the switch-off voltage -> one last check-in with alert=battery, then silent; the alarm,
-    the card; the USB plug starts it again and closes everything"""
-    intervals(dev, checkin=10)
-    bl("presence now", 1, r"check-in now")
-    time.sleep(6)
-    check("134: the switch-off voltage moved above the cell (4400 mV)", "4400" in con("presence batoff 4400", r"battery off at \d+ mV"))
-    app()
-    try:
-        check("134: USB-C 1 out (relay box)", on_cell() is not None)
-        t = wait(lambda: device(dev)["alarm"].get("reason") == "shutdown", 90)
-        check("134: the last check-in carried the alert: the server's alarm `shutdown`", t is not None,
-              f"{t:.0f} s" if t is not None else device(dev)["alarm"])
-        c = card(lambda c: c.get("title", "").startswith("Feeder switched off"), 30)
-        check("134: the app's card Feeder switched off: battery empty", c.get("title") == f"Feeder switched off: battery empty — {dev}", c)
-        s0 = device(dev)["last_seen_s"]
-        time.sleep(35)
-        s1 = device(dev)["last_seen_s"]
-        check("134: the board is silent afterwards (no check-in for 35 s at a 10 s interval)", s1 >= s0 + 30, f"last seen {s0} -> {s1} s ago")
-    finally:
-        v = on_usb(dev)
-        check("134: the USB plug starts it again, the console answers", bool(v), v)
-        con("presence batoff off", r"presence: id.*")
-    t = wait(lambda: not device(dev)["alarm"].get("open"), 60)
-    check("134: its first check-in on USB power closes the alarm", t is not None, f"{t:.0f} s" if t is not None else device(dev)["alarm"])
-    check("134: the card gone in the app", not card(lambda c: not c, 25), ui.card(ui.dump()))
-
-
 def feeds(dev):
     """the feeder's reports the server holds (the answer is its newest ones only: count by number, never by length)"""
     return ui.http("GET", f"/v1/devices/{dev}/feeds")[1]
@@ -308,7 +280,7 @@ def sync(dev):
 
 
 CASES = {"130": ("test130-stuck-feeder", stuck), "131": ("test131-out-of-food", out_of_food),
-         "133": ("test133-battery-low-notice", battery_low), "134": ("test134-battery-shutdown-alarm", shutdown), "136": ("test136-sync-faults", sync)}
+         "133": ("test133-battery-low-notice", battery_low), "136": ("test136-sync-faults", sync)}
 
 if __name__ == "__main__":
     phone.session_start()
@@ -331,7 +303,6 @@ if __name__ == "__main__":
             on_usb(dev)
         con("feed mode sim 50", r"feed: mode.*")
         con("bat fake off", r"bat: \d+ mV.*")
-        con("presence batoff off", r"presence: id.*")
         intervals(dev, checkin=0)
         crash1 = con("crash", r"crash: .*")
         check(f"{t}: no crash record before or after", "no record" in crash0 and "no record" in crash1, (crash0, crash1))

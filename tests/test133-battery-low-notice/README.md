@@ -5,7 +5,7 @@ Status: **pass 2026-11-27: UI part (run.py) and end to end on the real feeder on
 
 DESIGN.md 9.3 case 4 (user, 2026-11-26: "Battery low and soon shutdown notification. beforehand and repeat
 notifications with each serving on low battery"). The board's check-in battery at or under the server's `BatLowMV`
-(a placeholder 3500 mV until tests/test021 and test129 give the shutdown voltage) on the cell is the notice "battery
+(4100 mV idle, `BatLoadLowMV` 3805 mV under load since 2026-12-06) on the cell is the notice "battery
 low", once; **every serving after it sends the notice again** until the feeder is on USB power or reads 100 mV more.
 On Feeders the card "Battery low" gives the level and how to charge; nothing to tap.
 
@@ -18,7 +18,7 @@ quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `ad
 (`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`).
 
 **End-to-end part** (by hand and console, the real feeder): the assembled feeder on its main firmware, set up from
-this phone, the server on the Pi with the Firebase key (the real push), the phone locked on the table. The bench supply in place of the cell (as tests/test129).
+this phone, the server on the Pi with the Firebase key (the real push), the phone locked on the table. The bench supply in place of the cell (as tests/test021).
 
 ## Needs
 
@@ -41,12 +41,13 @@ End to end (the real feeder):
 
 6. **The supply turned down** to the notice voltage: the next check-in brings the notice to the locked phone; the card.
 7. **A serving on it:** Feed now: it feeds, the notice comes again with the serving's lowest voltage (`bat_min`).
-8. **How many servings between the notice and the shutdown** (tests/test129's voltage): at least one day's four;
-   else `BatLowMV` goes up. Into DESIGN.md 3.6 and the server's constant.
+8. **How many servings between the notice and the motor's limit** (about 3.1 V at the cell, bugs/bug-001; the board
+   has no shutdown of its own): at least one day's four; else `BatLowMV` goes up. Into DESIGN.md 3.6 and the
+   server's constant.
 
 ## Pass
 
-The notice comes before the shutdown with at least a day of servings left, again with every serving; the card says how to charge and goes when charging starts.
+The notice comes with at least a day of servings left before the motor's limit, again with every serving; the card says how to charge and goes when charging starts.
 
 ## Result
 

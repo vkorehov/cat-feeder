@@ -5,7 +5,7 @@ states on the real feeder are run by tools/test-runner/e2e.py (tests/test130, 13
 
 DESIGN.md 9.4 (user, 2026-11-27: "drive UI buttons from server", "base on device state machine", "feed now should be
 disabled if feeder self-shutdown and not presence", "if feeding already in progress, should disable as well",
-"implement test cases for that and design"). The server gives every feeder one state (`shutdown`, `empty`, `stuck`,
+"implement test cases for that and design"). The server gives every feeder one state (`empty`, `stuck`,
 `offline`, `battery_low`, `ok`, `new`) and the actions offered in it (`feed`, `dismiss`, `setup`); the app shows the
 card, enables its buttons and keeps its notifications from these alone.
 
@@ -30,9 +30,7 @@ The server with `state` and `actions` in the device answer (server/main.go `devi
    Dismiss: the card gone within 6 s, the server back to `ok`, the notification gone.
 5. **empty:** an `empty` report: the card with Feed now only (`feed`, no `dismiss`). Feed now on the card: the card
    gone within 6 s, the alarm closed, no second feed offered; an `empty` again brings the card back; an OK one ends it.
-6. **shutdown:** a check-in with `alert=battery` on the cell: the card without buttons, Feed now greyed (no action);
-   a check-in on USB power: `ok` again.
-7. **Not present:** three check-ins missed at a 10 s interval: no `feed`, Feed now greyed; the next check-in brings it
+6. **Not present:** three check-ins missed at a 10 s interval: no `feed`, Feed now greyed; the next check-in brings it
    back.
 
 ## Pass

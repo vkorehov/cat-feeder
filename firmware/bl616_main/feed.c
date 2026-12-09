@@ -118,7 +118,7 @@ static uint32_t since(uint64_t t0)
     return (uint32_t)(bflb_mtimer_get_time_ms() - t0);
 }
 
-/* the lowest battery reading during the moves (the report's bat_min, tests/test129): one read every 500 ms from the
+/* the lowest battery reading during the moves (the report's bat_min: the server's battery-low notice under load): one read every 500 ms from the
  * moves' poll (the steps are the timer's, a read does not hold them up) */
 static int bat_min;
 static uint64_t bat_t;
