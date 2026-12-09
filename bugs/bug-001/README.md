@@ -1,6 +1,9 @@
 # bug-001: the motor stalls with the cells still near full
 
 Status: **open.** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
+Working conclusion (user, 2026-12-09): the cure is the boost fed straight from the cells plus the firmware's
+battery self-stops removed (done, 0.1+g1fccf89). Still to prove: the same sweep with the trace restored (Next 2) and
+the patched board in the feeder under its real load on the cell (Next 3).
 
 ## Problem
 
