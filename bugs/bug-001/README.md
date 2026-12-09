@@ -217,6 +217,7 @@ measured with the 220 uF yet.
   |---|---|---|---|---|---|
   | 3.5 V | 1.46 A | 2.78 V | 2.24-3.28 V | 5.1 W | 4.1 W |
   | 3.3 V | 1.38 A | 2.64 V | 2.12-3.12 V | 4.6 W | 3.6 W |
+  | 3.2 V | 1.30 A | 2.57 V | 2.08-3.04 V | 4.2 W | 3.3 W |
 
   ([scope/c1000_3v5_bat_d.png](scope/c1000_3v5_bat_d.png), [scope/c1000_3v3_bat.png](scope/c1000_3v3_bat.png)).
   From 3.5 V to 3.3 V the current falls with the voltage: the boost no longer takes what the motor asks, it is at
