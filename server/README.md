@@ -57,7 +57,8 @@ media, video, live, focus, the change net and judge, models, the K230 image, the
   alarm: a failure (`stall`, `home`, `empty`, `battery`, `nofood`, `short`: fed less than the portion) opens it, `ok`
   closes it (`over`, fed more than the portion, 2026-12-04, was dropped 2026-12-05 and is refused); an older report arriving
   late is only stored. A failure while one is open pushes nothing more.
-- **The alarm:** at its opening one push to every phone of the device with a token: FCM HTTP v1, Android priority
+- **The alarm:** at its opening one push to every phone of this server with a token (2026-12-04), and none at all
+  for a board without a user, which is on no phone's list (2026-12-09: a bench board's alarms reached the phones): FCM HTTP v1, Android priority
   HIGH, data `{"type":"feed_failed","id":<device>,"reason":<result>,"at":<unix s it ran>}` (fcm.go, the service
   account's key in `FEEDER_FCM_CREDENTIALS`; without one the push is only logged). While it is open the answers'
   `checkin` follows LEAKCAM's back-off from its opening or the app's last Feed again: 15 s the first day, 60 s the

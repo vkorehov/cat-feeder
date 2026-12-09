@@ -789,6 +789,16 @@ func TestPortionShort(t *testing.T) {
 	}
 }
 
+// a board without a user (not on any phone's list) pushes nothing; the listed one still does
+func TestNoPushForBoardWithoutUser(t *testing.T) {
+	testServer(t)
+	withPhones(t)
+	notify([]map[string]string{{"type": "battery_low", "id": "7C3E00000001"}, {"type": "offline", "id": TestID}})
+	if k := kinds(); k != "tokA offline,tokB offline" {
+		t.Fatalf("pushed %q", k)
+	}
+}
+
 // a token FCM no longer knows is forgotten at the first push that finds it out; the others still get it
 func TestUnregisteredTokenForgotten(t *testing.T) {
 	testServer(t)

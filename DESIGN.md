@@ -342,7 +342,8 @@ because low battery". So:
   loopback; only the phones use the public name. Its mTLS checks the feeder CA's server certificate, not the address.
 - **The server is the one source of truth; clients are views** (from LEAKCAM, user 2026-11-04): users, their boards and
   every state live on the server; the app keeps no list of its own and reads `GET /v1/devices`: every allowed phone sees every Feeder on the server and
-  gets every alert (user 2026-12-04: one feeder, many phones; another home gets its own server and domain).
+  gets every alert (user 2026-12-04: one feeder, many phones; another home gets its own server and domain). A board
+  without a user is on no list and pushes nothing (user 2026-12-09: a bench board's battery and offline alerts reached the phones).
 - Kept on disk across a restart since 2026-11-27 (`state.json`, server/state.go; rewritten within a second of a
   change and at a stop): the open alarms, the app's orders not yet acknowledged, the intervals, every board's last check-in, the
   silence watch. In memory only: a waiting Wi-Fi change (it holds the password; sent again from the app).

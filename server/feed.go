@@ -451,10 +451,16 @@ func sendLater(msgs []map[string]string) {
 }
 
 // notify: each message to every phone of this server that told its FCM token; failures logged (the app shows an open
-// alarm from GET /v1/devices/{id} too)
+// alarm from GET /v1/devices/{id} too). A board without a user is on no phone's list (GET /v1/devices), so nothing is
+// pushed for it (user 2026-12-09: a bench board's alarms reached the phones)
 func notify(msgs []map[string]string) {
 	for _, msg := range msgs {
 		mu.Lock()
+		if len(phones[msg["id"]]) == 0 {
+			mu.Unlock()
+			log.Printf("%s: %s not pushed: the board has no user", msg["id"], msg["type"])
+			continue
+		}
 		var ts []string
 		for _, t := range tokens { // every phone of this server (user 2026-12-04), not only the board's setup phones
 			if t != "" {

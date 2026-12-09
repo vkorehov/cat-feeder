@@ -68,7 +68,7 @@ climate, NetHub SDIO bridge) is left out.
   `POST /v1/devices/{id}/feed` (mTLS, own ID), form `result=ok|short|stall|home|empty|battery|nofood|reset&servings=&steps=&
   fill_before=&fill_after=&at=<unix s it ran>`; its answer is a check-in answer (`checkin`, `feed`, `servings`, `alarm`). A
   failure (the newest feeding by `at`) opens an alarm: an FCM data push, priority HIGH,
-  `{"type":"feed_failed","id":<device>,"reason":<result>,"at":<unix s>}` to every phone of the device with a token
+  `{"type":"feed_failed","id":<device>,"reason":<result>,"at":<unix s>}` to every phone of this server with a token (none for a board without a user, 2026-12-09)
   (`PUT /v1/phones/{phone}/token` `{"token":..}`), once; while open, `checkin` is 15 s the first day, 60 s the second,
   300 s the third (from the opening or the last Feed again), then normal. An `ok` feeding or `POST .../clear` closes it;
   `POST .../feed-again` makes the next answer `"feed":0` once. The server also watches for silence: no report 10 min
