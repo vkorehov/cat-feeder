@@ -241,10 +241,17 @@ measured with the 220 uF yet.
   | 3.3 V | 1.32 A | 2.68 V | 2.20-3.28 V | 1.08 V |
   | 3.2 V | 1.27 A | 2.61 V | 2.08-3.12 V | 1.04 V |
   | 3.1 V | 1.19 A | 2.54 V | 2.12-3.00 V | 0.88 V |
+  | 3.0 V | 1.09 A | 2.50 V | 2.12-2.96 V | 0.84 V |
 
   ([scope/nocap_4v0_bat.png](scope/nocap_4v0_bat.png)). The same average and current as with 1000 uF (3.47 V,
   1.11 A); the shape is a sawtooth of about 0.7 V per motor step with a burst of fast ripple at its foot, where
   the 1000 uF gave a smooth wave of about 0.3 V. The motor sounds noisier (user).
+- Read across the two runs: with or without the capacitor the current peaks at 3.5 V (1.46 A with 1000 uF, 1.38 A
+  without) and falls below it, 1.09 A at 3.0 V; every row fits 0.46-0.51 ohm in the leads. At the lower settings
+  the step-rate wave on the rail fades (user: "no ripple on lower voltages"; 1.28 V peak to peak at 4.0-3.5 V,
+  0.84 V at 3.0 V): the boost is at its limit there and draws a steadier current instead of following each step.
+  The 3.0 V row of the 1000 uF run (2.06 V at the board) does not fit this one (2.50 V): that capture was probably
+  taken with the supply already lower than 3.0 V.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
