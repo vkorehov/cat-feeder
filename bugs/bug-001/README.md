@@ -79,6 +79,9 @@ C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
   windings' chopped current on the 3 uF that C6 really has at 9.4 V, not the boost's 1.2 MHz. Not confirmed: it needs
   a zoomed capture with the cursor on one period.
 - The cell under this load, read by the board itself: 4185 mV before a move, 3760-3815 mV lowest in it (six moves).
+- **Motor loaded by hand (the user's fingers on the shaft): the ripple did not change** (user, watching the scope).
+  The scope's own readings at that moment: 9.60 V average, 8.56 to 10.64 V (2.08 V peak to peak), against 1.92 V
+  unloaded. No picture kept of it.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
