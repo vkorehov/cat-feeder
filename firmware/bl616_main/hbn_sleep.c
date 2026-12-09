@@ -202,12 +202,6 @@ static void enter(uint32_t s, bool acomp)
     }
 }
 
-void hbn_sleep_off(void)
-{
-    printf("sleep: off until the USB plug\r\n");
-    enter(0, true);                      /* 0: no RTC alarm set (pm_hbn_mode_enter) */
-}
-
 static void sleep_task(void *arg)
 {
     (void)arg;

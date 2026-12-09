@@ -29,9 +29,6 @@
 #define API_PATH_CAP (64 + 1)                /* /v1/devices/<id>/crash, /v1/poll?id=<id> */
 void api_poll_target(struct wifi_check_target *t, char *path, const char *ssid, size_t ssid_len, char *body,
                      size_t body_cap);
-/* an alert carried by the next check-ins' form (alert=<word>; NULL: none): "battery" in the last one before the board
- * switches itself off (DESIGN.md 3.6) */
-void api_poll_alert(const char *alert);
 /* the reconciliation fields of the next check-ins' form (DESIGN.md 11.1): the feeder's newest feeding number and the
  * last order it executed */
 void api_poll_sync(unsigned long fseq, long ford);

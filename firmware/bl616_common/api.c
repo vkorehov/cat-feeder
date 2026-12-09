@@ -45,7 +45,6 @@ __attribute__((weak)) const char *api_main_version(void)
  * metrics (metrics.h), written when the request goes out, so this run's Wi-Fi figures are in it */
 static char poll_ssid[3 * 32 + 1];
 static char poll_sync[40];               /* api_poll_sync(): "&fseq=<n>&ford=<n>" */
-static const char *poll_alert;           /* api_poll_alert(): "battery" in the last check-in before the shutdown */
 
 static size_t poll_form(char *form, size_t cap)
 {
@@ -58,16 +57,9 @@ static size_t poll_form(char *form, size_t cap)
         url_encode(ver, sizeof(ver), main_ver, strnlen(main_ver, 36));
         n += snprintf(form + n, cap - (size_t)n, "&main=%s", ver);
     }
-    if (poll_alert && n >= 0 && (size_t)n < cap)
-        n += snprintf(form + n, cap - (size_t)n, "&alert=%s", poll_alert);
     if (poll_sync[0] && n >= 0 && (size_t)n < cap)
         n += snprintf(form + n, cap - (size_t)n, "%s", poll_sync);
     return n < 0 || (size_t)n >= cap ? cap : metrics_form(form, (size_t)n, cap);
-}
-
-void api_poll_alert(const char *alert)
-{
-    poll_alert = alert;
 }
 
 void api_poll_sync(unsigned long fseq, long ford)

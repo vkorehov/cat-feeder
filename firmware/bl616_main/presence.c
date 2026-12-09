@@ -195,31 +195,10 @@ static void take_answer(const char *body)
         printf("presence: next feeding in %ld s%s\r\n", f, feed_order ? " (ordered from the app)" : "");
 }
 
-/* The cell's floor (DESIGN.md 3.6): on the cell, at or under BAT_OFF_MV the board does not run the motor any more; it tells the
- * server in one last check-in (alert=battery: the phone's alarm) and sleeps with no RTC wake until the USB plug.
- * `presence batoff <mV>` (test only, key bat_off in flash) moves the voltage, `presence batoff 0` switches the shutdown
- * off on that board (user 2026-12-09, a bench supply through 0.5 ohm of leads read 2.4-2.7 V in a move and every
- * check-in ended the run), `presence batoff off` gives the default back */
-#define BAT_OFF_MV  3000        /* only the cell's floor (the usual Li-ion end; its protection ~2.4 V): above it the
-                                 * board feeds until it is stuck and the server reports the low battery (user
-                                 * 2026-12-06: "maybe dont switch off, just report low battery instead, try to feed
-                                 * until stuck"; the server's marks 4100 idle / 3805 under load, DESIGN.md 3.6).
-                                 * 4027 for an hour that day, 3300 until 2026-12-05 */
-#define BAT_OFF_KEY "bat_off"
-
-static int bat_off_mv(void)
-{
-    int32_t mv;
-    size_t n = 0;
-    return ef_get_env_blob(BAT_OFF_KEY, &mv, sizeof(mv), &n) == sizeof(mv) ? (int)mv : BAT_OFF_MV;
-}
-
-static bool battery_empty(void)
-{
-    int mv = metrics_bat_now();
-    return !metrics_usb_power() && mv > 0 && mv <= bat_off_mv();
-}
-
+/* No shutdown of its own on a low cell (user 2026-12-09: "remove this mechanism", "stall will happen first and we dont
+ * need server to device to shutdown"): until then a check-in off USB that read the battery at or under 3000 mV sent
+ * alert=battery and put the board into HBN until the USB plug, a running move or not (bugs/bug-001). The server still
+ * tells the phones of a low battery from the check-ins' readings (DESIGN.md 3.6) */
 
 static bool check_in(void)
 {
@@ -320,15 +299,8 @@ static void feeding(void)
     hbn_sleep_feed_set(0);
     feed_order = 0;
     uint32_t seq = feedlog_start(order);
-    if (battery_empty()) {
-        memset(&r, 0, sizeof(r));
-        r.bat_min = metrics_bat_now();
-        res = "battery";                    /* the motor not run on a cell this low */
-        printf("presence: feeding not run, battery %d mV\r\n", r.bat_min);
-    } else {
-        res = feed_run(&r, portion);
-        printf("presence: feeding %s, servings %d, %s\r\n", res, r.servings, portion == FEED_SMALL ? "small" : "big");
-    }
+    res = feed_run(&r, portion);
+    printf("presence: feeding %s, servings %d, %s\r\n", res, r.servings, portion == FEED_SMALL ? "small" : "big");
     feedlog_end(seq, res, &r, wall_clock_now());
     fallback_fed();                         /* the fallback's 7 h count from the last feeding tried */
     (void)send_reports();
@@ -392,14 +364,6 @@ static void presence_task(void *arg)
             continue;
         }
         asked = false;
-        if (battery_empty()) {              /* the last check-in, then off until the USB plug (DESIGN.md 3.6) */
-            printf("presence: battery at or under %d mV: the last check-in, then off\r\n", bat_off_mv());
-            api_poll_alert("battery");
-            (void)check_in();
-            hbn_sleep_feed_set(0);
-            hbn_sleep_off();                /* returns only when USB power came meanwhile */
-            api_poll_alert(NULL);
-        }
         bool again = check_in();
         if (last == WIFI_CHK_INTERNET)
             (void)send_reports();           /* the log's records the server does not hold yet (its ack) */
@@ -454,13 +418,6 @@ static void cmd_presence(int argc, char **argv)
         printf("presence: check-in now\r\n");
         return;
     }
-    if (argc > 2 && !strcmp(argv[1], "batoff")) {
-        int32_t mv = (int32_t)atoi(argv[2]);
-        if (!strcmp(argv[2], "0") || (mv >= 2000 && mv <= 5000))
-            (void)ef_set_env_blob(BAT_OFF_KEY, &mv, sizeof(mv));    /* 0: no shutdown at all (bench, bugs/bug-001) */
-        else
-            (void)ef_del_env(BAT_OFF_KEY);      /* `presence batoff off`: the default again */
-    }
     printf("presence: id %s, server %s:%s, check-in every %lu s\r\n", device_id(), API_HOST, API_PORT,
            (unsigned long)checkin_s);
     struct feedlog_rec e;
@@ -470,7 +427,6 @@ static void cmd_presence(int argc, char **argv)
         printf("presence: next feeding in %ld s%s\r\n", (long)(int32_t)(due - rtc_clock_s()), waits ? ", a report waits" : "");
     else
         printf("presence: no feeding told%s\r\n", waits ? ", a report waits" : "");
-    printf("presence: battery off at %d mV on the cell\r\n", bat_off_mv());
     if (last_ms)
         printf("presence: last check-in state 0x%02x detail %u, %lu s ago, missed %lu of %u\r\n", last, last_detail,
                (unsigned long)(((uint32_t)bflb_mtimer_get_time_ms() - last_ms) / 1000), (unsigned long)metrics_missed(),

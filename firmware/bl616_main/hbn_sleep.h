@@ -38,8 +38,6 @@ void hbn_sleep_portion_set(int portion);
  * 0 and the log's records go once more, which the server ignores (DESIGN.md 11.1) */
 uint32_t hbn_sleep_ack(void);
 void hbn_sleep_ack_set(uint32_t seq);
-/* HBN with no RTC wake: only the USB plug starts the board again (the low-battery shutdown, DESIGN.md 3.6) */
-void hbn_sleep_off(void);
 /* the motor's position, last direction and phase through the sleep (motor.c); false: none kept */
 void hbn_sleep_motor_save(int32_t position, int8_t last_dir, int phase);
 bool hbn_sleep_motor(int32_t *position, int8_t *last_dir, int *phase);
