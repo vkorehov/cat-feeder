@@ -123,6 +123,19 @@ measured with the 220 uF yet.
   Probed on **3V3_SLEEP** (user). The rail leaves 3.3 V with a few small dips and is near 0 V about 1 ms later, then stays there for the rest of the
   screen (4 ms and more). The jump back to 3.3 V in the middle of the screen is at the trigger point and looks like
   two sweeps drawn over each other, not something the rail did.
+- **Doubt on the three 220 uF findings above (user, same evening):** the motor supply rail may have been shorted by
+  solder while the electrolytic was fitted. Not a plain short to ground: L1 and D8 pass the battery to VMOT even
+  with the boost off, and the board read 3491 mV on the battery node before each move. A solder bridge to another
+  net (a driver output, the switch node) is possible, so the resets may not have been the 220 uF's doing. A ceramic
+  is back on the motor supply now (C6's pads are destroyed; fitted elsewhere on the net).
+- **Settled, 22:27: on the cell the same board runs.** Ceramic back on VMOT, the 220 uF now on the battery node,
+  USB in: `motor move 20000 320` ran its full 63 s, "battery 4182 mV before, lowest 3721 mV at 63500 ms, ended", no
+  reset; VBAT on the scope stayed between 4.08 and 4.40 V through the start (the falling trigger at 1.68 V never
+  fired). With the bench supply on the battery plug the 3.3 V rail still went to zero at the start (user).
+  **So tonight's resets belong to the bench supply** (it gives way when the windings switch on), not to the board,
+  the 220 uF or a solder bridge; the bench-supply readings above (the 4.4 V sawtooth on VMOT, the dips to 2.5 V) say
+  nothing about the cell. Also to know: a drive loop of mine kept sending `motor move` about once a minute from 20:52
+  to 22:23 whenever the board was on USB, the soldering time included.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
