@@ -49,6 +49,21 @@ not reachable on 2026-12-08).
 
 The "~2 A battery path" in DESIGN.md 2 and TODO.txt is this datasheet limit, never measured on the board.
 
+## Model (2026-12-09)
+
+[boost_sim.py](boost_sim.py): a cycle-by-cycle model of U3 + L1 + D8 from the parts' datasheet figures, with both
+windings fully on (7.1 W, the worst case). Not a measurement. What it says:
+
+- With the boost on the cell (fix 1), VMOT holds 9.4 V down to a 3.0 V cell if the source resistance (cell + its
+  protection + plug + copper) is 0.05 Ohm, to about 3.2 V at 0.15-0.20 Ohm, and only to about 3.6 V at 0.30 Ohm. The
+  cell's current is 2.0-2.3 A at 4.0 V and 2.7-3.9 A at 3.2 V.
+- What ends it is the MT3608's switch current limit (4 A typ at 50 % duty, less at our 60-70 %): with 3 A instead of
+  4 A every limit above comes about 0.2 V of cell voltage earlier. So the unknowns that decide are the source
+  resistance and the real current limit: both show on the oscilloscope (boost input sag, VMOT falling with it).
+- Through the charger's switch (V1 as made) the cell's current is 0.1-0.3 A higher at the same cell voltage, and at the
+  datasheet's worst corner (100 mOhm, 200 mV) BAT - OUT is above the cut-off level at every cell voltage; at the
+  typical corner (50 mOhm, 250 mV) it is below it everywhere. The model cannot say which board we have.
+
 ## Measure first (oscilloscope)
 
 On the cells, USB-C unplugged (with USB the charger's input feeds OUT too and hides the fault). A feeding by the
