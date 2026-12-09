@@ -261,6 +261,8 @@ measured with the 220 uF yet.
   crash record came, so the 3.3 V rail itself gave way: with the node at 2.5 V average and dips to 2.1 V in normal
   running, the stalled motor's extra current took it under what the 3.3 V regulator needs. The board restarted by
   itself once the load was gone.
+- **3.5 V on the supply (about 2.8 V at the board), no capacitor, no USB: the motor stalled by hand and the chip
+  stays up** (user, 23:25: "works quite reliably"). Against the same stall at 3.0 V, which took the power away.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
