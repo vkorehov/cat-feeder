@@ -268,10 +268,37 @@ measured with the 220 uF yet.
   At 3.3 V, 1.34 A: "got a bit weaker" (user); the rail 2.69 V average, 2.36 to 3.12 V
   ([scope/nocap_3v3_bat_b.png](scope/nocap_3v3_bat_b.png)). The two captures are 0.03 V apart the wrong way round:
   the 3.4 V one was probably taken with the supply already on its way to 3.3 V.
-  At 3.2 V, 1.29 A: "even more weaker", but a stall by hand does not reset the board (user, 23:30)
+  At 3.2 V, 1.29 A: "even more weaker", but a stall by hand does not reset the board (user, 23:25)
   ([scope/nocap_3v2_bat_b.png](scope/nocap_3v2_bat_b.png)).
-  At 3.1 V, 1.22 A: "even weaker", still no reset in a stall (user, 23:31)
+  At 3.1 V, 1.22 A: "even weaker", still no reset in a stall (user, 23:25)
   ([scope/nocap_3v1_bat_b.png](scope/nocap_3v1_bat_b.png)).
+  At 3.0 V, 1.12 A: weak, and the user could not reproduce the reset by stalling it
+  ([scope/nocap_3v0_bat_b.png](scope/nocap_3v0_bat_b.png): 2.51 V average, 2.16 to 2.96 V, 0.80 V peak to peak).
+- **The user's recollection differs from the record on the 23:17 loss:** "it was down with capacitor soldered on 3V
+  and I could not bring it down without it". By the captures' times the capacitor was off from the no-capacitor
+  sweep (23:15:42) to its resoldering after 23:18, so the record puts the 23:17 loss without it. Either way the loss
+  came once and did not come again in later stalls at 3.0 V without the capacitor: not reproducible.
+- **Conclusions (user, 2026-12-09):** the battery-node capacitor is clearly not needed (the board works without it,
+  no audible difference, the same averages and currents). The practical limit on the battery is 3.1 V: the motor
+  weakens below about 3.3 V on the supply, and at 3.0 V it is weak. The limit seen at the board's battery node is
+  lower by the leads' drop (supply minus 0.5 ohm x the current), about 2.55 V average under the motor at 3.1 V.
+- **What the board itself reads** (`bat` of its check-ins, one sample of BAT_SENSE at the check-in, so a point
+  anywhere on the step ripple; the scope's average for the same setting next to it):
+
+  | Time | Supply | Motor | Board `bat` | Scope average (range) |
+  |---|---|---|---|---|
+  | 23:15:30 | 4.0 V | running | 3425 mV | 3.47 V (2.80-4.08) |
+  | 23:16:32 | 3.3 V | running | 2540 mV | 2.68 V (2.20-3.28) |
+  | 23:17:37 | 3.0 V | off, after the loss | 2956 mV | - |
+  | 23:21:32 | 3.5 V | running | 2850 mV | 2.85 V (2.24-3.52) |
+  | 23:23:35 | 3.4 V | running | 2725 mV | 2.66 V (2.32-3.12) |
+  | 23:24:37 | 3.2 V | running | 2566 mV | 2.60 V |
+  | 23:25:38 | 3.1 V | running | 2452 mV | 2.56 V |
+  | 23:26:39 | 3.0 V | running | 2449 mV | 2.51 V (2.16-2.96) |
+  | 23:28:43 | 3.0 V, USB back | off | 2950 mV | - |
+
+  The board's readings lie inside the scope's ranges and within about 0.1 V of the averages: BAT_SENSE reads the node
+  right. With the motor off the node is the supply less a few mV (2950 mV at 3.0 V).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
