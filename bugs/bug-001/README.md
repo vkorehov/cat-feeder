@@ -104,6 +104,11 @@ shutdown; 2 V/div, 1 ms/div):
 - This is the picture the model gives for a high source resistance (0.30 ohm: VMOT lost below a 3.6 V source), and
   it fits the 1 V dip at the battery node above. Whether the resistance is the supply's leads or its limit is open.
 
+**Second board changed, 2026-12-09 evening:** C6 (10 uF) came off its pads by accident (user); in its place a
+**220 uF 25 V electrolytic from D8's cathode to ground** ([c6-copper.png](c6-copper.png) shows the pads and the net).
+C8 (10 uF at the driver) is still there. Every reading above this line is with C6 fitted and no electrolytic; nothing
+measured with the 220 uF yet.
+
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
