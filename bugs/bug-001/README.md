@@ -176,6 +176,9 @@ measured with the 220 uF yet.
 - **Battery-node capacitor changed to 1000 uF 6.3 V** (user, about 23:00; the 220 uF before it). Firmware
   0.1+gbefb6cb: a console move may last half an hour (`MOVE_MAX` 600000 steps), so a run is no longer a chain of
   62 s moves. The user also noted: no difference in torque felt by hand between 3.5 V and 4.0 V on the supply.
+- **1000 uF, supply 4.0 V** ([scope/c1000_4v0_bat.png](scope/c1000_4v0_bat.png), battery rail, 1 V/div, 1 ms/div):
+  3.44 V average, 2.80 to 3.92 V (1.12 V peak to peak). With 220 uF at the same setting: 3.40 V, 2.64 to 3.92 V
+  (1.28 V). The step-rate wave is flatter, the average the same (the leads' 0.5 ohm).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
