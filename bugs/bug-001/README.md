@@ -92,6 +92,18 @@ C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
   USB in the 3V3 rail rides through that on USB power; without USB it has only the battery node. A fall of 1 V at
   2-3 A is 0.3-0.5 ohm between the supply and the board, or the supply's current limit; which one is not known
   (leads and limit setting not recorded). The cell did not do this: 4185 -> 3760 mV in the same move.
+
+Motor supply on the 3.5 V bench supply (the user's capture, frozen on the scope after the move that ended in the
+shutdown; 2 V/div, 1 ms/div):
+
+![VMOT on the 3.5 V bench supply, 2 V/div, 1 ms/div](scope/bench_3v5_vmot_1ms.png)
+
+- **VMOT 8.68 V average, 6.32 to 10.7 V (4.4 V peak to peak), a sawtooth at 336 Hz = the step rate.** In every
+  step it falls by about 3 V in 1.5 ms and is pumped back up: the boost does not hold 9.4 V here, it runs at its
+  limit for part of every step. On the cell at 4.1 V the same point stayed within 8.56-10.48 V with no such wave.
+- This is the picture the model gives for a high source resistance (0.30 ohm: VMOT lost below a 3.6 V source), and
+  it fits the 1 V dip at the battery node above. Whether the resistance is the supply's leads or its limit is open.
+
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
