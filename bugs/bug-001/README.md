@@ -173,6 +173,9 @@ measured with the 220 uF yet.
   ([scope/bench_3v5_bat_nostop_1ms.png](scope/bench_3v5_bat_nostop_1ms.png)): 2.77 V average, 2.20 to 3.28 V
   (1.08 V peak to peak). The board went off USB at the start of the move (pulled, or not: not known), so its own
   record of the move is not read yet.
+- **Battery-node capacitor changed to 1000 uF 6.3 V** (user, about 23:00; the 220 uF before it). Firmware
+  0.1+gbefb6cb: a console move may last half an hour (`MOVE_MAX` 600000 steps), so a run is no longer a chain of
+  62 s moves. The user also noted: no difference in torque felt by hand between 3.5 V and 4.0 V on the supply.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
