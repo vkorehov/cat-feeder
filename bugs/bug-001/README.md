@@ -211,6 +211,16 @@ measured with the 220 uF yet.
   capture with it, **USB still in**, supply 3.5 V, 1.30 A (user)
   ([scope/c1000_3v5_bat_c.png](scope/c1000_3v5_bat_c.png)): 2.86 V average, 2.28 to 3.32 V (1.04 V peak to peak).
   USB carries part of the board's load here: 1.30 A against 1.44 A without it.
+- **No USB, firmware without the self-stops, 1000 uF** (user's supply readings, battery rail on the scope):
+
+  | Supply | Current | Rail average | Rail range | Power at the supply | Power at the board |
+  |---|---|---|---|---|---|
+  | 3.5 V | 1.46 A | 2.78 V | 2.24-3.28 V | 5.1 W | 4.1 W |
+  | 3.3 V | 1.38 A | 2.64 V | 2.12-3.12 V | 4.6 W | 3.6 W |
+
+  ([scope/c1000_3v5_bat_d.png](scope/c1000_3v5_bat_d.png), [scope/c1000_3v3_bat.png](scope/c1000_3v3_bat.png)).
+  From 3.5 V to 3.3 V the current falls with the voltage: the boost no longer takes what the motor asks, it is at
+  its limit, so the motor supply must be sagging (not probed in this run). The board keeps running at 2.64 V.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
