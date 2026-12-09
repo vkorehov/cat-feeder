@@ -197,7 +197,9 @@ static void take_answer(const char *body)
 
 /* The cell's floor (DESIGN.md 3.6): on the cell, at or under BAT_OFF_MV the board does not run the motor any more; it tells the
  * server in one last check-in (alert=battery: the phone's alarm) and sleeps with no RTC wake until the USB plug.
- * `presence batoff <mV>` (test only, key bat_off in flash) moves the voltage */
+ * `presence batoff <mV>` (test only, key bat_off in flash) moves the voltage, `presence batoff 0` switches the shutdown
+ * off on that board (user 2026-12-09, a bench supply through 0.5 ohm of leads read 2.4-2.7 V in a move and every
+ * check-in ended the run), `presence batoff off` gives the default back */
 #define BAT_OFF_MV  3000        /* only the cell's floor (the usual Li-ion end; its protection ~2.4 V): above it the
                                  * board feeds until it is stuck and the server reports the low battery (user
                                  * 2026-12-06: "maybe dont switch off, just report low battery instead, try to feed
@@ -454,10 +456,10 @@ static void cmd_presence(int argc, char **argv)
     }
     if (argc > 2 && !strcmp(argv[1], "batoff")) {
         int32_t mv = (int32_t)atoi(argv[2]);
-        if (mv >= 2000 && mv <= 5000)
-            (void)ef_set_env_blob(BAT_OFF_KEY, &mv, sizeof(mv));
+        if (!strcmp(argv[2], "0") || (mv >= 2000 && mv <= 5000))
+            (void)ef_set_env_blob(BAT_OFF_KEY, &mv, sizeof(mv));    /* 0: no shutdown at all (bench, bugs/bug-001) */
         else
-            (void)ef_del_env(BAT_OFF_KEY);      /* `presence batoff off` */
+            (void)ef_del_env(BAT_OFF_KEY);      /* `presence batoff off`: the default again */
     }
     printf("presence: id %s, server %s:%s, check-in every %lu s\r\n", device_id(), API_HOST, API_PORT,
            (unsigned long)checkin_s);
