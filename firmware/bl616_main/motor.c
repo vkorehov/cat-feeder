@@ -64,6 +64,9 @@ static float v0 = V0;               /* `motor v0 <steps/s>`: test only, gone wit
 static float accel = ACCEL;         /* `motor accel <steps/s^2>`: test only, gone with a reset (torque by hand, test014) */
 #define RATE_MAX     400.0f
 #define STEPS_MAX    20000
+/* `motor move` alone may go on for half an hour at 320 steps/s (user 2026-12-09, measuring the supply on the scope:
+ * "keep it running", a move every 62 s was not that); the shell is held for the move, a reset ends it early */
+#define MOVE_MAX     600000
 #define VMOT_UP_MS   5              /* MT3608 boost up before the first step */
 #define SETTLE_MS    0              /* the windings held this long before a move's first step and after its last one;
                                      * 0: as measured so far. Under test (user 2026-11-27: "too fast turn around?"):
@@ -189,7 +192,7 @@ static void bat_poll(void)
     bat.last_mv = mv;
     if (mv < bat.min_mv || !bat.min_mv) {
         bat.min_mv = mv;
-        bat.min_ms = (uint16_t)((now - bat_t0) / 10);
+        bat.min_ms = (now - bat_t0) / 10 > 65535 ? 65535 : (uint16_t)((now - bat_t0) / 10);   /* 655 s and later: 655 s */
     }
     uint8_t level = mv < BAT_CRIT2_MV ? 2 : mv < BAT_CRIT_MV ? 1 : 0;
     if (level > bat_crit) {                  /* the evidence first: the supply may be gone before the move ends */
@@ -883,8 +886,8 @@ static void cmd_motor(int argc, char **argv)
     if (argc > 2 && !strcmp(argv[1], "move")) {
         long n = strtol(argv[2], NULL, 10);
         float r = argc > 3 ? strtof(argv[3], NULL) : MOTOR_RATE;
-        if (n == 0 || labs(n) > STEPS_MAX || r < v0 || r > RATE_MAX) {
-            printf("motor: move 1..%d steps (negative = the other way), rate %d..%d steps/s\r\n", STEPS_MAX,
+        if (n == 0 || labs(n) > MOVE_MAX || r < v0 || r > RATE_MAX) {
+            printf("motor: move 1..%d steps (negative = the other way), rate %d..%d steps/s\r\n", MOVE_MAX,
                    (int)v0, (int)RATE_MAX);
             return;
         }
