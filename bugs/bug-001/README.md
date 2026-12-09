@@ -167,6 +167,12 @@ measured with the 220 uF yet.
   was 2.82 V on the scope and the stop did not fire.
 - 3V3_SLEEP seen at zero on the scope at such a start (user) is not explained by a firmware reset, which leaves the
   rail up. Open.
+- **The 2.5 V stop removed (firmware 0.1+g7cd81c4, user: "simply remove this"; flashed 22:44).** With it a move
+  started on the 3.5 V bench supply (the board read 3488 mV before) and **the motor keeps working** (user), where
+  the same start reset the board eight times before. Battery rail in that move
+  ([scope/bench_3v5_bat_nostop_1ms.png](scope/bench_3v5_bat_nostop_1ms.png)): 2.77 V average, 2.20 to 3.28 V
+  (1.08 V peak to peak). The board went off USB at the start of the move (pulled, or not: not known), so its own
+  record of the move is not read yet.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
