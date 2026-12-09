@@ -149,6 +149,10 @@ measured with the 220 uF yet.
   (user). Battery rail ([scope/bench_4v0_bat_nousb_1ms.png](scope/bench_4v0_bat_nousb_1ms.png)): 3.40 V average,
   2.64 to 3.92 V (1.28 V peak to peak). 0.6 V lost at 1.16 A = about 0.5 ohm from the supply to the board. The
   board's own record of this move cannot be read until it is back on USB.
+- **The supply turned down to 3.5 V in the same run: 1.4 A** (user), the motor still turning. Battery rail
+  ([scope/bench_3v5_bat_nousb_1ms.png](scope/bench_3v5_bat_nousb_1ms.png)): **2.82 V average, 2.12 to 3.36 V**
+  (1.24 V peak to peak); 0.68 V lost at 1.4 A = about 0.5 ohm again. The board ran on with its battery node at
+  2.8 V average: the start of a move is what this supply cannot carry, not the running.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
