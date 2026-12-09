@@ -79,8 +79,18 @@ C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
   windings' chopped current on the 3 uF that C6 really has at 9.4 V, not the boost's 1.2 MHz. Not confirmed: it needs
   a zoomed capture with the cursor on one period.
 - The cell under this load, read by the board itself: 4185 mV before a move, 3760-3815 mV lowest in it (six moves).
-- Not measured yet: the boost input (C7.1), the same on the cell alone without USB, the motor under its real load,
-  and the first, unpatched board for comparison.
+- Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
+  board for comparison.
+
+Battery + (the probe moved there by the user, same run, 1 V/div, 2 ms/div):
+
+![battery + during a move, 1 V/div, 2 ms/div](scope/unloaded_cell_2ms.png)
+
+- **3.87 V average, 3.40 to 4.28 V (0.88 V peak to peak) with the spikes counted.** The middle of the trace moves
+  between about 3.85 and 4.05 V in a wave of about 10 ms (the motor's electrical cycle at 320 steps/s is 12.5 ms);
+  the rest is a band of about 0.4 V of fast ripple on top, not resolved at this timebase.
+- The average agrees with the board's own reading in a move (3.76-3.82 V lowest).
+- With USB plugged the charger adds current here, so the cell alone will sag further.
 
 ## Measure first (oscilloscope)
 
