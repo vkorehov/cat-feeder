@@ -179,6 +179,11 @@ measured with the 220 uF yet.
 - **1000 uF, supply 4.0 V** ([scope/c1000_4v0_bat.png](scope/c1000_4v0_bat.png), battery rail, 1 V/div, 1 ms/div):
   3.44 V average, 2.80 to 3.92 V (1.12 V peak to peak). With 220 uF at the same setting: 3.40 V, 2.64 to 3.92 V
   (1.28 V). The step-rate wave is flatter, the average the same (the leads' 0.5 ohm).
+- **1000 uF, supply 3.5 V, 1.46 A** (user) ([scope/c1000_3v5_bat.png](scope/c1000_3v5_bat.png)): 2.78 V average,
+  2.16 to 3.40 V (1.24 V peak to peak). With 220 uF at the same setting: 2.77-2.82 V, 2.12-2.20 to 3.28-3.36 V
+  (1.08-1.24 V), 1.40 A. No gain worth the name at this setting: the wave at the step rate is about 0.3 V in both,
+  the rest is a band of fast ripple (the scope counts above 25 kHz) that the electrolytic does not take out.
+  0.72 V lost at 1.46 A = 0.49 ohm.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
