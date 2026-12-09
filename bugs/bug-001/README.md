@@ -145,6 +145,10 @@ measured with the 220 uF yet.
   "battery 3992 mV before, lowest 522 mV at 260 ms, DID NOT END", USB power gone too in `evlog`, a power-on boot.
   0.5 V on the battery node is the supply's output gone (its limit or protection at the start, when both windings
   are held fully on), not a sag. The supply's limit setting is not recorded.
+- **Bench supply 4.0 V, board off USB during the move (22:32): the motor runs, 1.16 A on the supply's display**
+  (user). Battery rail ([scope/bench_4v0_bat_nousb_1ms.png](scope/bench_4v0_bat_nousb_1ms.png)): 3.40 V average,
+  2.64 to 3.92 V (1.28 V peak to peak). 0.6 V lost at 1.16 A = about 0.5 ohm from the supply to the board. The
+  board's own record of this move cannot be read until it is back on USB.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
