@@ -239,6 +239,8 @@ measured with the 220 uF yet.
   | 4.0 V | 1.12 A | 3.47 V | 2.80-4.08 V | 1.28 V |
   | 3.5 V | 1.38 A | 2.85 V | 2.24-3.52 V | 1.28 V |
   | 3.3 V | 1.32 A | 2.68 V | 2.20-3.28 V | 1.08 V |
+  | 3.2 V | 1.27 A | 2.61 V | 2.08-3.12 V | 1.04 V |
+  | 3.1 V | 1.19 A | 2.54 V | 2.12-3.00 V | 0.88 V |
 
   ([scope/nocap_4v0_bat.png](scope/nocap_4v0_bat.png)). The same average and current as with 1000 uF (3.47 V,
   1.11 A); the shape is a sawtooth of about 0.7 V per motor step with a burst of fast ripple at its foot, where
