@@ -265,6 +265,9 @@ measured with the 220 uF yet.
   stays up** (user, 23:25: "works quite reliably"). Against the same stall at 3.0 V, which took the power away.
   At 3.4 V the same: the chip stays up in a stall and not much torque is lost (user, 23:27); 1.37 A, the rail
   2.66 V average, 2.32 to 3.12 V ([scope/nocap_3v4_bat.png](scope/nocap_3v4_bat.png)).
+  At 3.3 V, 1.34 A: "got a bit weaker" (user); the rail 2.69 V average, 2.36 to 3.12 V
+  ([scope/nocap_3v3_bat_b.png](scope/nocap_3v3_bat_b.png)). The two captures are 0.03 V apart the wrong way round:
+  the 3.4 V one was probably taken with the supply already on its way to 3.3 V.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
