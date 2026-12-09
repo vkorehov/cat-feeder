@@ -40,6 +40,15 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
   average while the motor runs.
 - Below about 3.4 V the current falls with the voltage: the boost is at its limit, so the motor supply most likely
   sags. This is not probed yet.
+- **Torque estimate from the currents** (not measured as torque): the board takes 3.9 W at 4.0 V and at 3.5 V alike
+  (the motor's full demand), then less: 3.6 W at 3.4-3.3 V, 3.35 W at 3.2 V, 3.1 W at 3.1 V, 2.8 W at 3.0 V. With
+  no current regulation the winding current, and the torque, go with VMOT, and the motor's power with VMOT squared,
+  so torque is about the square root of the power share: **about 3-4 % lost at 3.4-3.3 V, 7 % at 3.2 V, 11 % at
+  3.1 V, 15 % at 3.0 V.** The boost is less efficient at a low input, so the real loss is somewhat larger. To check
+  with VMOT on the scope (Next 1).
+- What sets it is the battery node: full power down to about 2.8 V there. The bench leads' 0.5 ohm cost 0.6-0.7 V;
+  a cell with about 0.2 ohm including its plug would lose about 0.3 V, so on a cell full power would hold down to
+  about 3.1 V open circuit (estimate).
 - **A battery-node capacitor (220 or 1000 uF) makes little difference** (user): the same averages, currents and
   sound, only a smoother ripple shape. It is not needed.
 - The board's own `bat` reads the node within about 0.1 V of the scope's average.
