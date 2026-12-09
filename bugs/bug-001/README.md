@@ -198,6 +198,15 @@ measured with the 220 uF yet.
   3.47 V average, 2.96 to 3.96 V (1.00 V peak to peak); 0.53 V lost at 1.11 A = 0.48 ohm.
 - **1000 uF, supply 3.5 V, 1.44 A** (user, 23:05, no USB) ([scope/c1000_3v5_bat_b.png](scope/c1000_3v5_bat_b.png)):
   2.77 V average, 2.24 to 3.28 V (1.04 V peak to peak); 0.73 V lost at 1.44 A = 0.51 ohm.
+- **Correction, 23:06: the stops at 23:00, 23:01 and 23:04 were the firmware's low-battery shutdown, not a lost
+  supply.** Off USB, a check-in that reads the battery at or under 3000 mV (`BAT_OFF_MV`, presence.c, DESIGN.md 3.6)
+  tells the server "alert=battery" and puts the board into HBN with no wake but the USB plug, a running move or
+  not. The server's log has all three: "shut down for its battery" at 22:59:57 (2426 mV), 23:01:32 (2407 mV) and
+  23:04:31 (2732 mV), and the next boots are wakes by USB (hbnw=1, usbw=1). **So the "low end" found above (alive at
+  2.43 V, power lost just under it; about 3.2 V at the supply) is wrong: no electrical limit has been reached yet.**
+  Every time the supply was at 3.5 V or under and a check-in came (one a minute), the board switched itself off.
+  The reading is taken under the motor's load, through the bench leads' 0.5 ohm. For the bench:
+  `presence batoff <mV>` moves the floor (kept in flash).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
