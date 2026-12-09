@@ -207,6 +207,10 @@ measured with the 220 uF yet.
   Every time the supply was at 3.5 V or under and a check-in came (one a minute), the board switched itself off.
   The reading is taken under the motor's load, through the bench leads' 0.5 ohm. For the bench:
   `presence batoff <mV>` moves the floor (kept in flash).
+- **Both self-stops out of the firmware (0.1+g1fccf89, flashed 23:10; user: "remove this mechanism").** First
+  capture with it, **USB still in**, supply 3.5 V, 1.30 A (user)
+  ([scope/c1000_3v5_bat_c.png](scope/c1000_3v5_bat_c.png)): 2.86 V average, 2.28 to 3.32 V (1.04 V peak to peak).
+  USB carries part of the board's load here: 1.30 A against 1.44 A without it.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
