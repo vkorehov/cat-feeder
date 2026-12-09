@@ -268,6 +268,8 @@ measured with the 220 uF yet.
   At 3.3 V, 1.34 A: "got a bit weaker" (user); the rail 2.69 V average, 2.36 to 3.12 V
   ([scope/nocap_3v3_bat_b.png](scope/nocap_3v3_bat_b.png)). The two captures are 0.03 V apart the wrong way round:
   the 3.4 V one was probably taken with the supply already on its way to 3.3 V.
+  At 3.2 V, 1.29 A: "even more weaker", but a stall by hand does not reset the board (user, 23:30)
+  ([scope/nocap_3v2_bat_b.png](scope/nocap_3v2_bat_b.png)).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
