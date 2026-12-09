@@ -85,6 +85,13 @@ C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
 - **Bench supply in place of the cell, 3.5 V, motor turning at 320 steps/s: 1.29 A** (the supply's display, read by
   the user) = 4.5 W in. The model's 2.0-2.3 A at 4.0 V is for both windings fully on (7.1 W, `motor hold`); a
   microstepped move at 320 steps/s takes about half of that.
+- **On that supply the board shut down when USB was pulled during the move** (user). The board's own records after
+  it: `motor bat` "battery 3487 mV before, lowest 2514 mV at 260 ms, DID NOT END (power lost or a reset during the
+  move)"; `evlog` USB unplugged 26984 ms after the boot, then a new boot (rst=45); no crash record. So the battery
+  node fell 1 V at the start of the move (the windings are held fully on first and the boost charges C6), and with
+  USB in the 3V3 rail rides through that on USB power; without USB it has only the battery node. A fall of 1 V at
+  2-3 A is 0.3-0.5 ohm between the supply and the board, or the supply's current limit; which one is not known
+  (leads and limit setting not recorded). The cell did not do this: 4185 -> 3760 mV in the same move.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
