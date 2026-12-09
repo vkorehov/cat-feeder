@@ -153,6 +153,20 @@ measured with the 220 uF yet.
   ([scope/bench_3v5_bat_nousb_1ms.png](scope/bench_3v5_bat_nousb_1ms.png)): **2.82 V average, 2.12 to 3.36 V**
   (1.24 V peak to peak); 0.68 V lost at 1.4 A = about 0.5 ohm again. The board ran on with its battery node at
   2.8 V average: the start of a move is what this supply cannot carry, not the running.
+- **Correction, 22:50: most of tonight's "resets" were the firmware's own stop, not a loss of power.** In a move
+  the firmware reads the battery every 250 ms and below 2.5 V (`BAT_LOST_MV`, motor.c, DESIGN.md 10) switches the
+  motor off, records a fatal error and resets. The server holds the records: "battery lost in a move: 2461 / 2465 /
+  2484 / 2490 / 2497 / 2474 / 2485 / 2481 mV" at 21:25, 21:27 (twice), 21:28, 21:29, 21:30, 21:33 and 22:24, each
+  with a boot rst=08. `crash` showed "no record" each time because the record had already gone to the server. Only
+  the boots with rst=45 were real power losses (the supply's output gone: 522 mV at 22:29; USB pulled). The
+  statements above that the supply "gave way" or "tripped" at a start are wrong for the rst=08 cases: the battery
+  node read just under 2.5 V there and the firmware stopped.
+- That reading is not one ripple trough: BAT_SENSE is the battery halved by 1 M / 1 M with 100 nF (a 50 ms filter)
+  and the firmware takes the mean of 64 conversions. So at those starts the node's average really was about 2.5 V:
+  3.5 V at the supply less about 1 V in the 0.5 ohm of leads while both windings are held on. Running, the average
+  was 2.82 V on the scope and the stop did not fire.
+- 3V3_SLEEP seen at zero on the scope at such a start (user) is not explained by a firmware reset, which leaves the
+  rail up. Open.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
