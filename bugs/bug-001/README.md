@@ -252,6 +252,12 @@ measured with the 220 uF yet.
   0.84 V at 3.0 V): the boost is at its limit there and draws a steadier current instead of following each step.
   The 3.0 V row of the 1000 uF run (2.06 V at the board) does not fit this one (2.50 V): that capture was probably
   taken with the supply already lower than 3.0 V.
+- **The first real power loss, 23:17: at 3.0 V on the supply the user stalled the motor by hand and the board shut
+  down.** Check-ins: 23:16:32 battery 2540 mV, VDD 3342 mV, up 124 s (running); 23:17:37 up 1 s, rst=45, no USB
+  wake (hbnw 0, usbw 0), battery 2956 mV with the motor off. No firmware rule is left that could do this and no
+  crash record came, so the 3.3 V rail itself gave way: with the node at 2.5 V average and dips to 2.1 V in normal
+  running, the stalled motor's extra current took it under what the 3.3 V regulator needs. The board restarted by
+  itself once the load was gone.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
