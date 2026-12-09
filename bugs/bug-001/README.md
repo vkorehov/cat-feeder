@@ -8,6 +8,9 @@ Status: **open. The cause below is read from the schematic, the board export and
 measured yet.** Next: the oscilloscope traces of section "Measure first" (user 2026-12-08: "lets maybe trace with
 oscilloscope first").
 
+2026-12-09: the user patched the **second V1 board** with fix 1 (cut + wire from the battery plug to the boost), **no
+capacitor added**. Not flashed and not run yet, so no result. The first board (in the feeder) is unchanged.
+
 ## Problem
 
 The feeder uses only the top of its cells' charge. On 2026-12-06 the motor stalled several times at a rest `bat` of
