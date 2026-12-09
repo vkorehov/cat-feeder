@@ -232,6 +232,15 @@ measured with the 220 uF yet.
 - **Where it stands:** full power down to about 2.8 V average at the board's battery node; under that the boost
   is at its limit and the motor weakens; the board itself still runs at 2.06 V. For a cell with about 0.25 ohm
   including its plug, 2.8 V at the node under 1.5 A is about 3.15 V open circuit (an estimate, not measured).
+- **The battery-node capacitor taken off again** (user, 23:13; the ceramic on VMOT stays), same settings, no USB:
+
+  | Supply | Current | Rail average | Rail range | Peak to peak |
+  |---|---|---|---|---|
+  | 4.0 V | 1.12 A | 3.47 V | 2.80-4.08 V | 1.28 V |
+
+  ([scope/nocap_4v0_bat.png](scope/nocap_4v0_bat.png)). The same average and current as with 1000 uF (3.47 V,
+  1.11 A); the shape is a sawtooth of about 0.7 V per motor step with a burst of fast ripple at its foot, where
+  the 1000 uF gave a smooth wave of about 0.3 V. The motor sounds noisier (user).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
