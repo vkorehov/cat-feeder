@@ -9,7 +9,9 @@ measured yet.** Next: the oscilloscope traces of section "Measure first" (user 2
 oscilloscope first").
 
 2026-12-09: the user patched the **second V1 board** with fix 1 (cut + wire from the battery plug to the boost), **no
-capacitor added**. Not flashed and not run yet, so no result. The first board (in the feeder) is unchanged.
+capacitor added**. Flashed the same day (board 7C3E8262B1E9: our boot2, setup firmware, PIN and certificate; on USB it
+reads cell 4139 mV, charging, VDD 3342 mV, no crash record). No motor run yet, so no result for the bug. The first
+board (in the feeder) is unchanged.
 
 ## Problem
 
