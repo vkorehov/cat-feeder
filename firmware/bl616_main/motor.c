@@ -148,11 +148,10 @@ static char side_of(int32_t p)
 #define BAT_TRACE_MS 250
 #define BAT_CRIT_MV  3300
 #define BAT_CRIT2_MV 3000
-/* no cell holds the line (user 2026-11-27: "crash on loosing battery and have normal crash recording, fail fast"):
- * under the motor a cell sagged to 3.1 V at the lowest; without one the line fell to 0.02 V within 250 ms of a
- * move's start (USB-C alone cannot feed the boost) and the motor lost steps silently. Below this in a move: the
- * motor off, the fatal error's crash record, the reset (DESIGN.md 10) */
-#define BAT_LOST_MV  2500
+/* No stop on a low reading (user 2026-12-09: "simply remove this", "i dont want it reset that way"): until then a
+ * reading under 2.5 V in a move switched the motor off and reset the board with a fatal error (2026-11-27, for a
+ * missing cell); on the board with the boost fed from the cell (bugs/bug-001) it reset a motor that was turning.
+ * The readings are still recorded (`motor bat`) */
 static struct bat_trace {
     int32_t from, steps;                    /* the move: the position it started on, the steps asked */
     uint16_t start_mv, min_mv, last_mv;     /* before the move, the lowest during it, the last read */
@@ -168,9 +167,6 @@ static void bat_store(void)
     (void)ef_set_env_blob(BAT_KEY, &bat, sizeof(bat));
 }
 
-static void all_off(void);
-static void bat_lost(int mv);
-
 static void bat_begin(int32_t steps, float r)
 {
     int mv = metrics_bat_now();
@@ -179,19 +175,6 @@ static void bat_begin(int32_t steps, float r)
     bat_crit = 0;
     bat_store();
     bat_t0 = bat_last = bflb_mtimer_get_time_ms();
-    if (mv > 0 && mv < BAT_LOST_MV)          /* before the first step */
-        bat_lost(mv);
-}
-
-static void bat_lost(int mv)
-{
-    bflb_timer_stop(timer);
-    all_off();
-    bat.last_mv = bat.min_mv = mv;
-    bat_store();                             /* the evidence first */
-    char msg[40];
-    snprintf(msg, sizeof(msg), "battery lost in a move: %d mV", mv);
-    crash_rec_fatal(msg);
 }
 
 static void bat_poll(void)
@@ -203,8 +186,6 @@ static void bat_poll(void)
     int mv = metrics_bat_now();
     if (mv <= 0)
         return;
-    if (mv < BAT_LOST_MV)
-        bat_lost(mv);
     bat.last_mv = mv;
     if (mv < bat.min_mv || !bat.min_mv) {
         bat.min_mv = mv;

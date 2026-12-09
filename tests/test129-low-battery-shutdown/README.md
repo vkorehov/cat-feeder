@@ -137,7 +137,8 @@ the server, `presence batoff 2600` for the run, back to the default 3300 after i
   cells' rest voltages; the board's own `bat_min` is the number to judge by.
 - **The motor works to about 2.75 V at the board in the move, loses steps at 2.65 V, stalls at 2.55 V.** The supply's
   current falls with the voltage (2.3 -> 1.55 A): the boost no longer holds the motor's voltage there.
-- `BAT_LOST_MV` 2500 (DESIGN 10) lies under the stall: it never tripped in the sweep.
+- `BAT_LOST_MV` 2500 (DESIGN 10) lay under the stall and never tripped in the sweep; the stop was removed from the
+  firmware 2026-12-09 (user; bugs/bug-001).
 - **Open: the 3.4 V serving reported `ok` with `home_err` 0 while it stalled** - not reproduced on the console yet,
   no cause named.
 - **The electronics alone, no motor** (display 3.4 -> 2.6 V in 0.1 V steps, ~20 s each): a check-in at every step,

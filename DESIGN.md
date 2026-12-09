@@ -709,21 +709,21 @@ and the short homing of 2026-11-26 are compiled only.
   assembled feeder, braked by hand at 184 steps/s, 300 was harder to stop than 600 and 1500 stalled; of the speeds 100,
   184, 250, 320 steps/s (at 600) 184 was the hardest to stop (tests/test014 HISTORY). On the bench the ramp ran at 600 steps/s^2 (tools/motor_bench.py `--accel 600`; the script's default is
   300); the firmware's value is set by the tests.
-- **The motor needs the cell; a battery lost in a move is fatal** (user, 2026-11-27: "crash on loosing battery and
-  have normal crash recording, fail fast"). Measured that day on the V1 feeder: with the cell present the battery line
-  sagged from 4.2 V to 3.1-3.5 V in a move; with no working cell (USB-C 1 alone) it fell from 3.9 V to 0.02 V within
-  250 ms of the move's start, the motor stalled at a touch and lost steps without a sound (home errors up to 57
-  steps). The firmware reads the battery before the first step and every 250 ms in a move (the record of `motor
-  bat`); **below 2.5 V (`BAT_LOST_MV`: no protected cell reads that under load) the motor is switched off at once,
-  the reading is stored and the firmware stops with a fatal error** ("battery lost in a move: N mV"): the crash
-  record, the reset, the record sent to the server like every crash (section 5), and the feeding it cut reported as
-  `reset` (section 11.1). Built and proven 2026-11-27 with a faked reading of 2.0 V (`bat fake 2000`, `motor move
-  100`): no step made, the restart in 9 s, the record "fatal ... battery lost in a move" at the server.
+- **The motor needs the cell; a low battery in a move no longer stops it** (user 2026-12-09: "simply remove this",
+  "i dont want it reset that way", "notifications will come anyway if motor will be stalled"). Measured 2026-11-27 on
+  the V1 feeder: with the cell present the battery line sagged from 4.2 V to 3.1-3.5 V in a move; with no working
+  cell (USB-C 1 alone) it fell from 3.9 V to 0.02 V within 250 ms of the move's start, the motor stalled at a touch
+  and lost steps without a sound (home errors up to 57 steps). From that day until 2026-12-09 a reading under 2.5 V
+  in a move (`BAT_LOST_MV`) switched the motor off and reset the board with the fatal error "battery lost in a
+  move"; on the board with the boost fed from the cell (bugs/bug-001) it reset a motor that was still turning with
+  the line at 2.5-2.8 V, so it is gone. What is left: the firmware reads the battery before the first step and
+  every 250 ms in a move and keeps the record (`motor bat`); a motor that really stalls shows as a failed feeding
+  (the Hall check, section 11.1) and its alarm.
   **Two cells in parallel since 2026-11-27** (user: "one is clearly not enough"; soldered that day): each carries
   half the motor's current. With them the line sagged from 3.85-3.96 V to 3.79-3.80 V in a move.
   Measured 2026-11-27 on a bench supply in place of the cells (tests/test021): the motor works with 2.75 V at the
-  board in the move, loses steps at 2.65 V and stalls at 2.55 V, so `BAT_LOST_MV` catches a lost cell, not a weak
-  one; the voltage under which no feeding runs is found with real granules (user; tests/test129). A return home that
+  board in the move, loses steps at 2.65 V and stalls at 2.55 V (the board then unpatched: the boost behind the
+  charger's switch); the voltage under which no feeding runs is found with real granules (user; tests/test129). A return home that
   never saw the magnet is reported as `home_err` 9999 (`HOME_ERR_UNSEEN`) when the full homing then found home.
 - **No hold at a turn-round, measured** (user, 2026-11-27: "too fast turn around?"). A move's end switches the
   windings and the boost off within ~10 ms of the last step, and the next move gives the boost 5 ms before the
