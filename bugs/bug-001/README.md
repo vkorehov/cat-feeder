@@ -109,6 +109,13 @@ shutdown; 2 V/div, 1 ms/div):
 C8 (10 uF at the driver) is still there. Every reading above this line is with C6 fitted and no electrolytic; nothing
 measured with the 220 uF yet.
 
+- **With the 220 uF, on the 3.5 V bench supply and USB in, the board resets at the start of every move** (three of
+  three, 21:27): `motor bat` "battery 3491 mV before, lowest 2484 mV at 0 ms, DID NOT END", `evlog` a new boot with
+  rst=08 each time, no crash record, USB re-enumerated. With C6's 10 uF the same supply dipped to 2514 mV at 260 ms
+  and the move ran (USB in). The likely cause, not measured: switching the boost on now has to lift 220 uF from the
+  battery voltage to 9.4 V, so it runs at its current limit for much longer than with 10 uF, and this supply sags
+  1 V under that. Why the 3.3 V rail does not ride through on USB power this time is not explained. Not tried on the
+  cell yet.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
