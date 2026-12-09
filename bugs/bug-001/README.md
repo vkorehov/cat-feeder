@@ -116,6 +116,9 @@ measured with the 220 uF yet.
   battery voltage to 9.4 V, so it runs at its current limit for much longer than with 10 uF, and this supply sags
   1 V under that. Why the 3.3 V rail does not ride through on USB power this time is not explained. Not tried on the
   cell yet.
+- The same at 3.9 V on the battery plug (21:29, the board read 3900 mV before): reset at the move's start again, and
+  **the 3.3 V rail goes to ground at that moment** (user, on the scope). So with 220 uF on the boost's output the
+  start of the boost takes the 3.3 V rail down, USB in or not.
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
