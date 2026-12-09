@@ -263,6 +263,7 @@ measured with the 220 uF yet.
   itself once the load was gone.
 - **3.5 V on the supply (about 2.8 V at the board), no capacitor, no USB: the motor stalled by hand and the chip
   stays up** (user, 23:25: "works quite reliably"). Against the same stall at 3.0 V, which took the power away.
+  At 3.4 V the same: the chip stays up in a stall and not much torque is lost (user, 23:27).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
