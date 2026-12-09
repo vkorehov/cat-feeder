@@ -270,6 +270,8 @@ measured with the 220 uF yet.
   the 3.4 V one was probably taken with the supply already on its way to 3.3 V.
   At 3.2 V, 1.29 A: "even more weaker", but a stall by hand does not reset the board (user, 23:30)
   ([scope/nocap_3v2_bat_b.png](scope/nocap_3v2_bat_b.png)).
+  At 3.1 V, 1.22 A: "even weaker", still no reset in a stall (user, 23:31)
+  ([scope/nocap_3v1_bat_b.png](scope/nocap_3v1_bat_b.png)).
 - Not measured yet: the same on the cell alone without USB, the motor under its real load, and the first, unpatched
   board for comparison.
 
