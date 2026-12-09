@@ -64,6 +64,24 @@ windings fully on (7.1 W, the worst case). Not a measurement. What it says:
   datasheet's worst corner (100 mOhm, 200 mV) BAT - OUT is above the cut-off level at every cell voltage; at the
   typical corner (50 mOhm, 250 mV) it is below it everywhere. The model cannot say which board we have.
 
+## Scope, second board, motor unloaded (2026-12-09)
+
+The patched second board (fix 1, no extra capacitor), on USB with its cell, the motor free on the bench (no gear, no
+disc), `motor move 6400 320` out and back in a loop. Rigol DS2000 over LXI (`tools/scope.py`), channel 1 on C6.1 against
+C6.2, 10x probe with its normal ground lead, DC, full bandwidth.
+
+![VMOT during a move, 2 V/div, 200 us/div](scope/unloaded_user_1.png)
+
+- **VMOT 9.60 V average, 8.56 to 10.48 V (1.92 V peak to peak)** in this 2.8 ms window. No collapse: the lowest point
+  is far above the DRV8833's undervoltage level.
+- The ripple comes in bursts: about 0.5 V wide most of the time, up to the 1.9 V over about 1 ms, as a tone of roughly
+  16-25 kHz read off the picture. The motor's PWM is 25 kHz (`PWM_PERIOD` in motor.c), so this is most likely the
+  windings' chopped current on the 3 uF that C6 really has at 9.4 V, not the boost's 1.2 MHz. Not confirmed: it needs
+  a zoomed capture with the cursor on one period.
+- The cell under this load, read by the board itself: 4185 mV before a move, 3760-3815 mV lowest in it (six moves).
+- Not measured yet: the boost input (C7.1), the same on the cell alone without USB, the motor under its real load,
+  and the first, unpatched board for comparison.
+
 ## Measure first (oscilloscope)
 
 On the cells, USB-C unplugged (with USB the charger's input feeds OUT too and hides the fault). A feeding by the
