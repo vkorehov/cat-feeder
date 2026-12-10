@@ -23,3 +23,7 @@ firmware/*/build/
 # Go build output
 server/feeder-server
 android/app/google-services.json
+
+# Claude Code: only the project skills are kept (settings and local state are not)
+.claude/*
+!.claude/skills/
