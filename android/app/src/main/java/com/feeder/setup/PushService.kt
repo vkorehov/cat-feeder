@@ -14,7 +14,7 @@ import java.net.URL
 /**
  * The server's push (Firebase Cloud Messaging, DESIGN.md 11; server/README.md, fcm.go, watch.go): it
  * arrives with the app closed.
- *   feed_failed {id, reason, at}  the failed-feeding alarm (FeedAlarm: full screen, sound until acknowledged)
+ *   feed_failed {id, reason, at}  the failed-feeding alarm (FeedAlarm: full screen, vibration until acknowledged, no sound)
  *   offline {id, since}           the feeder missed its check-in: a normal high-priority notification (tests/test127)
  *   online {id, since}            heard from again: the same, replacing the offline one
  * The phone's FCM token goes to the server at every start and on every new token (PUT /v1/phones/<phone>/token).

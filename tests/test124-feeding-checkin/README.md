@@ -6,8 +6,8 @@ no hand step). Steps 6-7 are not in run.py yet. The server's part is also covere
 
 DESIGN.md 11 (user, 2026-11-25): the server drives the feeding through the check-in answer (`"feed"`, `"servings"`);
 **every feeding ends with `POST /v1/devices/{id}/feed`, OK or failed**, whose answer sets the next feeding and
-check-in; **a failed feeding is an alarm on the phone, the same as a LEAKCAM leak** (push, full-screen alert, alarm
-sound until acknowledged), and the board checks in every 15 s while it is open.
+check-in; **a failed feeding is an alarm on the phone, the same as a LEAKCAM leak** (push, full-screen alert,
+vibration until acknowledged, no sound since 2026-12-10), and the board checks in every 15 s while it is open.
 
 ## Setup
 

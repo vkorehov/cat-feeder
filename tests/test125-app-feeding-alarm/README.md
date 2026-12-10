@@ -4,8 +4,8 @@ Status: **pass** 2026-12-03 (run.py, 37/37 checks, 104 s). App only: no board (t
 then the server's push).
 
 DESIGN.md 11 (user, 2026-11-25: "failed feeding produces alarm on phone, same as with leaks"): a failed feeding
-(`stall`, `home`, `empty`, `nofood`) is a full-screen alert over the lock screen, an alarm sound repeating
-until acknowledged, vibration, through silent mode and Do Not Disturb; "I see it" stops it and opens the feeder with
+(`stall`, `home`, `empty`, `nofood`) is a full-screen alert over the lock screen, no sound (user 2026-12-10: "remove
+sound from alarm on phone"), vibration repeating until acknowledged, through Do Not Disturb; "I see it" stops it and opens the feeder with
 **Feed again** and **All clear**.
 
 ## Setup
@@ -24,15 +24,15 @@ permissions asked at setup Done, Feed again / All clear. Server: push, feed-agai
 ## Steps
 
 1. **Locked:** phone locked, screen off; trigger `stall`; from the logs: the alert posted, the full screen over the
-   lock screen within 15 s, a USAGE_ALARM player started; the screen names the feeder, the time and the reason in
+   lock screen within 15 s; the screen names the feeder, the time and the reason in
    words ("the motor stalled"); nothing left after the acknowledgement.
-2. **The channel:** importance high, bypasses Do Not Disturb (`feed_alarm_dnd` once access is granted, LEAKCAM's
-   channel-ID rule), the alarm sound.
-3. **Silent mode** and **Do Not Disturb (priority)**: step 1 again, the sound still plays.
+2. **The channel:** importance high, bypasses Do Not Disturb (`feed_alarm_silent_dnd` once access is granted, LEAKCAM's
+   channel-ID rule), no sound.
+3. **Do Not Disturb (priority)**: step 1 again, the alert still shows and vibrates.
 4. **Each reason's text:** `home`, `empty` ("out of food"), `nofood`: the right words, one alert each.
 5. **Through the server:** the runner posts a failed feeding for a registered device: push -> full screen on the
    locked phone, app closed; record report -> full screen.
-6. **I see it -> Feed again:** stops the sound, opens the app on that feeder with the reason on top; Feed again ->
+6. **I see it -> Feed again:** stops the vibration, opens the app on that feeder with the reason on top; Feed again ->
    `POST .../feed-again` reaches the server (the next check-in answer would carry `"feed":0`); the button shows a
    spinner and then "feeding at the next check-in (within 15 s)".
 7. **All clear:** a second alarm, I see it -> All clear -> `POST .../clear`; the server's alarm closed; the app's panel
@@ -42,7 +42,7 @@ permissions asked at setup Done, Feed again / All clear. Server: push, feed-agai
 
 ## Pass
 
-Every reason: the full screen within 15 s over the lock screen, the sound until acknowledged also in silent / DND,
+Every reason: the full screen within 15 s over the lock screen, the vibration until acknowledged also in DND, no sound,
 gone after it; Feed again and All clear reach the server; one alert per failure.
 
 ## Result

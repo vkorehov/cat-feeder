@@ -2,7 +2,7 @@
 """test125 (README.md): the app's failed-feeding alarm: from a dark, locked screen the full-screen alarm names the
 feeder and the reason in words, for every reason the server can send; its channel is important and passes Do Not
 Disturb; I see it leads to the feeder's card; nothing is left after it. App only, a fake board; the push itself is the
-bench's broadcast (TEST_ALERT, not Firebase). Run quiet (`feeder_quiet`): the sound itself is not played or judged here.
+bench's broadcast (TEST_ALERT, not Firebase). Run quiet (`feeder_quiet`): no vibration on the bench (the alarm has no sound since 2026-12-10).
     tests/test125-app-feeding-alarm/run.py
 """
 import os
@@ -47,14 +47,14 @@ try:
     ui.start(PHONE)
     ui.wait_log(rf"row {b.id}")
 
-    # 2. the channels: important, and the one used with Do Not Disturb access passes it; the alarm's own sound set
+    # 2. the channels: important, and the one used with Do Not Disturb access passes it; no sound (user 2026-12-10)
     ch = adb("shell", "dumpsys", "notification", secs=30)
-    for cid, dnd in (("feed_alarm", False), ("feed_alarm_dnd", True)):
+    for cid, dnd in (("feed_alarm_silent", False), ("feed_alarm_silent_dnd", True)):
         m = re.search(rf"NotificationChannel\{{mId='{cid}',[^\n]*", ch)
         line = m.group(0) if m else ""
-        check(f"2: the channel {cid}: importance high, {'passes' if dnd else 'without'} Do Not Disturb, the app's own sound",
+        check(f"2: the channel {cid}: importance high, {'passes' if dnd else 'without'} Do Not Disturb, no sound",
               "mImportance=4" in line and f"mBypassDnd={'true' if dnd else 'false'}" in line
-              and "mSound=android.resource://com.feeder.setup" in line, line[:160] or "no such channel")
+              and "mSound=null" in line, line[:160] or "no such channel")
 
     # 1, 4. every reason: from a dark screen the full-screen alarm within the user's 15 s, the feeder and the words
     for reason, (title, words) in CASES.items():

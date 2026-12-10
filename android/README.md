@@ -26,9 +26,8 @@ project settings). The google-services plugin is applied only when the file is t
   stores it; Done goes back to Feeders with the board picked. **⋮ > Save without checking** after a check that may
   have failed only where the board is now.
 - **Feeding alarm** (`FeedAlarm`, `AlertActivity`; DESIGN.md 11): the server's `feed_failed` push is LEAKCAM's leak
-  alert: full screen over the lock screen, the emergency attention signal (`res/raw/feed_alarm.wav`) on the alarm stream
-  repeating until **I see it**, vibration, through silent mode and Do Not Disturb (channel `feed_alarm`, `feed_alarm_dnd`
-  once DND access is granted). I see it opens Feeders with that feeder picked and its **alarm panel** on top (what failed
+  alert: full screen over the lock screen, no sound (user 2026-12-10), vibration repeating until **I see it**, through
+  Do Not Disturb (channel `feed_alarm_silent`, `feed_alarm_silent_dnd` once DND access is granted). I see it opens Feeders with that feeder picked and its **alarm panel** on top (what failed
   and when, from the server's `alarm`): **Feed again**, **All clear**. Every permission is asked at the app's first
   start, in one request (Bluetooth and notifications together, then the full-screen and DND settings pages, once per
   install; user 2026-12-04), not only after a setup: a reinstall or a second phone sees its feeders from the server
@@ -99,7 +98,7 @@ history as fed, with its size: small / big from `servings`); `offline` / `online
 
 `{phone}` is the Android ID; a debug build takes `settings put global feeder_phone_id <16 hex>` instead (a bench phone
 acting as a phone with no boards). Debug builds only: `settings put global feeder_fast_timing 1` runs the periods 3x
-faster, `feeder_quiet 1` posts the alarm without sound or vibration;
+faster, `feeder_quiet 1` posts the alarm without vibration (it has no sound anyway since 2026-12-10);
 `adb shell am broadcast -a com.feeder.setup.TEST_ALERT -p com.feeder.setup --es type feed_failed --es id <id> --es
 reason stall [--es at <unix s>]` (or `--es type offline|online --es since <unix s>`) shows it as the push would, and
 `com.feeder.setup.TEST_ACK` clears every notification of the app and closes the alarm screen (tests/test125, test127,

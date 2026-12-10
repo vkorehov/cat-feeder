@@ -593,8 +593,8 @@ server 2026-11-26 (android/APP.txt 7; server/watch.go, feed.go). Case 5 is gone 
 switches itself off (section 3.6). One test per case, each with a UI part (a fake board) and an end-to-end part:
 tests/test130-133 (test134, case 5, retired with it).
 
-**Two levels of telling.** The **alarm**: full screen over the lock screen, the alarm sound until "I see it", through
-silent mode and Do Not Disturb (section 11): for everything that means the cat is not fed. The **notice**: a normal
+**Two levels of telling.** The **alarm**: full screen over the lock screen, vibration until "I see it", no sound (user
+2026-12-10: "remove sound from alarm on phone"), through Do Not Disturb (section 11): for everything that means the cat is not fed. The **notice**: a normal
 high-priority notification: for what needs doing soon but has not cost a feeding.
 
 **One rule for repeats: every feeding that is not given is told** (the alarm again), whatever the cause: a failed
@@ -964,12 +964,11 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   check-in answer: the next feeding and the next check-in. So a successful feeding calls the API again at once, and the
   server's answer sets what follows.
 - **A failed feeding is an alarm on the phone, the same as a leak** (LEAKCAM DESIGN.md 5.3.13): the server sends a
-  high-priority push (Firebase) at once, the app shows a full-screen alert over the lock screen with an alarm sound
-  that repeats until acknowledged, vibration, through silent mode and Do Not Disturb (the channel's DND bypass as
+  high-priority push (Firebase) at once, the app shows a full-screen alert over the lock screen with vibration that
+  repeats until acknowledged, no sound (user 2026-12-10), through Do Not Disturb (the channel's DND bypass as
   LEAKCAM's `leak_alarm_dnd`). "I see it" stops the alarm and opens the app on that feeder: which feeder, when, what
   failed. The app offers **Feed again** (the server answers the next check-in with `"feed":0`) and **All clear**.
-  This brings back what the feeder's copy of the app and server left out on 2026-11-25 (push, the alert screen and
-  sound); out of granules is an alarm too (`empty`), besides the red LED blinking (section 9.2).
+  This brings back what the feeder's copy of the app and server left out on 2026-11-25 (push, the alert screen); out of granules is an alarm too (`empty`), besides the red LED blinking (section 9.2).
 - **A failed feeding also beeps at the feeder, every 5 minutes** (user, 2026-11-25: "on a failed feed we should not
   only send notifications but activate the buzzer every 5 minutes"): the piezo BZ1 (IO22, ~4 kHz square wave) sounds a
   short pattern at the failure and then every 5 min, so a person near the feeder hears it even with no phone: 3 x 200

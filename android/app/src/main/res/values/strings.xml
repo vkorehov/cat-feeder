@@ -178,7 +178,7 @@
 
     <!-- the failed-feeding alarm (FeedAlarm.kt, AlertActivity.kt, the alarm panel; DESIGN.md 11) -->
     <string name="alarm_channel">Feeding alarms</string>
-    <string name="alarm_channel_about">A feeding failed: full screen and alarm sound, also in silent mode</string>
+    <string name="alarm_channel_about">A feeding failed: full screen and vibration, no sound</string>
     <string name="alarm_title">Feeding failed — Feeder %1$s</string>
     <!-- the five failure cases (DESIGN.md 9.3, APP.txt 7): the alarm's and the problem card's title, what happened, what to do -->
     <string name="stuck_title">Feeder stuck — %1$s</string>

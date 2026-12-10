@@ -7,29 +7,29 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.os.Build
 import android.util.Log
 
 /**
  * The failed-feeding alarm (DESIGN.md 11, user 2026-11-25: "failed feeding produces alarm on phone, same as with
  * leaks"; tests/test125): a full-screen alert over the lock screen
- * (AlertActivity, like an alarm clock), the emergency attention signal repeating until acknowledged (FLAG_INSISTENT),
- * vibration, through silent mode (the alarm stream) and Do Not Disturb (the channel bypasses it once the person allowed
- * DND access). The server pushes it once when a feeding fails (`feed_failed`: id, reason, at; PushService).
+ * (AlertActivity, like an alarm clock), **no sound** (user 2026-12-10: "remove sound from alarm on phone"), vibration
+ * repeating until acknowledged (FLAG_INSISTENT), through Do Not Disturb (the channel bypasses it once the person
+ * allowed DND access). The server pushes it once when a feeding fails (`feed_failed`: id, reason, at; PushService).
  */
 object FeedAlarm {
     // a channel's sound is fixed once it exists: a new sound needs a new channel ID. So is its Do Not Disturb bypass:
     // setBypassDnd(true) counts only if the app has DND access when the channel is first made, and a channel deleted
     // and made again comes back with its old settings. So the channel ID depends on the access:
-    // "_dnd" once granted, made then with the bypass
-    private const val BASE = "feed_alarm"
+    // "_dnd" once granted, made then with the bypass. "feed_alarm" / "feed_alarm_dnd" had the alarm sound until
+    // 2026-12-10: deleted at the next start, the silent channel takes their place
+    private const val BASE = "feed_alarm_silent"
     // the bench's quiet nights (user 2026-11-07): debug builds with `settings put global feeder_quiet 1` post
     // the alarm on a channel without sound or vibration; everything else the same
     private const val QUIET_BASE = "feed_alarm_quiet"
     fun channelId(context: Context) = if (dndAccess(context)) "${BASE}_dnd" else BASE
     fun quietChannelId(context: Context) = if (dndAccess(context)) "${QUIET_BASE}_dnd" else QUIET_BASE
-    private val ALL = listOf(BASE, "${BASE}_dnd", QUIET_BASE, "${QUIET_BASE}_dnd")
+    private val ALL = listOf(BASE, "${BASE}_dnd", QUIET_BASE, "${QUIET_BASE}_dnd", "feed_alarm", "feed_alarm_dnd")
     const val EXTRA_ID = "id"
     const val EXTRA_TEXT = "text"
     const val EXTRA_TITLE = "title"
@@ -62,11 +62,7 @@ object FeedAlarm {
         nm.createNotificationChannel(NotificationChannel(main, context.getString(R.string.alarm_channel),
                                                          NotificationManager.IMPORTANCE_HIGH).apply {
             description = context.getString(R.string.alarm_channel_about)
-            // the emergency alert's attention signal (853 + 960 Hz, WEA cadence: res/raw/feed_alarm.wav),
-            // by its name, not R.raw's number: the channel keeps the URI it was made with
-            setSound(android.net.Uri.parse("android.resource://${context.packageName}/raw/feed_alarm"),
-                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            setSound(null, null)        // no sound (user 2026-12-10); the screen and the vibration stay
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -125,7 +121,7 @@ object FeedAlarm {
             .setFullScreenIntent(pi, true)
             .setContentIntent(pi)
             .build()
-        n.flags = n.flags or Notification.FLAG_INSISTENT   // the sound repeats until acknowledged
+        n.flags = n.flags or Notification.FLAG_INSISTENT   // the vibration repeats until acknowledged
         context.getSystemService(NotificationManager::class.java).notify(notificationId(id), n)
         Log.i(TAG, "alarm $id ${data["reason"]} shown, full screen allowed ${fullScreenAllowed(context)}, dnd access ${dndAccess(context)}")
     }

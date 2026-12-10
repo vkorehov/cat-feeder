@@ -129,7 +129,7 @@ def wait_log(pattern, secs=USER_S, tag=None):
 
 
 def start(phone, board=None):
-    """the app started fresh as the throwaway phone, the alarm quiet (debug `feeder_quiet`: no sound on the bench);
+    """the app started fresh as the throwaway phone, the alarm quiet (debug `feeder_quiet`: no vibration on the bench);
     with `board`: opened with that board picked, as a tap on its notification opens it"""
     adb("shell", "settings", "put", "global", "feeder_phone_id", phone)
     adb("shell", "settings", "put", "global", "feeder_quiet", "1")
