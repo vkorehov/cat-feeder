@@ -783,7 +783,13 @@ and the short homing of 2026-11-26 are compiled only.
   spread by hand, the excess wiped off; none on the discs, the granules' path or the sensor boards. **Applied 2026-11-28 (user): a
   silicone spray instead, "seems ok"** by ear; the Technicqll grease not bought. To watch: the spray's carrier on
   the ABS teeth and the pinion's hub (cracks, softening) over the next days, and whether the oil stays on the teeth
-  or the noise returns (an oil runs off sooner than a grease). The drive's part of the noise (full steps: 1.8 deg jerks, 184 a second): TODO.txt.
+  or the noise returns (an oil runs off sooner than a grease). **2026-12-11 (user): the silicone turns hard and
+  sticky over time.** Next grease: a PAO (synthetic hydrocarbon) grease with PTFE, made for plastics and NSF H1
+  (food areas): **Super Lube 21030, 85 g** (= Loctite SuperLUBE; lemona.lt / lemona.ee ~19.90 EUR, RS 1847967).
+  PAO and PTFE are safe on ABS; esters dissolve it slowly, and graphite or MoS2 weaken plastic (Machine Design,
+  "Lubricating Plastic Gears and Bearings"). Molykote EM-30L is the same class but sold only in 1 kg cans (~100 EUR).
+  Before applying: remove all the old silicone (warm soapy water or a short IPA wipe, never acetone), because mixed
+  greases can form a crust. Then a thin film on the teeth, the excess wiped off. The drive's part of the noise (full steps: 1.8 deg jerks, 184 a second): TODO.txt.
 - **Backlash: hardcoded, applied on every direction change** (user, 2026-11-25). The gear train's play
   (`BACKLASH_STEPS`) is found once by tests/test016 and written into the firmware as a constant; every move whose
   direction differs from the previous move's gets `BACKLASH_STEPS` added (inside the same ramped move), so the discs reach
