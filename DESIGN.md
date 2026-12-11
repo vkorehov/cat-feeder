@@ -721,7 +721,7 @@ and the short homing of 2026-11-26 are compiled only.
   for double the 100 because the tests took too long). Tried from the console before the change, moves of 1400-1600
   steps out and back: at 200 four moves, home then at 0 steps (39 after the same moves at 100), 1600 steps in 8.5 s
   against 16.2 s; at 300 eight moves, every Hall edge within 7 steps of its place from move to move, home then at 2,
-  1600 steps in 6.1 s, the cell 4150 mV. ~77 % of the motor's torque at 320 (README Motor: 79 % at 300, 87 % at 200, 94 % at 100):
+  1600 steps in 6.1 s, the cell 4150 mV. ~77 % of the motor's torque at 320 (README Motor, calculated: 82 % at 300, 89 % at 200, 95 % at 100; ~77 % in the earlier estimate):
   **not tried with granules yet**, a pinched granule has less force against it. The full-top unit's first calculated
   resonance is 270 Hz, the second 315 (FREQ.txt, upper limits): 300 lies between them; by ear it is quiet.
   Heard on the bench the same day (user, one move of 1200 steps out and back per speed from the console, each
@@ -830,7 +830,7 @@ and the short homing of 2026-11-26 are compiled only.
   magnet; "full steps on retry", "do all this"):** the close and every retry of it run in plain full steps (both
   windings fully on at every step; the 8 microsteps drop one winding towards 0 between full steps, up to 29 % less
   torque), the close at `MOTOR_CLOSE_RATE` 120 steps/s, calculated (user: "dont pick by ear, calculate or estimate best
-  speed"): ~93 % of the torque against ~77 % at 320, and its full-step harmonics 2x = 240 and 3x = 360 clear of the
+  speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
   harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off
   and a 160-step push, each followed by 3 saw strokes (back 20, on 40), all stopping on the magnet. Since 2026-12-04 (the

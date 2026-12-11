@@ -13,7 +13,19 @@ Two ACT Motor 16HS2405L20 (NEMA 16, 1.8 deg, 0.48 A), photos in `docs/photos/`.
 Measured: body 39.2 x 39.2 x 20, shaft dia 5 x 17.5 long (round, no flat), pilot boss dia 22,
 mounting holes 30.7 centre to centre; weight 103 g (user's scale, 2026-11-29; used in the drive's frequency study,
 FREQ.txt). Not measured: pilot boss height (2.0 assumed), thread depth, holding torque (ACT's catalogue: 10 N.cm at
-0.48 A; at the board's 9.4 V the windings carry about 0.37 A: 7.7 N.cm). Model: `mechanical/build_motor.py` -> `motor_16HS2405L20.SLDPRT`.
+0.48 A; at the board's 9.4 V the windings carry about 0.37 A: 7.8 N.cm). ACT publishes no pull-out curve for it, so it is
+calculated (2026-12-11) from the catalogue (25 ohm, 22 mH, 10 N.cm = 2 phases on at 0.48 A, so Kt = 0.147 N.m/A per
+phase, Ke the same) at the DRV8833's 9.4 V without current regulation: the full-step square wave's fundamental
+(4/pi x 9.4 V) into R + jwL against the back EMF, at the best load angle, electrical frequency = steps/4, 50 pole pairs.
+Pull-out torque, full steps (resonance dips not modelled; f0 ~300 Hz unloaded, 250-290 heard):
+
+| steps/s | 0 | 50 | 100 | 120 | 150 | 200 | 250 | 300 | 320 | 400 | 500 | 600 | 800 | 1000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N.cm | 7.05 | 6.90 | 6.72 | 6.64 | 6.51 | 6.29 | 6.06 | 5.82 | 5.72 | 5.34 | 4.88 | 4.46 | 3.75 | 3.20 |
+| % | 100 | 98 | 95 | 94 | 92 | 89 | 86 | 82 | 81 | 76 | 69 | 63 | 53 | 45 |
+
+The 8 microsteps (PWM cos/sin, clipped) give the same at the full-step angles but only 71 % of it between them (one
+winding towards 0, the current vector 1.0 instead of 1.41): the close that cuts granules runs in full steps. Model: `mechanical/build_motor.py` -> `motor_16HS2405L20.SLDPRT`.
 
 ## Design (`mechanical/build_feeder.py`, `mechanical/assemble.py` -> `feeder.SLDASM`)
 
