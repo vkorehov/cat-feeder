@@ -5,7 +5,7 @@ Status: **pass 2026-11-27: UI part (run.py) and end to end on the real feeder on
 
 DESIGN.md 9.3 case 4 (user, 2026-11-26: "Battery low and soon shutdown notification. beforehand and repeat
 notifications with each serving on low battery"). The board's check-in battery at or under the server's `BatLowMV`
-(4100 mV idle, `BatLoadLowMV` 3805 mV under load since 2026-12-06) on the cell is the notice "battery
+(3900 mV idle, `BatLoadLowMV` 3605 mV under load since 2026-12-11; 4100 / 3805 from 2026-12-06) on the cell is the notice "battery
 low", once; **every serving after it sends the notice again** until the feeder is on USB power or reads 100 mV more.
 On Feeders the card "Battery low" gives the level and how to charge; nothing to tap.
 
