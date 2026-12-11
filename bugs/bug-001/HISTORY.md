@@ -62,10 +62,13 @@ windings fully on (7.1 W, the worst case). Not a measurement. What it says:
 - With the boost on the cell (fix 1), VMOT holds 9.4 V down to a 3.0 V cell if the source resistance (cell + its
   protection + plug + copper) is 0.05 Ohm, to about 3.2 V at 0.15-0.20 Ohm, and only to about 3.6 V at 0.30 Ohm. The
   cell's current is 2.0-2.3 A at 4.0 V and 2.7-3.9 A at 3.2 V.
-- **Corrected 2026-12-11:** the 4 A below is the datasheet's limit at VIN 5 V and 50 % duty, not at our 60-75 %; the
-  bench sweep's input current ended near 1.4 A (user: "it could not reach even 1.5A at lower voltages"). At a 1.5 A
-  limit the model gives VMOT only 7.5-8.0 V with both windings on at any cell voltage (falling ~0.1 V per 0.1 V of
-  cell), at 2.0 A 8.5-9.2 V; the model now runs 3 / 2 / 1.5 A. The real limit: VMOT during `motor hold` (Next 1).
+- **2026-12-11:** the 4 A below is the datasheet's typical limit at VIN 5 V and 50 % duty only (no minimum, reduced
+  above 50 % duty), so the model now also runs 2 and 1.5 A. The bench sweep's input current ending near 1.4 A is NOT
+  that limit at the feeder's operating point: the bench leads' ~0.44 ohm made full power need a board input of
+  2.65 V (supply 3.3 V) and 2.23 V (3.0 V), and the board fell short exactly there (user: "issue is that bench supply
+  has long wires"). On the cell (~0.1 ohm, from a feeding's rest `bat` minus `bat_min`) the input stays above ~3.4 V
+  until the cell is nearly empty; the 2026-12-11 closes (full steps, both windings, ~2.2 A) worked first try at
+  `bat_min` 3.90-3.95 V. The limit at 60-67 % duty: VMOT during `motor hold` with the board's input at 3.6 V (Next 1).
 - What ends it is the MT3608's switch current limit (4 A typ at 50 % duty, less at our 60-70 %): with 3 A instead of
   4 A every limit above comes about 0.2 V of cell voltage earlier. So the unknowns that decide are the source
   resistance and the real current limit: both show on the oscilloscope (boost input sag, VMOT falling with it).
