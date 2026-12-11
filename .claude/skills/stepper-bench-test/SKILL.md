@@ -29,6 +29,13 @@ FTDI board: "ADBUS" pads = channel A (skill leakcam-bench-relays section 4).
 - Winding current = VM / R. Test motor: 26 ohm per winding -> 0.37 A at 9.6 V (supply showed 330 mA per winding).
   More torque only from a higher VM or a lower-resistance motor, never from software.
 - Both windings on (full step, two phase) = full torque; `--wave` = one winding, about 70 %.
+- **Microsteps by PWM cost torque between full steps** (no current regulation, each winding clipped at the full
+  voltage): the cos/sin drive takes one winding towards 0 there, the current vector falls from 1.41 to 1.0, up to
+  29 % less torque at those angles, whatever the gain. The feeder firmware therefore runs the close that cuts
+  granules and every retry of it in plain full steps (`motor_full_steps()`, user 2026-12-11), at 150 steps/s, the cut
+  retry at 50; the quiet microsteps stay for the other moves.
+- More voltage: the DRV8833 is rated to 10.8 V, so VMOT can rise from 9.4 V to about 10.5 V at most (+12 %), never
+  the motor's 12 V.
 - Torque falls with step rate (inductance + back EMF): ~100 steps/s strong, 200 audibly weaker (user).
   The feeder needs no speed: run slow-ish.
 - **Ramps**: start at 20 steps/s and accelerate/decelerate (`--accel 300-600`). Without a ramp a step to

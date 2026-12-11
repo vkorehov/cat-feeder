@@ -6,9 +6,9 @@
  *   1. home (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
  *      LEVEL0 up to LEVEL2 (three beams) was blocked in FILL_AVG_PCT % of its readings of the last
- *      1.5 s (FILL_OPEN_MAX_MS
+ *      1.0 s (FILL_OPEN_MAX_MS
  *      fully open at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
- *   3. close: back home (the stall check), the settled reading after FILL_SETTLE_MS: the beam under the portion's not blocked -> up to
+ *   3. close: back home in full steps at MOTOR_CLOSE_RATE, a lost magnet cut through (motor.h CUT_*) (the stall check), the settled reading after FILL_SETTLE_MS: the beam under the portion's not blocked -> up to
  *      two top-ups by the same rule (a jammed close reopens UNJAM_STEPS and homes, UNJAM_TRIES times at most);
  *      fill_before read;
  *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
@@ -73,14 +73,15 @@ static int fill_beam = FILL_BEAM_SMALL;
  * the level holds every beam below it. So from the start of the opening the beams LEVEL0 up to the portion's (fill_beam) are read
  * every FILL_AVG_PERIOD_MS (all of them, ~7 ms each, level_beam_blocked()), each beam's blocked readings counted over
  * the last FILL_AVG_N, and the opening stops - and the disc closes at once - only when EVERY one of those beams was
- * blocked in FILL_AVG_PCT % of its readings of the window (1.5 s); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
+ * blocked in FILL_AVG_PCT % of its readings of the window (1.0 s since 2026-12-11, 1.5 s before); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
  * (the report's open_ms counts from the first granule: the first reading with one of those beams blocked). The closed chamber's settled
  * reading then decides: the beam under the portion's not blocked (one beam less is enough, FILL_OK_BELOW) -> a top-up by the same rule, read again, two at most (FILL_TOPUPS;
  * still short after them: what is in is dropped, `short`). The window and the share are PLACEHOLDERS until real
  * granules (test017); what falls while the disc closes comes on top */
 #define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (3 beams take ~21 ms) */
-#define FILL_AVG_N         50       /* the window: 50 x 30 ms = 1.5 s, also the shortest time to a close (user
-                                     * 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
+#define FILL_AVG_N         33       /* the window: 33 x 30 ms = 1.0 s, also the shortest time to a close (user
+                                     * 2026-12-11: "fill a bit less granules, by making average of beams a bit
+                                     * faster": 1.5 s before; 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
                                      * more then current" = 0.9 s, then "make window 1.5sec"; 0.3 s upright 12-05, 1 s
                                      * at 45 deg before that) */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
@@ -334,6 +335,7 @@ const char *feed_once(struct feed_result *r)
         }
         /* 3. close (the stall check), then the settled reading decides */
         printf("feed: close\r\n");
+        motor_full_steps(true);             /* the close cuts granules: the most torque, also on every retry (motor.h) */
         bool home = motor_return_home();
         for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
             unjams++;
@@ -341,6 +343,7 @@ const char *feed_once(struct feed_result *r)
             motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
             home = motor_home();
         }
+        motor_full_steps(false);
         if (home)
             r->home_err = motor_home_error();
         if (!home)

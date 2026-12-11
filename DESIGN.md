@@ -825,11 +825,17 @@ and the short homing of 2026-11-26 are compiled only.
   stop beam is read, fast (~7 ms), at every 20 ms poll, and the disc turns back at once when it is blocked; fully open
   with the beam still free it waits `FILL_TIMEOUT_MS` and ends `empty`. The lower disc always opens fully (a part-open
   disc closing on the last granules pinches them). After the fill the return home goes by the step count in one
-  move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check. Since 2026-12-04 (the
+  move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check. **The close cuts granules
+  with the most torque (user 2026-12-11: steps were lost there in 8 of 25 feedings since 12-05, 5 never saw the
+  magnet; "full steps on retry", "do all this"):** the close and every retry of it run in plain full steps (both
+  windings fully on at every step; the 8 microsteps drop one winding towards 0 between full steps, up to 29 % less
+  torque), the close at `MOTOR_CLOSE_RATE` 150 steps/s (~91 % of the torque against ~77 % at 320; a placeholder until
+  picked by ear, 100 next); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off
+  and a 160-step push, each followed by 3 saw strokes (back 20, on 40), all stopping on the magnet. Since 2026-12-04 (the
   first real feedings: a granule cut by the closing disc cost 48 steps, user: "it might loose steps, so if magnet is
   not sensed try longer trip"): an edge from the upper-open side that comes late or early sets the count from the
   edge and the return goes on (no back-off: that reopened the upper disc); no edge at all -> on in the same
-  direction up to `HOME_EXTRA_STEPS` 400, stopping on the magnet, then a homing on it; only then a back-off and a
+  direction, stopping on the magnet, then a homing on it; only then a back-off and a
   full homing, 3 tries (the back-and-forth that freed a real jam the same evening). **No homing at the end (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle
   will re-home"):** after the emptying the shaft goes straight to the rest position by the count (`motor_rest()`, 374 since 2026-12-02: the homing at 320 steps/s, the rest edge at 100; 413 with both at 100; 388
   steps from home), never across home: the old return ran 200 steps past home, over the upper disc's seal, and new
@@ -887,7 +893,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). LEVEL_ON on: the
      four beams 20 / 40 / 60 / 80 % of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a
      beam blocked reads high. **Since 2026-12-06, the feeder mounted at 45 deg the other way round: every cycle fills
-     to the third beam (LEVEL2, three beams), averaged over 1.5 s** (four beams for the first feedings that day, then
+     to the third beam (LEVEL2, three beams), averaged over 1.0 s** (1.5 s until 2026-12-11, user: "fill a bit less granules") (four beams for the first feedings that day, then
      user: "change feed to 3 beams"; before that, user: "recalibrate feeding algorithm, increase
      averaging timing to be 3x more then current and need to use 4 beams not 2 to detect chamber full, otherwise too
      low portion"). Before that, 2026-12-05, standing upright: every cycle filled to the 40 % beam
@@ -901,7 +907,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
      on, and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
-     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 50 (1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
+     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 33 (1.0 s since 2026-12-11; 1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
      `FILL_OPEN_MAX_MS` 20 s (10 s until 2026-12-06, then 30 s for an hour, then user: "make it 15 second timeout", and after a feeding that closed on it: "increase timeout to 20 secs") after the disc stood fully open (counted from the first granule until 2026-12-06: it ran
@@ -919,7 +925,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
      user 2026-12-06, after a top-up's close jammed, "i would recommend not toping up if one beam less only";
      `FILL_OK_BELOW` 1, so with the third beam as the portion's the second must be blocked) -> a top-up (open again, fast to
-     just before the gap found, slowly on, and close by the same averaged beams: their 1.5 s window is also the
+     just before the gap found, slowly on, and close by the same averaged beams: their 1.0 s window is also the
      shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully, `UNJAM_TRIES` 5 times at most per close (user 2026-12-07: "also
      increase unjamming attempts", "to 5"; until then only while a top-up was left, two at most, counted as a top-up;

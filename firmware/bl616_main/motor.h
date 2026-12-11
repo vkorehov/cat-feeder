@@ -54,10 +54,6 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 #define HOME_EDGE_BACK    192
 #define HOME_EDGE_TOL     40
 #define HOME_TAKEUP_STEPS 200
-/* a return from the upper-open side that never saw the magnet goes on this far, stopping on it (lost steps: a granule cut
- * by the closing disc); more than the magnet's ~360 steps on that side of home (HOME_EDGE_IN), less than the + side's
- * travel limit from home (MOTOR_LIMIT_EMPTY): placeholder until a real loss is seen */
-#define HOME_EXTRA_STEPS  400
 /* THE REST POSITION (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
  * the plain disc sealed maximum way"; DESIGN.md 10): between feedings the shaft stands just past the edge where the
  * sensor turns OFF moving in HOME_DIR (HOME_DIR turns the upper, plain disc further closed), HOME_EDGE_OFF from home
@@ -79,6 +75,24 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * spread): position -340..+170 from home. Beyond it the shaft is on a known side of home, kept in flash (motor.c) */
 #define HOME_SURE_MINUS   340
 #define HOME_SURE_PLUS    170
+/* THE CLOSE AFTER THE FILL CUTS GRANULES (user 2026-12-11: "steps are lost when we "cut" granules after filling";
+ * since 12-05 8 of 25 feedings lost >40 steps there, 5 never saw the magnet): the most torque the drive has.
+ * Full steps (motor_full_steps(): both windings fully on at every step; the 8 microsteps' clipped cos/sin drop one
+ * winding towards 0 between full steps, the current vector from 1.41 to 1.0, up to 29 % less torque) and a slower close
+ * (README Motor: ~77 % of the torque at 320, 91 % at 150, 94 % at 100). MOTOR_CLOSE_RATE is a PLACEHOLDER until the
+ * user picks it by ear (150, then 100) */
+#define MOTOR_CLOSE_RATE  150.0f
+/* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
+ * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
+ * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
+ * 800 in all (HOME_EXTRA_STEPS' 400 before); still no magnet: the feeding's reopen + homing (feed.c UNJAM_*) */
+#define CUT_RATE          50.0f
+#define CUT_TRIES         5
+#define CUT_BACK_STEPS    60
+#define CUT_PUSH_STEPS    160
+#define SAW_CYCLES        3
+#define SAW_BACK_STEPS    20
+#define SAW_FWD_STEPS     40
 /* the gear train's backlash, taken up when a move turns round: 0 until tests/test016 measures it */
 #define BACKLASH_STEPS    0
 
@@ -108,6 +122,9 @@ int motor_phase(void);
 /* at boot after a wake from HBN: the position, the last direction and the phase kept through the sleep (hbn_sleep.c) */
 void motor_restore(int32_t position, int8_t last_dir, int phase);
 
+/* every move from now on in plain full steps (true) or the microsteps again (false): the close after the fill and
+ * every retry of it (feed.c) */
+void motor_full_steps(bool on);
 /* homing (DESIGN.md 10): the approach in HOME_DIR, decelerating after the "on" edge; past the centre, back against
  * HOME_DIR by the overshoot + HOME_CLEAR_STEPS and the exact count in HOME_DIR to the magnet's centre (edge + half the
  * window): the last move always in HOME_DIR. Position 0 there (from the rest position: the short homing, position
@@ -145,7 +162,7 @@ bool motor_return_home(void);
                                        * found home after it: the report must not read as a clean return (it read 0
                                        * before 2026-11-27) */
 int32_t motor_home_error(void);
-/* how often since the boot a return home needed more than its one move: the search HOME_EXTRA_STEPS further and
+/* how often since the boot a return home needed more than its one move: each cut try (motor.h CUT_*) and
  * every back-off with a full homing, one each (the feeding report's tries, feed.c) */
 uint32_t motor_home_retries(void);
 

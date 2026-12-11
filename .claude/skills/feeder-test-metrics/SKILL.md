@@ -54,6 +54,7 @@ feeder has no SPEEDS.txt yet, so the tops are here (LEAKCAM figures on the same 
 | What | Top | Source |
 |---|---|---|
 | Stepper feed speed (both windings, 8 microsteps) | 320 steps/s (`MOTOR_RATE`), ramp 40 -> 320 -> 40 at 300 steps/s^2 | DESIGN.md 10 (user 2026-12-02: 320 "mostly clear", resonance only on the ramps through 250-290; 230 "clearly worse" side by side; 100 from 2026-12-01, 184 before) |
+| The close after the fill (cuts granules) | full steps at 150 steps/s (`MOTOR_CLOSE_RATE`, ~91 % torque; placeholder until picked by ear); cut retry full steps at 50 (`CUT_RATE`) | DESIGN.md 10 (user 2026-12-11: steps lost there in 8 of 25 feedings; "full steps on retry"). A feeding's `home_err` over 40 or 9999 = steps lost on the close: record it per test |
 | Hall edge sampling | 20 Hz = up to ~16 steps late at 320 steps/s | DRV5032FA datasheet, DESIGN.md 10 |
 | A user-facing wait in the app | 15 s budget, 10 s target | LEAKCAM user rule 2026-11-07 |
 | `reboot` / slot switch -> shell | ~5.5 s (USB re-enumeration through VMware) | LEAKCAM 2026-11-09 |

@@ -238,6 +238,17 @@ static bool hall_on(void)
 #define MICRO_N    8
 #define PWM_PERIOD 800                  /* 40 MHz / 2 / 800 = 25 kHz */
 static int micro_n = MICRO_N, micro_gain = 141;
+static bool full_steps;                 /* motor_full_steps(): every move in plain full steps for now */
+
+void motor_full_steps(bool on)
+{
+    full_steps = on;
+}
+
+static int drive_n(void)
+{
+    return full_steps ? 1 : micro_n;
+}
 static struct bflb_device_s *pwm;
 static bool pwm_pins;                   /* the four inputs on the PWM function now */
 static volatile int micro_u;            /* the microstep inside the electrical turn, 0 .. 4 n - 1 */
@@ -534,13 +545,13 @@ static void run(int32_t steps, float r, int32_t slow_from, float r_slow, bool st
     (void)ulTaskNotifyTake(pdTRUE, 0);
     (void)vmot_up();
     uint64_t t0 = bflb_mtimer_get_time_ms();
-    if (micro_n > 1)
+    if (drive_n() > 1)
         pwm_begin();                         /* the same hold, by PWM */
     else
         coils(seq[phase]);                   /* the rotor held where it stands, the first step after one period */
     if (settle_ms)
         vTaskDelay(pdMS_TO_TICKS(settle_ms));    /* the boost up and the rotor pulled into its phase before it turns */
-    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(0) / (float)(micro_n > 1 ? micro_n : 1)));
+    bflb_timer_set_compvalue(timer, TIMER_COMP_ID_0, (uint32_t)(1e6f / speed(0) / (float)drive_n()));
     bflb_timer_start(timer);
     uint32_t printed = 0;
     for (;;) {                               /* the edges as they come; the step timing is the timer's */
@@ -721,6 +732,27 @@ int32_t motor_home_error(void)
 
 /* the quick way home by the count (motor.h). A move that starts off the magnet must see the sensor turn on at its
  * count; one that starts on it (a small opening) cannot be checked by an edge and ends on the count alone */
+/* the cut retry (motor.h CUT_*): pushes and saw strokes towards home, each ended by the magnet */
+static bool cut_through(void)
+{
+    struct motor_move m;
+    for (int k = 1; k <= CUT_TRIES; k++) {
+        home_retries++;
+        printf("motor: magnet not seen on the way back: cut try %d of %d\r\n", k, CUT_TRIES);
+        motor_run(-HOME_DIR * CUT_BACK_STEPS, CUT_RATE, false, NULL, false, &m);
+        motor_run(HOME_DIR * CUT_PUSH_STEPS, CUT_RATE, true, NULL, false, &m);
+        if (hall_on())
+            return true;
+        for (int i = 0; i < SAW_CYCLES; i++) {
+            motor_run(-HOME_DIR * SAW_BACK_STEPS, CUT_RATE, false, NULL, false, &m);
+            motor_run(HOME_DIR * SAW_FWD_STEPS, CUT_RATE, true, NULL, false, &m);
+            if (hall_on())
+                return true;
+        }
+    }
+    return false;
+}
+
 static bool home_quick(void)
 {
     struct motor_move m;
@@ -732,7 +764,7 @@ static bool home_quick(void)
         motor_run(-from - HOME_DIR * HOME_TAKEUP_STEPS, MOTOR_RATE, false, NULL, false, &m);
         want = HOME_DIR * HOME_EDGE_BACK;
     } else if (from != 0) {
-        motor_run(-from, MOTOR_RATE, false, NULL, false, &m);
+        motor_run(-from, MOTOR_CLOSE_RATE, false, NULL, false, &m);   /* the close that cuts: slow, full steps (feed.c) */
     } else {
         return hall_on();
     }
@@ -740,17 +772,12 @@ static bool home_quick(void)
     if (off) {
         if (m.edge_on < 0) {
             home_error = HOME_ERR_UNSEEN;    /* the magnet never came by: blocked or steps lost */
-            /* steps lost on the way back from the fill (a granule cut by the closing disc, user 2026-12-04: "it
-             * might loose steps, so if magnet is not sensed try longer trip"): on in the same direction, up to
-             * HOME_EXTRA_STEPS, until the magnet turns on, then home on it exactly (motor_home() from on the
+            /* steps lost on the way back from the fill: a granule cut by the closing disc held it (user 2026-12-04:
+             * "it might loose steps, so if magnet is not sensed try longer trip"; 2026-12-11: "a retry built to cut",
+             * "a sawing retry", full steps): cut_through(), then home on the magnet exactly (motor_home() from on the
              * magnet). Not from the lower-open side (its move ends past home on purpose) */
-            if (from * HOME_DIR < 0) {
-                home_retries++;
-                printf("motor: magnet not seen on the way back: %d steps further\r\n", HOME_EXTRA_STEPS);
-                motor_run(HOME_DIR * HOME_EXTRA_STEPS, MOTOR_RATE, true, NULL, false, &m);
-                if (hall_on())
-                    return motor_home();
-            }
+            if (from * HOME_DIR < 0 && cut_through())
+                return motor_home();
             return false;
         }
         home_error = from + (m.done < 0 ? -m.edge_on : m.edge_on) - want;
