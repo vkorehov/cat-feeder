@@ -10,6 +10,10 @@ The parts (electronics/POWER.SchDoc, read 2026-12-09) and where each figure come
   U3  MT3608 (Aerosemi datasheet): 1.2 MHz, peak current mode, switch 80 mOhm typ (150 max), switch current limit
       4 A typ at 50 % duty (it falls at higher duty by the slope compensation: the datasheet gives a curve, no table,
       so the table below is run at 4 A and at 3 A), maximum duty 90 %, UVLO 1.98 V, FB 0.6 V.
+      2026-12-11 correction: the 4 A is the datasheet's figure at VIN 5 V and 50 % duty; ours runs at 60-75 %, and a
+      vendor guide (LCSC) gives 2.0 A typical. The bench sweep of 2026-12-09 (README) found the board's input current
+      ending at about 1.4 A (node ~2.7 V), and the user: "it could not reach even 1.5A at lower voltages". The tables
+      now run at 3, 2 and 1.5 A; the real limit at our duty is to be measured (VMOT during `motor hold`).
   R19 100 k / R20 6.8 k: VMOT = 0.6 * (1 + 100 / 6.8) = 9.42 V.
   L1  APH0630T100M: 10 uH, 68 mOhm, 4.5 A rated, 5.5 A saturation (LCSC C5349698).
   D8  SS34: taken as 0.35 V + 40 mOhm.
@@ -90,7 +94,7 @@ def cell(voc, rsrc, ilim, rsw):
 
 
 def table(ilim, rsw, title):
-    print("\n%s, switch current limit %.0f A: VMOT and the cell's current, both windings on" % (title, ilim))
+    print("\n%s, switch current limit %.1f A: VMOT and the cell's current, both windings on" % (title, ilim))
     rs = (0.05, 0.10, 0.15, 0.20, 0.30)
     print("cell (open)  " + "".join("%-17s" % ("Rsource %.2f" % r) for r in rs))
     for voc in (4.2, 4.0, 3.8, 3.6, 3.4, 3.2, 3.0):
@@ -100,16 +104,16 @@ def table(ilim, rsw, title):
 if len(sys.argv) == 3:
     voc, rsrc = float(sys.argv[1]), float(sys.argv[2])
     for name, rsw in (("patched (boost on the cell)", 0.0), ("through the charger's switch, 100 mOhm", 0.100)):
-        for ilim in (4.0, 3.0):
+        for ilim in (3.0, 2.0, 1.5):
             r = run(voc, rsrc, ilim, rsw)
-            print("%-40s limit %.0f A: VMOT %.2f V, boost input %.2f V (min %.2f), cell %.2f A, inductor peak %.2f A,"
+            print("%-40s limit %.1f A: VMOT %.2f V, boost input %.2f V (min %.2f), cell %.2f A, inductor peak %.2f A,"
                   " at the limit %.0f %% of cycles, switch drop %.0f mV"
                   % (name, ilim, r["vout"], r["vin"], r["vin_min"], r["iin"], r["ipk"], 100 * r["limit"],
                      1000 * r["drop"]))
 else:
     print("VMOT set %.2f V, load %.1f Ohm = %.2f A, %.1f W" % (VREF_OUT, RLOAD, VREF_OUT / RLOAD,
                                                               VREF_OUT ** 2 / RLOAD))
-    for ilim in (4.0, 3.0):
+    for ilim in (3.0, 2.0, 1.5):
         table(ilim, 0.0, "Patched: boost on the cell")
-    for ilim in (4.0, 3.0):
+    for ilim in (3.0, 2.0, 1.5):
         table(ilim, 0.100, "V1 as made: through the charger's switch at 100 mOhm (trip = BAT - OUT above 200 mV)")
