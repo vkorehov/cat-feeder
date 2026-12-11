@@ -63,11 +63,13 @@ windings fully on (7.1 W, the worst case). Not a measurement. What it says:
   protection + plug + copper) is 0.05 Ohm, to about 3.2 V at 0.15-0.20 Ohm, and only to about 3.6 V at 0.30 Ohm. The
   cell's current is 2.0-2.3 A at 4.0 V and 2.7-3.9 A at 3.2 V.
 - **2026-12-11:** the 4 A below is the datasheet's typical limit at VIN 5 V and 50 % duty only (no minimum, reduced
-  above 50 % duty), so the model now also runs 2 and 1.5 A. The bench sweep's input current ending near 1.4 A is NOT
-  that limit at the feeder's operating point: the bench leads' ~0.44 ohm made full power need a board input of
-  2.65 V (supply 3.3 V) and 2.23 V (3.0 V), and the board fell short exactly there (user: "issue is that bench supply
-  has long wires"). On the cell (~0.1 ohm, from a feeding's rest `bat` minus `bat_min`) the input stays above ~3.4 V
-  until the cell is nearly empty; the 2026-12-11 closes (full steps, both windings, ~2.2 A) worked first try at
+  above 50 % duty), so the model now also runs 2 and 1.5 A. The bench sweep is a real limit at ITS point: voltage
+  scoped at the board, current at the supply (the same current), so at a 2.5-2.7 V input (~76-80 % duty) the MT3608
+  stopped near 1.35 A while the motor wanted more (less current, not more: not lost efficiency). The leads' ~0.44 ohm
+  only put the input that low (user: "bench supply has long wires", then "oscilloscope took voltages at board, and
+  bench took current before long wires"). At the feeder's 3.4-4.1 V input (60-67 % duty) nothing is measured: the
+  unloaded motor never asked for more than 3.9 W (1.1-1.4 A), while both windings need ~2.3-2.7 A. On the cell (~0.1
+  ohm, from a feeding's rest `bat` minus `bat_min`) the input stays above ~3.4 V until the cell is nearly empty; the 2026-12-11 closes (full steps, both windings, ~2.2 A) worked first try at
   `bat_min` 3.90-3.95 V. The limit at 60-67 % duty: VMOT during `motor hold` with the board's input at 3.6 V (Next 1).
 - What ends it is the MT3608's switch current limit (4 A typ at 50 % duty, less at our 60-70 %): with 3 A instead of
   4 A every limit above comes about 0.2 V of cell voltage earlier. So the unknowns that decide are the source

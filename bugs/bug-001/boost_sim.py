@@ -11,9 +11,9 @@ The parts (electronics/POWER.SchDoc, read 2026-12-09) and where each figure come
       4 A typ at 50 % duty (it falls at higher duty by the slope compensation: the datasheet gives a curve, no table,
       so the table below is run at 4 A and at 3 A), maximum duty 90 %, UVLO 1.98 V, FB 0.6 V.
       2026-12-11 correction: the 4 A is the datasheet's figure at VIN 5 V and 50 % duty; ours runs at 60-75 %, and a
-      vendor guide (LCSC) gives 2.0 A typical. The bench sweep of 2026-12-09 stopped near 1.4 A, but through ~0.44 ohm
-      of leads at a board input of 2.2-2.7 V (HISTORY.md 2026-12-11), not at the feeder's 3.4-4.1 V. The tables run at
-      3, 2 and 1.5 A; the real limit at our duty is to be measured (VMOT during `motor hold`).
+      vendor guide (LCSC) gives 2.0 A typical. The bench sweep of 2026-12-09 measured ~1.35 A at a 2.5-2.7 V input
+      (~76-80 % duty, HISTORY.md 2026-12-11); at the feeder's 3.4-4.1 V (60-67 %) it is not measured. The tables run
+      at 3, 2 and 1.5 A; the real limit at our duty is to be measured (VMOT during `motor hold`).
   R19 100 k / R20 6.8 k: VMOT = 0.6 * (1 + 100 / 6.8) = 9.42 V.
   L1  APH0630T100M: 10 uH, 68 mOhm, 4.5 A rated, 5.5 A saturation (LCSC C5349698).
   D8  SS34: taken as 0.35 V + 40 mOhm.
