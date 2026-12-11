@@ -829,8 +829,10 @@ and the short homing of 2026-11-26 are compiled only.
   with the most torque (user 2026-12-11: steps were lost there in 8 of 25 feedings since 12-05, 5 never saw the
   magnet; "full steps on retry", "do all this"):** the close and every retry of it run in plain full steps (both
   windings fully on at every step; the 8 microsteps drop one winding towards 0 between full steps, up to 29 % less
-  torque), the close at `MOTOR_CLOSE_RATE` 150 steps/s (~91 % of the torque against ~77 % at 320; a placeholder until
-  picked by ear, 100 next); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off
+  torque), the close at `MOTOR_CLOSE_RATE` 120 steps/s, calculated (user: "dont pick by ear, calculate or estimate best
+  speed"): ~93 % of the torque against ~77 % at 320, and its full-step harmonics 2x = 240 and 3x = 360 clear of the
+  rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
+  harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off
   and a 160-step push, each followed by 3 saw strokes (back 20, on 40), all stopping on the magnet. Since 2026-12-04 (the
   first real feedings: a granule cut by the closing disc cost 48 steps, user: "it might loose steps, so if magnet is
   not sensed try longer trip"): an edge from the upper-open side that comes late or early sets the count from the

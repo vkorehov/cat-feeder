@@ -79,9 +79,15 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * since 12-05 8 of 25 feedings lost >40 steps there, 5 never saw the magnet): the most torque the drive has.
  * Full steps (motor_full_steps(): both windings fully on at every step; the 8 microsteps' clipped cos/sin drop one
  * winding towards 0 between full steps, the current vector from 1.41 to 1.0, up to 29 % less torque) and a slower close
- * (README Motor: ~77 % of the torque at 320, 91 % at 150, 94 % at 100). MOTOR_CLOSE_RATE is a PLACEHOLDER until the
- * user picks it by ear (150, then 100) */
-#define MOTOR_CLOSE_RATE  150.0f
+ * (README Motor: ~77 % of the torque at 320, 91 % at 150, 94 % at 100). The rate is calculated, not heard (user
+ * 2026-12-11: "dont pick by ear, calculate or estimate best speed"): the rotor's resonance f0 = 1/2pi sqrt(T_hold Z / J)
+ * = 1/2pi sqrt(0.077 N.m x 50 / 1.1e-6 kg.m^2) ~ 300 Hz unloaded, 250-290 heard on the feeder; full steps excite it at
+ * 2x and 3x their rate as well. 120: 2x = 240 and 3x = 360 both outside 250-290 (100: 3x = 300, 140: 2x = 280, 150:
+ * 2x = 300 inside or at the edge), ~93 % of the torque (noise is no criterion here, user). Inertia does not help the
+ * cut: the rotor's energy at 120 steps/s is 1/2 J w^2 = 1/2 x 1.1e-6 x 3.77^2 ~ 8 uJ (55 uJ at 320) against ~2 mJ of
+ * work per step from the torque (0.07 N.m x 1.8 deg): the torque cuts, so the slower, stronger rate wins.
+ * The cut retry's 50 steps/s: 20 ms a step, the rotor settles between steps, near the holding torque */
+#define MOTOR_CLOSE_RATE  120.0f
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
  * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
