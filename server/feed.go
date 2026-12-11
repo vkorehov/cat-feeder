@@ -64,7 +64,7 @@ type FeedTime struct {
 // Portions: a schedule time's portion -> the board's answer's "portion" (firmware/bl616_main/feed.c maps it to its
 // fill-stop beam); PortionDefault for a missing one and for Feed again (an alarm's retry); Feed now names its own
 // (POST .../feed-again?portion=small|big, user 2026-12-04: "feed now should offer size of feeding now")
-// OpenMsRe: a report's open_ms, the fill rounds' open times
+// OpenMsRe: a report's open_ms, the fill's open time (one value; up to four per-round values from boards before 2026-12-11)
 var OpenMsRe = regexp.MustCompile(`^[0-9]{1,5}(,[0-9]{1,5}){0,3}$`)
 
 var Portions = map[string]int{"small": 1, "big": 2}
@@ -94,12 +94,10 @@ type Feed struct {
 	// the feeding's number in the board's own log (DESIGN.md 11.1): a report is stored once per number, and every
 	// answer's "ack" tells the board the highest one held; nil: a board without the log
 	Seq *int `json:"seq,omitempty"`
-	// per fill round, ms the upper disc stayed open after its first granule ("a,b,c"; 0 a round not run; over 15000: the
-	// cap of 15 s fully open may have ended it, else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
+	// ms the upper disc stayed open after its first granule (one value since 2026-12-11, when the top-ups went; "a,b,c"
+	// per fill round from boards before it, still accepted; near the cap of 20 s fully open the cap may have ended it,
+	// else the averaged beams closed it; 2026-12-04, to see what ended a fill); "": a board before it
 	OpenMs string `json:"open_ms,omitempty"`
-	// the fill rounds after the first (a jammed close's reopen among them; a big serving: both cycles'; user
-	// 2026-12-06: "also report how many topups was done"); nil: a board before it
-	Topups *int `json:"topups,omitempty"`
 	// 1 + the extra attempts to get the discs home in the serving: the longer search for the magnet, each back-off
 	// with a full homing, each reopen of a jammed close (user 2026-12-07: "need to report attempt count if more then
 	// one attempt was done to serve"); nil: a board before it
@@ -113,7 +111,7 @@ type Feed struct {
 func sameFeed(a, b Feed) bool {
 	return a.Device == b.Device && a.Result == b.Result && a.Servings == b.Servings && a.Steps == b.Steps &&
 		a.FillBefore == b.FillBefore && a.FillAfter == b.FillAfter && a.At == b.At && sameInt(a.HomeErr, b.HomeErr) &&
-		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs && sameInt(a.Topups, b.Topups) && sameInt(a.Tries, b.Tries)
+		sameInt(a.BatMin, b.BatMin) && a.OpenMs == b.OpenMs && sameInt(a.Tries, b.Tries)
 }
 
 func sameInt(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -332,11 +330,7 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		bad = bad || !OpenMsRe.MatchString(v)
 		f.OpenMs = v
 	}
-	if v := q.Get("topups"); v != "" {
-		n, err := strconv.Atoi(v)
-		bad = bad || err != nil || n < 0 || n > 10
-		f.Topups = &n
-	}
+	// "topups" from a board before 2026-12-11 (the top-ups are gone) is ignored
 	if v := q.Get("tries"); v != "" {
 		n, err := strconv.Atoi(v)
 		bad = bad || err != nil || n < 1 || n > 255
@@ -348,7 +342,7 @@ func feed(w http.ResponseWriter, r *http.Request) {
 	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|short|stall|home|empty|battery|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms,ms,ms>, topups=<n> and the metrics",
+		http.Error(w, "result=ok|short|stall|home|empty|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms>, tries=<n> and the metrics",
 			http.StatusBadRequest)
 		return
 	}

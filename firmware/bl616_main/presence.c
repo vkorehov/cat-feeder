@@ -268,8 +268,7 @@ static bool send_reports(void)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&bat_min=%d", e.bat_min);
         if (e.order > 0)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&order=%ld", (long)e.order);
-        n += snprintf(form + n, sizeof(form) - (size_t)n, "&open_ms=%u,%u,%u&topups=%u", e.open_ms[0], e.open_ms[1],
-                      e.open_ms[2], e.topups);
+        n += snprintf(form + n, sizeof(form) - (size_t)n, "&open_ms=%u", e.open_ms);
         if (e.tries)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&tries=%u", e.tries);
         body[0] = 0;

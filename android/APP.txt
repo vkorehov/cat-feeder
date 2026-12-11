@@ -57,8 +57,8 @@ Icons (no status sentences in the rows):
 The status (user 2026-11-26: "no need to show online, and duplicate info from radio button", "no need to show next
 checkin, better only show next feeding, it overloads with info"): three lines, in the phone's time zone and format:
   the last feeding from the server's `last_feed`: [mine_last_ok] ("Last feed: 17:40, big": the size from the
-    report's servings, 1 small, 2 big: user 2026-12-05 "show big/small"; then the top-ups as in History,
-    "Last feed: 17:40, big, 1 top-up"), [mine_last_short] (+ the top-ups)
+    report's servings, 1 small, 2 big: user 2026-12-05 "show big/small"; "Last feed: 17:40, big"),
+    [mine_last_short]
     (less than the portion, 2026-12-04), [mine_last_failed] with the reason of section 7, [mine_last_none] before the first report; the time alone today, else
     [feed_yesterday] or the date;
   the next feeding from the server's `next_feed`: [mine_feed] ("Next feed: 22:00"; [feed_tomorrow], or the date
@@ -84,7 +84,7 @@ the pending list and the button stays off until the board's check-in took it (th
 
 History (⋮): its own screen, title [history_title]. GET /v1/devices/<id>/feeds?n=30, spinner [history_loading], read
 again every 10 s; one line per feeding, the newest first: weekday, date and time, then [history_ok] ("Fed, small" / "Fed, big" from
-servings, then the top-ups: ", no top-ups" / ", 1 top-up" [topups], none for an older board's report: not red) or the reason of section 7 in red; either followed by ", 3 attempts" [tries] when the report's tries is above 1 (the feeder needed more than one attempt to get its discs home: a jammed close reopened, a longer search for the magnet, a back-off); the status block above the list says [history_shown] or [history_none]. No answer:
+servings; not red; the top-ups shown after it until 2026-12-11, when the firmware dropped them) or the reason of section 7 in red; either followed by ", 3 attempts" [tries] when the report's tries is above 1 (the feeder needed more than one attempt to get its discs home: a jammed close reopened, a longer search for the magnet, a back-off); the status block above the list says [history_shown] or [history_none]. No answer:
 [history_load_failed] and another try every 3 s (a list already shown stays). No actions.
 
 Back (the phone's Back key): from Schedule, History and Change Wi-Fi to this screen; from here it leaves the app.

@@ -7,8 +7,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FEED_ROUNDS 3       /* the fill and its top-ups at most (feed.c FILL_TOPUPS + 1) */
-
 struct feed_result {
     int servings;           /* 1 when the cycle dropped its serving */
     int32_t fill_steps;     /* the upper disc's opening when the fill stopped */
@@ -18,17 +16,15 @@ struct feed_result {
     int32_t home_err;       /* the last return home that found it: the magnet against the step count (motor.h); 0 none; HOME_ERR_UNSEEN: not seen, found by the full homing */
     int bat_min;            /* mV: the lowest battery reading during the moves, -1 none */
     uint32_t ms;
-    int topups;             /* fill rounds after the first; a big serving: both cycles' (user 2026-12-06: "also report
-                             * how many topups was done"; a jammed close's reopen was one of them until 2026-12-07) */
     int tries;              /* 1 + the extra attempts to get the discs home in this serving: the longer search for the
                              * magnet, each back-off with a full homing, each reopen of a jammed close (user
                              * 2026-12-07: "report attempt count if more then one attempt was done to serve") */
-    uint16_t open_ms[FEED_ROUNDS];  /* per fill round: ms the disc stayed open after its first granule (the averaged
-                                     * beam or the 10 s cap ended it); 0: the round did not run or saw no granule */
+    uint16_t open_ms;       /* ms the upper disc stayed open after its first granule (the averaged beams or the cap
+                             * ended it); 0: no fill or no granule seen */
 };
 
 /* one serving; "ok" (fed, the chamber at most one beam under the portion's after the close), "short" (fed, less:
- * still lower after the top-ups) or the failure: "home", "empty", "nofood", "stall".
+ * still lower after the fill) or the failure: "home", "empty", "nofood", "stall".
  * Blocks for the cycle (~20 s) */
 const char *feed_once(struct feed_result *r);
 /* at the start, after easyflash: the simulated mode stored by older images removed (feed.c) */

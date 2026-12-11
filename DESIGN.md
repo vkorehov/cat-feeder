@@ -612,7 +612,7 @@ notification: it goes when the state does. Only one card shows, the most importa
 |---|---|---|---|---|---|---|
 | 1 | **Feeder stuck** | a feeding reported `stall`, `home` or `nofood` | alarm, at each failed feeding | take the container off and tip the granules out; clear what is jammed between the discs and in the outlet; put it back, Retry | **Retry** (one serving at its next check-in, the board homes first); Dismiss | an OK feeding, or Dismiss |
 | 1c | **Stuck: battery low** | a feeding reported `stall`, `home` or `reset` while the battery is low (row 4; 2026-12-06) | alarm `stuck_battery` at once ("stuck because the battery is low") | plug a USB-C charger, then Feed now | **Feed now**, Dismiss | an OK feeding |
-| 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the top-ups) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
+| 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the fill) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
 | 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (4100 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3805 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
@@ -917,7 +917,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      seq 138, `open_ms` 13018, then a top-up). The first granule: the first reading with a beam blocked that was free
      before the opening ( the portion's beam alone until 2026-12-06: at 45 deg the top beam may not see the falling granules, and a
      fill that sees none ends as `empty`). The report's
-     `open_ms` gives each round's time from its first granule to the close (the cap ended it when the round lasted 20 s fully open; a big serving reports its second cycle); `topups` the rounds after the first, both cycles' for a big serving (a jammed close's reopen counted as one until 2026-12-07); `tries` 1 + the extra attempts to get the discs home in the serving (the longer search for the magnet, each back-off with a full homing, each reopen of a jammed close), shown by the app as ", N attempts" when above 1 (user 2026-12-07: "need to report attempt count if more then one attempt was done to serve. because it was jammed last time a bit") (user 2026-12-06: "also report how many topups was done"; the app shows it after the size). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
+     `open_ms` gives the fill's time from its first granule to the close (the cap ended it when it lasted 20 s fully open; a big serving reports its second cycle; one value per fill round with `topups` until 2026-12-11); `tries` 1 + the extra attempts to get the discs home in the serving (the longer search for the magnet, each back-off with a full homing, each reopen of a jammed close), shown by the app as ", N attempts" when above 1 (user 2026-12-07: "need to report attempt count if more then one attempt was done to serve. because it was jammed last time a bit"). Measured 2026-12-04 23:04 with granules: the beams held at 1326 steps, 1.84 s after
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.
@@ -925,13 +925,13 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
-     user 2026-12-06, after a top-up's close jammed, "i would recommend not toping up if one beam less only";
-     `FILL_OK_BELOW` 1, so with the third beam as the portion's the second must be blocked) -> a top-up (open again, fast to
-     just before the gap found, slowly on, and close by the same averaged beams: their 1.0 s window is also the
-     shortest opening, "topup needs some minimum opening time as well AFTER new beam trips"), read again; two top-ups at most. A close that fails (a granule jammed in the closing disc, even after the longer
+     user 2026-12-06, "i would recommend not toping up if one beam less only"; `FILL_OK_BELOW` 1, so with the third
+     beam as the portion's the second must be blocked) -> what is in is dropped, `short`. **No top-ups since
+     2026-12-11** (user: "remove topup from firmware, i think with retries it is not needed"; until then up to two:
+     open again, fast to just before the gap found, slowly on, close by the same averaged beams, read again). A close that fails (a granule jammed in the closing disc, even after the longer
      trip and the back-offs of section 10) reopens `UNJAM_STEPS` 200 and homes fully, `UNJAM_TRIES` 5 times at most per close (user 2026-12-07: "also
      increase unjamming attempts", "to 5"; until then only while a top-up was left, two at most, counted as a top-up;
-     user: "it can also unjam motor on second try"); only then `stall`. Each reopen is one of the report's `tries`. Every round ends with the settled reading
+     user: "it can also unjam motor on second try"); only then `stall`. Each reopen is one of the report's `tries`. The fill ends with the settled reading
      of the closed chamber ("always verify real level after chamber is closed"). The last reading is `fill_before` of the report: still under the portion's beam ->
      the result `short` (fed less: an alarm, the app's card "Portion too small" with Feed now), else `ok`; the app
      shows it as fed with its size, small or big from `servings` (user 2026-12-05 "show big/small"). No "more than the

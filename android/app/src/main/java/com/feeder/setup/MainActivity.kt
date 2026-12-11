@@ -2127,13 +2127,6 @@ class MainActivity : Activity() {
     private fun portionName(f: JSONObject): String =
         getString(if (f.optInt("servings", 1) >= 2) R.string.portion_big_word else R.string.portion_small_word)
 
-    /** ", 1 top-up" / ", no top-ups" from a feed record's topups (user 2026-12-06: "also report how many topups was
-     *  done", "this is more important than over"); "" for a report from a board before it */
-    private fun topupsText(f: JSONObject): String =
-        (if (!f.has("topups")) "" else ", " + f.optInt("topups").let {
-            if (it == 0) getString(R.string.topups_none) else resources.getQuantityString(R.plurals.topups, it, it)
-        }) + triesText(f)
-
     /** ", 3 attempts" when the feeder needed more than one attempt to get its discs home in the serving (a jammed
      *  close reopened, the magnet searched further, a back-off; user 2026-12-07: "need to report attempt count if
      *  more then one attempt was done to serve"); "" for one attempt or a board before it */
@@ -2151,8 +2144,8 @@ class MainActivity : Activity() {
         val last = j.optJSONObject("last_feed")?.let {
             val at = feedAt(java.time.Instant.ofEpochSecond(it.optLong("at")).atZone(zone))
             when (it.optString("result")) {
-                "ok" -> getString(R.string.mine_last_ok, at, portionName(it)) + topupsText(it)   // the size (user 2026-12-05)
-                "short" -> getString(R.string.mine_last_short, at) + topupsText(it)
+                "ok" -> getString(R.string.mine_last_ok, at, portionName(it))   // the size (user 2026-12-05)
+                "short" -> getString(R.string.mine_last_short, at)
                 else -> getString(R.string.mine_last_failed, at, FeedAlarm.reason(this, it.optString("result"))) + triesText(it)
             }
         } ?: getString(R.string.mine_last_none)
@@ -2447,8 +2440,8 @@ class MainActivity : Activity() {
                 android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_ALL)
             historyList.addView(TextView(this).apply {
                 text = "$at · ${when (f.optString("result")) {
-                    "ok" -> getString(R.string.history_ok, portionName(f)) + topupsText(f)
-                    "short" -> FeedAlarm.reason(context, "short") + topupsText(f)
+                    "ok" -> getString(R.string.history_ok, portionName(f))
+                    "short" -> FeedAlarm.reason(context, "short")
                     else -> FeedAlarm.reason(context, f.optString("result")) + triesText(f)
                 }}"
                 textSize = 16f
