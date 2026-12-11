@@ -28,6 +28,12 @@ Motor supply (bug-001; waits for the oscilloscope traces, which pick between 1 a
    in the project, not placed in a sheet yet.
 3. If the traces blame the boost itself (VMOT sagging with its input held): a boost with a higher current limit and
    an inductor to match, in place of the MT3608 / APH0630T100M.
+   Candidate (2026-12-11, also a V1 rework, same SOT-23-6 footprint): TI TLV61048DBVR (LCSC C2861467, ~0.19 USD):
+   pins 1-5 = the MT3608's (SW, GND, FB, EN, VIN); pin 6 FREQ (MT3608 NC) floats = 600 kHz by its pull-up. Switch
+   limit 2.9 min / 3.7 typ / 4.5 max A specified at VIN 3.3 V (the MT3608's 4 A is at 5 V / 50 % duty; the bench
+   saw ~1.4 A), VIN 2.65-5.5 V (UVLO falling 2.3-2.4), VOUT up to 14 V, 85 mOhm switch. FB is 0.8 V, not 0.6:
+   R20 6.8 k -> 9.31 k (VMOT 9.39 V) MUST change with it, else VMOT = 12.6 V, over the DRV8833's 10.8 V maximum.
+   L1 (10 uH, 5.5 A saturation) and D8 (SS34, 3 A) can stay; at 600 kHz the ripple doubles (~0.3 A), still fine.
 
 Battery path
 ------------
