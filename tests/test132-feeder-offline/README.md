@@ -15,7 +15,7 @@ then lists this board although it is one of this phone's (near it over Bluetooth
 fake board that exists only as its calls to the server with a test certificate (tools/test-runner/appui.py). The
 server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` until the Firebase project exists; the alarm is
 quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `adb reverse`
-(`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`); the local server with short watch times (`FEEDER_OFFLINE_AFTER_S=6 FEEDER_WATCH_S=2`), the board's check-in interval 10 s.
+(`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`); the local server with short watch times (`FEEDER_OFFLINE_AFTER_S=6 FEEDER_OFFLINE_SILENCE_S=6 FEEDER_WATCH_S=2`; the product waits an hour of silence since 2026-12-12), the board's check-in interval 10 s.
 
 **End-to-end part** (by hand and console, the real feeder): the assembled feeder on its main firmware, set up from
 this phone, the server on the Pi with the Firebase key (the real push), the phone locked on the table. The router's Wi-Fi name to change.
@@ -23,7 +23,9 @@ this phone, the server on the Pi with the Firebase key (the real push), the phon
 ## Needs
 
 App: the card, Set up again (the setup list allowing that board). Server: `offline_since`, the watch's test times.
-End to end: the main firmware's switch to setup after three failed contacts (built), the 7 h fallback feeding (placeholder).
+End to end: the main firmware's switch to setup after an hour of failed contacts, three at least (built; 3 alone
+until 2026-12-12), the setup firmware's check-ins at the server's interval on the cell too (since 2026-12-12), the 7 h
+fallback feeding.
 
 ## Steps
 
@@ -35,14 +37,17 @@ UI part (`run.py`):
    the alert icon; the status's "Last check-in" names the same time.
 3. **The notice:** the `offline` push: a notification "Feeder <id> is offline", no alarm screen.
 4. **Set up again:** opens Feeder setup (the Bluetooth scan on), with this board allowed in its list.
-5. **Back:** one check-in: the card goes, the `online` notice replaces the offline one.
+5. **Back:** one check-in: the card goes; the `online` push takes the offline notice away and shows nothing (since
+   2026-12-12, user: the alert clears by itself; an "is back online" notice replaced it before).
 
 End to end (the real feeder):
 
-6. **The router's Wi-Fi renamed:** within three check-ins the board is back on its setup firmware (BLE advertising,
-   the LED?); the phone gets the offline notice 2 min after the first missed check-in.
+6. **The router's Wi-Fi renamed:** after an hour of failed check-ins (three at least) the board is on its setup
+   firmware (BLE advertising), which keeps checking in at the server's interval; the phone gets the offline notice
+   an hour after the last check-in. The old name back: the setup firmware's next check-in switches to main, the
+   notice goes by itself.
 7. **Set up again over Bluetooth:** the phone near the feeder, Set up again: the board is listed, the new network
-   typed, Pair, check and save: Done, the card gone, the online notice.
+   typed, Pair, check and save: Done, the card gone, the offline notice gone.
 8. **Set up again over the cable:** the same with the feeder plugged into the phone: the plug opens the setup screen
    by itself, the board is the list's first row.
 9. **A feeding while offline:** the scheduled time passes: the alarm (reason `noreport`), the card names the feeding

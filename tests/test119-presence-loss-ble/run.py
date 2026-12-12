@@ -132,18 +132,22 @@ try:
 
     # 1. the server down: failed contacts 1 and 2 keep the main firmware, the 3rd switches to the setup firmware
     #    (`lost`); the server back: the setup firmware's next check-in switches to the main firmware by itself
+    # the lost rule's hour (LOST_AFTER_S, since 2026-12-12) shortened to the three contacts alone: RAM only, so on the
+    # cell (an HBN wake is a reset) the product's hour holds and BATTERY runs wait for it
+    if not BATTERY:
+        bl("presence lostafter 0", 1, r"presence: lost after|not found")
     server_stop()
     try:
         if not BATTERY:
             for n in (1, 2):
                 bl("presence now", 1, r"check-in now|not found")
                 t0, st = time.time(), ""
-                while time.time() - t0 < FAIL_S and not re.search(rf"missed {n} of", st):
-                    st = bl("presence", 2, r"missed \d+ of \d+|not found")
+                while time.time() - t0 < FAIL_S and not re.search(rf"missed {n} \(", st):
+                    st = bl("presence", 2, r"missed \d+ \(lost at[^)]*\)|not found")
                     time.sleep(0.3)
                 check(f"server down: failed contact {n}, still the main firmware",
-                      re.search(rf"missed {n} of", st) is not None and firmware() == "main",
-                      (re.search(r"missed \d+ of \d+", st) or re.search("", "")).group(0) or st.strip()[-80:])
+                      re.search(rf"missed {n} \(", st) is not None and firmware() == "main",
+                      (re.search(r"missed \d+ \(lost at[^)]*\)", st) or re.search("", "")).group(0) or st.strip()[-80:])
                 # the failed contact leaves no connection behind (LAST_ACK once filled the lwIP heap)
                 r.tcp_check(f"failed contact {n}")
             bl("presence now", 1, r"check-in now|not found")

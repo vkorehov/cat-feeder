@@ -133,7 +133,7 @@ func TestWatchOffline(t *testing.T) {
 	if d := getDevice(t, s); d.OfflineSince != 0 {
 		t.Errorf("offline_since %d after the check-in", d.OfflineSince)
 	}
-	// an open alarm's 15 s check-ins: overdue after 15 s + 2 min
+	// an open alarm's 15 s check-ins: overdue after 15 s + 2 min, offline only after OfflineSilence
 	postFeed(t, s, feedForm("stall", time.Now().Unix()))
 	pushes()
 	mu.Lock()
@@ -142,9 +142,14 @@ func TestWatchOffline(t *testing.T) {
 	if told != 15 {
 		t.Fatalf("told %d, want 15", told)
 	}
+	// not before an hour of silence (OfflineSilence, user 2026-12-12), however short the interval told
 	watchdog(last.Add(15*time.Second + OfflineAfter + time.Second))
+	if k := kinds(); k != "" {
+		t.Errorf("overdue by the 15 s back-off, silent under an hour: %q", k)
+	}
+	watchdog(last.Add(OfflineSilence + time.Second))
 	if k := kinds(); k != "tokA offline,tokB offline" {
-		t.Errorf("overdue by the 15 s back-off: %q", k)
+		t.Errorf("silent for an hour: %q", k)
 	}
 }
 

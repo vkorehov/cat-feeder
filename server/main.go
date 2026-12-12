@@ -809,7 +809,7 @@ func main() {
 		BatLoadLowMV = v
 	}
 	for name, d := range map[string]*time.Duration{"FEEDER_WATCH_S": &WatchEvery, "FEEDER_NOREPORT_AFTER_S": &NoReportAfter,
-		"FEEDER_OFFLINE_AFTER_S": &OfflineAfter} {
+		"FEEDER_OFFLINE_AFTER_S": &OfflineAfter, "FEEDER_OFFLINE_SILENCE_S": &OfflineSilence} {
 		if v, err := strconv.Atoi(os.Getenv(name)); err == nil && v > 0 {
 			*d = time.Duration(v) * time.Second
 			log.Printf("%s=%d: the watch's test timing", name, v)

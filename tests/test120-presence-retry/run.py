@@ -301,8 +301,8 @@ try:
           f"{FEEDLOG_N}), each ok", t2 is not None and all(got.get(s, {}).get("result") == "ok" for s in kept),
           f"{(t1 or 0) + (t2 or 0):.1f} s after the serving; " + ", ".join(
               f"{s} {got.get(s, {}).get('result', 'not there')}" for s in kept))
-    t = until(lambda: re.search(r"last check-in state 0x03 [^\n]*missed 0 of",
-                                ask("presence", 2, r"missed \d+ of \d+|not found")), FAIL_S)
+    t = until(lambda: re.search(r"last check-in state 0x03 [^\n]*missed 0 \(",
+                                ask("presence", 2, r"missed \d+ \(lost at[^)]*\)|not found")), FAIL_S)
     check("server back: the check-in answered, the board stays in the main firmware", t is not None
           and firmware() == "main", str(firmware()))
     every = device(dev).get("intervals", {}).get("checkin")

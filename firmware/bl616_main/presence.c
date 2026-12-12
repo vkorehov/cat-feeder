@@ -46,7 +46,11 @@
 #define CHECKIN_S     60                /* until the server says otherwise (the bench, on USB) */
 #define CHECKIN_MIN_S 5
 #define CHECKIN_MAX_S 3600
-#define MISSED_MAX    3                 /* failed contacts in a row: the server lost (DESIGN.md 3.3) */
+#define MISSED_MAX    3                 /* failed contacts in a row, at least, before the server is lost (DESIGN.md 3.3) */
+#define LOST_AFTER_S  3600              /* ... and for this long (missed x the check-in period): Wi-Fi fails now and
+                                         * then; 3 at a 60 s period sent the board to setup in 3 min (2026-12-12, user:
+                                         * "3 checkin attempts is too little", "do it if it is 1h") */
+static uint32_t lost_after_s = LOST_AFTER_S;    /* `presence lostafter <s>`: a test's shorter one, until a reset */
 #define GUARD_STARTS  3                 /* starts in a row without a successful check-in: back to setup */
 #define GUARD_KEY     "main_starts"     /* in flash: counts through every kind of reset, cleared by a check-in */
 
@@ -269,9 +273,9 @@ static bool check_in(void)
         return false;
     }
     if (last != WIFI_CHK_INTERNET) {
-        /* the server does not flap the board into setup: lost only after MISSED_MAX in a row; after a fallback
-         * feeding the first one (DESIGN.md 3.3) */
-        if (fallback_run || metrics_missed() >= MISSED_MAX)
+        /* the server does not flap the board into setup: lost only after MISSED_MAX in a row that span LOST_AFTER_S;
+         * after a fallback feeding the first one (DESIGN.md 3.3) */
+        if (fallback_run || (metrics_missed() >= MISSED_MAX && metrics_missed() * checkin_s >= lost_after_s))
             switch_to_setup("lost");
         return false;
     }
@@ -452,6 +456,12 @@ void setup_port_line(const char *cmd, char *arg)
 /* `presence`: the state; `presence now`: a check-in now (the tests parse these lines) */
 static void cmd_presence(int argc, char **argv)
 {
+    if (argc > 2 && !strcmp(argv[1], "lostafter")) {
+        lost_after_s = (uint32_t)strtoul(argv[2], NULL, 10);    /* test only: RAM, a reset brings LOST_AFTER_S back */
+        printf("presence: lost after %u failed contacts and %lu s (until a reset)\r\n", MISSED_MAX,
+               (unsigned long)lost_after_s);
+        return;
+    }
     if (argc > 1 && !strcmp(argv[1], "now")) {
         busy = true;                        /* asked: no sleep before it ran */
         if (task)
@@ -469,11 +479,12 @@ static void cmd_presence(int argc, char **argv)
     else
         printf("presence: no feeding told%s\r\n", waits ? ", a report waits" : "");
     if (last_ms)
-        printf("presence: last check-in state 0x%02x detail %u, %lu s ago, missed %lu of %u\r\n", last, last_detail,
-               (unsigned long)(((uint32_t)bflb_mtimer_get_time_ms() - last_ms) / 1000), (unsigned long)metrics_missed(),
-               MISSED_MAX);
+        printf("presence: last check-in state 0x%02x detail %u, %lu s ago, missed %lu (lost at %u and %u s)\r\n", last,
+               last_detail, (unsigned long)(((uint32_t)bflb_mtimer_get_time_ms() - last_ms) / 1000),
+               (unsigned long)metrics_missed(), MISSED_MAX, (unsigned)lost_after_s);
     else
-        printf("presence: no check-in yet, missed %lu of %u\r\n", (unsigned long)metrics_missed(), MISSED_MAX);
+        printf("presence: no check-in yet, missed %lu (lost at %u and %u s)\r\n", (unsigned long)metrics_missed(),
+               MISSED_MAX, (unsigned)lost_after_s);
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_presence, presence, device ID and the last server check-in [now]);
 

@@ -139,13 +139,18 @@ main firmware (section 4).
   - the **boot guard**: three starts in a row without a successful check-in (`guard`; the count `main_starts` in
     flash survives every kind of reset and is cleared by a check-in the server answered). So a main firmware that
     hangs, crashes or cannot reach the server at its start cannot strand the board (feeder, 2026-11-25).
-  - **Server lost: three failed server contacts in a row -> setup** (reason `lost`; user 2026-11-25: "switch to setup
-    and back, same design as with leakcam, if cannot reach server 3 times"; a contact = a check-in or a feeding
-    report; LEAKCAM DESIGN.md 5.3.1). **Not built yet** in the placeholder, which keeps trying. tests/test119.
+  - **Server lost: failed server contacts in a row for an hour (at least three) -> setup** (reason `lost`; user
+    2026-11-25: "switch to setup and back, same design as with leakcam, if cannot reach server 3 times"; a contact = a
+    check-in or a feeding report; LEAKCAM DESIGN.md 5.3.1). Since 2026-12-12 the misses must also span `LOST_AFTER_S`
+    3600 s (missed x the check-in period; user: "3 checkin attempts is too little. wifi may intermittently fail, maybe
+    do it if it is 1h"): at the bench's 60 s period three misses sent the prod feeder to setup in 3 min, where on the
+    cell it checks in only at the 7 h fallback feeding. presence.c `MISSED_MAX` / `LOST_AFTER_S`; tests/test119.
 - **Setup -> main** (setup firmware, switch_to_main.c, built): with a network stored the setup firmware checks in
   itself (unlike LEAKCAM's, which had no check-in of its own) at its start, after new credentials (once the phone has
-  left), on a USB plug, and again while it stays (every `checkin` s from the server on USB power, 60 s until it gave
-  one; on the cell at the fallback feeding below). Then:
+  left), on a USB plug, and again while it stays: every `checkin` s from the server, 60 s until it gave one, on USB
+  power and on the cell alike (since 2026-12-12, user: "it is not normal to go to setup and never retry to presence
+  again", "always try to recover again, even in setup firmware"; before, the cell retried only at the fallback
+  feeding below). Then:
   - an offer in the answer: the download into slot 0 (section 4), then the switch;
   - no offer and slot 0 recorded and intact (`main_sha` stored, `main_broken` absent): the switch;
   - `410`: setup stays (nobody uses the board);
@@ -407,7 +412,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   `FEEDER_CHECKIN_S` 3600, the bench deploy 60), per device through `PUT /v1/devices/<id>/intervals`. The board keeps it
   in HBN RAM across resets and firmware switches (built in both firmwares). The placeholder main firmware starts at
   60 s until it has one; the setup firmware uses it on USB power and 6 h on the cell.
-- **Offline** at the server after three of the board's intervals missed.
+- **Offline** at the server after an hour of silence at least (`OfflineSilence`, user 2026-12-12: "only alert if device
+  missing presence for more than 1h"), and never before the interval told + 2 min (`OfflineAfter`).
 - The answer also carries a pending Wi-Fi change and the OTA offer (section 4); `410 Gone` when the board has no user.
 - **The main firmware sleeps in HBN between events, as LEAKCAM's full firmware** (LEAKCAM DESIGN.md 5.3.12, user
   2026-11-07; for the feeder user 2026-11-25: "same HBN sleep in main firmware, wake by RTC only"). LEAKCAM measured
@@ -614,7 +620,7 @@ notification: it goes when the state does. Only one card shows, the most importa
 | 1c | **Stuck: battery low** | a feeding reported `stall`, `home` or `reset` while the battery is low (row 4; 2026-12-06) | alarm `stuck_battery` at once ("stuck because the battery is low") | plug a USB-C charger, then Feed now | **Feed now**, Dismiss | an OK feeding |
 | 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the fill) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
-| 3 | **Feeder offline** | no check-in for the interval + 2 min | notice, once ("back online" when it returns); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
+| 3 | **Feeder offline** | no check-in for an hour (at least the interval + 2 min) | notice, once (taken away when it checks in again); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
 | 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (3900 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3605 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
 | 5 | ~~Switched off: battery empty~~ | gone 2026-12-09 (section 3.6): the board never switches itself off; a flat cell shows as case 3 (offline) and the feedings it misses as `noreport` | | | | |
 
@@ -663,7 +669,7 @@ server without them: the app's own reading of the alarm, as before).
 | `empty` | a feeding reported `empty` | an OK feeding; Feed now accepted (back at the next failure) | Out of food | `feed` | the alarm, again with every failed try |
 | `stuck` | a feeding reported `stall`, `home` or `nofood` | an OK feeding; Retry or Dismiss accepted | Feeder stuck | `feed`, `dismiss` | the alarm |
 | `short` | a feeding reported `short` (less than its portion) | an OK feeding; Feed now or Dismiss accepted | Portion too small | `feed`, `dismiss` | the alarm |
-| `offline` | a check-in overdue by the interval + 2 min, or a planned feeding never reported (`noreport`) | its next check-in (for `noreport`: Dismiss, Feed now, or its next OK feeding) | Feeder offline | `setup`; for `noreport` also `dismiss` and, once the feeder checks in again, `feed` (the feeding it missed can be given at once: found 2026-11-27, a feeder back at the server kept Feed now greyed until Dismiss) | the offline notice; the alarm for `noreport` |
+| `offline` | no check-in for an hour (at least the interval + 2 min), or a planned feeding never reported (`noreport`) | its next check-in (for `noreport`: Dismiss, Feed now, or its next OK feeding) | Feeder offline | `setup`; for `noreport` also `dismiss` and, once the feeder checks in again, `feed` (the feeding it missed can be given at once: found 2026-11-27, a feeder back at the server kept Feed now greyed until Dismiss) | the offline notice; the alarm for `noreport` |
 | `battery_low` | a check-in on the cell at or under the notice level | on USB power, or 100 mV higher | Battery low | `feed` | the notice, again with every serving |
 | `ok` | checking in, nothing of the above | - | none | `feed` | none |
 | `new` | never checked in | its first check-in | none | none | none |
@@ -678,8 +684,9 @@ server without them: the app's own reading of the alarm, as before).
 - **Notifications follow the state:** at every refresh the app cancels the alarm's notification for a feeder whose
   state is no longer `stuck` / `empty` / `short` (and has no open alarm), the battery notice when it is not
   `battery_low`, the offline notice when it is not `offline`: whoever ended the cause (another phone, the feeder's
-  next OK feeding, the charger), no stale notification stays on this phone. The "is back online" notice shares the
-  offline notice's place and is not a state: it stays until read (tests/test132 found it taken away, 2026-11-27).
+  next OK feeding, the charger), no stale notification stays on this phone. The `online` push takes the offline
+  notice away and shows nothing (user 2026-12-12: "alert on phone should clear automatically device is back and
+  present"; until then an "is back online" notice replaced it and stayed until read, tests/test132).
 - The states are not kept as a variable that events move: each is recomputed from the server's facts (the open
   alarm and its reason, the overdue check-in, the battery flag, the pending order), so a restart of the server or a
   lost message cannot leave it wrong (state, not events).

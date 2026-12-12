@@ -16,7 +16,7 @@ import java.net.URL
  * arrives with the app closed.
  *   feed_failed {id, reason, at}  the failed-feeding alarm (FeedAlarm: full screen, vibration until acknowledged, no sound)
  *   offline {id, since}           the feeder missed its check-in: a normal high-priority notification (tests/test127)
- *   online {id, since}            heard from again: the same, replacing the offline one
+ *   online {id, since}            heard from again: the offline notice taken away, nothing shown
  * The phone's FCM token goes to the server at every start and on every new token (PUT /v1/phones/<phone>/token).
  * Without the Firebase project's app/google-services.json in the build there is no Firebase: register() logs it and
  * nothing is pushed (the debug build's FeedAlarm.TestTrigger still shows every kind).
@@ -106,10 +106,16 @@ class PushService : FirebaseMessagingService() {
             Log.i(TAG, "battery low $id $mv mV")
         }
 
-        /** a feeder silent past its check-in, or back: a normal notification (no alarm screen, no alarm sound), one per
-         *  feeder (online replaces offline); a tap opens the Feeders screen with that feeder picked */
+        /** a feeder silent for an hour: a normal notification (no alarm screen, no alarm sound), one per feeder; a tap
+         *  opens the Feeders screen with that feeder picked. Back (online): the offline notice is taken away and
+         *  nothing shown (user 2026-12-12: "alert on phone should clear automatically device is back and present") */
         fun presence(context: Context, online: Boolean, id: String, since: Long) {
             val nm = context.getSystemService(NotificationManager::class.java)
+            if (online) {
+                nm.cancel(("presence$id").hashCode())
+                Log.i(TAG, "presence $id online since $since: offline notice cleared")
+                return
+            }
             nm.createNotificationChannel(NotificationChannel(PRESENCE_CHANNEL, context.getString(R.string.presence_channel),
                                                              NotificationManager.IMPORTANCE_HIGH))
             val open = android.app.PendingIntent.getActivity(context, ("presence$id").hashCode(),
@@ -119,14 +125,14 @@ class PushService : FirebaseMessagingService() {
             val time = if (since > 0) android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(since * 1000))
                        else "?"
             nm.notify(("presence$id").hashCode(), Notification.Builder(context, PRESENCE_CHANNEL)
-                .setSmallIcon(if (online) R.drawable.ic_wifi else R.drawable.ic_alert)
-                .setContentTitle(context.getString(if (online) R.string.online_title else R.string.offline_title, id))
-                .setContentText(context.getString(if (online) R.string.online_text else R.string.offline_text, time))
+                .setSmallIcon(R.drawable.ic_alert)
+                .setContentTitle(context.getString(R.string.offline_title, id))
+                .setContentText(context.getString(R.string.offline_text, time))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .addExtras(android.os.Bundle().apply { putBoolean(EXTRA_OFFLINE, !online) })
+                .addExtras(android.os.Bundle().apply { putBoolean(EXTRA_OFFLINE, true) })
                 .build())
-            Log.i(TAG, "presence $id ${if (online) "online" else "offline"} since $since")
+            Log.i(TAG, "presence $id offline since $since")
         }
     }
 }

@@ -3,12 +3,12 @@
 `online`), a feeding told and never reported (`noreport`, the alarm), with the real board, the Pi's server and the
 bench phone. The board is silenced by `wifi off` on its console (RAM only: every contact fails as out of range).
 
-Three failed contacts send the main firmware to the setup firmware, whose own check-in works again (presence.c
-MISSED_MAX; tests/test132): a silence made this way lasts under three check-in intervals. So the check-in interval
+Failed contacts for an hour (three at least) send the main firmware to the setup firmware, whose own check-in works
+again (presence.c MISSED_MAX, LOST_AFTER_S since 2026-12-12; tests/test132): a silence made this way lasts under that. So the check-in interval
 is chosen from the server's watch times (the rule's time must fit in two intervals), every silent wait is bounded by
 that limit, and the rule's times themselves have to be the server's test timing: the server takes them only at its
-start (FEEDER_WATCH_S, FEEDER_OFFLINE_AFTER_S, FEEDER_NOREPORT_AFTER_S; read here from its start log). With the
-product's times (30 s, 2 min, 10 min) the steps that wait for the rule are not run and fail with that reason: no
+start (FEEDER_WATCH_S, FEEDER_OFFLINE_AFTER_S, FEEDER_OFFLINE_SILENCE_S, FEEDER_NOREPORT_AFTER_S; read here from its
+start log). With the product's times (30 s, 2 min, 1 h, 10 min) the steps that wait for the rule are not run and fail with that reason: no
 10-minute wait in a test.
 
 The pushes: each is counted by the server's own log line (journalctl on the Pi) and, with the server's Firebase key
@@ -34,7 +34,8 @@ from supply import checkin_now, con   # noqa: E402
 FEED_S = 45             # a simulated serving, told -> ended (e2e.py: ~35 s; `nofood` waits its 20 s more)
 FEED_BOUND_S = 100      # ... its bound with the radio off (the report waits)
 RULE_MAX_S = 60         # a rule's time the test waits for: above it the step is not run (no long waits in a test)
-HOW = ("give the Pi's feeder-server its test timing: FEEDER_WATCH_S=2, FEEDER_OFFLINE_AFTER_S=10 and "
+HOW = ("give the Pi's feeder-server its test timing: FEEDER_WATCH_S=2, FEEDER_OFFLINE_AFTER_S=10, "
+       "FEEDER_OFFLINE_SILENCE_S=10 and "
        "FEEDER_NOREPORT_AFTER_S=75 in /home/pi/feeder-server/env, then a restart")
 EVENTS = {"offline": "offline: no check-in since", "online": "back online", "noreport": "alarm: no report for the feeding",
           "failed": "alarm: feeding failed", "kept": "alarm noreport ->", "closed": "closed by an OK feeding"}
@@ -47,14 +48,15 @@ def check(name, ok, detail=""):
 
 
 def watch_times():
-    """the server's watch times (WatchEvery, OfflineAfter, NoReportAfter; s) as its last start logged them (main.go:
-    "FEEDER_X=n: the watch's test timing"), the product's where it logged none"""
-    t = {"FEEDER_WATCH_S": 30, "FEEDER_OFFLINE_AFTER_S": 120, "FEEDER_NOREPORT_AFTER_S": 600}
+    """the server's watch times (WatchEvery, OfflineAfter, OfflineSilence, NoReportAfter; s) as its last start logged
+    them (main.go: "FEEDER_X=n: the watch's test timing"), the product's where it logged none"""
+    t = {"FEEDER_WATCH_S": 30, "FEEDER_OFFLINE_AFTER_S": 120, "FEEDER_OFFLINE_SILENCE_S": 3600,
+         "FEEDER_NOREPORT_AFTER_S": 600}
     out = pi('sudo journalctl -u feeder-server --no-pager -o cat _SYSTEMD_INVOCATION_ID="$(systemctl show -p InvocationID '
              '--value feeder-server)" | grep "test timing"')
     for k, v in re.findall(r"(FEEDER_\w+)=(\d+): the watch's test timing", out):
         t[k] = int(v)
-    return t["FEEDER_WATCH_S"], t["FEEDER_OFFLINE_AFTER_S"], t["FEEDER_NOREPORT_AFTER_S"]
+    return t["FEEDER_WATCH_S"], t["FEEDER_OFFLINE_AFTER_S"], t["FEEDER_OFFLINE_SILENCE_S"], t["FEEDER_NOREPORT_AFTER_S"]
 
 
 def events(mark=0, restarted=False):
@@ -84,7 +86,7 @@ def nothing(pred, deadline):
 
 
 def missed():
-    m = re.search(r"missed (\d+) of", con("presence", r"presence: (?:last check-in|no check-in)[^\n]*"))
+    m = re.search(r"missed (\d+)", con("presence", r"presence: (?:last check-in|no check-in)[^\n]*"))
     return int(m.group(1)) if m else -1
 
 
@@ -147,14 +149,17 @@ fw = firmware()
 if fw != "main" or not dev:
     r.finish(f"not run: the board runs {fw or 'nothing'}, not the main firmware", False)
     sys.exit(1)
-W, OFF, NOREP = watch_times()
-# the check-in interval: the offline rule's time (interval + OFF + a watch tick) and the unreported feeding's
-# (NOREP + a tick, from the order) must both pass before the third failed contact, three intervals after the last one
-fast_off = OFF + W <= RULE_MAX_S
+W, OFF, SIL, NOREP = watch_times()
+# the check-in interval: the offline rule's time (interval + OFF, at least SIL, + a watch tick) and the unreported
+# feeding's (NOREP + a tick, from the order) must both pass well inside the board's own lost limit (an hour and three
+# failed contacts); the interval is made at least SIL - OFF, so the rule's time is the interval + OFF throughout
+fast_off = OFF + W <= RULE_MAX_S and SIL <= RULE_MAX_S
 fast_rep = fast_off and FEED_S + 15 <= NOREP <= 2 * RULE_MAX_S
 IV = max(30, OFF + W + 18, math.ceil((NOREP + W + 33) / 3)) if fast_rep else max(30, OFF + W + 18) if fast_off else 30
+IV = max(IV, SIL - OFF)
 fcm = os.path.exists(os.path.join(REPO, ".secrets", "fcm.json"))
-log(f"the server's watch: every {W} s, offline after {OFF} s, no report after {NOREP} s; check-in interval {IV} s; "
+log(f"the server's watch: every {W} s, offline after {OFF} s (silent {SIL} s at least), no report after {NOREP} s; "
+    f"check-in interval {IV} s; "
     f"Firebase key {'there' if fcm else 'none'}")
 mode0 = con("feed mode", r"feed: mode[^\n]*")
 phone_id()                              # read once now (it restarts the app): unregister() needs it inside a silence

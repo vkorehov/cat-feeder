@@ -18,7 +18,7 @@
 #include "slot.h"
 #include "wifi_check.h"
 
-#define USB_CHECKIN_S   60              /* on USB power until the server gave its "checkin" */
+#define USB_CHECKIN_S   60              /* until the server gave its "checkin" (USB power and the cell) */
 #define CHECKIN_MIN_S   5
 #define CHECKIN_MAX_S   3600
 
@@ -100,13 +100,12 @@ static void run(void)
     memset(psk, 0, sizeof(psk));
 }
 
-/* the next look: on USB power the next check-in (the server's interval), on the cell only the fallback feeding (DESIGN.md
- * 3.3: no retry timer of its own); the fallback is due on USB power too */
+/* the next look: the next check-in at the server's interval, on USB power and on the cell alike (user 2026-12-12: "it is
+ * not normal to go to setup and never retry to presence again", "always try to recover again, even in setup firmware";
+ * until then the cell waited for the 7 h fallback feeding only), or the fallback feeding when that comes first */
 static uint32_t wait_s(void)
 {
     uint32_t left = fallback_left_s();
-    if (!setup_usb_present())
-        return left;
     uint32_t s = metrics_checkin_s();
     s = s >= CHECKIN_MIN_S && s <= CHECKIN_MAX_S ? s : USB_CHECKIN_S;
     return left < s ? left : s;

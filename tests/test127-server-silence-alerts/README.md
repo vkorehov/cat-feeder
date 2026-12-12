@@ -25,10 +25,11 @@ way to break the network of both firmwares). So `run.py` picks the check-in inte
 8 s before it.
 
 **The server's watch times must be its test timing:** the server takes them only at its start (`FEEDER_WATCH_S`,
-`FEEDER_OFFLINE_AFTER_S`, `FEEDER_NOREPORT_AFTER_S`: main.go; no route changes them). `run.py` reads them from the
-server's start log on the Pi. With the product's times (30 s, 2 min, 10 min) only step 1 runs; the steps that wait
-for a rule fail at once with that reason (no 10-minute wait in a test). For the run: `FEEDER_WATCH_S=2`,
-`FEEDER_OFFLINE_AFTER_S=10`, `FEEDER_NOREPORT_AFTER_S=75` (above a simulated serving's ~45 s) in
+`FEEDER_OFFLINE_AFTER_S`, `FEEDER_OFFLINE_SILENCE_S`, `FEEDER_NOREPORT_AFTER_S`: main.go; no route changes them).
+`run.py` reads them from the server's start log on the Pi. With the product's times (30 s, 2 min, 1 h since
+2026-12-12, 10 min) only step 1 runs; the steps that wait for a rule fail at once with that reason (no long wait in a
+test). For the run: `FEEDER_WATCH_S=2`, `FEEDER_OFFLINE_AFTER_S=10`, `FEEDER_OFFLINE_SILENCE_S=10`,
+`FEEDER_NOREPORT_AFTER_S=75` (above a simulated serving's ~45 s) in
 /home/pi/feeder-server/env, then a restart; removed again after it.
 
 **The pushes:** the server has its Firebase key since 2026-12-02 (.secrets/fcm.json, project cat-feeder-ace438; a

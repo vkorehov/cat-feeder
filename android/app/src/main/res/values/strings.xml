@@ -225,6 +225,4 @@
     <string name="presence_channel">Feeder offline / online</string>
     <string name="offline_title">Feeder %1$s is offline</string>
     <string name="offline_text">It has not checked in since %1$s.</string>
-    <string name="online_title">Feeder %1$s is back online</string>
-    <string name="online_text">It checked in again at %1$s.</string>
 </resources>

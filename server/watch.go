@@ -4,7 +4,7 @@ package main
 // checks its own expectations every WatchEvery. A planned feeding (the "feed" it last told the board, as a time) with no
 // report NoReportAfter later opens the alarm (reason "noreport": the failed feeding's push and back-off); its report
 // arriving later (an offline record) closes it if ok, else the alarm keeps its own reason. A check-in overdue (the last
-// contact + the interval told + OfflineAfter) is one "offline" push; the next contact one "online" push. The watch's
+// contact + the interval told + OfflineAfter, and at least OfflineSilence) is one "offline" push; the next contact one "online" push. The watch's
 // maps are part of the kept state (state.go): a restart goes on with them, counting what fell due while the server
 // was down from its start (later(t, started)). watchdog takes the time: the tests give it theirs.
 
@@ -19,7 +19,10 @@ import (
 var (
 	WatchEvery    = 30 * time.Second
 	NoReportAfter = 10 * time.Minute // a planned feeding's report this late: the alarm
-	OfflineAfter  = 2 * time.Minute  // a check-in this far past due: the "offline" push
+	OfflineAfter  = 2 * time.Minute  // a check-in this far past due: the "offline" push ...
+	// ... and silent at least this long (user 2026-12-12: "only alert if device missing presence for more than 1h";
+	// Wi-Fi fails now and then, and at the bench's 60 s check-ins a few misses flapped offline/online pushes)
+	OfflineSilence = time.Hour
 )
 
 const (
@@ -91,7 +94,11 @@ func watchdog(now time.Time) {
 		if c.Told == 0 || unused(id) {
 			continue // sent back to setup: no check-ins expected
 		}
-		if _, told := offlineSince[id]; told || !now.After(later(c.At, started).Add(time.Duration(c.Told)*time.Second+OfflineAfter)) {
+		due := time.Duration(c.Told)*time.Second + OfflineAfter
+		if due < OfflineSilence {
+			due = OfflineSilence
+		}
+		if _, told := offlineSince[id]; told || !now.After(later(c.At, started).Add(due)) {
 			continue
 		}
 		offlineSince[id] = c.At

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """test132, the UI part: a feeder that stopped checking in (DESIGN.md 9.3 case 3; README.md). A fake board goes silent:
 the offline notice, the card "Feeder offline" with the way back, Set up again -> the setup screen; a check-in ends it.
-Needs a server with short watch times (FEEDER_OFFLINE_AFTER_S, FEEDER_WATCH_S) or patience: the Pi's take 2 min.
+Needs a server with short watch times (FEEDER_OFFLINE_AFTER_S, FEEDER_OFFLINE_SILENCE_S, FEEDER_WATCH_S) or patience:
+the Pi's take an hour.
     tests/test132-feeder-offline/run.py          [FEEDER_LOCAL_SERVER=8093,8444 for a server on this machine]
 """
 import os
@@ -86,8 +87,8 @@ try:
     ui.trigger("online", b.id, since=since)
     time.sleep(1)
     notes = ui.notifications()
-    check("5: the online notice replaces the offline one", f"Feeder {b.id} is back online" in notes and
-          f"Feeder {b.id} is offline" not in notes)
+    check("5: the online push takes the offline notice away, nothing shown", f"Feeder {b.id} is back online" not in notes
+          and f"Feeder {b.id} is offline" not in notes)
 finally:
     b.unregister()
     ui.leave()

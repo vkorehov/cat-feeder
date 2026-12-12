@@ -2,7 +2,7 @@
 
 Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
 
-The main firmware has no BLE. DESIGN.md 3.3 / 11 (user 2026-11-25): after **three** failed server contacts in a row (check-in or feeding report) it goes to the setup firmware, reason `lost` (LEAKCAM: at once), which advertises so a phone nearby can set the Wi-Fi; the setup firmware's next check-in that reaches the server switches it back by itself. A missing network saved without checking: the setup firmware's own check-in fails and it stays, advertising, until the phone sets the real one.
+The main firmware has no BLE. DESIGN.md 3.3 / 11 (user 2026-11-25): after **three** failed server contacts in a row (check-in or feeding report) **spanning an hour** (`LOST_AFTER_S` 3600, since 2026-12-12; the test shortens it with `presence lostafter 0`) it goes to the setup firmware, reason `lost` (LEAKCAM: at once), which advertises so a phone nearby can set the Wi-Fi; the setup firmware's next check-in that reaches the server switches it back by itself. A missing network saved without checking: the setup firmware's own check-in fails and it stays, advertising, until the phone sets the real one.
 
 ## Setup
 
@@ -10,7 +10,7 @@ The product pair on the feeder board: the main firmware in slot 0 (published wit
 
 ## Needs (build features and dependencies)
 
-Main firmware: the failed-contact count and the switch (`lost`), `presence [now]` (`missed <n> of 3`). Setup firmware: its check-in and the switch, `switch_to_main [now]`. App and server as test110.
+Main firmware: the failed-contact count and the switch (`lost`), `presence [now]` (`missed <n> (lost at 3 and <s> s)`), `presence lostafter <s>`. Setup firmware: its check-in and the switch, `switch_to_main [now]`. App and server as test110.
 
 ## Steps
 
