@@ -78,6 +78,40 @@ windings fully on (7.1 W, the worst case). Not a measurement. What it says:
   datasheet's worst corner (100 mOhm, 200 mV) BAT - OUT is above the cut-off level at every cell voltage; at the
   typical corner (50 mOhm, 250 mV) it is below it everywhere. The model cannot say which board we have.
 
+## Boost characteristic on the bench supply, main feeder (2026-12-12)
+
+The main feeder (boost on the cell's node since the 12-11 rework, fix 1) with the bench supply in place of the cell,
+`motor hold` (both windings on, no stepping: the full load) from the console. Rigol DS2202 (`tools/scope.py`): channel 1
+(yellow) the battery node at the board, 1 V/div; channel 2 (blue) VMOT, 10x probe, 2 V/div. The supply's current is the
+user's reading at the supply (before the leads).
+
+- **Method:** USB-C 1 must be in for the console, but with VBUS in the charger charges into the supply, which cannot
+  sink: the battery node then wanders (3.09 V on the scope while `bat` read 3926 mV, 4.16 V a moment before). So the
+  hold is started with VBUS in and VBUS is cut by the relay box (K4 alone, `cable.relay([{4}])`, 0.8 s) during it; the
+  firmware keeps running the hold (`usb: unplugged` printed, `motor: off` at the end); VBUS back after. With VBUS cut
+  before the command the board went to sleep and the console was gone (main firmware on its "cell").
+- The first two holds (12:0x) had channel 2's ratio at 1x for a 10x probe (my error, read as 0.4-1.05 V); not used.
+
+| Supply set | Battery node, hold (avg, min-max) | VMOT, hold (avg, min-max) | Supply current | Picture |
+|---|---|---|---|---|
+| 3.0 V (idle at the board 3.03 V; VMOT idle 3.24 V) | 2.50 V, 2.20-2.80 | **5.70 V, 4.16-7.20** | (user) | [scope/3v0_hold_novbus.png](scope/3v0_hold_novbus.png) |
+| 3.0 V, USB in, 5 x 5 s holds back to back (12:12) | 2.53 V, 2.20-2.26 min | **6.05-6.21 V**, 4.2-4.6 to 7.7 | (user) | 1 ms/div, numbers only |
+| 3.0 V, USB in, 20 us/div (12:13) | 2.18 V, min 1.90 | **6.18 V** | (user) | [scope/3v0_hold_20us.png](scope/3v0_hold_20us.png) |
+| 3.0 V, USB in, 6 x 5 s holds (12:14:35-12:15:06), repeat | 2.52-2.54 V (first hold 2.16), min 2.28-2.32 | **6.19-6.30 V** (first hold 6.13) | **1.33 A** at 3.0 V (2.2 A for a short time, user) | [scope/3v0_hold_20us_b.png](scope/3v0_hold_20us_b.png) |
+
+- The min / max of VMOT are the boost's switching spikes on the probe (20 us/div picture: a 6.2 V line with a band of
+  spikes round it), not its level: read the average. The 1 s/div captures (3v0_hold_1s.png, 3v0_hold_unplugged.png)
+  showed the same 0.5 s sawtooth before, during and after the hold and with USB out, peaks above the supply: aliasing
+  at 500 kSa/s, not used.
+- **3.0 V point, worked out:** in 1.33 A x 2.53 V at the board = 3.37 W (the leads take 0.47 V = ~0.35 ohm, 0.6 W);
+  out VMOT 6.25 V into both windings (26 ohm each): 2 x 0.24 A = 0.48 A, 3.0 W: ~89 % efficient. The boost is not
+  losing power: it gives what ~1.33 A in allows, the same ~1.35 A as the 12-09 sweep at this input (duty for 9.42 V
+  from 2.53 V: 73 %). The 2.2 A peak is the start (C6/C8 and the windings charging; the first hold read 2.16 V at the
+  board). USB was in: the charger may add a little current into the node (pre-charge below 3.0 V), so the supply's
+  1.33 A is at most the boost's input.
+- At a 3.0 V supply the boost does not hold 9.42 V under the full load: VMOT 5.7 V average (60 % of the set point),
+  with the input at 2.5 V at the board (0.5 V lost in the leads).
+
 ## Scope, second board, motor unloaded (2026-12-09)
 
 The patched second board (fix 1, no extra capacitor), on USB with its cell, the motor free on the bench (no gear, no

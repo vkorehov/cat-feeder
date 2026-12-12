@@ -123,6 +123,8 @@ int32_t motor_position(void);
 int8_t motor_last_dir(void);
 /* a move or a hold running, or `vmot on`: no HBN sleep */
 bool motor_busy(void);
+/* both windings on for ms (at most 5000), no stepping; the battery's average and lowest during it, mV (-1 none) */
+void motor_hold(uint32_t ms, int *avg, int *min);
 /* the full-step phase (0..3) the windings were last driven in */
 int motor_phase(void);
 /* at boot after a wake from HBN: the position, the last direction and the phase kept through the sleep (hbn_sleep.c) */

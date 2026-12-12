@@ -45,6 +45,7 @@ __attribute__((weak)) const char *api_main_version(void)
  * metrics (metrics.h), written when the request goes out, so this run's Wi-Fi figures are in it */
 static char poll_ssid[3 * 32 + 1];
 static char poll_sync[40];               /* api_poll_sync(): "&fseq=<n>&ford=<n>" */
+static char poll_hold[72];               /* api_poll_hold(): "&hseq=<n>&hb0=..&hav=..&hmn=..&hn=.." */
 
 static size_t poll_form(char *form, size_t cap)
 {
@@ -59,12 +60,22 @@ static size_t poll_form(char *form, size_t cap)
     }
     if (poll_sync[0] && n >= 0 && (size_t)n < cap)
         n += snprintf(form + n, cap - (size_t)n, "%s", poll_sync);
+    if (poll_hold[0] && n >= 0 && (size_t)n < cap)
+        n += snprintf(form + n, cap - (size_t)n, "%s", poll_hold);
     return n < 0 || (size_t)n >= cap ? cap : metrics_form(form, (size_t)n, cap);
 }
 
 void api_poll_sync(unsigned long fseq, long ford)
 {
     snprintf(poll_sync, sizeof(poll_sync), "&fseq=%lu&ford=%ld", fseq, ford);
+}
+
+void api_poll_hold(long seq, int bat0, int avg, int min, int done)
+{
+    if (seq <= 0)
+        poll_hold[0] = 0;
+    else
+        snprintf(poll_hold, sizeof(poll_hold), "&hseq=%ld&hb0=%d&hav=%d&hmn=%d&hn=%d", seq, bat0, avg, min, done);
 }
 
 void api_feed_target(struct wifi_check_target *t, char *path, char *form, size_t len, char *body, size_t body_cap)

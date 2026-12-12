@@ -826,6 +826,39 @@ static void cmd_hall(int argc, char **argv)
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_hall, hall, the Hall home sensor IO11: on = magnet);
 
+/* both windings on in the current full step for ms (at most HOLD_MAX_MS), no stepping: the full load (`motor hold`,
+ * tests/test013; the server's hold order, presence.c, bugs/bug-001). The battery is read every HOLD_BAT_MS during it:
+ * its average and lowest, mV (-1: no reading) */
+#define HOLD_BAT_MS 250
+void motor_hold(uint32_t ms, int *avg, int *min)
+{
+    long sum = 0;
+    int n = 0, lo = -1;
+    if (ms > HOLD_MAX_MS)
+        ms = HOLD_MAX_MS;
+    running = true;
+    (void)vmot_up();
+    coils(seq[phase]);
+    uint64_t t0 = bflb_mtimer_get_time_ms();
+    while ((uint32_t)(bflb_mtimer_get_time_ms() - t0) + HOLD_BAT_MS <= ms) {
+        vTaskDelay(pdMS_TO_TICKS(HOLD_BAT_MS));
+        int mv = metrics_bat_now();
+        if (mv >= 0) {
+            sum += mv;
+            n++;
+            if (lo < 0 || mv < lo)
+                lo = mv;
+        }
+    }
+    uint32_t left = (uint32_t)(bflb_mtimer_get_time_ms() - t0);
+    if (left < ms)
+        vTaskDelay(pdMS_TO_TICKS(ms - left));
+    off();
+    running = false;
+    *avg = n ? (int)(sum / n) : -1;
+    *min = lo;
+}
+
 static void cmd_motor(int argc, char **argv)
 {
     struct motor_move m;
@@ -843,13 +876,10 @@ static void cmd_motor(int argc, char **argv)
             printf("motor: hold 1..%d ms (refused)\r\n", HOLD_MAX_MS);
             return;
         }
-        running = true;
-        (void)vmot_up();
-        coils(seq[phase]);                   /* both windings in the current full step, no stepping: the full load */
         printf("motor: hold %ld ms\r\n", ms);
-        vTaskDelay(pdMS_TO_TICKS(ms));
-        off();
-        running = false;
+        int avg, min;
+        motor_hold((uint32_t)ms, &avg, &min);
+        printf("motor: hold done, battery %d mV average, %d mV lowest\r\n", avg, min);
         return;
     }
     if (argc > 1 && !strcmp(argv[1], "home")) {

@@ -36,6 +36,7 @@
 #include "feedlog.h"
 #include "hbn_sleep.h"
 #include "metrics.h"
+#include "motor.h"
 #include "rtc_clock.h"
 #include "setup_port.h"
 #include "slot.h"
@@ -158,6 +159,44 @@ static bool wifi_change(const char *answer)
     return true;
 }
 
+/* the server's hold order (test only, bugs/bug-001, 2026-12-12, user: "rework to test from wifi", "lets not use usb";
+ * server/hold.go): `holds` x `motor hold` of `hold` ms with USB-C 1 out, 200 ms apart; the battery before and during
+ * go into every next check-in's form (api_poll_hold()) until the server stops telling the order. Run once per number
+ * ("hseq"). true: run now, the result to report at once */
+static long hold_done;
+
+static bool hold_order(const char *body)
+{
+    long seq = api_answer_num(body, "hseq"), ms = api_answer_num(body, "hold"), n = api_answer_num(body, "holds");
+    if (seq <= 0) {
+        if (hold_done) {
+            hold_done = 0;                  /* the server has the result */
+            api_poll_hold(0, 0, 0, 0, 0);
+        }
+        return false;
+    }
+    if (seq == hold_done || ms < 1 || ms > 5000 || n < 1 || n > 12)
+        return false;                       /* done, its result not there yet (it goes with every check-in) */
+    int bat0 = metrics_bat_now(), lo = -1, cnt = 0;
+    long sum = 0;
+    printf("presence: hold order %ld: %ld x %ld ms, battery %d mV before\r\n", seq, n, ms, bat0);
+    for (long k = 0; k < n; k++) {
+        int avg, min;
+        motor_hold((uint32_t)ms, &avg, &min);
+        printf("presence: hold %ld: battery %d mV average, %d mV lowest\r\n", k + 1, avg, min);
+        if (avg >= 0) {
+            sum += avg;
+            cnt++;
+        }
+        if (min >= 0 && (lo < 0 || min < lo))
+            lo = min;
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+    hold_done = seq;
+    api_poll_hold(seq, bat0, cnt ? (int)(sum / cnt) : -1, lo, (int)n);
+    return true;
+}
+
 /* one check-in; true: another one at once (a Wi-Fi change's result to report) */
 static long feed_order;                 /* the app's order the next feeding answers (the server's "order"), 0 none */
 
@@ -244,7 +283,10 @@ static bool check_in(void)
         switch_to_setup("ota");             /* the setup firmware downloads it into slot 0 */
         return false;
     }
-    return wifi_change(body);
+    bool again = wifi_change(body);
+    if (hold_order(body))
+        again = true;                       /* its result to the server at once */
+    return again;
 }
 
 /* the log's records above the server's `ack` to the server, the oldest first (DESIGN.md 11.1); each answer is a

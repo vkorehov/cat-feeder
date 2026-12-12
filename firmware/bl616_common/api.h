@@ -32,6 +32,9 @@ void api_poll_target(struct wifi_check_target *t, char *path, const char *ssid, 
 /* the reconciliation fields of the next check-ins' form (DESIGN.md 11.1): the feeder's newest feeding number and the
  * last order it executed */
 void api_poll_sync(unsigned long fseq, long ford);
+/* the server's hold order done (test only, bugs/bug-001): its number and the battery's readings go with every next
+ * check-in's form (hseq= hb0= hav= hmn= hn=) until the server stops telling it; seq 0: none */
+void api_poll_hold(long seq, int bat0, int avg, int min, int done);
 /* a feeding's report (DESIGN.md 11): POST /v1/devices/<id>/feed of form (the caller's: result=..&servings=..&steps=..
  * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=<ms>&tries=n, len bytes of it written, >= API_FEED_FORM_CAP
  * in all) with the metrics added; 200 expected, the answer (a check-in answer) into body */
