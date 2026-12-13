@@ -830,7 +830,14 @@ func main() {
 		if a := os.Getenv("FEEDER_PUBLIC_ADDR"); a != "" {
 			pubAddr = a
 		}
-		log.Printf("the app on %s as https://%s/ (no plain HTTP)", pubAddr, domain)
+		// the bench's port (user 2026-12-13: "setup test server on different port"): the app's routes in plain HTTP
+		// without a phone key, for the test runner and tools on the LAN (the router forwards only 443 -> PubAddr);
+		// only when FEEDER_TEST_ADDR is set (deploy.sh: :8094)
+		if a := os.Getenv("FEEDER_TEST_ADDR"); a != "" {
+			log.Printf("the bench's test port %s (plain HTTP, no phone key, LAN)", a)
+			go func() { log.Fatal(http.ListenAndServe(a, withTime(appRoutes()))) }()
+		}
+		log.Printf("the app on %s as https://%s/ (no plain HTTP but the test port)", pubAddr, domain)
 		log.Fatal(servePublic(pubAddr, withTime(phoneKeyed(appRoutes()))))
 	}
 	log.Printf("listening on %s (plain HTTP: no FEEDER_DOMAIN)", addr)

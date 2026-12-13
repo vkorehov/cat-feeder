@@ -32,7 +32,8 @@ ARGS_FILE = "/data/local/tmp/feeder_bleop.json"
 RUNNER = f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner"
 SCREEN_RUNNER = f"{PKG}.test/{PKG}.SelfRunner"
 PI = "pi@192.168.1.159"                 # the feeder server's machine (vhome), systemd unit feeder-server
-SERVER = "http://192.168.1.159:8093"    # the app's routes, plain HTTP on the LAN
+SERVER = "http://192.168.1.159:8094"    # the app's routes, plain HTTP on the LAN: the server's test port (FEEDER_TEST_ADDR;
+                                        # 8093 until the public name took the app to TLS 8445 with phone keys)
 BOARD_SERVER = ("192.168.1.159", 8444)  # the boards' routes: mTLS only (server/mtls.go)
 # FEEDER_LOCAL_SERVER=<app port>,<board port>: a server started on this machine instead of the Pi's (app-only tests
 # with a fake board, e.g. with the Pi out of reach): the phone reaches it through `adb reverse` (local_server()),

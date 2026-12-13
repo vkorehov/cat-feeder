@@ -849,6 +849,8 @@ void motor_hold(uint32_t ms, int *avg, int *min)
     int n = 0, lo = -1;
     if (ms > HOLD_MAX_MS)
         ms = HOLD_MAX_MS;
+    init();                              /* the server's hold order comes before any move: without it the pins' device
+                                          * was NULL and the board crashed at every check-in (2026-12-13) */
     running = true;
     (void)vmot_up();
     coils(seq[phase]);

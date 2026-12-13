@@ -29,9 +29,9 @@ trap 'rm -f "$BIN"' EXIT
 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o "$BIN" .
 echo "binary $(sha256sum "$BIN" | cut -c1-16)"
 # the ports: free, or the feeder server's own (another program there, e.g. the watermeter service: stop here)
-OTHERS=$(ssh "$HOST" 'sudo ss -ltnpH "( sport = :8444 or sport = :8445 or sport = :8093 )"' | grep -v '"feeder-server"' || true)
+OTHERS=$(ssh "$HOST" 'sudo ss -ltnpH "( sport = :8444 or sport = :8445 or sport = :8093 or sport = :8094 )"' | grep -v '"feeder-server"' || true)
 if [ -n "$OTHERS" ]; then
-    echo "port 8444, 8445 or 8093 on the Pi is held by another program; not deployed:"
+    echo "port 8444, 8445, 8093 or 8094 on the Pi is held by another program; not deployed:"
     echo "$OTHERS"
     exit 1
 fi
@@ -55,7 +55,9 @@ if [ -s "$SECRETS/feeder_domain" ] && [ -s "$SECRETS/duckdns_token" ]; then
     PUBLIC=$(printf 'FEEDER_DOMAIN=%s\nFEEDER_DUCKDNS_TOKEN=%s\n' \
         "$(tr -d ' \n' < "$SECRETS/feeder_domain")" "$(tr -d ' \n' < "$SECRETS/duckdns_token")")
     [ -n "${FEEDER_ACME_URL:-}" ] && PUBLIC+=$'\n'"FEEDER_ACME_URL=$FEEDER_ACME_URL"
-    echo "public: $(cat "$SECRETS/feeder_domain"): boards on mTLS 8444 (LAN), the app on TLS 8445 (router 443), no 8093"
+    # the bench's test port (main.go FEEDER_TEST_ADDR): the app's routes in plain HTTP on the LAN, no phone key
+    PUBLIC+=$'\n'"FEEDER_TEST_ADDR=:8094"
+    echo "public: $(cat "$SECRETS/feeder_domain"): boards on mTLS 8444 (LAN), the app on TLS 8445 (router 443), the bench's test port 8094 (plain, LAN), no 8093"
 else
     echo "no $SECRETS/feeder_domain + duckdns_token: boards on 8444 (mTLS), the app on plain HTTP 8093"
 fi
@@ -69,7 +71,7 @@ PORTS="8444 and 8093"
 [ -n "$PUBLIC" ] && PORTS="8444 (boards, mTLS) and 8445 (app, TLS)"
 for i in $(seq 1 10); do
     sleep 1
-    UP=$(ssh "$HOST" 'sudo ss -ltnpH "( sport = :8444 or sport = :8445 or sport = :8093 )"' | grep -c '"feeder-server"' || true)
+    UP=$(ssh "$HOST" 'sudo ss -ltnpH "( sport = :8444 or sport = :8445 or sport = :8093 or sport = :8094 )"' | grep -c '"feeder-server"' || true)
     if [ "$UP" -ge 2 ]; then
         echo "OK: feeder-server listening on $PORTS after $i s"
         exit 0

@@ -20,7 +20,9 @@ thresholds and change net, plus the feeding driven by the server (DESIGN.md 11, 
 
 ## Routes
 
-Port 8093 below = the app's side: with `FEEDER_DOMAIN` the same routes on 8445 under the public name (Public name).
+Port 8093 below = the app's side: with `FEEDER_DOMAIN` the same routes on 8445 under the public name (Public name),
+and in plain HTTP without a phone key on the bench's test port `FEEDER_TEST_ADDR` (deploy.sh: 8094, LAN only: the
+router forwards only 443; the test runner and the tools use it, user 2026-12-13).
 
 | Port | Request | Answer |
 |---|---|---|
