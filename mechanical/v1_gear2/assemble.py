@@ -53,8 +53,8 @@ PLACE = {
     "spacer-2": (SAME, (BACK_X, MID_H, -BACK_Z)),
     "spacer-3": (SAME, (BACK_X, -CAP_Y, BACK_Z)),
     "spacer-4": (SAME, (BACK_X, -CAP_Y, -BACK_Z)),
-    "motor_16HS2405L20-1": (FLIP, (PINION_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
-    "pinion-1": (HALF_TOOTH, (PINION_X, -MID_H - PIN_S0 - PINION_FACE, -PINION_Z)),   # turned over: hub towards the deck, teeth out,
+    "motor_16HS2405L20-1": (FLIP, (MESH_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
+    "pinion-1": (HALF_TOOTH, (MESH_X, -MID_H - PIN_S0 - PINION_FACE, -PINION_Z)),   # turned over: hub towards the deck, teeth out,
                                                 # turned half a tooth (15 deg) so its teeth fall in the 48 teeth's gaps
     "idler-1": (SAME, (IDLER_X, -MID_H - IDLER_S1, -IDLER_Z)),          # 48 teeth outside, 12 teeth in the disc's plane
     "idler_spacer-1": (SAME, (IDLER_X, -MID_H - IDLER_S0, -IDLER_Z)),   # up through the deck to the inner bearing
