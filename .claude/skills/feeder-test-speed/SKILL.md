@@ -78,6 +78,14 @@ again (rst=45), never a reset of its own.
 - **Stop on any issue:** a hang, a FAIL, an odd value: stop the batch, reproduce, find the cause, record it (HISTORY.md
   obstacle + README Result), then continue. Never queue the next test past an open issue.
 
+## 4b. Oscilloscope
+
+Scope connected (Rigol 10.0.0.2): `tools/scope.py fit` before any work on the board and before every picture or
+reading (`scope.py shot` fits by itself; scripts call `scope.fit(sc)`), with the signal as it will be measured (user
+2026-12-13: "always scale scope before taking picture or even before working with boards if scope connected"; a sweep
+with clipped spikes had to be redone). Only V/div and offset; the scales go next to the reading. Skill board-bringup
+"Oscilloscope".
+
 ## 5. Shape of a run
 
 - Unattended tests in ONE background `tools/test-runner/run_tests.py testA testB ...` (or `--essential` after every

@@ -47,6 +47,10 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
   | 2.5 V | 6.19 V | 62 % | 1.42 A |
   | 2.4 V | not steady: the boost fails | - | not readable |
 
+  ![VMOT, torque, supply current and power over the voltage at the board](boost_sweep.png)
+
+  (`draw_boost.py` draws it from the table in HISTORY.md.)
+
 - **Full torque down to 3.5 V at the board**; below it the boost is at its limit and the torque goes with VMOT.
   For a cell with ~0.1 ohm to the board that is ~3.75 V open circuit under the full load (estimate); a microstepped
   move takes about half the power and holds lower.

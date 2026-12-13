@@ -113,6 +113,11 @@ Taken from 4.4 V down, 18:51-19:02.
 | 2.5 V | 2.54 V | **6.19 V** | 62 % | 1.42 A | 3.5 W | [scope/2v5_down.png](scope/2v5_down.png) |
 | 2.4 V | 2.37 V (dips to 1.84 V) | **not steady**: jumps between ~5.6 V and a sawtooth at ~7.3 V | - | not readable (user: "boost fails, cannot measure current") | - | [scope/2v4_down.png](scope/2v4_down.png) |
 
+![VMOT, torque, supply current and power over the voltage at the board](boost_sweep.png)
+
+(`draw_boost.py`; the power is the setting x the current: 8.1 W at 4.4 V, most at 3.2-3.5 V, 9.0-9.2 W, then falling
+with the voltage to 3.5 W at 2.5 V.)
+
 - **The boost holds its output under the full load down to a 3.5 V input** (10.0 V on the scope from 4.4 to 3.5 V;
   the current rises as the voltage falls, 1.83 -> 2.62 A, as a regulating converter's does).
 - **Below 3.5 V it is at its limit and VMOT falls with the input:** 2 % down at 3.4 V, 4 % at 3.3 V, 6 % at 3.2 V,
