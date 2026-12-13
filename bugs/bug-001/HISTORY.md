@@ -123,6 +123,40 @@ cell's voltage by its own ADC (`GET .../hold`). Scope as on 12-12: channel 1 the
 | Supply set | Battery node idle / hold (scope) | VMOT idle / hold (scope) | Board's ADC: before / avg / min | Supply current | Picture |
 |---|---|---|---|---|---|
 | 3.0 V | 3.15 V / **2.59 V** (2.58-2.60, 18 readings) | 3.08 V / **5.96 V** (5.91-5.97) | 2947 / 2340 / 2332 mV | not read | [scope/3v0_wifi.png](scope/3v0_wifi.png) |
+| 3.0 V, again (18:12) | 3.13 V / **2.56 V** (2.55-2.57, 19 readings) | 3.13 V / **5.99 V** (5.95-6.03) | 2947 / 2337 / 2327 mV | **1.4 A** (user) | numbers only |
+
+- **Sweep 3.0 to 4.2 V in 0.1 V steps (18:15-18:30), one picture per point** (two 5 s holds per point, check-in
+  5 s, the picture and the averages ~1.5 s into the first hold). Supply voltage = the set value, current = the user's
+  reading at the supply in the hold. Power in = node voltage x current; power out = VMOT^2 / 13 ohm (the two 26 ohm
+  windings, the DRV8833's drop not counted, so a little high).
+
+| Supply set | Battery node, hold | VMOT, hold | Supply current | Lost in the leads | In at the board | Out (windings) | Out / in | Picture |
+|---|---|---|---|---|---|---|---|---|
+| 3.0 V | 2.58 V | **5.96 V** | 1.40 A | 0.42 V = 0.30 ohm | 3.61 W | 2.73 W | 76 % | [scope/3v0_sweep.png](scope/3v0_sweep.png) |
+| 3.1 V | 2.63 V | **6.28 V** | 1.52 A | 0.47 V = 0.31 ohm | 4.00 W | 3.03 W | 76 % | [scope/3v1_sweep.png](scope/3v1_sweep.png) |
+| 3.2 V | 2.68 V | **6.57 V** | 1.65 A | 0.52 V = 0.32 ohm | 4.42 W | 3.32 W | 75 % | [scope/3v2_sweep.png](scope/3v2_sweep.png) |
+| 3.3 V | 2.73 V | **6.85 V** | 1.76 A | 0.57 V = 0.32 ohm | 4.80 W | 3.61 W | 75 % | [scope/3v3_sweep.png](scope/3v3_sweep.png) |
+| 3.4 V | 2.77 V | **7.11 V** | 1.89 A | 0.63 V = 0.33 ohm | 5.24 W | 3.89 W | 74 % | [scope/3v4_sweep.png](scope/3v4_sweep.png) |
+| 3.5 V | 2.83 V | **7.43 V** | 2.03 A | 0.67 V = 0.33 ohm | 5.74 W | 4.25 W | 74 % | [scope/3v5_sweep.png](scope/3v5_sweep.png) |
+| 3.6 V | 2.88 V | **7.70 V** | 2.15 A | 0.72 V = 0.33 ohm | 6.19 W | 4.56 W | 74 % | [scope/3v6_sweep.png](scope/3v6_sweep.png) |
+| 3.7 V | 2.93 V | **7.97 V** | 2.26 A | 0.77 V = 0.34 ohm | 6.62 W | 4.89 W | 74 % | [scope/3v7_sweep.png](scope/3v7_sweep.png) |
+| 3.8 V | 2.99 V | **8.26 V** | 2.43 A | 0.81 V = 0.33 ohm | 7.27 W | 5.25 W | 72 % | [scope/3v8_sweep.png](scope/3v8_sweep.png) |
+| 3.9 V | 3.04 V | **8.47 V** | 2.48 A | 0.86 V = 0.35 ohm | 7.54 W | 5.52 W | 73 % | [scope/3v9_sweep.png](scope/3v9_sweep.png) |
+| 4.0 V | 3.09 V | **8.68 V** | 2.60 A | 0.91 V = 0.35 ohm | 8.03 W | 5.80 W | 72 % | [scope/4v0_sweep.png](scope/4v0_sweep.png) |
+| 4.1 V | 3.16 V | **8.98 V** | 2.75 A | 0.94 V = 0.34 ohm | 8.69 W | 6.20 W | 71 % | [scope/4v1_sweep.png](scope/4v1_sweep.png) |
+| 4.2 V | 3.23 V | **9.22 V** | 2.75 A | 0.97 V = 0.35 ohm | 8.88 W | 6.54 W | 74 % | [scope/4v2_sweep.png](scope/4v2_sweep.png) |
+
+- **VMOT never reaches the 9.42 V set point with the full load, even at a 4.2 V supply (9.22 V)**, and falls in a
+  straight line with the supply: ~0.27 V per 0.1 V, to 5.96 V at 3.0 V.
+- **The leads take a large share:** the node at the board is 0.42 V (3.0 V) to 0.97 V (4.2 V) under the supply's
+  setting, a steady ~0.3-0.35 ohm between the supply and the board. So this sweep covers only 2.58-3.23 V at the
+  boost's input; a cell's working range at the node (3.3-4.0 V under load) is not in it and needs a higher setting or
+  shorter, thicker leads.
+- Against the node the output follows closely: VMOT / node goes from 2.31 (2.58 V) to 2.85 (3.23 V).
+- The current grows with the voltage (1.4 -> 2.75 A): the boost takes more as its input rises, it is not held at one
+  current limit over this range; 4.1 and 4.2 V read the same 2.75 A.
+- 3.9 V was taken twice: the first picture's trigger took the idle VMOT (4.05 V) for a hold; the second, from a real
+  hold, gave the same values (3.02 / 8.46 against 3.04 / 8.47 V).
 
 - Same result as 12-12 with USB in (2.53 V, 6.19-6.30 V): the charger was not what held VMOT down.
 - **The board's ADC reads low: 0.20 V at idle (2947 mV against 3.15 V), 0.25 V in the hold (2340 against 2.59 V).**
