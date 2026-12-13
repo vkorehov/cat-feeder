@@ -75,7 +75,7 @@ or the board's own next OK feeding.
 The steps are timed by timer0's compare interrupt (1 MHz); the interrupt computes in floating point and keeps the interrupted code's FPU state itself (`step_isr()`, since 2026-12-07: a step interrupt in the Wi-Fi task with the FPU off crashed the 05:00 feeding); the shell task only waits and prints the edges; a stop (the
 Hall edge while homing, the stop beam while filling) shortens the move to its ramp-down. Every return home has the
 stall check of TODO.txt SAFETY: the Hall must come at the expected count; from the upper-open side a late or early edge
-sets the count from it (lost steps, 2026-12-04), no edge -> the cut retry (full steps at 50 steps/s: 5 x back 60 + push 160 + 3 saw strokes back 20 / on 40, each stopping on the magnet; the close itself on the 8 microsteps at 200 % gain at `MOTOR_CLOSE_RATE` 120 since 2026-12-13 (95 % of the full steps' torque, 15 dB quieter; full steps 12-11 to 12-13 and still on every retry)); only then
+sets the count from it (lost steps, 2026-12-04), no edge -> the cut retry (full steps at 50 steps/s: 5 x back 150 + push 250 + 3 saw strokes back 80 / on 100 (60 / 160 and 20 / 40 until 2026-12-13), the pushes stopping on the magnet; the close itself on the 8 microsteps at 200 % gain at `MOTOR_CLOSE_RATE` 120 since 2026-12-13 (95 % of the full steps' torque, 15 dB quieter; full steps 12-11 to 12-13 and still on every retry)); only then
 stop, a ramped back-off, release, up to 3 tries, then `stall` with the motor off. Not built yet: the offline records,
 and the fallback
 run's real feeding (presence.c's hook only restarts the 7 h clock until the homing constants are measured).

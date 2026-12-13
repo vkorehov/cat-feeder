@@ -855,8 +855,9 @@ and the short homing of 2026-11-26 are compiled only.
   160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
-  harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off
-  and a 160-step push, each followed by 3 saw strokes (back 20, on 40), all stopping on the magnet. Since 2026-12-04 (the
+  harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 150-step back-off
+  and a 250-step push, each followed by 3 saw strokes (back 80, on 100), the pushes stopping on the magnet (60 / 160 and
+  20 / 40 until 2026-12-13: a badly jammed serving was freed by the 200-step reopen, not by the short strokes). Since 2026-12-04 (the
   first real feedings: a granule cut by the closing disc cost 48 steps, user: "it might loose steps, so if magnet is
   not sensed try longer trip"): an edge from the upper-open side that comes late or early sets the count from the
   edge and the return goes on (no back-off: that reopened the upper disc); no edge at all -> on in the same

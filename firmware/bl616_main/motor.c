@@ -751,12 +751,12 @@ static bool cut_through(void)
     for (int k = 1; k <= CUT_TRIES; k++) {
         home_retries++;
         printf("motor: magnet not seen on the way back: cut try %d of %d\r\n", k, CUT_TRIES);
-        motor_run(-HOME_DIR * CUT_BACK_STEPS, CUT_RATE, false, NULL, false, &m);
+        motor_run(-HOME_DIR * CUT_BACK_STEPS, MOTOR_CLOSE_RATE, false, NULL, false, &m);
         motor_run(HOME_DIR * CUT_PUSH_STEPS, CUT_RATE, true, NULL, false, &m);
         if (hall_on())
             return true;
         for (int i = 0; i < SAW_CYCLES; i++) {
-            motor_run(-HOME_DIR * SAW_BACK_STEPS, CUT_RATE, false, NULL, false, &m);
+            motor_run(-HOME_DIR * SAW_BACK_STEPS, MOTOR_CLOSE_RATE, false, NULL, false, &m);
             motor_run(HOME_DIR * SAW_FWD_STEPS, CUT_RATE, true, NULL, false, &m);
             if (hall_on())
                 return true;

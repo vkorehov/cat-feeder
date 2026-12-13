@@ -96,14 +96,17 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
  * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
- * 800 in all (HOME_EXTRA_STEPS' 400 before); still no magnet: the feeding's reopen + homing (feed.c UNJAM_*) */
+ * 800 in all (HOME_EXTRA_STEPS' 400 before); still no magnet: the feeding's reopen + homing (feed.c UNJAM_*).
+ * Long strokes since 2026-12-13 (back 150 / push 250, saw back 80 / on 100; before: 60 / 160, 20 / 40): a serving
+ * jammed badly, the feeding's 200-step reopen freed it and the short strokes did not (user: "make it travel back and
+ * forth more"); the net forward per try is the same. The back strokes carry no load: at MOTOR_CLOSE_RATE */
 #define CUT_RATE          50.0f
 #define CUT_TRIES         5
-#define CUT_BACK_STEPS    60
-#define CUT_PUSH_STEPS    160
+#define CUT_BACK_STEPS    150
+#define CUT_PUSH_STEPS    250
 #define SAW_CYCLES        3
-#define SAW_BACK_STEPS    20
-#define SAW_FWD_STEPS     40
+#define SAW_BACK_STEPS    80
+#define SAW_FWD_STEPS     100
 /* the gear train's backlash, taken up when a move turns round: 0 until tests/test016 measures it */
 #define BACKLASH_STEPS    0
 
