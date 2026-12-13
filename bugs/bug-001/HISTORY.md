@@ -159,6 +159,45 @@ with the voltage to 3.5 W at 2.5 V.)
   motor's `init()`).
 
 
+## Can the two cells give the current? Model against the field record (2026-12-13)
+
+Question (user): are two 1000 mAh cells in parallel simply unable to give ~3 A? Answer from the feeder's own
+record: they can; the cells are not the cause of the stalls seen so far.
+
+- **Source resistance, measured in the field.** Every feeding report has the rest voltage (`bat`) and the lowest in
+  the moves (`bat_min`), both read at the board, so cells + protection + leads + plug. The current at `bat_min` is
+  taken from the bench sweep above (5 A supply, short leads). 46 feedings on the cells since 2026-11-28
+  (`feeds.jsonl` on the Pi): **0.08-0.14 ohm, median 0.09 before the rework (40) and 0.10 after (6)**; the dip is
+  200-265 mV at 2.1-2.3 A. About 0.2 ohm per cell.
+- **Model** ([cell_model.py](cell_model.py)): a typical Li-ion rest-voltage curve, that resistance (1.5-2 x under
+  10 %), and the measured load curve of the board, solved for the voltage at the board.
+
+  | Charge | Rest | At the board | Current (per cell) | Torque |
+  |---|---|---|---|---|
+  | 100 % | 4.20 V | 3.99 V | 2.11 A (1.06) | 100 % |
+  | 80 % | 3.98 V | 3.75 V | 2.34 A (1.17) | 100 % |
+  | 50 % | 3.82 V | 3.56 V | 2.56 A (1.28) | 100 % |
+  | 30 % | 3.77 V | 3.51 V | 2.62 A (1.31) | 100 % |
+  | 20 % | 3.74 V | 3.48 V | 2.64 A (1.32) | 99 % |
+  | 10 % | 3.68 V | 3.26 V | 2.78 A (1.39) | 95 % |
+  | 5 % | 3.45 V | 3.01 V | 2.52 A (1.26) | 87 % |
+
+  Full torque needs a rest voltage of 3.77 V at 0.10 ohm, 3.90 V at 0.15, 4.03 V at 0.20 (one cell, or two cold or
+  aged ones), 4.30 V at 0.30.
+- **The current never runs away:** the boost's limit caps the draw at 2.86 A (bench), so each cell gives at most
+  1.4 A = 1.4 C, for the seconds of a move. That is above the 1 C continuous a plain 1000 mAh pouch is usually rated
+  for but under the usual 2 C peak and under a protection board's usual 2-3 A trip (the cells' own figures are not
+  known: no datasheet). No feeding shows a protection cut (it would read as a deep `bat_min` or a reset).
+- **Field against bench:** the lowest `bat_min` on the cells was 3.77 V, where the bench gives 100 % torque. The
+  feedings that needed retries came at `bat_min` 3.77 V (2026-12-09, 4 tries), 3.81 V (2026-12-12, 8 tries, after
+  the rework) and 4.02 V on USB (2026-12-13, 11 tries): all with the full torque available. So those jams are
+  mechanical (food in the cut), not the supply. Before the rework the charger's switch sat between this reading and
+  the boost, so `bat_min` does not show what the boost got then.
+- **Limits of this:** `bat_min` is sampled every 250 ms (short dips missed); the rest-voltage curve is a typical
+  one, not these cells'; nothing was recorded on the cells under 3.99 V rest, so the lower half of the table is
+  model only. One cell alone (0.2 ohm) would lose torque from about 80 % charge: that fits the user's 2026-11-27
+  "one is clearly not enough".
+
 ## Scope, second board, motor unloaded (2026-12-09)
 
 The patched second board (fix 1, no extra capacitor), on USB with its cell, the motor free on the bench (no gear, no

@@ -58,6 +58,9 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
   `vdd` 3340 mV); silent at 1.9 V.
 - The scope shows the held level as 10.0 V against the divider's 9.42 V: not explained (HISTORY.md, Open); the
   torque percentages do not depend on it.
+- **The two cells can give the current** (model + the field record, 2026-12-13, HISTORY.md): 0.10 ohm to the board
+  measured over 46 feedings, so full torque down to ~3.77 V at rest (about 30 % charge), at most 1.4 A per cell. The
+  feedings that needed retries had the full torque available: those jams are mechanical.
 - **A battery-node capacitor (220 or 1000 uF) makes no difference** (user, 2026-12-09): it is not needed.
 - The resets of 2026-12-09 were the firmware stopping itself, not lost power: the 2.5 V in-move stop and the 3.0 V
   low-battery shutdown. Both were removed at the user's request (firmware 0.1+g1fccf89).
