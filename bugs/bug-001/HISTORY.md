@@ -159,8 +159,13 @@ cell's voltage by its own ADC (`GET .../hold`). Scope as on 12-12: channel 1 the
   hold, gave the same values (3.02 / 8.46 against 3.04 / 8.47 V).
 
 - Same result as 12-12 with USB in (2.53 V, 6.19-6.30 V): the charger was not what held VMOT down.
-- **The board's ADC reads low: 0.20 V at idle (2947 mV against 3.15 V), 0.25 V in the hold (2340 against 2.59 V).**
-  The scope is the reference (user). Cause open; every `bat` figure of this board is that much too low here.
+- **The scope's channel 1 reads high, about +0.15 to +0.18 V** (2 V/div, one step of its converter ~0.08 V): idle
+  with the supply set to 3.0 V it showed 3.15 V, set to 4.2 V 4.38 V, more than the supply gives. The board's ADC read
+  2947 mV idle at 3.0 V, within 0.05 V of the supply. So the node voltages of the tables above are probably ~0.15 V
+  too high (4.2 V point: ~3.05-3.1 V, not 3.23 V) and the leads' loss that much larger; "the board's ADC reads 0.2 V
+  low", written here first with the scope as the reference, was mostly this offset. In the hold the ADC is still
+  0.25 V under the scope (2340 against 2.59 V): ~0.1 V of that is not explained. Not checked with a multimeter; the
+  supply's display taken as right. To be remeasured with a supply on short leads (user, 2026-12-13).
 - The first tries crashed the board at every check-in: `motor_hold()` ran before the motor's `init()` (gpio NULL in
   `vmot_up`), fixed in 82b8f60.
 
