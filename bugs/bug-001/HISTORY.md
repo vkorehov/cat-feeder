@@ -112,6 +112,24 @@ user's reading at the supply (before the leads).
 - At a 3.0 V supply the boost does not hold 9.42 V under the full load: VMOT 5.7 V average (60 % of the set point),
   with the input at 2.5 V at the board (0.5 V lost in the leads).
 
+## Boost characteristic over Wi-Fi, second board, no USB (2026-12-13)
+
+The second (bench) board 7C3E8262B1E9 on the bench supply, USB-C 1 out (relay box K4 alone = VBUS cut), so the charger
+adds and takes nothing. The hold is ordered through the server's test port (`PUT :8094/v1/devices/<id>/hold
+{"ms":5000,"n":6}` after `PUT .../intervals {"checkin":10}`); the board runs it at its next check-in and reports the
+cell's voltage by its own ADC (`GET .../hold`). Scope as on 12-12: channel 1 the battery node, channel 2 VMOT (10x),
+20 us/div, averages read every ~1.2 s (9.9e37 = no reading, dropped), medians given.
+
+| Supply set | Battery node idle / hold (scope) | VMOT idle / hold (scope) | Board's ADC: before / avg / min | Supply current | Picture |
+|---|---|---|---|---|---|
+| 3.0 V | 3.15 V / **2.59 V** (2.58-2.60, 18 readings) | 3.08 V / **5.96 V** (5.91-5.97) | 2947 / 2340 / 2332 mV | not read | [scope/3v0_wifi.png](scope/3v0_wifi.png) |
+
+- Same result as 12-12 with USB in (2.53 V, 6.19-6.30 V): the charger was not what held VMOT down.
+- **The board's ADC reads low: 0.20 V at idle (2947 mV against 3.15 V), 0.25 V in the hold (2340 against 2.59 V).**
+  The scope is the reference (user). Cause open; every `bat` figure of this board is that much too low here.
+- The first tries crashed the board at every check-in: `motor_hold()` ran before the motor's `init()` (gpio NULL in
+  `vmot_up`), fixed in 82b8f60.
+
 ## Scope, second board, motor unloaded (2026-12-09)
 
 The patched second board (fix 1, no extra capacitor), on USB with its cell, the motor free on the bench (no gear, no
