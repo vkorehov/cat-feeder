@@ -169,6 +169,48 @@ cell's voltage by its own ADC (`GET .../hold`). Scope as on 12-12: channel 1 the
 - The first tries crashed the board at every check-in: `motor_hold()` ran before the motor's `init()` (gpio NULL in
   `vmot_up`), fixed in 82b8f60.
 
+## Boost characteristic, short leads (2026-12-13, 18:40-18:52)
+
+The same board and method (holds over Wi-Fi, no USB, one picture ~1.5 s into a hold), another bench supply on short
+leads (user). Supply voltage = the set value, current = the user's reading in the hold. Power in = set voltage x
+current (the scope's node reading is not used for it: channel 1 reads high, see below); power out = VMOT^2 / 13 ohm,
+VMOT as the scope shows it.
+
+| Supply set | Battery node, hold (scope) | VMOT, hold (scope) | Supply current | In | Out (windings) | Out / in | Picture |
+|---|---|---|---|---|---|---|---|
+| 3.0 V | 3.01 V | **8.38 V** | 2.45 A | 7.35 W | 5.40 W | 73 % | [scope/3v0_short.png](scope/3v0_short.png) |
+| 3.1 V | 3.12 V | **8.81 V** | 2.70 A | 8.37 W | 5.97 W | 71 % | [scope/3v1_short.png](scope/3v1_short.png) |
+| 3.2 V | 3.21 V | **9.17 V** | 2.85 A | 9.12 W | 6.47 W | 71 % | [scope/3v2_short.png](scope/3v2_short.png) |
+| 3.3 V | 3.34 V | **9.44 V** | 2.85 A | 9.40 W | 6.85 W | 73 % | [scope/3v3_short.png](scope/3v3_short.png) |
+| 3.4 V | 3.44 V | **9.72 V** | 2.85 A | 9.69 W | 7.27 W | 75 % | [scope/3v4_short.png](scope/3v4_short.png) |
+| 3.5 V | 3.55 V | **9.89 V** | 2.70 A | 9.45 W | 7.52 W | 80 % | [scope/3v5_short.png](scope/3v5_short.png) |
+| 3.6 V | 3.66 V | **9.96 V** | 2.60 A | 9.36 W | 7.63 W | 82 % | [scope/3v6_short.png](scope/3v6_short.png) |
+| 3.7 V | 3.75 V | **9.98 V** | 2.48 A | 9.18 W | 7.66 W | 83 % | [scope/3v7_short.png](scope/3v7_short.png) |
+| 3.8 V | 3.86 V | **9.99 V** | 2.35 A | 8.93 W | 7.68 W | 86 % | [scope/3v8_short.png](scope/3v8_short.png) |
+| 3.9 V | 3.98 V | **10.00 V** | 2.24 A | 8.74 W | 7.69 W | 88 % | [scope/3v9_short.png](scope/3v9_short.png) |
+| 4.0 V | 4.08 V | **10.00 V** | 2.13 A | 8.52 W | 7.69 W | 90 % | [scope/4v0_short.png](scope/4v0_short.png) |
+| 4.1 V | 4.18 V | **10.01 V** | 2.04 A | 8.36 W | 7.71 W | 92 % | [scope/4v1_short.png](scope/4v1_short.png) |
+| 4.2 V | 4.31 V | **10.00 V** | 1.96 A | 8.23 W | 7.69 W | 93 % | [scope/4v2_short.png](scope/4v2_short.png) |
+| 4.3 V | 4.40 V | **10.02 V** | 1.89 A | 8.13 W | 7.72 W | 95 % | [scope/4v3_short.png](scope/4v3_short.png) |
+| 4.4 V | 4.44 V | **10.06 V** | 1.83 A | 8.05 W | 7.78 W | 97 % | [scope/4v4_short.png](scope/4v4_short.png) |
+
+- **With short leads the boost holds its output under the full load from a ~3.5 V supply up**: VMOT flat at
+  9.96-10.06 V from 3.6 to 4.4 V, the current falling with the voltage (2.60 -> 1.83 A), as a regulating converter's
+  does.
+- **Below ~3.5 V it does not:** 8.38 V at 3.0 V, 8.81 at 3.1, 9.17 at 3.2, 9.44 at 3.3, 9.72 at 3.4, with the current
+  at its highest, 2.85 A at 3.2-3.4 V (a limit: the same reading at three settings).
+- **The scope shows the regulated level as 10.0 V, not the 9.42 V the divider is set for.** Not explained: channel 2
+  also reads high at idle (3.15 V at a 3.0 V setting, 4.56 V at 4.4 V, like channel 1), which is 0.15 V, not 0.6 V;
+  a 10x probe's gain error or the divider's real values are the candidates. To check with a multimeter on VMOT.
+- The node on the scope sits 0.0-0.1 V over the setting in the hold; with channel 1's +0.15 V taken off, the short
+  leads lose ~0.05-0.15 V at 2-2.85 A (the long ones 0.4-1 V).
+- The long leads' sweep above is this curve seen through ~0.33 ohm: its 4.2 V point (node 3.23 V on the scope, VMOT
+  9.22 V) matches the 3.2 V point here (3.21 V, 9.17 V).
+- Scope: channel 1 2 V/div (offset -6.88 V), channel 2 2 V/div (offset -4 V) up to 4.3 V, where channel 2's spikes
+  reached the top of the screen (max 12.4 V); for the 4.4 V picture channel 1 1 V/div offset -6 V, channel 2 offset
+  -8 V (user: "scale damn scope"): spikes 7.9 to 12.5 V round the 10.0 V line.
+- 3.3 V was first given as 2.75 A and corrected to 2.85 A (user).
+
 ## Scope, second board, motor unloaded (2026-12-09)
 
 The patched second board (fix 1, no extra capacitor), on USB with its cell, the motor free on the bench (no gear, no
