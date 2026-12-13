@@ -35,6 +35,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -298,7 +299,7 @@ func getPubCert() *tls.Certificate  { pubMu.RLock(); defer pubMu.RUnlock(); retu
 // is there.
 func servePublic(addr string, app http.Handler) error {
 	// the phone's own key as a client certificate (auth.go): asked for, not required and not chained to any CA (each
-	// phone's is self-signed; the allowlist decides), so a browser without one still gets the download page
+	// phone's is self-signed; the allowlist decides); browsers are not asked (below)
 	cfg := &tls.Config{MinVersion: tls.VersionTLS12, ClientAuth: tls.RequestClientCert,
 		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			if c := getPubCert(); c != nil {
@@ -306,6 +307,17 @@ func servePublic(addr string, app http.Handler) error {
 			}
 			return nil, errors.New("no certificate yet")
 		}}
+	// a browser (it offers h2) is not asked: Chrome on a phone with certificates installed opens Android's KeyChain
+	// picker for the request and the download hung there (user 2026-12-13). The app's HttpsURLConnection speaks
+	// HTTP/1.1 only, so it never offers h2 and is still asked.
+	browser := cfg.Clone()
+	browser.ClientAuth = tls.NoClientCert
+	cfg.GetConfigForClient = func(h *tls.ClientHelloInfo) (*tls.Config, error) {
+		if slices.Contains(h.SupportedProtos, "h2") {
+			return browser, nil
+		}
+		return nil, nil
+	}
 	s := &http.Server{Addr: addr, Handler: app, TLSConfig: cfg, ErrorLog: log.New(os.Stderr, "public: ", log.LstdFlags)}
 	return s.ListenAndServeTLS("", "")
 }
