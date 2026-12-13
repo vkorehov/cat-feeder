@@ -1,4 +1,4 @@
-"""V1 RETROFIT (2026-11-20, second axle, 30 : 1): feeder_v1_gear2.SLDASM from the version 1 parts in this folder
+"""V1 RETROFIT (2026-11-20, second axle; 48.1 : 1 since 2026-12-13, 30 : 1 before): feeder_v1_gear2.SLDASM from the version 1 parts in this folder
 (mechanical/v1_gear2, as printed 2026-11-15/17) + the new mid_lower, idler, idler_spacer. Copy of assemble.py of befbd6b.
 
 Place the parts of mechanical/feeder.SLDASM (finished product) or, with ASM = "feeder_prototype" set before
@@ -37,7 +37,8 @@ def compose(rs, ts, a, c):
     t = [p - q for p, q in zip([0, SENS_PCB_T, 0], app(a, c))]
     return r9, tuple(p + q for p, q in zip(app(rs, t), ts))
 import math as _m
-HALF_TOOTH = [_m.cos(_m.radians(15)), 0, -_m.sin(_m.radians(15)), 0, 1, 0, _m.sin(_m.radians(15)), 0, _m.cos(_m.radians(15))]
+_ht = 0.0 if Z_BIG % 2 else _m.radians(180.0 / Z_PIN1)   # the idler has a tooth at +X: with an odd tooth count a gap faces the pinion, which then points a tooth at it
+HALF_TOOTH = [_m.cos(_ht), 0, -_m.sin(_ht), 0, 1, 0, _m.sin(_ht), 0, _m.cos(_ht)]
 DISC_Y = MID_H + RUN_CLEAR                      # the disc's face towards the chamber
 CAP_Y = MID_H + RING_T                          # the cap's face towards the disc
 FIT_Y = CAP_Y + CAP_T + SHOULDER_H + HT_SPIGOT_L + HT_SOCKET_L       # the fitting's plain end, its mouth on the shoulder
@@ -56,7 +57,7 @@ PLACE = {
     "motor_16HS2405L20-1": (FLIP, (MESH_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
     "pinion-1": (HALF_TOOTH, (MESH_X, -MID_H - PIN_S0 - PINION_FACE, -PINION_Z)),   # turned over: hub towards the deck, teeth out,
                                                 # turned half a tooth (15 deg) so its teeth fall in the 48 teeth's gaps
-    "idler-1": (SAME, (IDLER_X, -MID_H - IDLER_S1, -IDLER_Z)),          # 48 teeth outside, 12 teeth in the disc's plane
+    "idler-1": (SAME, (IDLER_X, -MID_H - IDLER_S1, -IDLER_Z)),          # 77 teeth outside, 12 teeth in the disc's plane
     "idler_spacer-1": (SAME, (IDLER_X, -MID_H - IDLER_S0, -IDLER_Z)),   # up through the deck to the inner bearing
     "bearing_625-3": (SAME, (IDLER_X, -MID_H + IDLER_BLOCK_Y - BRG_W, -IDLER_Z)),   # in the block's pocket
     "bearing_625-4": (SAME, (IDLER_X, -MID_H - HOLDER_S0 - HOLDER_T, -IDLER_Z)),    # in the pocket on the holder's outer face
