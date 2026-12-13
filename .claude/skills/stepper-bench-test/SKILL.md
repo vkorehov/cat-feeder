@@ -29,11 +29,14 @@ FTDI board: "ADBUS" pads = channel A (skill leakcam-bench-relays section 4).
 - Winding current = VM / R. Test motor: 26 ohm per winding -> 0.37 A at 9.6 V (supply showed 330 mA per winding).
   More torque only from a higher VM or a lower-resistance motor, never from software.
 - Both windings on (full step, two phase) = full torque; `--wave` = one winding, about 70 %.
-- **Microsteps by PWM cost torque between full steps** (no current regulation, each winding clipped at the full
-  voltage): the cos/sin drive takes one winding towards 0 there, the current vector falls from 1.41 to 1.0, up to
-  29 % less torque at those angles, whatever the gain. The feeder firmware therefore runs the close that cuts
-  granules and every retry of it in plain full steps (`motor_full_steps()`, user 2026-12-11), at 120 steps/s, the cut
-  retry at 50; the quiet microsteps stay for the other moves.
+- **Microsteps by PWM cost little torque when the gain is high** (no current regulation, each winding clipped at the full
+  voltage): the cos/sin drive takes one winding through 0 there, as full steps do at every step. Simulated mean
+  pull-out torque at 120 steps/s (`tools/motor_model.py`): full steps 6.63 N.cm, gain 141 % 90 % of it, 200 % 95 %,
+  400 % 99 %; the lowest torque inside a step is the same for all (the "29 % less torque" noted here until 2026-12-13
+  was that lowest value). Noise on the feeder by microphone (`tools/sound_sweep.py`, the close at 120): full steps
+  -43.8 dB, 200 % -58.4, 400 % -52.2. The feeder firmware runs the close that cuts granules at 200 % gain
+  (`motor_cut_drive()`, user 2026-12-13: full steps too loud), full steps only on its retries, 120 steps/s (160 and
+  240 ring), the cut retry at 50.
 - **Choosing a full-step rate by calculation** (user 2026-12-11: not by ear): resonance f0 = 1/2pi sqrt(T_hold x 50 /
   J) (~300 Hz for this motor unloaded, 250-290 loaded); full steps excite it at 1x, 2x and 3x the rate, so pick a rate
   whose multiples miss the band, then the highest torque from the rate table (feeder close: 120).

@@ -238,11 +238,21 @@ static bool hall_on(void)
 #define MICRO_N    8
 #define PWM_PERIOD 800                  /* 40 MHz / 2 / 800 = 25 kHz */
 static int micro_n = MICRO_N, micro_gain = 141;
-static bool full_steps;                 /* motor_full_steps(): every move in plain full steps for now */
+/* the close that cuts granules (motor_cut_drive(), motor.h): the same 8 microsteps at CUT_GAIN, the windings held
+ * fully on for longer round every full-step position. Calculated (tools/motor_model.py, mean pull-out at 120 steps/s):
+ * full steps 6.63 N.cm, gain 141 % 5.97 (90 %), 200 % 6.32 (95 %), 283 % ~6.45, 400 % 6.55 (99 %); the lowest torque
+ * inside a step is the same 5.2 N.cm for all of them (one winding passes zero in full steps too). Measured on the
+ * feeder by microphone 2026-12-13, the close at 120 steps/s: full steps -43.8 dB, gain 400 % -52.2, 283 % -49.8,
+ * 200 % -58.4, 141 % -55.7 (the room -56 .. -65): 200 % is the knee, 95 % of the full steps' torque at the microsteps'
+ * noise. 16 microsteps no quieter (-58.3). After the first miss (the magnet not seen, a retry) plain full steps. */
+#define CUT_GAIN   200
+static bool cut_drive;                  /* motor_cut_drive(): the moves at CUT_GAIN */
+static bool full_steps;                 /* a cut retry: every move in plain full steps until motor_cut_drive(false) */
 
-void motor_full_steps(bool on)
+void motor_cut_drive(bool on)
 {
-    full_steps = on;
+    cut_drive = on;
+    full_steps = false;
 }
 
 static int drive_n(void)
@@ -256,7 +266,8 @@ static volatile int micro_u;            /* the microstep inside the electrical t
 static void pwm_drive(int u)
 {
     float th = (0.25f + (float)u / (float)micro_n) * 1.5707963f;    /* phase 0 = 45 deg: both windings + */
-    float d[2] = { cosf(th) * (float)micro_gain / 100.0f, sinf(th) * (float)micro_gain / 100.0f };
+    float g = (float)(cut_drive ? CUT_GAIN : micro_gain) / 100.0f;
+    float d[2] = { cosf(th) * g, sinf(th) * g };
     for (int w = 0; w < 2; w++) {
         float a = fabsf(d[w]) > 1.0f ? 1.0f : fabsf(d[w]);
         uint16_t chop = (uint16_t)((1.0f - a) * PWM_PERIOD);         /* the other input's high time: slow decay */
@@ -736,6 +747,7 @@ int32_t motor_home_error(void)
 static bool cut_through(void)
 {
     struct motor_move m;
+    full_steps = cut_drive;                  /* the first close missed the magnet: full steps from here (CUT_GAIN) */
     for (int k = 1; k <= CUT_TRIES; k++) {
         home_retries++;
         printf("motor: magnet not seen on the way back: cut try %d of %d\r\n", k, CUT_TRIES);
@@ -764,7 +776,7 @@ static bool home_quick(void)
         motor_run(-from - HOME_DIR * HOME_TAKEUP_STEPS, MOTOR_RATE, false, NULL, false, &m);
         want = HOME_DIR * HOME_EDGE_BACK;
     } else if (from != 0) {
-        motor_run(-from, MOTOR_CLOSE_RATE, false, NULL, false, &m);   /* the close that cuts: slow, full steps (feed.c) */
+        motor_run(-from, MOTOR_CLOSE_RATE, false, NULL, false, &m);   /* the close that cuts: slow, CUT_GAIN (feed.c) */
     } else {
         return hall_on();
     }
@@ -807,6 +819,7 @@ bool motor_return_home(void)
     for (int k = 0; k < STALL_TRIES; k++) {
         /* stop, reverse a little, release (no holding current), then the full homing */
         struct motor_move m;
+        full_steps = cut_drive;              /* a retry of the close that cuts: full steps (CUT_GAIN) */
         home_retries++;
         printf("motor: home not at the expected count (%ld; try %d of %d): back off\r\n", (long)home_error, k + 1,
                STALL_TRIES);

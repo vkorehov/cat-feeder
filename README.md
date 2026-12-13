@@ -24,8 +24,11 @@ Pull-out torque, full steps (resonance dips not modelled; f0 ~300 Hz unloaded, 2
 | N.cm | 7.05 | 6.90 | 6.72 | 6.64 | 6.51 | 6.29 | 6.06 | 5.82 | 5.72 | 5.34 | 4.88 | 4.46 | 3.75 | 3.20 |
 | % | 100 | 98 | 95 | 94 | 92 | 89 | 86 | 82 | 81 | 76 | 69 | 63 | 53 | 45 |
 
-The 8 microsteps (PWM cos/sin, clipped) give the same at the full-step angles but only 71 % of it between them (one
-winding towards 0, the current vector 1.0 instead of 1.41): the close that cuts granules runs in full steps. Model: `mechanical/build_motor.py` -> `motor_16HS2405L20.SLDPRT`.
+The 8 microsteps (PWM cos/sin, clipped) simulated the same way (`tools/motor_model.py`, the mean pull-out torque at
+120 steps/s): gain 141 % 5.97 N.cm (90 % of the full steps' 6.63), 200 % 6.32 (95 %), 400 % 6.55 (99 %); the lowest
+torque inside a step is 5.2 N.cm for all, full steps included (one winding passes zero either way; the "only 71 %
+between the full-step angles" written here until 2026-12-13 was that lowest value). The close that cuts granules runs
+at 200 % gain (15 dB quieter than full steps by microphone, DESIGN.md 10), full steps only on its retries. Model: `mechanical/build_motor.py` -> `motor_16HS2405L20.SLDPRT`.
 
 ## Design (`mechanical/build_feeder.py`, `mechanical/assemble.py` -> `feeder.SLDASM`)
 

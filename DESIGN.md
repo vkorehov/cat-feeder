@@ -843,9 +843,16 @@ and the short homing of 2026-11-26 are compiled only.
   disc closing on the last granules pinches them). After the fill the return home goes by the step count in one
   move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check. **The close cuts granules
   with the most torque (user 2026-12-11: steps were lost there in 8 of 25 feedings since 12-05, 5 never saw the
-  magnet; "full steps on retry", "do all this"):** the close and every retry of it run in plain full steps (both
-  windings fully on at every step; the 8 microsteps drop one winding towards 0 between full steps, up to 29 % less
-  torque), the close at `MOTOR_CLOSE_RATE` 120 steps/s, calculated (user: "dont pick by ear, calculate or estimate best
+  magnet; "full steps on retry", "do all this"; 2026-12-13: "full steps are way too loud", "find optimal speed and
+  microsteps, while having high torque"):** the close runs on the 8 microsteps at 200 % gain (`motor_cut_drive()`,
+  the windings held fully on for longer round every full-step position): 95 % of the full steps' pull-out torque by
+  calculation (`tools/motor_model.py`: 6.32 against 6.63 N.cm at 120 steps/s; 141 % gain 90 %, 400 % 99 %; the lowest
+  torque inside a step is the same 5.2 N.cm for every drive, full steps too: the "up to 29 % less torque" of the
+  microsteps written here until then was that lowest value, not the mean) and 15 dB quieter by microphone
+  (`tools/sound_sweep.py` on the feeder, the close at 120: full steps -43.8 dB, 400 % -52.2, 283 % -49.8, 200 % -58.4,
+  141 % -55.7, the room -56 .. -65; 16 microsteps no quieter). Plain full steps only from the first close that missed
+  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (measured the same day:
+  160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
   harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 60-step back-off

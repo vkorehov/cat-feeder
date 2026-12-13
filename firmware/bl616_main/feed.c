@@ -321,7 +321,7 @@ const char *feed_once(struct feed_result *r)
         }
         /* 3. close (the stall check), then the settled reading decides */
         printf("feed: close\r\n");
-        motor_full_steps(true);             /* the close cuts granules: the most torque, also on every retry (motor.h) */
+        motor_cut_drive(true);              /* the close cuts granules: the strong microsteps, full steps on every retry (motor.h) */
         bool home = motor_return_home();
         for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
             unjams++;
@@ -329,7 +329,7 @@ const char *feed_once(struct feed_result *r)
             motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
             home = motor_home();
         }
-        motor_full_steps(false);
+        motor_cut_drive(false);
         if (home)
             r->home_err = motor_home_error();
         if (!home)
