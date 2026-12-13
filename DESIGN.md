@@ -805,7 +805,9 @@ and the short homing of 2026-11-26 are compiled only.
   (food areas): **Super Lube 21030, 85 g** (= Loctite SuperLUBE; lemona.lt / lemona.ee ~19.90 EUR, RS 1847967). Checked again 2026-12-13: the maker's
   compatibility chart rates ABS "E" (excellent) for this grease (super-lube.com, "Compatability Chart for both
   Polymers and Elastomers"); the same grease in a small tube is 21010. A PFPE grease (Krytox GPL 205 class) is the
-  most inert on plastics but costs several times more and is not needed here.
+  most inert on plastics but costs several times more and is not needed here. Shop (checked 2026-12-13): filaments.lv, Riga
+  (https://filaments.lv/en/product/super-lube-multi-purpose-synthetic-grease-with-ptfe-85g/ ), 19.90 EUR, 1 in
+  stock, parcel locker in Latvia 2.90 EUR; dearer landed: anodas.lt 21.00 + 5.50-6.00, super-lube.eu 13.00 + 25.
   PAO and PTFE are safe on ABS; esters dissolve it slowly, and graphite or MoS2 weaken plastic (Machine Design,
   "Lubricating Plastic Gears and Bearings"). Molykote EM-30L is the same class but sold only in 1 kg cans (~100 EUR).
   Before applying: remove all the old silicone (warm soapy water or a short IPA wipe, never acetone), because mixed
