@@ -602,10 +602,32 @@ static void run(int32_t steps, float r, int32_t slow_from, float r_slow, bool st
  * move always runs in HOME_DIR (DESIGN.md 10: homing ends sealing the upper valve, the backlash and the sensor's
  * hysteresis taken up on that side): run past the centre while ramping down -> back against HOME_DIR by the overshoot +
  * HOME_CLEAR_STEPS, then the exact count in HOME_DIR to the centre */
+static int32_t approach_edge;           /* approach(): steps to the magnet's edge, -1 none */
+
+static struct motor_retries retries;    /* motor_retries_get() */
+static int32_t retry_back;              /* a retry backed off this far from the jam before its move towards home; 0 none */
+
+/* a retry's move towards home met the magnet's edge after e steps: the jam's place (motor.h jam_at) */
+static void jam_found(int32_t e)
+{
+    if (retry_back > 0 && e >= 0) {
+        retries.jam_at = HOME_DIR * (HOME_EDGE_IN - (e - retry_back));
+        printf("motor: the jam was at %ld (back %ld, edge after %ld)\r\n", (long)retries.jam_at, (long)retry_back,
+               (long)e);
+    }
+    retry_back = 0;
+}
+
+void motor_retry_back(int32_t steps)
+{
+    retry_back = steps;
+}
+
 static bool approach(int32_t limit)
 {
     struct motor_move m;
     motor_run(HOME_DIR * limit, MOTOR_RATE, true, NULL, false, &m);
+    approach_edge = m.edge_on;
     if (m.edge_on < 0)
         return false;
     int32_t past = abs(m.done) - m.edge_on;  /* run on while ramping down after the edge */
@@ -703,6 +725,8 @@ bool motor_home(void)
             motor_run(-HOME_DIR * 2 * HOME_BLIND_STEPS, MOTOR_RATE, true, NULL, false, &m);
     } else if (!hall_on() && side == (HOME_DIR > 0 ? '-' : '+')) {
         found = approach(HOME_BLIND_STEPS);  /* the upper-open side: the approach as it is */
+        if (found)
+            jam_found(approach_edge);        /* a retry's homing (its back-off before it): where the disc was held */
     } else if (!hall_on()) {                 /* the lower-open side: towards home until the magnet */
         motor_run(-HOME_DIR * HOME_BLIND_STEPS, MOTOR_RATE, true, NULL, false, &m);
     }
@@ -736,6 +760,11 @@ uint32_t motor_home_retries(void)
     return home_retries;
 }
 
+void motor_retries_get(struct motor_retries *out)
+{
+    *out = retries;
+}
+
 int32_t motor_home_error(void)
 {
     return home_error;
@@ -743,23 +772,34 @@ int32_t motor_home_error(void)
 
 /* the quick way home by the count (motor.h). A move that starts off the magnet must see the sensor turn on at its
  * count; one that starts on it (a small opening) cannot be checked by an edge and ends on the count alone */
-/* the cut retry (motor.h CUT_*): pushes and saw strokes towards home, each ended by the magnet */
-static bool cut_through(void)
+/* the cut retry (motor.h CUT_*): pushes and saw strokes towards home, each ended by the magnet; *saw: the magnet
+ * came on a saw stroke (else on a push) */
+static bool cut_through(bool *saw)
 {
     struct motor_move m;
+    *saw = false;
     full_steps = cut_drive;                  /* the first close missed the magnet: full steps from here (CUT_GAIN) */
     for (int k = 1; k <= CUT_TRIES; k++) {
         home_retries++;
+        retries.push++;
         printf("motor: magnet not seen on the way back: cut try %d of %d\r\n", k, CUT_TRIES);
         motor_run(-HOME_DIR * CUT_BACK_STEPS, MOTOR_CLOSE_RATE, false, NULL, false, &m);
         motor_run(HOME_DIR * CUT_PUSH_STEPS, CUT_RATE, true, NULL, false, &m);
-        if (hall_on())
+        if (hall_on()) {
+            retry_back = CUT_BACK_STEPS;
+            jam_found(m.edge_on);
             return true;
+        }
         for (int i = 0; i < SAW_CYCLES; i++) {
+            retries.saw++;
             motor_run(-HOME_DIR * SAW_BACK_STEPS, MOTOR_CLOSE_RATE, false, NULL, false, &m);
             motor_run(HOME_DIR * SAW_FWD_STEPS, CUT_RATE, true, NULL, false, &m);
-            if (hall_on())
+            if (hall_on()) {
+                *saw = true;
+                retry_back = SAW_BACK_STEPS;
+                jam_found(m.edge_on);
                 return true;
+            }
         }
     }
     return false;
@@ -788,8 +828,17 @@ static bool home_quick(void)
              * "it might loose steps, so if magnet is not sensed try longer trip"; 2026-12-11: "a retry built to cut",
              * "a sawing retry", full steps): cut_through(), then home on the magnet exactly (motor_home() from on the
              * magnet). Not from the lower-open side (its move ends past home on purpose) */
-            if (from * HOME_DIR < 0 && cut_through())
-                return motor_home();
+            bool saw;
+            if (from * HOME_DIR < 0 && cut_through(&saw)) {
+                if (!motor_home())
+                    return false;
+                printf("motor: freed by a %s\r\n", saw ? "saw stroke" : "push");
+                if (saw)
+                    retries.freed_saw++;
+                else
+                    retries.freed_push++;
+                return true;
+            }
             return false;
         }
         home_error = from + (m.done < 0 ? -m.edge_on : m.edge_on) - want;
@@ -812,6 +861,7 @@ static bool home_quick(void)
 bool motor_return_home(void)
 {
     init();
+    retry_back = 0;
     if (home_quick()) {
         side_set('0');
         return true;
@@ -821,12 +871,17 @@ bool motor_return_home(void)
         struct motor_move m;
         full_steps = cut_drive;              /* a retry of the close that cuts: full steps (CUT_GAIN) */
         home_retries++;
+        retries.backoff++;
         printf("motor: home not at the expected count (%ld; try %d of %d): back off\r\n", (long)home_error, k + 1,
                STALL_TRIES);
+        retry_back = last_dir == HOME_DIR ? BACKOFF_STEPS : 0;    /* backed off from a jam on the way home */
         motor_run(-last_dir * BACKOFF_STEPS, MOTOR_RATE, false, NULL, false, &m);   /* ends de-energised */
         vTaskDelay(pdMS_TO_TICKS(500));
-        if (motor_home())
+        if (motor_home()) {
+            printf("motor: freed by the back-off\r\n");
+            retries.freed_backoff++;
             return true;
+        }
     }
     return false;
 }

@@ -64,6 +64,37 @@ type FeedTime struct {
 // Portions: a schedule time's portion -> the board's answer's "portion" (firmware/bl616_main/feed.c maps it to its
 // fill-stop beam); PortionDefault for a missing one and for Feed again (an alarm's retry); Feed now names its own
 // (POST .../feed-again?portion=small|big, user 2026-12-04: "feed now should offer size of feeding now")
+// FeedHow: a feeding's extra attempts to get the discs home. Push and Saw are the cut retry's strokes (back and on
+// again towards home), Backoff the back-offs with a full homing, Reopen the reopens of a jammed close with a homing;
+// Freed*: the jams each kind ended (home found after a stroke of it; 3 at most each)
+type FeedHow struct {
+	Push         int `json:"push"`
+	Saw          int `json:"saw"`
+	Backoff      int `json:"backoff"`
+	Reopen       int `json:"reopen"`
+	FreedPush    int `json:"freed_push"`
+	FreedSaw     int `json:"freed_saw"`
+	FreedBackoff int `json:"freed_backoff"`
+	FreedReopen  int `json:"freed_reopen"`
+}
+
+// ParseHow: the report's how=push,saw,backoff,reopen,freed_push,freed_saw,freed_backoff,freed_reopen
+func ParseHow(v string) (*FeedHow, bool) {
+	p := strings.Split(v, ",")
+	if len(p) != 8 {
+		return nil, false
+	}
+	var n [8]int
+	for i, s := range p {
+		x, err := strconv.Atoi(s)
+		if err != nil || x < 0 || x > 255 {
+			return nil, false
+		}
+		n[i] = x
+	}
+	return &FeedHow{n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7]}, true
+}
+
 // OpenMsRe: a report's open_ms, the fill's open time (one value; up to four per-round values from boards before 2026-12-11)
 var OpenMsRe = regexp.MustCompile(`^[0-9]{1,5}(,[0-9]{1,5}){0,3}$`)
 
@@ -102,6 +133,14 @@ type Feed struct {
 	// with a full homing, each reopen of a jammed close (user 2026-12-07: "need to report attempt count if more then
 	// one attempt was done to serve"); nil: a board before it
 	Tries *int `json:"tries,omitempty"`
+	// the extra attempts by kind and what ended the jam (user 2026-12-13: "get finer stats of what helped"); nil: one
+	// try, or a board before it
+	How *FeedHow `json:"how,omitempty"`
+	// where the closing disc was held in the last jam a retry ended: steps from home, negative = the upper disc still
+	// open that far (the board's estimate from the stroke that freed it: it backed off b steps and met the magnet's
+	// edge after e, so the jam was e - b before the edge; user 2026-12-13: "we need to see stats on which step jam
+	// occurs"); nil: no jam ended by a retry
+	JamAt *int `json:"jam_at,omitempty"`
 	// the board's metrics as it sent the report (every board call carries them); not part of a report's identity
 	Metrics map[string]any `json:"metrics,omitempty"`
 }
@@ -336,13 +375,23 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		bad = bad || err != nil || n < 1 || n > 255
 		f.Tries = &n
 	}
+	if v := q.Get("how"); v != "" {
+		h, ok := ParseHow(v)
+		bad = bad || !ok
+		f.How = h
+	}
+	if v := q.Get("jam_at"); v != "" {
+		n, err := strconv.Atoi(v)
+		bad = bad || err != nil || n < -32768 || n > 32767
+		f.JamAt = &n
+	}
 	at, err := strconv.ParseInt(q.Get("at"), 10, 64)
 	if err == nil && at == 0 && f.Seq != nil {
 		at = f.Received // a board that does not know the time (no answer of the server yet): the server's
 	}
 	f.At = at
 	if bad || err != nil || at <= 0 || at > time.Now().Unix()+FutureS {
-		http.Error(w, "result=ok|short|stall|home|empty|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms>, tries=<n> and the metrics",
+		http.Error(w, "result=ok|short|stall|home|empty|nofood|reset, servings=, steps=, fill_before=, fill_after= (integers), at=<unix s>; optional home_err=<steps>, bat_min=<mV>, open_ms=<ms>, tries=<n>, how=<8 counts>, jam_at=<steps> and the metrics",
 			http.StatusBadRequest)
 		return
 	}

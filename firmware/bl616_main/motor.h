@@ -181,5 +181,24 @@ int32_t motor_home_error(void);
 /* how often since the boot a return home needed more than its one move: each cut try (motor.h CUT_*) and
  * every back-off with a full homing, one each (the feeding report's tries, feed.c) */
 uint32_t motor_home_retries(void);
+/* the same by kind, since the boot, and which kind found home (user 2026-12-13, after a serving that took 11 tries:
+ * "get finer stats of what helped"): the cut retry's pushes (back CUT_BACK_STEPS, on CUT_PUSH_STEPS) and its saw
+ * strokes, the back-offs with a full homing; freed_*: the returns home that failed at first and were ended by a
+ * stroke of that kind (the magnet seen on it and the homing after it good) */
+struct motor_retries {
+    uint32_t push, saw, backoff;
+    uint32_t freed_push, freed_saw, freed_backoff;
+    int32_t jam_at;         /* where the disc was held in the last jam that a retry ended, in steps from home (negative:
+                             * the upper disc open), 0 none yet. An estimate from the stroke that freed it: that
+                             * stroke backed off b steps from the jam and then met the magnet's edge (HOME_EDGE_IN)
+                             * after e steps, so the jam was e - b steps before the edge (user 2026-12-13: "we need
+                             * to see stats on which step jam occurs, to optimize at that location algorithm").
+                             * Right when the disc stood at one point through the failed strokes and the back
+                             * stroke lost no steps */
+};
+void motor_retries_get(struct motor_retries *out);
+/* the caller's own retry (feed.c's reopen): it backed off `steps` from the jam before the homing that follows, for
+ * jam_at */
+void motor_retry_back(int32_t steps);
 
 #endif

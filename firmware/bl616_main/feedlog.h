@@ -23,12 +23,15 @@ struct feedlog_rec {
     int16_t home_err, bat_min;
     uint8_t result;         /* feedlog_result() */
     uint8_t servings, fill_before, fill_after;
-    uint16_t open_ms;       /* feed.h; added 2026-12-04 (a log of the older size is read over, load()) */
-    uint8_t spare[5];       /* the top-up rounds' open_ms and their count until 2026-12-11: kept so the stored records'
-                             * layout and size stay */
+    uint16_t open_ms;       /* feed.h; added 2026-12-04 */
+    uint8_t retries[4];     /* feed.h FEED_K_*: the extra attempts by kind (2026-12-13; the top-up rounds' open_ms
+                             * until 2026-12-11, 0 since) */
+    uint8_t freed;          /* 2 bits per kind (kind k at bit 2k), 3 at most each: the jams that kind ended */
     uint8_t tries;          /* feed.h; 2026-12-07, the last padding byte; 0: a record from before it */
+    int16_t jam_at;         /* feed.h; 2026-12-13, the record 32 -> 36 bytes (older logs are read over, load()) */
+    uint16_t spare;
 };
-_Static_assert(sizeof(struct feedlog_rec) == 32, "feedlog_rec: the stored log's size");
+_Static_assert(sizeof(struct feedlog_rec) == 36, "feedlog_rec: the stored log's size");
 
 /* once at the start, after easyflash: a record still `started` becomes `reset` */
 void feedlog_boot(void);

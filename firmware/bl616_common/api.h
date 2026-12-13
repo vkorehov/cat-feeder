@@ -36,7 +36,7 @@ void api_poll_sync(unsigned long fseq, long ford);
  * check-in's form (hseq= hb0= hav= hmn= hn=) until the server stops telling it; seq 0: none */
 void api_poll_hold(long seq, int bat0, int avg, int min, int done);
 /* a feeding's report (DESIGN.md 11): POST /v1/devices/<id>/feed of form (the caller's: result=..&servings=..&steps=..
- * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=<ms>&tries=n, len bytes of it written, >= API_FEED_FORM_CAP
+ * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=<ms>&tries=n&how=..&jam_at=.., len bytes of it written, >= API_FEED_FORM_CAP
  * in all) with the metrics added; 200 expected, the answer (a check-in answer) into body */
 #define API_FEED_FORM_CAP 512
 void api_feed_target(struct wifi_check_target *t, char *path, char *form, size_t len, char *body, size_t body_cap);

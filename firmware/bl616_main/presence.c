@@ -317,6 +317,12 @@ static bool send_reports(void)
         n += snprintf(form + n, sizeof(form) - (size_t)n, "&open_ms=%u", e.open_ms);
         if (e.tries)
             n += snprintf(form + n, sizeof(form) - (size_t)n, "&tries=%u", e.tries);
+        if (e.tries > 1)                /* by kind and what freed it: push,saw,backoff,reopen (feed.h FEED_K_*) */
+            n += snprintf(form + n, sizeof(form) - (size_t)n, "&how=%u,%u,%u,%u,%u,%u,%u,%u", e.retries[0],
+                          e.retries[1], e.retries[2], e.retries[3], e.freed & 3, (e.freed >> 2) & 3,
+                          (e.freed >> 4) & 3, (e.freed >> 6) & 3);
+        if (e.jam_at)
+            n += snprintf(form + n, sizeof(form) - (size_t)n, "&jam_at=%d", e.jam_at);
         body[0] = 0;
         api_feed_target(&t, path, form, (size_t)n, body, sizeof(body));
         enum wifi_check_state st = wifi_check_run(ssid, sl, psk, ps ? pl : 0, &t, NULL, no_progress, &detail);

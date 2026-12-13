@@ -7,6 +7,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* the kinds of an extra attempt (the feeding report's `how`, user 2026-12-13: "get finer stats of what helped"): the
+ * cut retry's push and its saw stroke (motor.h CUT_*, SAW_*), the back-off with a full homing (motor.c STALL_TRIES),
+ * the reopen of a jammed close with a homing (feed.c UNJAM_*) */
+enum { FEED_K_PUSH, FEED_K_SAW, FEED_K_BACKOFF, FEED_K_REOPEN, FEED_KINDS };
+
 struct feed_result {
     int servings;           /* 1 when the cycle dropped its serving */
     int32_t fill_steps;     /* the upper disc's opening when the fill stopped */
@@ -19,6 +24,10 @@ struct feed_result {
     int tries;              /* 1 + the extra attempts to get the discs home in this serving: the longer search for the
                              * magnet, each back-off with a full homing, each reopen of a jammed close (user
                              * 2026-12-07: "report attempt count if more then one attempt was done to serve") */
+    uint8_t retries[FEED_KINDS];    /* the extra attempts by kind (FEED_K_*), 255 at most each */
+    uint8_t freed[FEED_KINDS];      /* the jams ended by each kind: the stroke after which home was found */
+    int32_t jam_at;         /* where the disc was held in the last jam a retry ended, steps from home (negative: the
+                             * upper disc open; motor.h jam_at, an estimate); 0: no jam ended by a retry */
     uint16_t open_ms;       /* ms the upper disc stayed open after its first granule (the averaged beams or the cap
                              * ended it); 0: no fill or no granule seen */
 };

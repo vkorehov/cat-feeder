@@ -97,6 +97,7 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * attempts", "to 5" (until then while a top-up was left: two at most, and it
                                      * counted as one; top-ups gone since 2026-12-11) */
 static int unjams;                  /* this serving's reopens, for its tries */
+static int unjam_freed;             /* the closes its reopens ended */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
 #define EMPTY_TIMEOUT_MS 20000      /* placeholder: test017 step 7 */
 #define EMPTY_MARGIN_MS  1000       /* placeholder: test017 step 3 (2 x the longest trickle) */
@@ -327,7 +328,12 @@ const char *feed_once(struct feed_result *r)
             unjams++;
             printf("feed: close jammed: open %d steps again, home, try %d of %d\r\n", UNJAM_STEPS, k, UNJAM_TRIES);
             motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
+            motor_retry_back(UNJAM_STEPS);
             home = motor_home();
+            if (home) {
+                unjam_freed++;
+                printf("feed: freed by the reopen\r\n");
+            }
         }
         motor_cut_drive(false);
         if (home)
@@ -430,9 +436,20 @@ static const char *cycles(struct feed_result *r, int portion, int rate, int out)
 static const char *serve(struct feed_result *r, int portion, int rate, int out)
 {
     uint32_t base = motor_home_retries();
-    unjams = 0;
+    struct motor_retries a, b;
+    motor_retries_get(&a);
+    unjams = unjam_freed = 0;
     const char *res = cycles(r, portion, rate, out);
     r->tries = 1 + (int)(motor_home_retries() - base) + unjams;
+    motor_retries_get(&b);
+    uint32_t n[FEED_KINDS] = { b.push - a.push, b.saw - a.saw, b.backoff - a.backoff, (uint32_t)unjams };
+    uint32_t f[FEED_KINDS] = { b.freed_push - a.freed_push, b.freed_saw - a.freed_saw,
+                               b.freed_backoff - a.freed_backoff, (uint32_t)unjam_freed };
+    for (int k = 0; k < FEED_KINDS; k++) {
+        r->retries[k] = (uint8_t)(n[k] > 255 ? 255 : n[k]);
+        r->freed[k] = (uint8_t)(f[k] > 255 ? 255 : f[k]);
+    }
+    r->jam_at = f[0] + f[1] + f[2] + f[3] ? b.jam_at : 0;
     return res;
 }
 
@@ -483,7 +500,9 @@ static void cmd_feed(int argc, char **argv)
     const char *res = argc > 1 && !strcmp(argv[1], "sim") ? serve(&r, FEED_SMALL, argc > 2 ? atoi(argv[2]) : 50, argc > 3 ? atoi(argv[3]) : 2)
                                                            : serve(&r, portion, -1, 2);
     printf("feed: %s, servings %d, fill %ld steps, empty %ld steps, beams before %x after %x, %lu ms, home err %ld, "
-           "bat min %d mV, tries %d\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
-           r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.tries);
+           "bat min %d mV, tries %d (pushes %u, saw strokes %u, back-offs %u, reopens %u; freed by %u / %u / %u / %u; jam at %ld)"
+           "\r\n", res, r.servings, (long)r.fill_steps, (long)r.empty_steps, r.fill_before,
+           r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.tries, r.retries[0], r.retries[1],
+           r.retries[2], r.retries[3], r.freed[0], r.freed[1], r.freed[2], r.freed[3], (long)r.jam_at);
 }
 SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to three beams - big (default) two - sim rate: the beams from a simulated chamber]);
