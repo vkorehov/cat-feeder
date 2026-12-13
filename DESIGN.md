@@ -266,8 +266,12 @@ These are rules of the BL616 and its SDK, learned on LEAKCAM rev 1; the feeder u
 ### 3.6 The battery's lowest voltage (from LEAKCAM, user decision, bug-004 accepted)
 
 The BQ24072 has no battery undervoltage cutoff (its UVLO is on IN). The cell's own protection board cuts the discharge
-at ~2.4 V; the BL616's brown-out reset (2.40 V, enabled by the SDK's startup) keeps the chip from running erratically
-on the way down; the next USB plug recharges it. That the bought 604050 has a protection board is assumed as on
+at ~2.4 V; the BL616's brown-out reset (2.40 V on its own 3.3 V rail, enabled by the SDK's startup) keeps the chip
+from running erratically on the way down; the next USB plug recharges it. **The BL616 itself works far below the
+cell's range: its 3.3 V comes from the buck-boost U5 (TPS63802), and on the bench supply the board ran and checked in
+over Wi-Fi down to 2.0 V on the battery plug with the rail still at 3.34 V, silent at 1.9 V (measured 2026-12-13,
+motor off, the second V1 board; bugs/bug-001, tests/test021).** So the cell's protection (~2.4 V) cuts before the
+processor stops, and what ends the feeder's work is the motor's supply, not the BL616. That the bought 604050 has a protection board is assumed as on
 LEAKCAM's cell, to be confirmed on the cell.
 
 **The board never stops itself for its battery** (user 2026-12-09: "simply remove this", "remove this mechanism, it is
@@ -289,8 +293,11 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   with low battery reports straight away stuck because low battery". The notice marks were briefly 3700 / 3300 the
   same day and restored ("barely feeded with low battery, please restore warning back to previous level").
 - **Why the motor stalls high (bugs/bug-001):** on V1 the boost is fed through the charger's battery switch. With the
-  boost fed from the cell (the rework on the second V1 board) the motor kept its torque down to about 3.4 V and the
-  practical limit is about 3.1 V at the cell (user, 2026-12-09, bench supply); a battery-node capacitor is not needed.
+  boost fed from the cell's node (the rework, both V1 boards) it holds the motor's supply under the full load (both
+  windings on) down to 3.5 V at the board; below that VMOT and the torque fall: 2 % at 3.4 V, 6 % at 3.2 V, 13 % at
+  3.0 V, 38 % at 2.5 V, and at 2.4 V the boost fails (bench supply on short leads, 2026-12-13, the only bench-supply
+  measurement kept; bugs/bug-001). The supply's current peaks at 2.86 A (3.2 V). A battery-node capacitor is not
+  needed (user, 2026-12-09).
 
 ## 4. Main firmware upgrades over the air, done by the setup firmware (feeder, 2026-11-25)
 

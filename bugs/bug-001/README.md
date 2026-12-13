@@ -2,8 +2,10 @@
 
 Status: **open.** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
 Working conclusion (user, 2026-12-09): the cure is the boost fed straight from the cells plus the firmware's
-battery self-stops removed (done, 0.1+g1fccf89). Still to prove: the same sweep with the trace restored (Next 2) and
-the patched board in the feeder under its real load on the cell (Next 3).
+battery self-stops removed (done, 0.1+g1fccf89); both V1 boards are reworked (the second 2026-12-09, the feeder's
+2026-12-11). Measured 2026-12-13 on the second board: the motor's supply is held under the full load down to 3.5 V at
+the board. Still to prove: the same sweep with the trace restored (Next 2) and the feeder under its real load on the
+cell (Next 3).
 
 ## Problem
 
@@ -22,46 +24,44 @@ The boost now runs straight from the cells: VBAT cut at x 39.0, y 29.45-31.6 (to
 L1.1 ([rework-1-overview.png](rework-1-overview.png), [rework-2-cut.png](rework-2-cut.png)). C6 is destroyed; a
 ceramic on the motor supply replaces it. No capacitor on the battery node.
 
-## Results so far (that board, motor unloaded, 320 steps/s, both self-stops removed from the firmware)
+## Results so far (the second board, both self-stops removed from the firmware)
 
-- **On its cell (4.18 V):** VMOT 9.6 V average, ripple 1.9 V peak to peak at the motor's 25 kHz PWM; a 63 s move
-  ran, cell 3.72 V lowest.
-- **Bench supply on the battery plug, no USB:** about 0.5 ohm in the bench leads, so the board's battery node is
-  about 0.5-0.7 V under the supply setting.
+- **On its cell (4.18 V), motor unloaded at 320 steps/s:** VMOT 9.6 V average, ripple 1.9 V peak to peak at the
+  motor's 25 kHz PWM; a 63 s move ran, cell 3.72 V lowest.
+- **Bench supply on short leads in place of the cell, no USB, both windings held on (the full load), 2026-12-13.**
+  The only bench-supply measurement kept (the earlier runs, through 0.3-0.5 ohm of leads, are removed). One scope
+  picture per point in [scope/](scope/), all 20 points in HISTORY.md:
 
-  | Supply | Current | Battery node (average) | Motor | Hand stall |
-  |---|---|---|---|---|
-  | 4.0 V | 1.12 A | 3.47 V | full | - |
-  | 3.5 V | 1.38 A | 2.85 V | full | board stays up |
-  | 3.4 V | 1.37 A | 2.66 V | about full | board stays up |
-  | 3.3 V | 1.34 A | 2.69 V | a bit weaker | - |
-  | 3.2 V | 1.29 A | 2.60 V | weaker | board stays up |
-  | 3.1 V | 1.22 A | 2.56 V | weaker | board stays up |
-  | 3.0 V | 1.12 A | 2.51 V | weak | stays up; one power loss at 23:17, not reproduced |
+  | At the board | VMOT (scope) | Torque against full | Supply current |
+  |---|---|---|---|
+  | 4.4 V | 10.06 V | 100 % | 1.83 A |
+  | 4.0 V | 10.01 V | 100 % | 2.08 A |
+  | 3.7 V | 10.00 V | 100 % | 2.37 A |
+  | 3.5 V | 9.96 V | 99 % | 2.62 A |
+  | 3.4 V | 9.84 V | 98 % | 2.67 A |
+  | 3.3 V | 9.64 V | 96 % | 2.73 A |
+  | 3.2 V | 9.39 V | 94 % | 2.86 A (the most) |
+  | 3.1 V | 9.05 V | 90 % | 2.70 A |
+  | 3.0 V | 8.67 V | 87 % | 2.50 A |
+  | 2.8 V | 7.81 V | 78 % | 2.07 A |
+  | 2.5 V | 6.19 V | 62 % | 1.42 A |
+  | 2.4 V | not steady: the boost fails | - | not readable |
 
-- **Practical limit on the battery: 3.1 V** (user). On the board's battery node this shows lower, about 2.55 V
-  average while the motor runs.
-- Below about 3.4 V the current falls with the voltage: the boost is at its limit, so the motor supply most likely
-  sags. This is not probed yet.
-- **Torque estimate from the currents** (not measured as torque): the board takes 3.9 W at 4.0 V and at 3.5 V alike
-  (the motor's full demand), then less: 3.6 W at 3.4-3.3 V, 3.35 W at 3.2 V, 3.1 W at 3.1 V, 2.8 W at 3.0 V. With
-  no current regulation the winding current, and the torque, go with VMOT, and the motor's power with VMOT squared,
-  so torque is about the square root of the power share: **about 3-4 % lost at 3.4-3.3 V, 7 % at 3.2 V, 11 % at
-  3.1 V, 15 % at 3.0 V.** The boost is less efficient at a low input, so the real loss is somewhat larger. To check
-  with VMOT on the scope (Next 1).
-- What sets it is the battery node: full power down to about 2.8 V there. The bench leads' 0.5 ohm cost 0.6-0.7 V;
-  a cell with about 0.2 ohm including its plug would lose about 0.3 V, so on a cell full power would hold down to
-  about 3.1 V open circuit (estimate).
-- **A battery-node capacitor (220 or 1000 uF) makes little difference** (user): the same averages, currents and
-  sound, only a smoother ripple shape. It is not needed.
-- The board's own `bat` reads the node within about 0.1 V of the scope's average.
-- The resets earlier that evening were the firmware stopping itself, not lost power: the 2.5 V in-move stop and
-  the 3.0 V low-battery shutdown. Both were removed at the user's request (firmware 0.1+g1fccf89).
+- **Full torque down to 3.5 V at the board**; below it the boost is at its limit and the torque goes with VMOT.
+  For a cell with ~0.1 ohm to the board that is ~3.75 V open circuit under the full load (estimate); a microstepped
+  move takes about half the power and holds lower.
+- **The BL616 and its 3.3 V regulator work down to 2.0 V on the battery plug** (motor off: check-ins over Wi-Fi,
+  `vdd` 3340 mV); silent at 1.9 V.
+- The scope shows the held level as 10.0 V against the divider's 9.42 V: not explained (HISTORY.md, Open); the
+  torque percentages do not depend on it.
+- **A battery-node capacitor (220 or 1000 uF) makes no difference** (user, 2026-12-09): it is not needed.
+- The resets of 2026-12-09 were the firmware stopping itself, not lost power: the 2.5 V in-move stop and the 3.0 V
+  low-battery shutdown. Both were removed at the user's request (firmware 0.1+g1fccf89).
 
 ## Next
 
-1. Probe the motor supply (C6/C8 plus) at 3.5 V and 3.1 V on the supply: does it fall below 9.4 V where the motor
-   weakens?
+1. Done 2026-12-13 (the table above). Left of it: a multimeter on VMOT in a hold (the scope's 10.0 V against
+   9.42 V), and where the board starts again when the supply comes back up from under 1.9 V.
 2. Restore the cut trace (boost back on VBAT, through the charger) and repeat the sweep without USB. If torque goes
    earlier or stalls reset the board, the charger's switch matters and the rework is needed.
 3. Then: the motor under its real load, on the cell alone, and the unpatched board for comparison.
@@ -71,4 +71,5 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
 1. Boost from the cells (cut + wire, above): done on the second board, effect still to be shown (Next 2).
 2. Firmware: one winding at a time for normal moves (half the current, about 70 % of the torque).
 3. JB1 (PH 2.0, 2 A): solder the cell leads, or two pins in parallel.
-4. Capacitors: not needed on the battery node (measured). Whether VMOT needs more is open (Next 1).
+4. Capacitors: not needed on the battery node (measured). On VMOT the level is held with what is fitted down to
+   3.5 V at the board (2026-12-13).

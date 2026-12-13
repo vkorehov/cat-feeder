@@ -1,6 +1,6 @@
 # test021: brown-out - a falling supply in place of the cell: where the 3V3_SLEEP rail and the BL616 give up, no flash damage
 
-Status: **partial 2026-11-27: the falling supply down to 2.55 V at the board over Wi-Fi (3V3 steady, no reset, the motor's limit found); the real stop under 2.55 V, the starts near the edge and the 20 brown-outs: not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply; run.py written 2026-12-02, not run yet).
+Status: **partial 2026-12-13: with the motor off the board works over Wi-Fi down to 2.0 V on the battery plug (3V3 at 3.34 V) and is silent at 1.9 V; 2026-11-27: servings on a falling supply down to 2.55 V at the board (3V3 steady, no reset); the way back up, the starts near the edge and the 20 brown-outs: not run** (written 2026-11-25; from LEAKCAM test038 step 4 and 7, which waited for a lab supply; run.py written 2026-12-02, not run yet).
 Low level, on the main firmware's console; **wanted** (user 2026-11-26: "need to find lowest brownout voltage still",
 "can test on bench, instead of battery": the user's variable bench supply in place of the cell; it was optional, "if
 quick", on 2026-11-25). The board has no battery switch-off of its own (2026-12-09, bugs/bug-001), so this is where
@@ -87,6 +87,16 @@ the server; the firmware's battery switch-off, since removed, moved to 2600 mV f
 | 3.6 | 3.566 | 2.648 | 1.75 | reported ok | -15 |
 | 3.4 | 3.364 | 2.546 | 1.55 | reported ok; the user saw steps missed, then a complete stall | 0 |
 
+- **2026-12-13, where the board stops with the motor off** (the second V1 board 7C3E8262B1E9, another bench supply on
+  short leads, USB-C 1's VBUS cut, check-in every 5 s, the supply stepped down 0.1 V at a time; the node on the
+  scope reads ~0.09 V over the setting): **checks in with `vdd` 3338-3342 mV at 2.3, 2.2, 2.1 and 2.0 V; silent at
+  1.9 V** (no check-in in 40 s). So 3V3_SLEEP is in regulation and the BL616 works over Wi-Fi down to 2.0 V on JB1,
+  under the cell's protection (~2.4 V). Not done there: whether it reset or only could not send, the way back up
+  (step 3), the starts near the edge and the 20 brown-outs with the flash checks; D+/D-/CC were still connected.
+  bugs/bug-001/HISTORY.md has the run.
+- **The 2026-11-27 readings below came through ~0.5 ohm of clip leads.** With the motor's supply measured on short
+  leads (2026-12-13, bugs/bug-001: the boost holds down to 3.5 V at the board under both windings, fails at 2.4 V)
+  they stand as that day's record of servings, not as the motor's limit.
 - **The supply's leads cost about 0.5 ohm** (1.09 V lost at about 2 A; nothing limited: 2.3 A against 5 A). The two
   soldered cells: about 0.12 ohm (4.166 V at rest, 3.93 V in the move). The display's voltages are therefore not the
   cells' rest voltages; the board's own `bat_min` is the number to judge by.
