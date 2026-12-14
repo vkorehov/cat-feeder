@@ -275,7 +275,8 @@ static const char *finish(const char *result)
  * enought o reach magnet in the middle of run"): the first cycle, once its chamber is seen empty, stays on the
  * lower-open position (chain_stay: no move to rest), and the second starts there (chain_cross): no homing, one move
  * across home to the fill, the count set from the magnet's edge on the way (motor_count_from_crossing()). A first
- * cycle that did not see the chamber empty goes to rest as ever, and the second then homes as ever */
+ * cycle that did not see the chamber empty within EMPTY_TIMEOUT_MS ends the serving as the failure `nofood`, the
+ * shaft at rest, no second cycle (user the same day: "dont keep old way, if chamfer is not empty, fire error") */
 static bool chain_stay, chain_cross;
 
 const char *feed_once(struct feed_result *r)
@@ -401,7 +402,7 @@ const char *feed_once(struct feed_result *r)
 
     /* 5. rest: no homing at the end (user 2026-11-26), straight to the rest position; the upper disc stays sealed.
      * A big portion's first cycle with the chamber seen empty stays here for the second (chain_stay, above) */
-    bool stay = chain_stay && empty;
+    bool first_of_big = chain_stay, stay = chain_stay && empty;
     chain_stay = false;
     if (stay) {
         printf("feed: big: staying open for the second cycle\r\n");
@@ -416,8 +417,8 @@ const char *feed_once(struct feed_result *r)
     /* `nofood` only when the chamber is still blocked after the move to rest: the first real feeding (2026-12-04
      * 21:49) timed out with a beam still blocked while the disc stood open, yet every beam was free at rest and the
      * food was in the bowl (user: "it cut granule just ok") - a slow drain or a crumb on a beam is not a jam */
-    if (!empty && r->fill_after != 0)
-        return finish("nofood");
+    if (!empty && (r->fill_after != 0 || first_of_big))
+        return finish("nofood");            /* a big portion's first cycle: not seen empty while open is the failure */
     if (!empty)
         printf("feed: emptied late (all free only at rest)\r\n");
     r->servings = 1;

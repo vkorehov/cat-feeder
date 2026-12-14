@@ -919,7 +919,9 @@ and the short homing of 2026-11-26 are compiled only.
   the fill, and the count is set from the magnet on the way, from the edge where the sensor turns off moving that way
   (`HOME_EDGE_OUT` 526 steps of 30 : 1 from home: `HOME_EDGE_IN` + the ~168 of play and hysteresis; derived, not
   measured as such, so the second close's `home_err` shows how far it is off; `motor_count_from_crossing()`). A first
-  cycle that did not see the chamber empty goes to rest and the second homes, as before. Not run on the feeder yet.
+  cycle that does not see the chamber empty within `EMPTY_TIMEOUT_MS` ends the serving as the failure `nofood`, the
+  shaft at rest, no second cycle (user: "dont keep old way, if chamfer is not empty, fire error"; a small portion still
+  passes when every beam is free at rest). Not run on the feeder yet.
   **The slow opening started too early until 2026-12-14:** the fast part's 780 steps were counted from the move's
   start, which is the rest position (+374) after the short homing, so the slow part began at -406 from home, ~9 s of
   slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean drops"). Now
