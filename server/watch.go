@@ -42,8 +42,10 @@ const (
 // possible to feed reliably with that battery level". 2026-12-11 both 200 mV lower (3900 / 3605, user: "make now warning
 // to be lower, by 0.2V? whatever we eliminated by plugging directly and bypassing FET in charger chip"): the boost now
 // takes the cell directly, not through the BQ24072's BAT->OUT FET (VDO(BAT-OUT) 50 typ / 100 max mV at 1 A = 0.11-0.27 V
-// at the motor's 2.2-2.7 A) and no longer meets its supplement-mode short-circuit cut (VBAT - VOUT > 250 mV, off 60 ms)
-var BatLowMV, BatLoadLowMV = 3900, 3605
+// at the motor's 2.2-2.7 A) and no longer meets its supplement-mode short-circuit cut (VBAT - VOUT > 250 mV, off 60 ms).
+// 2026-12-14 3400 / 3200 (user: "move also low bettery notification to 3.2V under load and maybe 3.4V idle", with the
+// 48.1 : 1 gears fitted: "feeder will be left on battery now, and lets see in practice how low it can go")
+var BatLowMV, BatLoadLowMV = 3400, 3200
 
 // StuckBattery: the alarm's reason for a feeding that got stuck (stall, home, reset) on a low battery: the push says
 // so at once (user 2026-12-06: "make sure stuck with low battery reports straight away stuck because low battery")

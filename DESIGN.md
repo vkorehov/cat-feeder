@@ -283,8 +283,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
 - **Gone 2026-12-09:** the 2.5 V stop in a move (`BAT_LOST_MV`, section 10) and the low-battery shutdown (`BAT_OFF_MV`
   3000: a last check-in with `alert=battery`, then HBN with only the USB plug to wake it; `presence batoff`; the
   server's `shutdown` alarm and state). On the bench supply both fired while the motor still turned (bugs/bug-001).
-- **What the server does with the battery:** it calls the battery low at 3900 mV idle (a check-in's `bat`,
-  `FEEDER_BAT_LOW_MV`) or 3605 mV under load (a report's `bat_min`, `FEEDER_BAT_LOAD_LOW_MV`), not on USB power: the
+- **What the server does with the battery:** it calls the battery low at 3400 mV idle (a check-in's `bat`,
+  `FEEDER_BAT_LOW_MV`) or 3200 mV under load (a report's `bat_min`, `FEEDER_BAT_LOAD_LOW_MV`), not on USB power: the
   `battery_low` notice, again with each serving. A feeding stuck (`stall`, `home`, `reset`) while the battery is low
   opens the alarm `stuck_battery`, pushed at once: the motor got stuck because the battery is low, charge it.
 - **How the marks came (history):** 2026-11-26 the rule was a shutdown 10 % above the lowest working voltage. The
@@ -628,10 +628,13 @@ notification: it goes when the state does. Only one card shows, the most importa
 | 1b | **Portion too small** | a feeding reported `short` (the chamber under the portion's beam after the fill) | alarm | check the container has food | **Feed now**, Dismiss | an OK feeding; Feed now or Dismiss accepted |
 | 2 | **Out of food** (the most important) | a feeding reported `empty`; the feeder tries again at every scheduled time | alarm, **again at every feeding time** | fill the container, Feed now | **Feed now**; no Dismiss | an OK feeding only |
 | 3 | **Feeder offline** | no check-in for an hour (at least the interval + 2 min) | notice, once (taken away when it checks in again); a feeding it then does not report: alarm (`noreport`) | check the router and the range; Wi-Fi changed: phone near the feeder or the USB cable, Set up again; no light: charge it. Says that it still feeds by itself every 7 h | **Set up again** (the setup screen, which lists this board although it is one of this phone's: over Bluetooth, or the cable's plug); Dismiss when a feeding was not confirmed | its next check-in |
-| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (3900 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3605 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
+| 4 | **Battery low** | a check-in's battery at or under the server's `BatLowMV` (3400 mV) on the cell, or a feeding's `bat_min` in the moves at or under `BatLoadLowMV` (3200 mV) | notice, beforehand, **again with every serving** | plug a USB-C charger; it keeps feeding while charging; ~1.5 h | none | on USB power, or 100 mV more |
 | 5 | ~~Switched off: battery empty~~ | gone 2026-12-09 (section 3.6): the board never switches itself off; a flat cell shows as case 3 (offline) and the feedings it misses as `noreport` | | | | |
 
-- **`BatLowMV` 3900 mV idle, `BatLoadLowMV` 3605 mV under load** (2026-12-11; 4100 / 3805 from 2026-12-06, after a
+- **`BatLowMV` 3400 mV idle, `BatLoadLowMV` 3200 mV under load** (2026-12-14, user, with the 48.1 : 1 gears fitted:
+  "move also low bettery notification to 3.2V under load and maybe 3.4V idle", "feeder will be left on battery now, and
+  lets see in practice how low it can go"; so the marks are a guess until that run-down shows where the feedings fail).
+  Before: 3900 / 3605 (2026-12-11; 4100 / 3805 from 2026-12-06, after a
   feeding at ~4.03 V that barely fed, section 3.6). Lowered 200 mV when the boost was rewired to take the cell directly
   (user): no BQ24072 BAT->OUT FET in the motor's path any more (0.11-0.27 V at 2.2-2.7 A, datasheet VDO(BAT-OUT) 50 /
   100 mV at 1 A) and no supplement-mode short-circuit cut (VBAT - VOUT > 250 mV, the "~2 A trip"). The board
