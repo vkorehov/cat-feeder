@@ -28,7 +28,9 @@
 #define GEAR_DEN          48
 #define GEARED(n)         (((n) * GEAR_NUM + GEAR_DEN / 2) / GEAR_DEN)
 #define GEARED_RATE(r)    ((r) * GEAR_NUM / GEAR_DEN)
-#define MOTOR_RATE       320.0f     /* full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
+#define MOTOR_RATE       240.0f     /* 240 since 2026-12-14 on the 48.1 : 1 gears (user: "try lower 240 steps? 320 is
+                                       resonating", "ok lets try 240 steps"; ~6 s more per feeding than 320; not judged yet).
+                                       Before, on 30 : 1, 320 full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
                                        too long"): heard one speed at a time, 200 and 230 clean, 250-290 resonating,
                                        300 and 310 a bit, 320 "mostly clear", its resonance only "on acceleration and
                                        deceleration" through that band; 230 again after it: "clearly worse" (gears greased that day). ~77 % of the
