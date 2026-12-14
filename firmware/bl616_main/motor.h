@@ -8,7 +8,28 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define MOTOR_RATE       320.0f     /* full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
+/* THE GEAR TRAIN (README Gears): 48.1 : 1 on the feeder since 2026-12-14 (motor pinion 12 -> middle gear 77 teeth at
+ * module 1, its 12 teeth -> the disc's 90; user: "50 to 1 gear installed"), 30 : 1 (12 -> 48 at module 1.5) until
+ * then. Every position and stroke below was measured or chosen on the 30 : 1 train and is kept as that number, with
+ * its history; GEARED() turns it into the same angle at the disc on the train fitted now (x 77 / 48 = 1.604, rounded).
+ * So the constants in use are SCALED, NOT MEASURED on the new train: the first stage's play is another one (other
+ * teeth), tests/test015 has to measure the edges again. Positions in the logs and in the feeding reports (steps,
+ * home_err, jam_at) are steps of the train fitted: 1.604 x those before 2026-12-14.
+ * THE RATES ARE GEARED TOO (user 2026-12-14: "maybe rise speeds a bit, to keep fiding time about the same", "maybe we
+ * can home faster"): GEARED_RATE() keeps a move's speed AT THE DISC, so a feeding takes about as long as on 30 : 1 and
+ * the Hall sensor (it samples at 20 Hz) answers as late in disc angle as when the edges were measured. Calculated, not
+ * heard (tools/motor_model.py, mean pull-out torque at the motor, N.cm): the moves' drive (8 microsteps, 141 %) 5.10 at
+ * 320 steps/s and 4.27 at 513, x 1.604 at the disc = 6.85: 34 % more torque at the discs than 30 : 1 had at the same
+ * disc speed; the cutting close (200 %) 6.32 at 120 and 6.02 at 192, x 1.604 = 9.66: 53 % more (staying at 120 would
+ * give 60 % more and a close 6 s longer). NOT yet measured on the feeder at these rates: the sound (the 250-290
+ * steps/s band is still crossed in every ramp; 192: its 2 x and 3 x lie outside it) and lost steps.
+ * Not geared: the ramp (V0, ACCEL: motor steps, so a ramp to 513 runs 436 steps where the one to 320 ran 168) and the
+ * cut retry's CUT_RATE (near the holding torque, the rotor settling in every step) */
+#define GEAR_NUM          77
+#define GEAR_DEN          48
+#define GEARED(n)         (((n) * GEAR_NUM + GEAR_DEN / 2) / GEAR_DEN)
+#define GEARED_RATE(r)    ((r) * GEAR_NUM / GEAR_DEN)
+#define MOTOR_RATE       GEARED_RATE(320.0f)  /* 513 on 48.1 : 1 (above); on 30 : 1 320 full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
                                        too long"): heard one speed at a time, 200 and 230 clean, 250-290 resonating,
                                        300 and 310 a bit, 320 "mostly clear", its resonance only "on acceleration and
                                        deceleration" through that band; 230 again after it: "clearly worse" (gears greased that day). ~77 % of the
@@ -19,21 +40,21 @@
  * from home (tests/test015 HISTORY), - (upper disc open) ~1750 (stepped out 40 at a time until the user heard it
  * skip, then the Hall edge read on the way back). The home lies ~130 steps to the + side of the swing's middle. The
  * openings go to their ribs (the lower disc ~6 steps before it) */
-#define MOTOR_FILL_STEPS  1750      /* the upper disc: to its rib since 2026-12-06 (user: "it could travel futher", "go to rib,
+#define MOTOR_FILL_STEPS  GEARED(1750)      /* the upper disc: to its rib since 2026-12-06 (user: "it could travel futher", "go to rib,
                                      * 1750"); 1700 before, ~50 steps short of it. The rib was measured at ~1750 with
                                      * steps lost between -1720 and -1760: a few may be lost against it, the return's
                                      * home edge then sets the count (motor.c home_quick()) */
 /* the lower disc (user 2026-11-26: "already fully open" by +1460). Shortened to 1380 for a few hours on 2026-11-27 on
  * a wrong reading of "bar hit edge" (it was the home search after a restart, motor.c 'x'); restored the same day */
-#define MOTOR_EMPTY_STEPS 1480      /* 1440 until 2026-12-05 (the feeder upright, user: "now it is not fully opening at the
+#define MOTOR_EMPTY_STEPS GEARED(1480)      /* 1440 until 2026-12-05 (the feeder upright, user: "now it is not fully opening at the
                                      * end"), then 1460, then 1480 with the limit (user: "maybe go to 1480 and make this
                                      * new limit"): ~6 steps before the rib measured 2026-11-26 */
 /* the travel limits, steps from home: the furthest positions reached with no step lost on the feeder 2026-11-26
  * (- side: lost between -1720 and -1760, the limit put on the rib itself 2026-12-06 by the user; + side: none lost at
  * +1460, not pushed further). motor_run() makes no step
  * beyond them once the shaft is homed (`motor: limit`); a homing's own moves are not limited */
-#define MOTOR_LIMIT_FILL  1750      /* towards the upper disc open: the rib (1720 until 2026-12-06, user) */
-#define MOTOR_LIMIT_EMPTY 1480      /* towards the lower disc open (1460 until 2026-12-05, user) */
+#define MOTOR_LIMIT_FILL  GEARED(1750)      /* towards the upper disc open: the rib (1720 until 2026-12-06, user) */
+#define MOTOR_LIMIT_EMPTY GEARED(1480)      /* towards the lower disc open (1460 until 2026-12-05, user) */
 _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTOR_LIMIT_EMPTY, "a disc opening beyond the travel limit");
 
 /* Measured on the V1 feeder, tests/test015 2026-11-26 (10 round trips at MOTOR_RATE): + closes the upper (hopper-side)
@@ -43,17 +64,17 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * edge moving +: gear play + the sensor's hysteresis) and 367 towards the other: clear = 541 + 2 x the 23-step
  * spread, rounded up. From anywhere on the magnet the way off it is up to 908 steps. */
 #define HOME_DIR          (+1)
-#define HOME_CLEAR_STEPS  600
-#define HOME_WINDOW_STEPS 716
-#define HOME_OFF_STEPS    960        /* from anywhere on the magnet to off it, against HOME_DIR */
+#define HOME_CLEAR_STEPS  GEARED(600)
+#define HOME_WINDOW_STEPS GEARED(716)
+#define HOME_OFF_STEPS    GEARED(960)        /* from anywhere on the magnet to off it, against HOME_DIR */
 /* the quick return home of a feeding (motor_return_home): where the sensor turns on, from home, coming from the
  * upper-open side moving in HOME_DIR (-229 - 129 of test015's table) and from the lower-open side moving against it
  * (+322 - 130); how far off the edge may come (its spread 10-23 steps, the play's part); and how far past home a return
  * from the lower-open side runs before it comes back in HOME_DIR (more than the ~168 steps of play and hysteresis) */
-#define HOME_EDGE_IN      (-358)
-#define HOME_EDGE_BACK    192
-#define HOME_EDGE_TOL     40
-#define HOME_TAKEUP_STEPS 200
+#define HOME_EDGE_IN      (-GEARED(358))
+#define HOME_EDGE_BACK    GEARED(192)
+#define HOME_EDGE_TOL     GEARED(40)
+#define HOME_TAKEUP_STEPS GEARED(200)
 /* THE REST POSITION (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
  * the plain disc sealed maximum way"; DESIGN.md 10): between feedings the shaft stands just past the edge where the
  * sensor turns OFF moving in HOME_DIR (HOME_DIR turns the upper, plain disc further closed), HOME_EDGE_OFF from home
@@ -61,20 +82,20 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * magnet (more than the ~168 of play and hysteresis) and forward to that edge again, which gives the position.
  * ~21 deg from the middle at the disc: the lower disc stands that far towards open (DESIGN.md 10, to check on the
  * feeder) */
-#define HOME_EDGE_OFF     358
-#define HOME_REST_BACK    250
-#define HOME_REST_LIMIT   150        /* the edge must come within this many steps of where it is expected */
+#define HOME_EDGE_OFF     GEARED(358)
+#define HOME_REST_BACK    GEARED(250)
+#define HOME_REST_LIMIT   GEARED(150)        /* the edge must come within this many steps of where it is expected */
 /* the longest search for the magnet: from the + end rib (~1486 from the centre; from the - rib the sensor turns on after ~1392) to the nearer edge of the
  * window (~230 before the centre), with ~100 over */
-#define HOME_BLIND_STEPS  1450
+#define HOME_BLIND_STEPS  GEARED(1450)
 /* the look against HOME_DIR before a search without a sure side (motor.c): from the rest position (374) moving
  * against HOME_DIR the sensor turns on only at HOME_EDGE_BACK (192), 221 steps on; 150 was too short (2026-11-27: the
  * look saw nothing and the search went into the rib). 300 as HOME_REST_BACK + margin */
-#define HOME_PEEK_STEPS   300
+#define HOME_PEEK_STEPS   GEARED(300)
 /* where the sensor is on whichever way the shaft came (the window moving + and moving - overlap there, less the
  * spread): position -340..+170 from home. Beyond it the shaft is on a known side of home, kept in flash (motor.c) */
-#define HOME_SURE_MINUS   340
-#define HOME_SURE_PLUS    170
+#define HOME_SURE_MINUS   GEARED(340)
+#define HOME_SURE_PLUS    GEARED(170)
 /* THE CLOSE AFTER THE FILL CUTS GRANULES (user 2026-12-11: "steps are lost when we "cut" granules after filling";
  * since 12-05 8 of 25 feedings lost >40 steps there, 5 never saw the magnet): the most torque the drive has at a
  * bearable noise (user 2026-12-13: "full steps are way too loud", "find optimal speed and microsteps, while having
@@ -92,7 +113,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * cut: the rotor's energy at 120 steps/s is 1/2 J w^2 = 1/2 x 1.1e-6 x 3.77^2 ~ 8 uJ (55 uJ at 320) against ~2 mJ of
  * work per step from the torque (0.07 N.m x 1.8 deg): the torque cuts, so the slower, stronger rate wins.
  * The cut retry's 50 steps/s: 20 ms a step, the rotor settles between steps, near the holding torque */
-#define MOTOR_CLOSE_RATE  120.0f
+#define MOTOR_CLOSE_RATE  GEARED_RATE(120.0f)     /* 192 on 48.1 : 1 (GEARED_RATE above); the text here is 30 : 1's 120 */
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
  * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
@@ -102,11 +123,11 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * forth more"); the net forward per try is the same. The back strokes carry no load: at MOTOR_CLOSE_RATE */
 #define CUT_RATE          50.0f
 #define CUT_TRIES         5
-#define CUT_BACK_STEPS    150
-#define CUT_PUSH_STEPS    250
+#define CUT_BACK_STEPS    GEARED(150)
+#define CUT_PUSH_STEPS    GEARED(250)
 #define SAW_CYCLES        3
-#define SAW_BACK_STEPS    80
-#define SAW_FWD_STEPS     100
+#define SAW_BACK_STEPS    GEARED(80)
+#define SAW_FWD_STEPS     GEARED(100)
 /* the gear train's backlash, taken up when a move turns round: 0 until tests/test016 measures it */
 #define BACKLASH_STEPS    0
 
@@ -161,8 +182,9 @@ bool motor_park(void);
 /* the move onto the rest edge keeps the 100 steps/s the positions were measured at: at MOTOR_RATE 320 the ramp down
  * ran ~120 steps further (parked at 529-530), the short homing's HOME_REST_BACK no longer reached the magnet and every
  * feeding did the full homing (tests/test122, 2026-12-02) */
-#define HOME_REST_RATE    100.0f
-#define HOME_REST_STEPS   374        /* where motor_park() stands, from home: 373-374 with the homing at 320 steps/s and the
+#define HOME_REST_RATE    GEARED_RATE(100.0f)     /* 160 on 48.1 : 1 */
+#define HOME_REST_STEPS   (HOME_EDGE_OFF + 41)       /* where motor_park() stands, from home: the rest edge + what the ramp down from
+                                      * HOME_REST_RATE runs out (motor steps: (160^2 - 40^2) / 2 / 300 + 1 = 41, calculated; 16 at 100). On 30 : 1 it was 374: 373-374 with the homing at 320 steps/s and the
                                       * rest edge at HOME_REST_RATE (2026-12-02; 413-414 with both at 100, 2026-11-27: the faster
                                       * homing sets its zero ~40 steps later; the other HOME_* edges wait for tests/test015 at 320) */
 void motor_rest(void);

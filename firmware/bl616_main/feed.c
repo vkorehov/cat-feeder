@@ -58,12 +58,14 @@ static int fill_beam = FILL_BEAM_SMALL;
  * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed (35 s from the first gap to fully open). One move since
  * 2026-12-05: ramped down from MOTOR_RATE to FILL_SLOW_RATE by FILL_START_STEPS and on, no stop between (user: "when
  * speed changes and direction not changing ... it can be improved to not stop") */
-#define FILL_START_STEPS 780          /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
+#define FILL_START_STEPS GEARED(780)       /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
                                        * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
                                        * degrees more"). To learn from real feedings: the reports' steps of 12-01..12-03
                                        * (907-932) were bench runs on the simulated chamber, not granules (user
                                        * 2026-12-04); one real feeding so far (12-04 09:44, leftovers only) */
-#define FILL_SLOW_RATE   40.0f
+/* the slow opening keeps its speed at the disc on the 48.1 : 1 train (motor.h GEARED_RATE): 40 steps/s on 30 : 1 = 64 now,
+ * so the opening takes as long as before and the averaged beams see the same flow growing */
+#define FILL_SLOW_RATE   GEARED_RATE(40.0f)
 #define FILL_TIMEOUT_MS  20000      /* fully open and no granule seen this long: `empty` (placeholder: test017 step 5) */
 /* THE PORTION BY THE AVERAGED BEAMS (user 2026-12-04: "lets try not measuring by time, but instead take averaging of
  * beam tripping", "all beams return tripped at the same time with averaging", then "average all beams and all should
@@ -90,7 +92,7 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * 10 s until 2026-12-06, 30 s for an hour (user: "increase this to 30sec"), then
                                      * "make it 15 second timeout", then (seq 139 closed on the limit) "increase
                                      * timeout to 20 secs" */
-#define UNJAM_STEPS        200      /* a close that fails (a granule jammed in the closing disc, user 2026-12-04: "it can
+#define UNJAM_STEPS        GEARED(200)     /* a close that fails (a granule jammed in the closing disc, user 2026-12-04: "it can
                                      * also unjam motor on second try"): open this far again, then a full homing,
                                      * UNJAM_TRIES times at most per close */
 #define UNJAM_TRIES        5        /* user 2026-12-07, after a close that "jammed a bit": "also increase unjamming
@@ -149,7 +151,7 @@ static bool move_poll(void)
  * (two round holes sliding over each other), sim_rate %/s at fully open in, twice that out; integrated over the time
  * between two readings with the mean of the flows at both (so what still falls while a disc closes is counted). The
  * beams read from the level: LEVELn blocked at 20 % x (n + 1). sim_rate < 0: the real beams */
-#define SIM_SEAL_STEPS 240          /* the upper disc's first gap, -240 .. -280 seen 2026-11-27 (was the drawing's 183) */
+#define SIM_SEAL_STEPS GEARED(240)         /* the upper disc's first gap, -240 .. -280 seen 2026-11-27 (was the drawing's 183) */
 static float sim_rate = -1, sim_level, sim_flow, sim_peak;
 static float sim_out = 2;                /* the flow out through the lower disc, x sim_rate (0: nothing leaves: `nofood`) */
 static uint64_t sim_t;

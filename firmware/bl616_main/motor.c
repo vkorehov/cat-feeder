@@ -4,8 +4,8 @@
  *   hall                         IO11: `hall: on` (low: the magnet over U2) / `hall: off`
  *   motor move <steps> [rate]    RAW: exactly the steps asked (the tests need that), negative = the other way; full
  *                                steps on both windings (the DRV8833 inputs AIN1 IO0, AIN2 IO1, BIN1 IO10, BIN2 IO15 in
- *                                tools/motor_bench.py's two-phase sequence), ramped 40 -> rate (default 320) -> 40
- *                                steps/s at 600 steps/s^2 (a short move is a triangle), VMOT_EN (IO29: the boost and
+ *                                tools/motor_bench.py's two-phase sequence), ramped 40 -> rate (default MOTOR_RATE, 513) -> 40
+ *                                steps/s at 300 steps/s^2 (a short move is a triangle), VMOT_EN (IO29: the boost and
  *                                nSLEEP) on 5 ms before, off after. `motor: edge on|off +<n>` per Hall edge (n = steps
  *                                from the move's start), then `motor: moved <steps> in <ms> ms, hall on|off`
  *   motor goto <position>        the feeding moves' entry point: to a position in steps, BACKLASH_STEPS added inside the
@@ -62,7 +62,7 @@ static float v0 = V0;               /* `motor v0 <steps/s>`: test only, gone wit
  * harder to stop than 600, and 1500 stalled (tests/test014 HISTORY) */
 #define ACCEL        300.0f
 static float accel = ACCEL;         /* `motor accel <steps/s^2>`: test only, gone with a reset (torque by hand, test014) */
-#define RATE_MAX     400.0f
+#define RATE_MAX     600.0f        /* `motor move`'s highest rate: above MOTOR_RATE (513 on 48.1 : 1; 400 while it was 320) */
 #define STEPS_MAX    20000
 /* `motor move` alone may go on for half an hour at 320 steps/s (user 2026-12-09, measuring the supply on the scope:
  * "keep it running", a move every 62 s was not that); the shell is held for the move, a reset ends it early */
@@ -74,7 +74,7 @@ static float accel = ACCEL;         /* `motor accel <steps/s^2>`: test only, gon
 static uint32_t settle_ms = SETTLE_MS;
 #define EDGES        32
 #define STALL_TRIES  3              /* TODO.txt SAFETY: a few retries, then the failure */
-#define BACKOFF_STEPS 100           /* the stall's back-off (ramped), away from the pinch */
+#define BACKOFF_STEPS GEARED(100)         /* the stall's back-off (ramped), away from the pinch */
 #define HOLD_MAX_MS  5000           /* `motor hold`: the full load, refused above (tests/test013) */
 #define VMOT_MAX_MS  30000          /* `vmot on` ends by itself (tests/test013) */
 
@@ -160,7 +160,7 @@ static struct bat_trace {
     uint16_t start_mv, min_mv, last_mv;     /* before the move, the lowest during it, the last read */
     uint16_t min_ms;                        /* into the move at the lowest, /10 ms */
     uint8_t moving;                         /* 1: written at the start or at a critical low, the move did not end */
-    uint8_t rate;                           /* steps/s / 2 */
+    uint8_t rate;                           /* steps/s / 4 (/ 2 until 2026-12-14: 513 steps/s did not fit) */
 } bat;
 static uint64_t bat_t0, bat_last;
 static uint8_t bat_crit;
@@ -174,7 +174,7 @@ static void bat_begin(int32_t steps, float r)
 {
     int mv = metrics_bat_now();
     bat = (struct bat_trace){ .from = position, .steps = steps, .start_mv = mv > 0 ? mv : 0, .min_mv = mv > 0 ? mv : 0,
-                              .last_mv = mv > 0 ? mv : 0, .moving = 1, .rate = (uint8_t)(r / 2) };
+                              .last_mv = mv > 0 ? mv : 0, .moving = 1, .rate = (uint8_t)(r / 4) };
     bat_crit = 0;
     bat_store();
     bat_t0 = bat_last = bflb_mtimer_get_time_ms();
@@ -217,7 +217,7 @@ static void bat_print(void)
         return;
     }
     printf("motor: last move from %ld, %ld steps at %d steps/s: battery %u mV before, lowest %u mV at %u ms, last read "
-           "%u mV, %s\r\n", (long)b.from, (long)b.steps, b.rate * 2, b.start_mv, b.min_mv, b.min_ms * 10, b.last_mv,
+           "%u mV, %s\r\n", (long)b.from, (long)b.steps, b.rate * 4, b.start_mv, b.min_mv, b.min_ms * 10, b.last_mv,
            b.moving ? "DID NOT END (power lost or a reset during the move)" : "ended");
 }
 
