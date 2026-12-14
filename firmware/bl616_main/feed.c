@@ -402,7 +402,7 @@ const char *feed_once(struct feed_result *r)
 
     /* 5. rest: no homing at the end (user 2026-11-26), straight to the rest position; the upper disc stays sealed.
      * A big portion's first cycle with the chamber seen empty stays here for the second (chain_stay, above) */
-    bool first_of_big = chain_stay, stay = chain_stay && empty;
+    bool stay = chain_stay && empty;
     chain_stay = false;
     if (stay) {
         printf("feed: big: staying open for the second cycle\r\n");
@@ -414,13 +414,13 @@ const char *feed_once(struct feed_result *r)
     level_emitters(false);
     r->fill_after = stay ? 0 : beams();     /* stayed: seen empty just now */
     r->ms = since(t0);
-    /* `nofood` only when the chamber is still blocked after the move to rest: the first real feeding (2026-12-04
-     * 21:49) timed out with a beam still blocked while the disc stood open, yet every beam was free at rest and the
-     * food was in the bowl (user: "it cut granule just ok") - a slow drain or a crumb on a beam is not a jam */
-    if (!empty && (r->fill_after != 0 || first_of_big))
-        return finish("nofood");            /* a big portion's first cycle: not seen empty while open is the failure */
+    /* `nofood` (food stuck in the chamber): not seen empty within EMPTY_TIMEOUT_MS of the lower disc standing fully
+     * open, every cycle alike (user 2026-12-14: "chamfer should be fully open and that cannot leave beams blocked",
+     * "do same behavior in both"). Until then a cycle passed when every beam was free once the shaft stood at rest
+     * (`emptied late`: the first real feeding, 2026-12-04 21:49, timed out with a beam blocked while open and had the
+     * food in the bowl); a big portion's first cycle fails this way since the same day */
     if (!empty)
-        printf("feed: emptied late (all free only at rest)\r\n");
+        return finish("nofood");
     r->servings = 1;
     return finish(!full ? "short" : "ok");
 }

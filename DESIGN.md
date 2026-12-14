@@ -920,8 +920,9 @@ and the short homing of 2026-11-26 are compiled only.
   (`HOME_EDGE_OUT` 526 steps of 30 : 1 from home: `HOME_EDGE_IN` + the ~168 of play and hysteresis; derived, not
   measured as such, so the second close's `home_err` shows how far it is off; `motor_count_from_crossing()`). A first
   cycle that does not see the chamber empty within `EMPTY_TIMEOUT_MS` ends the serving as the failure `nofood`, the
-  shaft at rest, no second cycle (user: "dont keep old way, if chamfer is not empty, fire error"; a small portion still
-  passes when every beam is free at rest). Not run on the feeder yet.
+  shaft at rest, no second cycle (user: "dont keep old way, if chamfer is not empty, fire error"). The same in every
+  cycle since that day ("chamfer should be fully open and that cannot leave beams blocked", "do same behavior in
+  both"): until then a cycle passed when every beam was free once the shaft stood at rest. Not run on the feeder yet.
   **The slow opening started too early until 2026-12-14:** the fast part's 780 steps were counted from the move's
   start, which is the rest position (+374) after the short homing, so the slow part began at -406 from home, ~9 s of
   slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean drops"). Now
@@ -1024,9 +1025,10 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      records were turned into `ok`.
   4. **Empty:** the lower disc opened **all the way** (the lower-open end, `MOTOR_EMPTY_STEPS`: 1480 steps on 30 : 1, 2374 on 48.1 : 1), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
-     Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
-     (granules stuck; the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in
-     the bowl: a slow drain or a crumb on a beam, not a jam).
+     Not empty `EMPTY_TIMEOUT_MS` (20 s) after fully open -> failure `nofood` (food stuck in the chamber; the app's
+     "Feeder stuck: nothing dropped"), in every cycle, since 2026-12-14 (user: "chamfer should be fully open and
+     that cannot leave beams blocked"). Until then only when a beam was also still blocked after the move to rest
+     (the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in the bowl).
   5. **Rest:** straight to the rest position by the step count, no homing (the next feeding homes; the upper disc
      stays sealed), LEVEL_ON off, the motor off (no holding current). The fill level read (`fill_after`, all beams
      open), then the report (`POST .../feed`).
