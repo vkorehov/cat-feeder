@@ -23,6 +23,7 @@ import (
 type HomeOrder struct {
 	Seq  int  `json:"seq"`
 	N    int  `json:"n"`
+	Rate int  `json:"rate"` // with pass: the pass's move at this rate, steps/s (60-600; 0: the firmware's MOTOR_RATE), to hear a speed
 	Pass bool `json:"pass"` // the feeding's homing in one pass (motor_run_fill()), then the return home and the rest position
 }
 
@@ -55,8 +56,8 @@ func putHome(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "body: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	if o.N < 1 || o.N > HomeMaxN {
-		http.Error(w, "n: 1-5", http.StatusBadRequest)
+	if o.N < 1 || o.N > HomeMaxN || (o.Rate != 0 && (o.Rate < 60 || o.Rate > 600)) {
+		http.Error(w, "n: 1-5, rate: 60-600 or absent", http.StatusBadRequest)
 		return
 	}
 	mu.Lock()
@@ -102,6 +103,9 @@ func checkInHome(id string, q url.Values, ans map[string]any) {
 		ans["home"], ans["mseq"] = o.N, o.Seq
 		if o.Pass {
 			ans["pass"] = 1
+		}
+		if o.Rate > 0 {
+			ans["rate"] = o.Rate
 		}
 	}
 }

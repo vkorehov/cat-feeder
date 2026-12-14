@@ -208,13 +208,13 @@ static bool hold_order(const char *body)
  * homing that does not find the rest edge goes the full way). Each homing's offset (the count before minus the
  * position found) goes into every next check-in's form (api_poll_home()) until the server stops telling the order.
  * With "pass": 1 each run is the feeding's homing in one pass instead, without a feeding (motor.h motor_run_fill()):
- * from the rest position across the magnet, stopped PASS_ON steps past the edge the position is taken from (the
- * upper disc's first gap, short of where granules come), then the close's return home, whose own edge checks the
+ * from the rest position across the magnet, stopped just past the edge the position is taken from (the ramp down
+ * + PASS_ON: the upper disc's first gap, short of where granules come), then the close's return home, whose own edge checks the
  * count (motor_home_error()), and onto the rest position. Reported per run as <count off at the edge>:<the
  * return's home_err>: the second number is how far HOME_EDGE_OUT is off against the measured HOME_EDGE_IN.
  * Run once per number ("mseq"). true: run now, the result to report at once */
 static long home_done;
-#define PASS_ON GEARED(130)          /* past the edge: room for the ramp down from MOTOR_RATE (168 steps) */
+#define PASS_ON GEARED(25)           /* past the edge and the ramp down from the rate: the upper disc short of its granules */
 
 static bool home_order(const char *body)
 {
@@ -231,11 +231,16 @@ static bool home_order(const char *body)
     char offs[64] = "";
     int ok = 0, len = 0;
     bool pass = api_answer_num(body, "pass") == 1;
-    printf("presence: homing order %ld: %ld homings%s\r\n", seq, n, pass ? " in one pass" : "");
+    /* "rate": the pass's move at this rate instead of MOTOR_RATE, to hear one speed at a time on the feeder (user
+     * 2026-12-14, the 48.1 : 1 gears: "try lower 240 steps? 320 is resonating") */
+    long rate = api_answer_num(body, "rate");
+    float r = rate >= 60 && rate <= 600 ? (float)rate : MOTOR_RATE;
+    printf("presence: homing order %ld: %ld homings%s at %d steps/s\r\n", seq, n, pass ? " in one pass" : "", (int)r);
     for (long k = 0; k < n && pass; k++) {
         struct motor_move m;
         int32_t err;
-        bool found = motor_run_fill(HOME_EDGE_OUT + PASS_ON, HOME_EDGE_OUT + PASS_ON, MOTOR_RATE, MOTOR_RATE, NULL, &m, &err);
+        int32_t to = HOME_EDGE_OUT + (int32_t)((r * r - 1600.0f) / 600.0f) + PASS_ON;   /* the ramp down + PASS_ON */
+        bool found = motor_run_fill(to, to, r, r, NULL, &m, &err);
         bool back = found ? motor_return_home() : motor_home();
         long herr = back && found ? (long)motor_home_error() : 0;
         if (back)
