@@ -735,7 +735,7 @@ and the short homing of 2026-11-26 are compiled only.
   | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | | | |
 
   Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 200 runs 64 steps where
-  the one to 320 ran 168) and the cut retry's `CUT_RATE` 50 steps/s (near the holding torque). **The torque, calculated
+  the one to 320 ran 168) and the cut retry's `CUT_RATE` 100 steps/s (user 2026-12-14: "two speeds only 200 and 100, 100 to be used ONLY for retries"; 50 before; full steps 6.70 N.cm against ~6.9 at 50, calculated). **The torque, calculated
   (`tools/motor_model.py`, mean pull-out at the motor):** the moves' drive 5.10 N.cm at 320 steps/s and 5.68 at 190-200,
   x 1.604 at the disc = 79 % more than 30 : 1 had at 320, the disc turning at 39 % of that speed; the cutting close
   6.32 at 120 and 6.02 at 190-200 = 53 % more at the disc than 30 : 1 had at 120 (the close of ~2100 steps takes 10.5 s).
@@ -913,7 +913,7 @@ and the short homing of 2026-11-26 are compiled only.
   160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
-  harmonic at 280-300); with no magnet seen the cut retry: full steps at 50 steps/s, 5 tries of a 150-step back-off
+  harmonic at 280-300); with no magnet seen the cut retry: full steps at 100 steps/s (50 until 2026-12-14), 5 tries of a 150-step back-off
   and a 250-step push, each followed by 3 saw strokes (back 80, on 100), the pushes stopping on the magnet (60 / 160 and
   20 / 40 until 2026-12-13: a badly jammed serving was freed by the 200-step reopen, not by the short strokes). Since 2026-12-04 (the
   first real feedings: a granule cut by the closing disc cost 48 steps, user: "it might loose steps, so if magnet is

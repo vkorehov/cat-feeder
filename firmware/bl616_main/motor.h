@@ -133,8 +133,10 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * 800 in all (HOME_EXTRA_STEPS' 400 before); still no magnet: the feeding's reopen + homing (feed.c UNJAM_*).
  * Long strokes since 2026-12-13 (back 150 / push 250, saw back 80 / on 100; before: 60 / 160, 20 / 40): a serving
  * jammed badly, the feeding's 200-step reopen freed it and the short strokes did not (user: "make it travel back and
- * forth more"); the net forward per try is the same. The back strokes carry no load: at MOTOR_CLOSE_RATE */
-#define CUT_RATE          50.0f
+ * forth more"); the net forward per try is the same. The back strokes carry no load: at MOTOR_CLOSE_RATE.
+ * 100 since 2026-12-14 (user: "use two speeds only 200 and 100, 100 to be used ONLY for retries"; 50 before).
+ * Calculated (tools/motor_model.py, full steps): 6.70 N.cm at 100 against ~6.9 at 50, 3 % less */
+#define CUT_RATE          100.0f
 #define CUT_TRIES         5
 #define CUT_BACK_STEPS    GEARED(150)
 #define CUT_PUSH_STEPS    GEARED(250)
