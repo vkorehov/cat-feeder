@@ -74,9 +74,9 @@ Mechanics, version 2 (SolidWorks)
   (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
 - DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
   user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
-- NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware geared by 77 / 48: steps and rates): tests/test015 on the new
+- NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware steps geared by 77 / 48, one speed 200 steps/s): tests/test015 on the new
   train (the Hall edges, both ribs, the rest position: the constants in use are scaled, not measured), the sound and
-  lost steps at 513 / 192 steps/s, test016, test017. The first feedings on it are the check so far.
+  lost steps at 200 steps/s, the close at 200 on granules, the one-pass homing in test015, test016, test017. The first feedings on it are the check so far.
 - DONE with real feedings since 2026-12-04: feed test with cat food at 320 steps/s (MOTOR_RATE since 2026-12-02, user: "mostly clear", resonance only on the
   ramps, 230 heard after it "clearly worse"; 100 from 2026-12-01, when 140 still resonated by ear); tests/test015-017 rerun at 320.
 - OPEN (user, 2026-11-27): the main noise is the motor's pinion against the middle gear; it is quiet only when the

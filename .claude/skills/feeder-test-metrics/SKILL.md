@@ -1,6 +1,6 @@
 ---
 name: feeder-test-metrics
-description: Collect the standard metrics during ANY cat-feeder test (~/cat-feeder/tests), every time - the 14 rows of one standard for low-level and high-level tests alike (BL616 boot breakdown and this part's share, run time, speed against the top - the motor's 320 steps/s among them -, current idle/during, voltage under load, energy per operation and per feeding, per day, BL616 die temperature, memory start/min/end with a leak and TCP verdict, image sizes, compile flags, features over the minimal image, optimised build) plus each test's own rows, and the crash record checked before and after. Use whenever a cat-feeder test is written, changed or run (by hand or tools/test-runner/run_tests.py); never report a feeder test result with a MISSING cell. Companion to skill feeder-test-speed; the LEAKCAM original is leakcam-test-metrics.
+description: Collect the standard metrics during ANY cat-feeder test (~/cat-feeder/tests), every time - the 14 rows of one standard for low-level and high-level tests alike (BL616 boot breakdown and this part's share, run time, speed against the top - the motor's 200 steps/s among them -, current idle/during, voltage under load, energy per operation and per feeding, per day, BL616 die temperature, memory start/min/end with a leak and TCP verdict, image sizes, compile flags, features over the minimal image, optimised build) plus each test's own rows, and the crash record checked before and after. Use whenever a cat-feeder test is written, changed or run (by hand or tools/test-runner/run_tests.py); never report a feeder test result with a MISSING cell. Companion to skill feeder-test-speed; the LEAKCAM original is leakcam-test-metrics.
 ---
 
 # Feeder test metrics: all of them, every test, every run
@@ -53,9 +53,9 @@ feeder has no SPEEDS.txt yet, so the tops are here (LEAKCAM figures on the same 
 
 | What | Top | Source |
 |---|---|---|
-| Stepper feed speed (both windings, 8 microsteps) | 513 steps/s (`MOTOR_RATE` on the 48.1 : 1 gears since 2026-12-14: 320 geared by 77 / 48, the same speed at the disc), ramp 40 -> 513 -> 40 at 300 steps/s^2 | DESIGN.md 10 (on 30 : 1: user 2026-12-02: 320 "mostly clear", resonance only on the ramps through 250-290; 230 "clearly worse" side by side; 100 from 2026-12-01, 184 before) |
-| The close after the fill (cuts granules) | full steps at 120 steps/s (`MOTOR_CLOSE_RATE`, ~94 % torque (README Motor curve), calculated: 2x/3x harmonics clear of the 250-290 resonance); cut retry full steps at 50 (`CUT_RATE`) | DESIGN.md 10 (user 2026-12-11: steps lost there in 8 of 25 feedings; "full steps on retry"). A feeding's `home_err` over 40 or 9999 = steps lost on the close: record it per test |
-| Hall edge sampling | 20 Hz = up to ~16 steps late at 320 steps/s | DRV5032FA datasheet, DESIGN.md 10 |
+| Stepper feed speed (both windings, 8 microsteps) | 200 steps/s (`MOTOR_RATE` on the 48.1 : 1 gears since 2026-12-14, one speed for the moves and the close; user: 513 / 320 / 240 too noisy, 180 the same as 200), ramp 40 -> 200 -> 40 at 300 steps/s^2 | DESIGN.md 10 (on 30 : 1: user 2026-12-02: 320 "mostly clear", resonance only on the ramps through 250-290; 230 "clearly worse" side by side; 100 from 2026-12-01, 184 before) |
+| The close after the fill (cuts granules) | at 200 steps/s since 2026-12-14 (`MOTOR_CLOSE_RATE` = `MOTOR_RATE`; on 30 : 1 it was 120, ~94 % torque (README Motor curve), calculated: 2x/3x harmonics clear of the 250-290 resonance); cut retry full steps at 50 (`CUT_RATE`) | DESIGN.md 10 (user 2026-12-11: steps lost there in 8 of 25 feedings; "full steps on retry"). A feeding's `home_err` over 40 or 9999 = steps lost on the close: record it per test |
+| Hall edge sampling | 20 Hz = up to ~10 steps late at 200 steps/s | DRV5032FA datasheet, DESIGN.md 10 |
 | A user-facing wait in the app | 15 s budget, 10 s target | LEAKCAM user rule 2026-11-07 |
 | `reboot` / slot switch -> shell | ~5.5 s (USB re-enumeration through VMware) | LEAKCAM 2026-11-09 |
 | mTLS check-in handshake | 310 ms | LEAKCAM 2026-11-10 (TLS 1.3 on the BL616) |
