@@ -122,7 +122,11 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * cut: the rotor's energy at 120 steps/s is 1/2 J w^2 = 1/2 x 1.1e-6 x 3.77^2 ~ 8 uJ (55 uJ at 320) against ~2 mJ of
  * work per step from the torque (0.07 N.m x 1.8 deg): the torque cuts, so the slower, stronger rate wins.
  * The cut retry's 50 steps/s: 20 ms a step, the rotor settles between steps, near the holding torque */
-#define MOTOR_CLOSE_RATE  120.0f
+/* 200 since 2026-12-14 on the 48.1 : 1 gears: one speed for the moves and the close (user: "use single speed maybe?
+ * 200 ?"). Calculated (tools/motor_model.py, the cut drive): 6.02 N.cm at 190-200 against 6.32 at 120, 5 % less at
+ * the motor, and with the gears still ~52 % more at the disc than 30 : 1 had at 120; the close of ~2100 steps takes
+ * 10.5 s instead of 17.5. The text above is the choice of 120 on 30 : 1. Not yet run on granules at 200 */
+#define MOTOR_CLOSE_RATE  MOTOR_RATE
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
  * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
