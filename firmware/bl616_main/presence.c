@@ -467,7 +467,10 @@ static void presence_task(void *arg)
          * was skipped, a check-in in its place (tests/test122, 2026-11-27: planned 21:27:00, a check-in at 21:27:02,
          * no feeding) */
         uint32_t fd = hbn_sleep_feed_due();
-        if (fd && (int32_t)(fd - rtc_clock_s()) <= 2 && (int32_t)(hbn_sleep_checkin_due() - rtc_clock_s()) > 2)
+        /* ... also when a check-in falls due within the same seconds (until 2026-12-14 the feeding went first only
+         * with the check-in more than 2 s off: a firmware update at 21:59:02 put the check-in on 22:00:02, the
+         * check-in went first and the 22:00 feeding was never given) */
+        if (fd && (int32_t)(fd - rtc_clock_s()) <= 2)
             busy = false;
     }
     for (;;) {
