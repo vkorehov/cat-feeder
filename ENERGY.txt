@@ -40,6 +40,9 @@ Written 2026-11-26.
                                                                           homing 5.5 s, open + close 2 x 14.4 s,
                                                                           empty + return 2 x 14.4 s, park 3.7 s; the
                                                                           fill stops early when the beam trips
+                                                                          (the 48.1 : 1 gears of 2026-12-14 keep
+                                                                          the speeds at the disc, rates x 77 / 48:
+                                                                          the move times stay those of 320)
   One serving                                ~149 A*s = ~42 mAh           [e] 2.45 A x 61 s (+ its report, one
                                                                           more server call: 0.04 mAh)
   Fill-level emitters, beeper, red LED       not counted                  small beside the stepper; an open alarm's

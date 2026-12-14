@@ -707,9 +707,41 @@ The rules for every stepper move of the feeding firmware. Built in firmware/bl61
 and the homing ran on the assembled version 1 feeder on 2026-11-26 (tests/test015), the quick return, the rest position
 and the short homing of 2026-11-26 are compiled only.
 
+- **The gear train is 48.1 : 1 since 2026-12-14** (user: "50 to 1 gear installed"; motor pinion 12 -> middle gear 77
+  teeth at module 1, its 12 teeth -> the disc's 90; 30 : 1 until then, README Gears). Every step count and rate in
+  this section and in section 11 was measured or chosen on 30 : 1 and is written here as that number, with its
+  history. The firmware keeps those numbers too and gears them (`motor.h`): `GEARED(n)` = n x 77 / 48 for positions and
+  strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 for rates (the same speed at the disc; user:
+  "maybe rise speeds a bit, to keep fiding time about the same", "maybe we can home faster"). So a feeding takes about
+  as long as before, the slow fill opens as fast as before, and the Hall sensor answers as late in disc angle as when
+  the edges were measured. **The values in use are scaled, not measured on the new train** (its first stage has other
+  teeth and another play): tests/test015 has to measure the edges again. In use now, steps of the motor:
+
+  | Constant | 30 : 1 | 48.1 : 1 | | Constant | 30 : 1 | 48.1 : 1 |
+  |---|---|---|---|---|---|---|
+  | `MOTOR_FILL_STEPS`, `MOTOR_LIMIT_FILL` | 1750 | 2807 | | `HOME_WINDOW_STEPS` | 716 | 1149 |
+  | `MOTOR_EMPTY_STEPS`, `MOTOR_LIMIT_EMPTY` | 1480 | 2374 | | `HOME_CLEAR_STEPS` | 600 | 963 |
+  | `FILL_START_STEPS` (feed.c) | 780 | 1251 | | `HOME_OFF_STEPS` | 960 | 1540 |
+  | `HOME_EDGE_IN` | -358 | -574 | | `HOME_BLIND_STEPS` | 1450 | 2326 |
+  | `HOME_EDGE_BACK` | 192 | 308 | | `HOME_PEEK_STEPS` | 300 | 481 |
+  | `HOME_EDGE_OFF` | 358 | 574 | | `HOME_SURE_MINUS` / `_PLUS` | 340 / 170 | 545 / 273 |
+  | `HOME_REST_STEPS` | 374 | 615 (574 + the ramp's 41) | | `HOME_EDGE_TOL` | 40 | 64 |
+  | `HOME_REST_BACK` / `_LIMIT` | 250 / 150 | 401 / 241 | | `HOME_TAKEUP_STEPS` | 200 | 321 |
+  | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
+  | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
+  | `MOTOR_RATE` | 320 steps/s | 513 | | `MOTOR_CLOSE_RATE` | 120 steps/s | 192 |
+  | `HOME_REST_RATE` | 100 steps/s | 160 | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 64 |
+
+  Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 513 runs 436 steps where
+  the one to 320 ran 168) and the cut retry's `CUT_RATE` 50 steps/s (near the holding torque). **The torque, calculated
+  (`tools/motor_model.py`, mean pull-out at the motor):** the moves' drive 5.10 N.cm at 320 steps/s and 4.27 at 513,
+  x 1.604 at the disc = 34 % more than 30 : 1 had at the same disc speed; the cutting close 6.32 at 120 and 6.02 at
+  192 = 53 % more (60 % more at 120, with a close 6 s longer: not taken). Not measured yet at these rates: the sound
+  and lost steps. The feeding reports' positions (`steps`, `home_err`, `jam_at`) are steps of the train fitted: 1.604 x
+  those before 2026-12-14 (the first granule came at 724-1064 steps on 2026-12-12/13 = 1161-1707 now).
 - **Every move ramps up and ramps down:** no move starts or stops at speed, homing, short back-offs and stall recovery
   included. A trapezoid from 40 steps/s (user 2026-11-27; 20 until then: held constant it stalled the assembled feeder, 40 lost
-  no step, tests/test015) up to `MOTOR_RATE` (320 steps/s since 2026-12-02) and back down; a move too short to reach it is a
+  no step, tests/test015) up to `MOTOR_RATE` (320 steps/s since 2026-12-02; geared to 513 on 48.1 : 1, 2026-12-14) and back down; a move too short to reach it is a
   triangle. **The ramp is 300 steps/s^2 since 2026-11-27** (user: "always use soft", "speed is not that important"): in the
   assembled feeder, braked by hand at 184 steps/s, 300 was harder to stop than 600 and 1500 stalled; of the speeds 100,
   184, 250, 320 steps/s (at 600) 184 was the hardest to stop (tests/test014 HISTORY). On the bench the ramp ran at 600 steps/s^2 (tools/motor_bench.py `--accel 600`; the script's default is
@@ -736,7 +768,7 @@ and the short homing of 2026-11-26 are compiled only.
   and after the last step): after three swings -900 / +300 (six turn-rounds) the home was off by 4 and -1 steps with
   no hold, 2 and 8 with 150 ms. No difference: the lost steps of that day came from the supply (the bullet above),
   the default stays 0.
-- **The speed: 320 full steps/s, both windings on** (user, 2026-12-02; the choice at the end of this bullet. First: "300 is perfect, tacky geeze solved final
+- **The speed: 320 full steps/s on 30 : 1 (513 on 48.1 : 1 since 2026-12-14: the same speed at the disc, calculated, first bullet), both windings on** (user, 2026-12-02; the choice at the end of this bullet. First: "300 is perfect, tacky geeze solved final
   noises": the gears were greased with tacky grease that day; first "200 setps is perfect now, no noise", after asking
   for double the 100 because the tests took too long). Tried from the console before the change, moves of 1400-1600
   steps out and back: at 200 four moves, home then at 0 steps (39 after the same moves at 100), 1600 steps in 8.5 s
@@ -778,7 +810,7 @@ and the short homing of 2026-11-26 are compiled only.
 - **Homing stops by decelerating after the Hall edge**, then, when it ran past, goes back to the recorded edge position
   with another ramped move.
 - **The Hall lag:** the DRV5032FA samples only every 50 ms (20 Hz), so at 320 steps/s an edge is seen up to ~16 steps
-  late (~9 at the 184 of the homing constants' measurement, ~5 at 100). Homing from one direction only keeps that lag the same every time; tests/test015 measures its spread.
+  late (at 513 on 48.1 : 1 up to ~26 steps: the same angle at the disc) (~9 at the 184 of the homing constants' measurement, ~5 at 100). Homing from one direction only keeps that lag the same every time; tests/test015 measures its spread.
 - **Clearance from home:** the number of steps that always moves the magnet off the sensor from home (with headroom) is
   measured by tests/test015 and kept as a constant (`HOME_CLEAR_STEPS`).
 - **The drive: 8 microsteps per full step by PWM** (user, 2026-11-28: "try smooth drive", "super smooth", "definitely
@@ -866,7 +898,7 @@ and the short homing of 2026-11-26 are compiled only.
   microsteps written here until then was that lowest value, not the mean) and 15 dB quieter by microphone
   (`tools/sound_sweep.py` on the feeder, the close at 120: full steps -43.8 dB, 400 % -52.2, 283 % -49.8, 200 % -58.4,
   141 % -55.7, the room -56 .. -65; 16 microsteps no quieter). Plain full steps only from the first close that missed
-  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (measured the same day:
+  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (192 on 48.1 : 1 since 2026-12-14, not measured there; on 30 : 1 measured the same day:
   160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
@@ -926,7 +958,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
 - **One serving, the feeding cycle** (user, 2026-11-25: "first we need to home first, then open until the sensor
   sees half the chamber, then close it back and move all the way until the chamber is empty (IR beams open); the
   vibration motor on during the opening and during the emptying"; the vibration motor dropped 2026-11-26, user: "it
-  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, 320 steps/s (`MOTOR_RATE`, section 10):
+  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, `MOTOR_RATE` (320 steps/s on 30 : 1, 513 on 48.1 : 1, section 10):
   1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
   2. **Fill, the portion by the averaged beams** (user 2026-12-04, in steps the same evening: by time, 1 s / 2 s
      from the first granule: about half a spoon; "lets try not measuring by time, but instead take averaging of beam
@@ -960,7 +992,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      the first granule, all four beams blocked after the close, **about two tablespoons in the bowl**; the
      user: with the chamber at 45 deg one cycle cannot serve more than about two tablespoons, hence big = two cycles
      until the feeder was stood upright.
-     Fully open (1750 steps) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
+     Fully open (`MOTOR_FILL_STEPS`: 1750 steps on 30 : 1, 2807 on 48.1 : 1) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
      empty: failure `empty` (the red LED blinks, section 9.2).
   3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
      settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
@@ -977,7 +1009,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      portion" result: `over` (the beam above blocked, 2026-12-04) was dropped 2026-12-05: upright every normal serving
      fills all four beams (user: "it serves more or less consistent", "remove that over reporting"); old `over`
      records were turned into `ok`.
-  4. **Empty:** the lower disc opened **all the way** (the lower-open end, 1480 steps), held
+  4. **Empty:** the lower disc opened **all the way** (the lower-open end, `MOTOR_EMPTY_STEPS`: 1480 steps on 30 : 1, 2374 on 48.1 : 1), held
      there until all four beams are open (the light through: the chamber empty) + `EMPTY_MARGIN_MS`.
      Not empty `EMPTY_TIMEOUT_MS` after fully open AND still blocked after the move to rest -> failure `nofood`
      (granules stuck; the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in

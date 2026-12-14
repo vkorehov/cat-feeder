@@ -69,6 +69,11 @@ Earlier runs, superseded findings and obstacles, newest first. Current state: RE
     the end every time; `motor move -600`: off edge at 522, 523, 525, 516, 527, hall off every time. HOME_CLEAR_STEPS
     600 clears with 232 steps to spare on the + side and 73 on the - side.
 
+- **2026-12-14, no run: the 48.1 : 1 gears fitted** (motor pinion 12 -> middle gear 77 teeth at module 1; user: "50 to 1
+  gear installed"). Every constant this test gave (`HOME_*`, the ribs, the limits) is now used geared by 77 / 48 and
+  the rates too (`MOTOR_RATE` 513, `HOME_REST_RATE` 160 steps/s: the same speeds at the disc), firmware `ace9d62`. Not
+  measured on the new train: steps 1-6 are to run again (the first stage's play is another one).
+
 ## Obstacles
 
 - 2026-11-26: **motor.h's placeholders are far from the hardware**: HOME_WINDOW_STEPS 20 and HOME_CLEAR_STEPS 60, the

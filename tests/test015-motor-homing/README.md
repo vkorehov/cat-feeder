@@ -1,6 +1,6 @@
 # test015 motor homing: the Hall home seen tripped and released from both sides, the clearance
 
-Status: **pass 2026-11-27: steps 1, 2, 4, 5, 6 (5 again on the 40 / 300 ramp: 10 of 10, -9 .. +7 steps), both end ribs and the travel limits; step 3 dropped; the count ~20 steps off after 3 swings on the new ramp (to watch); step 7 (magnet covered): hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one function), run on the **main firmware** through its
+Status: **to run again: the 48.1 : 1 gears fitted 2026-12-14; the firmware uses the 30 : 1 figures below geared by 77 / 48 (`motor.h` `GEARED()`), not measured on the new train.** On 30 : 1: **pass 2026-11-27: steps 1, 2, 4, 5, 6 (5 again on the 40 / 300 ramp: 10 of 10, -9 .. +7 steps), both end ribs and the travel limits; step 3 dropped; the count ~20 steps off after 3 swings on the new ramp (to watch); step 7 (magnet covered): hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one function), run on the **main firmware** through its
 USB console: no separate test firmware (user, 2026-11-25: "we will not use separate test firmware, we will make them
 in main firmware").
 
@@ -24,7 +24,8 @@ Rules this test proves (DESIGN.md, Motor and homing; user 2026-11-25):
 
 - V1 board with the main firmware, USB-C 1 to the bench PC (console `/dev/ttyACM0`; USB power, so both windings may run:
   on the cell they are only a short push, TODO.txt).
-- Feeder assembled with the 30 : 1 train (V1 retrofit), stepper on J5, magnet in the stop arm, hopper **empty** (no
+- Feeder assembled with the 48.1 : 1 train since 2026-12-14 (the runs so far: the 30 : 1 train of the V1 retrofit; a step
+  count below x 1.604 is the same disc angle now), stepper on J5, magnet in the stop arm, hopper **empty** (no
   food: the test is about position, not cutting).
 - Nothing in the discs' openings: the pinch force at 30 : 1 is up to ~114 N (TODO.txt SAFETY).
 
