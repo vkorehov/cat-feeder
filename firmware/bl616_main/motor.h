@@ -15,21 +15,20 @@
  * So the constants in use are SCALED, NOT MEASURED on the new train: the first stage's play is another one (other
  * teeth), tests/test015 has to measure the edges again. Positions in the logs and in the feeding reports (steps,
  * home_err, jam_at) are steps of the train fitted: 1.604 x those before 2026-12-14.
- * THE RATES ARE GEARED TOO (user 2026-12-14: "maybe rise speeds a bit, to keep fiding time about the same", "maybe we
- * can home faster"): GEARED_RATE() keeps a move's speed AT THE DISC, so a feeding takes about as long as on 30 : 1 and
- * the Hall sensor (it samples at 20 Hz) answers as late in disc angle as when the edges were measured. Calculated, not
- * heard (tools/motor_model.py, mean pull-out torque at the motor, N.cm): the moves' drive (8 microsteps, 141 %) 5.10 at
- * 320 steps/s and 4.27 at 513, x 1.604 at the disc = 6.85: 34 % more torque at the discs than 30 : 1 had at the same
- * disc speed; the cutting close (200 %) 6.32 at 120 and 6.02 at 192, x 1.604 = 9.66: 53 % more (staying at 120 would
- * give 60 % more and a close 6 s longer). NOT yet measured on the feeder at these rates: the sound (the 250-290
- * steps/s band is still crossed in every ramp; 192: its 2 x and 3 x lie outside it) and lost steps.
- * Not geared: the ramp (V0, ACCEL: motor steps, so a ramp to 513 runs 436 steps where the one to 320 ran 168) and the
- * cut retry's CUT_RATE (near the holding torque, the rotor settling in every step) */
+ * THE RATES ARE THE MOTOR'S, NOT GEARED (steps/s as on 30 : 1: 320, the close 120, the rest edge 100), so the discs
+ * turn 1.6 x slower and push 1.6 x harder, and a feeding takes ~14 s longer. Geared rates were tried for an hour on
+ * 2026-12-14 (user: "maybe rise speeds a bit, to keep fiding time about the same", "maybe we can home faster":
+ * GEARED_RATE(), 513 / 192 / 160 steps/s = the same speeds at the disc; calculated with tools/motor_model.py, mean
+ * pull-out at the motor 5.10 N.cm at 320 and 4.27 at 513, so still 34 % more torque at the discs): three homings ran
+ * and found home, and the user heard them: "it is noisy, speed is too fast". Back to the rates heard and measured
+ * before. The fill's slow opening alone keeps its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64):
+ * the portion was tuned to it.
+ * The ramp (V0, ACCEL) is in motor steps and not geared either */
 #define GEAR_NUM          77
 #define GEAR_DEN          48
 #define GEARED(n)         (((n) * GEAR_NUM + GEAR_DEN / 2) / GEAR_DEN)
 #define GEARED_RATE(r)    ((r) * GEAR_NUM / GEAR_DEN)
-#define MOTOR_RATE       GEARED_RATE(320.0f)  /* 513 on 48.1 : 1 (above); on 30 : 1 320 full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
+#define MOTOR_RATE       320.0f     /* full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
                                        too long"): heard one speed at a time, 200 and 230 clean, 250-290 resonating,
                                        300 and 310 a bit, 320 "mostly clear", its resonance only "on acceleration and
                                        deceleration" through that band; 230 again after it: "clearly worse" (gears greased that day). ~77 % of the
@@ -120,7 +119,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * cut: the rotor's energy at 120 steps/s is 1/2 J w^2 = 1/2 x 1.1e-6 x 3.77^2 ~ 8 uJ (55 uJ at 320) against ~2 mJ of
  * work per step from the torque (0.07 N.m x 1.8 deg): the torque cuts, so the slower, stronger rate wins.
  * The cut retry's 50 steps/s: 20 ms a step, the rotor settles between steps, near the holding torque */
-#define MOTOR_CLOSE_RATE  GEARED_RATE(120.0f)     /* 192 on 48.1 : 1 (GEARED_RATE above); the text here is 30 : 1's 120 */
+#define MOTOR_CLOSE_RATE  120.0f
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES
  * saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through the granule. Net forward per try 160 steps,
@@ -194,9 +193,9 @@ int32_t motor_home_found(bool *was_short);
 /* the move onto the rest edge keeps the 100 steps/s the positions were measured at: at MOTOR_RATE 320 the ramp down
  * ran ~120 steps further (parked at 529-530), the short homing's HOME_REST_BACK no longer reached the magnet and every
  * feeding did the full homing (tests/test122, 2026-12-02) */
-#define HOME_REST_RATE    GEARED_RATE(100.0f)     /* 160 on 48.1 : 1 */
-#define HOME_REST_STEPS   (HOME_EDGE_OFF + 41)       /* where motor_park() stands, from home: the rest edge + what the ramp down from
-                                      * HOME_REST_RATE runs out (motor steps: (160^2 - 40^2) / 2 / 300 + 1 = 41, calculated; 16 at 100). On 30 : 1 it was 374: 373-374 with the homing at 320 steps/s and the
+#define HOME_REST_RATE    100.0f
+#define HOME_REST_STEPS   (HOME_EDGE_OFF + 16)       /* where motor_park() stands, from home: the rest edge + the ~16 steps the ramp down from
+                                      * HOME_REST_RATE runs out (motor steps, not geared). On 30 : 1 it was 374: 373-374 with the homing at 320 steps/s and the
                                       * rest edge at HOME_REST_RATE (2026-12-02; 413-414 with both at 100, 2026-11-27: the faster
                                       * homing sets its zero ~40 steps later; the other HOME_* edges wait for tests/test015 at 320) */
 void motor_rest(void);

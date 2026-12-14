@@ -62,7 +62,7 @@ static float v0 = V0;               /* `motor v0 <steps/s>`: test only, gone wit
  * harder to stop than 600, and 1500 stalled (tests/test014 HISTORY) */
 #define ACCEL        300.0f
 static float accel = ACCEL;         /* `motor accel <steps/s^2>`: test only, gone with a reset (torque by hand, test014) */
-#define RATE_MAX     600.0f        /* `motor move`'s highest rate: above MOTOR_RATE (513 on 48.1 : 1; 400 while it was 320) */
+#define RATE_MAX     600.0f        /* `motor move`'s highest rate (400 until 2026-12-14) */
 #define STEPS_MAX    20000
 /* `motor move` alone may go on for half an hour at 320 steps/s (user 2026-12-09, measuring the supply on the scope:
  * "keep it running", a move every 62 s was not that); the shell is held for the move, a reset ends it early */
