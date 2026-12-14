@@ -913,6 +913,17 @@ and the short homing of 2026-11-26 are compiled only.
   will re-home"):** after the emptying the shaft goes straight to the rest position by the count (`motor_rest()`, 374 since 2026-12-02: the homing at 320 steps/s, the rest edge at 100; 413 with both at 100; 388
   steps from home), never across home: the old return ran 200 steps past home, over the upper disc's seal, and new
   granules fell. Lost steps in the emptying show at the next feeding's homing.
+  **A big portion's two cycles run in one go since 2026-12-14** (user: "we can remove homing in between of big
+  portion, it is enought o reach magnet in the middle of run"): the first cycle, once its chamber is seen empty, stays
+  on the lower-open position (no move to rest), and the second starts there with no homing: one move across home to
+  the fill, and the count is set from the magnet on the way, from the edge where the sensor turns off moving that way
+  (`HOME_EDGE_OUT` 526 steps of 30 : 1 from home: `HOME_EDGE_IN` + the ~168 of play and hysteresis; derived, not
+  measured as such, so the second close's `home_err` shows how far it is off; `motor_count_from_crossing()`). A first
+  cycle that did not see the chamber empty goes to rest and the second homes, as before. Not run on the feeder yet.
+  **The slow opening started too early until 2026-12-14:** the fast part's 780 steps were counted from the move's
+  start, which is the rest position (+374) after the short homing, so the slow part began at -406 from home, ~9 s of
+  slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean drops"). Now
+  counted from home, as written below.
   **The fill opens slowly since 2026-11-27 (user):** opened all the way at once the upper disc "would fill
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
   at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed

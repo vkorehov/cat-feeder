@@ -587,6 +587,12 @@ static void run(int32_t steps, float r, int32_t slow_from, float r_slow, bool st
     m->ms = (uint32_t)(bflb_mtimer_get_time_ms() - t0);
     m->done = dir * done;
     m->edge_on = edge_on_at;
+    m->edge_off = -1;
+    for (uint32_t i = 0; i < edges && i < EDGES; i++)
+        if (!edge_on[i] && edge_on_at >= 0 && (int32_t)edge_n[i] > edge_on_at) {
+            m->edge_off = (int32_t)edge_n[i];
+            break;
+        }
     m->hall = hall_on();
     running = false;                         /* before the count moves into position: motor_position() never has it twice */
     position += m->done;
@@ -749,6 +755,17 @@ bool motor_home(void)
     printf("motor: home at %ld, approach %+d, clear %d\r\n", (long)(old - position), HOME_DIR, HOME_CLEAR_STEPS);
     position = 0;
     side_set('0');
+    return true;
+}
+
+bool motor_count_from_crossing(const struct motor_move *m, int32_t *err)
+{
+    if (!homed || m->done * HOME_DIR >= 0 || m->edge_off < 0)
+        return false;
+    int32_t at_edge = position - m->done - HOME_DIR * m->edge_off;      /* the count where the sensor turned off */
+    *err = at_edge + HOME_DIR * HOME_EDGE_OUT;
+    position -= *err;
+    side_set(side_of(position));
     return true;
 }
 

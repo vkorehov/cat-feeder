@@ -74,6 +74,13 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 #define HOME_EDGE_IN      (-GEARED(358))
 #define HOME_EDGE_BACK    GEARED(192)
 #define HOME_EDGE_TOL     GEARED(40)
+/* where the sensor turns OFF moving against HOME_DIR, from home, towards the upper-open side: the on edge moving in
+ * HOME_DIR (HOME_EDGE_IN) + the ~168 steps of play and hysteresis (above: 526, "up to 541" with the spread). The
+ * count is set from it when a move crosses the magnet from the lower-open side to the fill (motor_count_from_crossing():
+ * a big portion's second cycle, user 2026-12-14: "we can remove homing in between of big portion, it is enought o
+ * reach magnet in the middle of run"). Derived from the two edges of test015, not measured as such: the second
+ * close's home_err in the reports shows how far it is off */
+#define HOME_EDGE_OUT     GEARED(526)
 #define HOME_TAKEUP_STEPS GEARED(200)
 /* THE REST POSITION (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
  * the plain disc sealed maximum way"; DESIGN.md 10): between feedings the shaft stands just past the edge where the
@@ -134,6 +141,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 struct motor_move {
     int32_t done;           /* steps made, signed */
     int32_t edge_on;        /* steps from the move's start at the first Hall "on" edge, -1 none */
+    int32_t edge_off;       /* ... at the first "off" edge after it (the magnet crossed), -1 none */
     uint32_t ms;
     bool hall;              /* at the end */
 };
@@ -194,6 +202,10 @@ void motor_rest(void);
  * HOME_EDGE_TOL), else back off a little (ramped), release and a full motor_home(), up to the retries; false after
  * them (a pinch or lost steps: motor off) */
 bool motor_return_home(void);
+/* after a move against HOME_DIR that started beyond the magnet on the lower-open side and went across it (m: that
+ * move): the count set from the edge where the sensor turned off (HOME_EDGE_OUT), instead of a homing. *err: how far
+ * the count was off (signed steps). false: the move did not cross the magnet that way (the count left as it was) */
+bool motor_count_from_crossing(const struct motor_move *m, int32_t *err);
 /* how far the last motor_return_home() found home from where the step count had it (signed steps; lost steps, the
  * play): the feeding report's home_err */
 #define HOME_ERR_UNSEEN 9999          /* the return did not see the magnet at all (a stall, a block); the full homing
