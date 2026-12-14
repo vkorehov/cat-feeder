@@ -299,6 +299,7 @@ func poll(w http.ResponseWriter, r *http.Request) {
 	ans := boardAnswer(id)
 	checkInWifi(id, in, ans)
 	checkInHold(id, q, ans)        // test only (hold.go)
+	checkInHome(id, q, ans)        // test only (home.go)
 	in.Told = ans["checkin"].(int) // the 5-min wake mode's own interval, when in it
 	seen[id] = in
 	sendLater(append(backOnline(id), checkInBattery(id, in.Bat, in.Chg)...))
@@ -759,6 +760,8 @@ func appRoutes() *http.ServeMux {
 	m.HandleFunc("PUT /v1/devices/{id}/intervals", setIntervals)
 	m.HandleFunc("PUT /v1/devices/{id}/hold", putHold) // test only (hold.go)
 	m.HandleFunc("GET /v1/devices/{id}/hold", getHold)
+	m.HandleFunc("PUT /v1/devices/{id}/home", putHome) // test only (home.go)
+	m.HandleFunc("GET /v1/devices/{id}/home", getHome)
 	m.HandleFunc("PUT /v1/devices/{id}/wifi", putWifi)
 	m.HandleFunc("GET /v1/devices/{id}/crashes", deviceCrashes)
 	m.HandleFunc("DELETE /v1/devices/{id}", deleteDevice)

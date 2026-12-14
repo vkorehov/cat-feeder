@@ -654,13 +654,24 @@ static bool hall_gone(void)
 
 /* in HOME_DIR until the sensor turns off, at most limit steps; the position then counts from that edge (HOME_EDGE_OFF)
  * plus the run-out of the ramp down. Starts on the magnet */
+static int32_t found_off;               /* motor_home_found() */
+static bool found_short;
+
+int32_t motor_home_found(bool *was_short)
+{
+    *was_short = found_short;
+    return found_off;
+}
+
 static bool to_rest_edge(int32_t limit)
 {
     struct motor_move m;
     motor_run(HOME_DIR * limit, HOME_REST_RATE, false, hall_gone, false, &m);
     for (uint32_t i = 0; i < edges && i < EDGES; i++)
         if (!edge_on[i]) {
+            int32_t counted = position;
             position = HOME_DIR * (HOME_EDGE_OFF + (abs(m.done) - (int32_t)edge_n[i]));
+            found_off = counted - position;
             return !hall_on();
         }
     return false;
@@ -705,6 +716,7 @@ bool motor_home(void)
         if (hall_on() && to_rest_edge(HOME_REST_BACK + HOME_REST_LIMIT)) {
             homing = false;
             homed = true;
+            found_short = true;
             printf("motor: home (short) at %ld\r\n", (long)position);
             return true;                     /* 'p' stays: it stands on the rest position again */
         }
@@ -753,6 +765,8 @@ bool motor_home(void)
         return false;
     }
     printf("motor: home at %ld, approach %+d, clear %d\r\n", (long)(old - position), HOME_DIR, HOME_CLEAR_STEPS);
+    found_off = old - position;
+    found_short = false;
     position = 0;
     side_set('0');
     return true;

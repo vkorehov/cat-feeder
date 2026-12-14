@@ -201,6 +201,51 @@ static bool hold_order(const char *body)
     return true;
 }
 
+/* the server's homing order (test only, user 2026-12-14, the 48.1 : 1 gears just fitted and no USB: "you can test home
+ * now? withotu feeding?", "add homing order over wifi"; server/home.go): `home` x motor_home(), each followed by
+ * motor_park() when it was the full homing (so the next one is the short homing from the rest position, the one a
+ * feeding starts with: it stays on the lower-open side of home, the upper disc sealed, no granule falls; only a
+ * homing that does not find the rest edge goes the full way). Each homing's offset (the count before minus the
+ * position found) goes into every next check-in's form (api_poll_home()) until the server stops telling the order.
+ * Run once per number ("mseq"). true: run now, the result to report at once */
+static long home_done;
+
+static bool home_order(const char *body)
+{
+    long seq = api_answer_num(body, "mseq"), n = api_answer_num(body, "home");
+    if (seq <= 0) {
+        if (home_done) {
+            home_done = 0;                  /* the server has the result */
+            api_poll_home(0, 0, 0, 0, "");
+        }
+        return false;
+    }
+    if (seq == home_done || n < 1 || n > 5 || feed_busy())
+        return false;
+    char offs[48] = "";
+    int ok = 0, len = 0;
+    printf("presence: homing order %ld: %ld homings\r\n", seq, n);
+    for (long k = 0; k < n; k++) {
+        bool found = motor_home(), was_short = false;
+        long off = found ? (long)motor_home_found(&was_short) : 0;
+        if (found && !was_short)
+            found = motor_park();           /* onto the rest position, as after a feeding */
+        ok += found;
+        if (found)
+            len += snprintf(offs + len, sizeof(offs) - (size_t)len, "%s%ld%s", k ? "," : "", off, was_short ? "s" : "");
+        else
+            len += snprintf(offs + len, sizeof(offs) - (size_t)len, "%sx", k ? "," : "");
+        if (len >= (int)sizeof(offs))
+            break;
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+    printf("presence: homing order %ld: %d of %ld found, offsets %s, at %ld\r\n", seq, ok, n, offs,
+           (long)motor_position());
+    home_done = seq;
+    api_poll_home(seq, (int)n, ok, (long)motor_position(), offs);
+    return true;
+}
+
 /* one check-in; true: another one at once (a Wi-Fi change's result to report) */
 static long feed_order;                 /* the app's order the next feeding answers (the server's "order"), 0 none */
 
@@ -290,6 +335,8 @@ static bool check_in(void)
     bool again = wifi_change(body);
     if (hold_order(body))
         again = true;                       /* its result to the server at once */
+    if (home_order(body))
+        again = true;
     return again;
 }
 

@@ -183,6 +183,10 @@ bool motor_home(void);
 /* from home to the rest position (above); the position is corrected by the edge. false: the edge did not come (motor
  * off). motor_home() from the rest position is the short homing and ends on the rest position again, not at 0 */
 bool motor_park(void);
+/* the last motor_home(): how far the step count was from where the homing found the shaft (signed steps: the count
+ * before minus the position found), and whether it was the short homing from the rest position. For the server's
+ * homing order (presence.c) */
+int32_t motor_home_found(bool *was_short);
 /* after the emptying (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle will re-home"): from the
  * lower-open side straight to the rest position by the step count, no Hall search and never across home, so the upper
  * disc is not opened again (the quick return ran 200 steps past home, over its seal: new granules fell). The next

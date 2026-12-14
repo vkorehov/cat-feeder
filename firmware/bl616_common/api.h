@@ -35,6 +35,10 @@ void api_poll_sync(unsigned long fseq, long ford);
 /* the server's hold order done (test only, bugs/bug-001): its number and the battery's readings go with every next
  * check-in's form (hseq= hb0= hav= hmn= hn=) until the server stops telling it; seq 0: none */
 void api_poll_hold(long seq, int bat0, int avg, int min, int done);
+/* the server's homing order done (test only, presence.c home_order()): its number, the homings run and found, the
+ * position at the end and each homing's offset (comma list, an `s` after a short homing, `x` for one not found) go
+ * with every next check-in's form (mseq= mn= mok= mpos= moff=) until the server stops telling it; seq 0: none */
+void api_poll_home(long seq, int runs, int ok, long pos, const char *offs);
 /* a feeding's report (DESIGN.md 11): POST /v1/devices/<id>/feed of form (the caller's: result=..&servings=..&steps=..
  * &fill_before=..&fill_after=..&at=<unix s>&home_err=..&bat_min=..&open_ms=<ms>&tries=n&how=..&jam_at=.., len bytes of it written, >= API_FEED_FORM_CAP
  * in all) with the metrics added; 200 expected, the answer (a check-in answer) into body */
