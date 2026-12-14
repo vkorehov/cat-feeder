@@ -68,7 +68,7 @@ MOTOR_ANGLE = 90.0                             # pinion round the pivot from the
 # --- V1 retrofit: second axle (idler) where the V1 pinion was. Layers along the axis, s = distance outwards from the lower
 # deck's disc face (negative: into the deck and its block): disc 0.3..2.3; idler's 12 teeth 0.3..9.0 (mesh the disc;
 # they run straight into the 48, no ring between, user 2026-11-20), its 48 teeth 9.0..13.0; the V1 pinion on the motor
-# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 48; 8 wide since 2026-11-26). The idler has a plain 5 mm bore on an M5 bolt that turns in
+# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 48; 8 wide since 2026-11-26). The idler has a plain bore (IDLER_BORE, tight on the bolt) on an M5 bolt that turns in
 # two 625 bearings in the supports (user 2026-11-20): one in a pocket of the block on the deck (s -12..-7), one in the
 # holder (a trapezoid plate on four legs screwed to the deck). Stack on the bolt: head + washer on the inner
 # bearing's inner ring, spacer tube (s -7..0.3) through the deck, idler, outer spacer (s 13..15, dia 9.6, through the
@@ -85,7 +85,8 @@ MODULE1, Z_PIN1, Z_BIG = 1.0, 12, 77
 MOTOR_SEAT = 45.0                              # motor's seat in mid_lower (the slots' middle) from the idler: as printed, not changed
 IDLER_S0, IDLER_BIG_S0, IDLER_S1 = 0.3, 9.0, 13.0
 IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 48
-IDLER_BORE = 5.2                               # on the M5 bolt (prints ~5.0)
+IDLER_BORE = 5.0                               # tight on the M5 bolt: prints ~4.8, the bolt measures 4.8 over the threads (user 2026-12-14; DIN M5 is
+                                               # 4.83-4.98, not 5). 5.2 until then (printed ~5.0): ~0.2 play, the 77-tooth gear printed 2026-12-13 wobbled on it. NOT rebuilt or printed yet with 5.0
 IDLER_SPACER_D = 8.0                           # tube: inner bearing's inner ring to the idler (not the outer ring, ID ~12.7)
 IDLER_BLOCK, IDLER_BLOCK_Y = 22.0, 12.0        # block on the deck (chamber side) with the inner bearing's pocket, its top above the bed
 BRG_HOLE = 11.0                                # hole under each bearing pocket: the tube / the lock nut (9.2 over corners) pass
