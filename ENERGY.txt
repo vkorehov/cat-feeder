@@ -52,6 +52,17 @@ Written 2026-11-26.
 3. Per day and battery life
 ---------------------------
 
+  RECALCULATED 2026-12-14 (user: "calculate if 1m checkin will draw battery faster then feedings"), estimates, neither
+  measured on the feeder; the table below it is the older one (one ~950 mAh cell, 61 s of motor at 100 steps/s):
+    One serving: the motor on ~41 s (short homing 2.5 s, to the fill start 4.5 s, slow opening ~13 s, the close
+      11 s, the emptying's opening 5.5 s, to rest 4.4 s; the same on the 48.1 : 1 gears, the disc speeds kept) x ~2.0 A
+      from the cells (2.1-2.3 A at the lowest reading, bugs/bug-001) = ~82 A*s = ~23 mAh; four small a day ~91 mAh.
+    Check-ins every minute (the feeder sleeps in HBN between them: hbnw 1, up 1 s in its metrics; scan ~1.06 s,
+      join 0.21 s, DHCP 0.01 s): 1440 x ~0.043-0.046 mAh = ~62-66 mAh a day; hourly ~1 mAh.
+    So the feedings take more than the check-ins (~91 against ~64 mAh a day), but the minute check-ins add ~70 %:
+      ~157 mAh a day against ~94 with hourly ones. The two 1000 mAh cells in parallel fitted now (user 2026-12-13):
+      ~13 days against ~21.
+
   Four servings a day (the default schedule), one cell, never on USB power:
 
   Check-in every   Check-ins        Sleep      Servings (4)   Self-disch.   Total        Days on ~950 mAh
