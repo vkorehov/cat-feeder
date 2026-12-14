@@ -91,6 +91,10 @@ static int phase;                       /* seq index, kept across moves: the rot
 static float rate;
 static int32_t slow_at;                 /* from this step on at rate_slow, the ramp down to it before (motor_run_slow()) */
 static float rate_slow;
+/* motor_run_fill(): the step interrupt's part (step_work()): at the first "off" edge after an "on" edge the move's
+ * end and its slow part are set from the edge */
+static volatile bool recount, recounted;
+static volatile int32_t recount_to, recount_slow, recount_at;
 static volatile bool hall_last;
 static volatile uint32_t edge_n[EDGES]; /* edges in the ISR, printed by the caller's task */
 static volatile bool edge_on[EDGES];
@@ -423,6 +427,12 @@ static void __attribute__((noinline)) step_work(void)
             if (stop_hall)
                 stop_soon_locked();
         }
+        if (!h && recount && !recounted && edge_on_at >= 0) {   /* motor_run_fill(): the rest of the move from this edge */
+            recounted = true;
+            recount_at = done;
+            total = done + (recount_to > 1 ? recount_to : 1);
+            slow_at = done + (recount_slow > 0 ? recount_slow : 0);
+        }
         if (edges < EDGES) {
             edge_n[edges] = (uint32_t)done;
             edge_on[edges] = h;
@@ -461,6 +471,18 @@ static void init(void)
     bflb_timer_init(timer, &cfg);
     bflb_irq_attach(timer->irq_num, step_isr, NULL);
     bflb_irq_enable(timer->irq_num);
+}
+
+bool motor_homed(void)
+{
+    init();
+    return homed;
+}
+
+bool motor_side_plus(void)
+{
+    char side = side_get();
+    return side == 'p' || side == (HOME_DIR > 0 ? '+' : '-');
 }
 
 bool motor_hall(void)
@@ -772,13 +794,38 @@ bool motor_home(void)
     return true;
 }
 
-bool motor_count_from_crossing(const struct motor_move *m, int32_t *err)
+bool motor_run_fill(int32_t to, int32_t fast, float r, float r_slow, bool (*poll)(void), struct motor_move *m,
+                    int32_t *err)
 {
-    if (!homed || m->done * HOME_DIR >= 0 || m->edge_off < 0)
+    init();
+    char side = side_get();
+    *err = 0;
+    *m = (struct motor_move){ .edge_on = -1, .edge_off = -1, .hall = hall_on() };
+    if (m->hall || (side != 'p' && side != (HOME_DIR > 0 ? '+' : '-')))
         return false;
-    int32_t at_edge = position - m->done - HOME_DIR * m->edge_off;      /* the count where the sensor turned off */
-    *err = at_edge + HOME_DIR * HOME_EDGE_OUT;
-    position -= *err;
+    bool counted = homed && HOME_DIR * position > HOME_SURE_PLUS;
+    if (!counted)
+        position = HOME_DIR * MOTOR_LIMIT_EMPTY;    /* no count (a reset): as far out as it can stand */
+    int32_t lead = HOME_DIR * position;
+    side_set('x');                           /* across home: a restart in it looks against HOME_DIR first (motor_home()) */
+    recount_to = to - HOME_EDGE_OUT;
+    recount_slow = fast - HOME_EDGE_OUT;
+    recounted = false;
+    recount = true;
+    homing = true;                           /* the side kept by hand, no travel limit on a count not yet set */
+    run(-HOME_DIR * (lead + (counted ? to : HOME_EDGE_OUT + HOME_REST_LIMIT)), r, lead + fast, r_slow, false, poll, false, m);
+    homing = false;
+    recount = false;
+    if (!recounted) {
+        homed = false;
+        side_set('?');
+        return false;
+    }
+    int32_t by_count = position;
+    position = -HOME_DIR * (HOME_EDGE_OUT + (abs(m->done) - recount_at));
+    if (counted)
+        *err = by_count - position;
+    homed = true;
     side_set(side_of(position));
     return true;
 }

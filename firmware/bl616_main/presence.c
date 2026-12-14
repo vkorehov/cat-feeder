@@ -207,8 +207,14 @@ static bool hold_order(const char *body)
  * feeding starts with: it stays on the lower-open side of home, the upper disc sealed, no granule falls; only a
  * homing that does not find the rest edge goes the full way). Each homing's offset (the count before minus the
  * position found) goes into every next check-in's form (api_poll_home()) until the server stops telling the order.
+ * With "pass": 1 each run is the feeding's homing in one pass instead, without a feeding (motor.h motor_run_fill()):
+ * from the rest position across the magnet, stopped PASS_ON steps past the edge the position is taken from (the
+ * upper disc's first gap, short of where granules come), then the close's return home, whose own edge checks the
+ * count (motor_home_error()), and onto the rest position. Reported per run as <count off at the edge>:<the
+ * return's home_err>: the second number is how far HOME_EDGE_OUT is off against the measured HOME_EDGE_IN.
  * Run once per number ("mseq"). true: run now, the result to report at once */
 static long home_done;
+#define PASS_ON GEARED(130)          /* past the edge: room for the ramp down from MOTOR_RATE (168 steps) */
 
 static bool home_order(const char *body)
 {
@@ -222,10 +228,28 @@ static bool home_order(const char *body)
     }
     if (seq == home_done || n < 1 || n > 5 || feed_busy())
         return false;
-    char offs[48] = "";
+    char offs[64] = "";
     int ok = 0, len = 0;
-    printf("presence: homing order %ld: %ld homings\r\n", seq, n);
-    for (long k = 0; k < n; k++) {
+    bool pass = api_answer_num(body, "pass") == 1;
+    printf("presence: homing order %ld: %ld homings%s\r\n", seq, n, pass ? " in one pass" : "");
+    for (long k = 0; k < n && pass; k++) {
+        struct motor_move m;
+        int32_t err;
+        bool found = motor_run_fill(HOME_EDGE_OUT + PASS_ON, HOME_EDGE_OUT + PASS_ON, MOTOR_RATE, MOTOR_RATE, NULL, &m, &err);
+        bool back = found ? motor_return_home() : motor_home();
+        long herr = back && found ? (long)motor_home_error() : 0;
+        if (back)
+            back = motor_park();
+        ok += found && back;
+        if (found && back)
+            len += snprintf(offs + len, sizeof(offs) - (size_t)len, "%s%ld:%ld", k ? "," : "", (long)err, herr);
+        else
+            len += snprintf(offs + len, sizeof(offs) - (size_t)len, "%sx", k ? "," : "");
+        if (len >= (int)sizeof(offs) || !back)
+            break;
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+    for (long k = 0; k < n && !pass; k++) {
         bool found = motor_home(), was_short = false;
         long off = found ? (long)motor_home_found(&was_short) : 0;
         if (found && !was_short)

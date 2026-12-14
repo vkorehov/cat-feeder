@@ -274,7 +274,8 @@ static const char *finish(const char *result)
 /* A BIG PORTION'S TWO CYCLES IN ONE GO (user 2026-12-14: "we can remove homing in between of big portion, it is
  * enought o reach magnet in the middle of run"): the first cycle, once its chamber is seen empty, stays on the
  * lower-open position (chain_stay: no move to rest), and the second starts there (chain_cross): no homing, one move
- * across home to the fill, the count set from the magnet's edge on the way (motor_count_from_crossing()). A first
+ * across home to the fill, the position taken from the magnet's edge on the way (motor_run_fill(): every feeding's
+ * homing since the same day). A first
  * cycle that did not see the chamber empty within EMPTY_TIMEOUT_MS ends the serving as the failure `nofood`, the
  * shaft at rest, no second cycle (user the same day: "dont keep old way, if chamfer is not empty, fire error") */
 static bool chain_stay, chain_cross;
@@ -290,10 +291,15 @@ const char *feed_once(struct feed_result *r)
     uint64_t t0 = bflb_mtimer_get_time_ms();
 
     /* always a full homing at the start (user 2026-11-26: "better home at start"), also when the count says home */
-    bool cross = chain_cross && HOME_DIR * motor_position() > HOME_SURE_PLUS;
+    /* NO HOMING MOVES when the shaft stands beyond the magnet on the lower-open side, where every feeding leaves it
+     * (the rest position; a big portion's second cycle: the lower-open position; the flash key says so through a
+     * reset): the move to the fill is the homing, one pass at speed (motor.h motor_run_fill(); user 2026-12-14).
+     * Until then every feeding began with the short homing: back onto the magnet and forward to the rest edge
+     * again. Anywhere else (a first run, after a failure, the sensor on): the full homing, as ever */
     chain_cross = false;
-    if (cross)
-        printf("feed: no homing: from the lower-open position straight to the fill, the count from the magnet on the way\r\n");
+    bool pass = !motor_hall() && motor_side_plus();
+    if (pass)
+        printf("feed: no homing move: the fill's opening takes the position from the magnet on its way\r\n");
     else {
         printf("feed: home\r\n");
         if (!motor_home())
@@ -304,6 +310,8 @@ const char *feed_once(struct feed_result *r)
     level_emitters(true);
     phase_t0 = bflb_mtimer_get_time_ms();
     bool full = level_reached();            /* leftovers already at the level: nothing to add */
+    if (full && pass && !motor_homed() && !motor_home())    /* no fill move to home in, and no count (a reset) */
+        return finish("home");
     bool flowed = false;
     if (!full) {
         /* open: fast to FILL_START_STEPS, then on slowly in the same move (not small start-stop moves: 23 of them put the count
@@ -313,20 +321,21 @@ const char *feed_once(struct feed_result *r)
         avg.base = beams();
         /* one move from home, slowing down at the fast part's end without a stop (user 2026-12-05: a stop only where
          * the direction turns) */
-        /* fast to FILL_START_STEPS FROM HOME: the move starts on the rest position after the short homing (or on the
-         * lower-open position, a big portion's second cycle), so those steps come on top. Until 2026-12-14 they did
-         * not: the slow part began FILL_START_STEPS into the move, at -406 from home (30 : 1 steps) instead of -780,
-         * ~9 s of slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single
-         * bean drops") */
-        int32_t lead = HOME_DIR * motor_position();
-        motor_run_slow(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_START_STEPS + (lead > 0 ? lead : 0),
-                       MOTOR_RATE, FILL_SLOW_RATE, fill_poll, &m);
-        if (cross) {
-            int32_t err;
-            if (motor_count_from_crossing(&m, &err))
-                printf("feed: the magnet crossed: the count was %ld steps off, set from its edge\r\n", (long)err);
-            else
-                printf("feed: the magnet NOT seen on the way to the fill: the count as it was\r\n");
+        /* fast to FILL_START_STEPS FROM HOME. Until 2026-12-14 they were counted from the move's start, the rest
+         * position after the short homing: the slow part began at -406 from home (30 : 1 steps) instead of -780, ~9 s
+         * of slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean
+         * drops") */
+        int32_t err;
+        if (pass && motor_run_fill(MOTOR_FILL_STEPS, FILL_START_STEPS, MOTOR_RATE, FILL_SLOW_RATE, fill_poll, &m, &err))
+            printf("feed: home in the pass: the count was %ld steps off at the magnet's edge\r\n", (long)err);
+        else {
+            if (pass) {                     /* the edge did not come: where the shaft is is not known */
+                printf("feed: the magnet NOT met on the way to the fill: the full homing\r\n");
+                if (!motor_home())
+                    return finish("home");
+            }
+            motor_run_slow(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_START_STEPS, MOTOR_RATE,
+                           FILL_SLOW_RATE, fill_poll, &m);
         }
         uint64_t t = bflb_mtimer_get_time_ms();
         /* the cap counts from fully open (or the first granule, if later): counted from the first granule alone it had

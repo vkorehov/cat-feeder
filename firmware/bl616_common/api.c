@@ -45,7 +45,7 @@ __attribute__((weak)) const char *api_main_version(void)
  * metrics (metrics.h), written when the request goes out, so this run's Wi-Fi figures are in it */
 static char poll_ssid[3 * 32 + 1];
 static char poll_sync[40];               /* api_poll_sync(): "&fseq=<n>&ford=<n>" */
-static char poll_home[96];               /* api_poll_home(): "&mseq=<n>&mn=..&mok=..&mpos=..&moff=a,b,.." */
+static char poll_home[128];               /* api_poll_home(): "&mseq=<n>&mn=..&mok=..&mpos=..&moff=a,b,.." */
 static char poll_hold[72];               /* api_poll_hold(): "&hseq=<n>&hb0=..&hav=..&hmn=..&hn=.." */
 
 static size_t poll_form(char *form, size_t cap)

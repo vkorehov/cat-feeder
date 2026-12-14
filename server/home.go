@@ -7,7 +7,9 @@ package main
 // onto the rest position); every answer tells it ("home", "mseq") until a check-in names its number back (mseq=) with
 // the result: mn= homings run, mok= found, mpos= the position at the end (steps from home), moff= each homing's
 // offset, the step count before it minus the position it found (a comma list; an "s" after a short homing, "x" for
-// one that did not find home). GET /v1/devices/{id}/home: the order waiting and the results. In memory only.
+// one that did not find home). With "pass": true each run is the feeding's homing in one pass, without a feeding: from
+// the rest position across the magnet, a little past the edge the position is taken from, the return home, the rest
+// position; moff then holds per run <the count off at the edge>:<the return's home_err>. GET /v1/devices/{id}/home: the order waiting and the results. In memory only.
 
 import (
 	"encoding/json"
@@ -19,8 +21,9 @@ import (
 )
 
 type HomeOrder struct {
-	Seq int `json:"seq"`
-	N   int `json:"n"`
+	Seq  int  `json:"seq"`
+	N    int  `json:"n"`
+	Pass bool `json:"pass"` // the feeding's homing in one pass (motor_run_fill()), then the return home and the rest position
 }
 
 type HomeResult struct {
@@ -97,5 +100,8 @@ func checkInHome(id string, q url.Values, ans map[string]any) {
 	}
 	if ok {
 		ans["home"], ans["mseq"] = o.N, o.Seq
+		if o.Pass {
+			ans["pass"] = 1
+		}
 	}
 }

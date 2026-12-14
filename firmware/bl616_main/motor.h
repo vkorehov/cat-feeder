@@ -75,9 +75,9 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 #define HOME_EDGE_TOL     GEARED(40)
 /* where the sensor turns OFF moving against HOME_DIR, from home, towards the upper-open side: the on edge moving in
  * HOME_DIR (HOME_EDGE_IN) + the ~168 steps of play and hysteresis (above: 526, "up to 541" with the spread). The
- * count is set from it when a move crosses the magnet from the lower-open side to the fill (motor_count_from_crossing():
- * a big portion's second cycle, user 2026-12-14: "we can remove homing in between of big portion, it is enought o
- * reach magnet in the middle of run"). Derived from the two edges of test015, not measured as such: the second
+ * position is taken from it when a move crosses the magnet from the lower-open side to the fill (motor_run_fill():
+ * every feeding's homing in one pass, user 2026-12-14; first for a big portion's second cycle: "we can remove homing
+ * in between of big portion, it is enought o reach magnet in the middle of run"). Derived from the two edges of test015, not measured as such: the second
  * close's home_err in the reports shows how far it is off */
 #define HOME_EDGE_OUT     GEARED(526)
 #define HOME_TAKEUP_STEPS GEARED(200)
@@ -155,6 +155,10 @@ void motor_run(int32_t steps, float rate, bool stop_on_hall, bool (*poll)(void),
  * changing ... it can be improved to not stop"; a turn-around keeps its stop). No Hall stop, not verbose */
 void motor_run_slow(int32_t steps, int32_t fast, float rate, float rate_slow, bool (*poll)(void), struct motor_move *m);
 bool motor_hall(void);
+/* the flash key says the shaft stands beyond the magnet on the lower-open side (the rest position or further) */
+bool motor_side_plus(void);
+/* the position counts from a home (this boot, or kept through HBN): the travel limits hold */
+bool motor_homed(void);
 int32_t motor_position(void);
 int8_t motor_last_dir(void);
 /* a move or a hold running, or `vmot on`: no HBN sleep */
@@ -205,10 +209,20 @@ void motor_rest(void);
  * HOME_EDGE_TOL), else back off a little (ramped), release and a full motor_home(), up to the retries; false after
  * them (a pinch or lost steps: motor off) */
 bool motor_return_home(void);
-/* after a move against HOME_DIR that started beyond the magnet on the lower-open side and went across it (m: that
- * move): the count set from the edge where the sensor turned off (HOME_EDGE_OUT), instead of a homing. *err: how far
- * the count was off (signed steps). false: the move did not cross the magnet that way (the count left as it was) */
-bool motor_count_from_crossing(const struct motor_move *m, int32_t *err);
+/* HOMING IN ONE PASS, AT SPEED (user 2026-12-14: "optimize home now, to be done on speed and in one direction",
+ * "save in flash that we are in fare open position now", "in case device will reset", "then home will be done in one
+ * pass", "at speed"): every feeding leaves the shaft beyond the magnet on the lower-open side (the rest position; a
+ * big portion's first cycle: the lower-open position) and the flash key motor_side says so ('p' / '+'), through a
+ * reset too. From there the move to the fill crosses the whole magnet, and where the sensor turns OFF
+ * (HOME_EDGE_OUT) the step interrupt takes the position from the edge and sets the rest of the move from it: the
+ * slow part from `fast` and the end at `to` (both steps from home towards the upper-open side), no stop, no move
+ * back. It works without a count (after a reset the shaft is taken to stand as far out as it can, the lower-open
+ * limit, and the move is cut to the edge it meets).
+ * false without a step: not on that side by the flash key, or the sensor on. false after the move: the magnet's edge
+ * did not come (poll ended the move before it, or the shaft was not where the key said): the position is not known
+ * (the caller homes). *err: how far the count was off at the edge (signed steps; 0 without a count) */
+bool motor_run_fill(int32_t to, int32_t fast, float rate, float rate_slow, bool (*poll)(void), struct motor_move *m,
+                    int32_t *err);
 /* how far the last motor_return_home() found home from where the step count had it (signed steps; lost steps, the
  * play): the feeding report's home_err */
 #define HOME_ERR_UNSEEN 9999          /* the return did not see the magnet at all (a stall, a block); the full homing
