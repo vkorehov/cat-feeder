@@ -95,6 +95,8 @@ static float rate_slow;
  * end and its slow part are set from the edge */
 static volatile bool recount, recounted;
 static volatile int32_t recount_to, recount_slow, recount_at;
+static volatile int32_t need_edge_by;   /* motor_close_through(): no "on" edge by this step of the move: it ramps down and
+                                         * ends there (the magnet did not come by: steps lost in the cut); 0 = off */
 static volatile bool hall_last;
 static volatile uint32_t edge_n[EDGES]; /* edges in the ISR, printed by the caller's task */
 static volatile bool edge_on[EDGES];
@@ -419,6 +421,10 @@ static void __attribute__((noinline)) step_work(void)
         coils(seq[phase]);
     }
     done++;
+    if (need_edge_by > 0 && done >= need_edge_by && edge_on_at < 0) {
+        need_edge_by = 0;
+        stop_soon_locked();
+    }
     bool h = hall_on();
     if (h != hall_last) {
         hall_last = h;
@@ -962,6 +968,57 @@ bool motor_return_home(void)
         }
     }
     return false;
+}
+
+/* THE CLOSE AND THE EMPTYING IN ONE MOVE (user 2026-12-14: "after we cut granulas, we can accelerate to fully open
+ * location, after we med magnet"; 2026-12-15: "there is stop on closing cycle, please dont do stop, continnue without
+ * stop until magnet is met"): from the upper-open side in HOME_DIR across home to `to` steps on the lower-open side,
+ * no stop on the magnet. The magnet is checked in passing by the step interrupt:
+ *  - its "off" edge (HOME_EDGE_OFF past home, moving this way) sets the rest of the move, so the move ends `to` from
+ *    home whatever steps the cut lost before it (the mechanism of motor_run_fill());
+ *  - no "on" edge by CLOSE_EDGE_LATE steps after its place by the count: the move ramps down and ends (a granule holds
+ *    the disc), false, the count still on the upper-open side: the caller's motor_return_home() then does what a
+ *    close always did (on to the count's home, the cut retry, back-offs).
+ * true: the shaft stands `to` from home by the edge, *err = the "on" edge against the count (as motor_home_error()).
+ * false also when it cannot start (no count, the sensor on, too near home) and when the "on" edge came but the "off"
+ * edge did not: the count is then set from the "on" edge and the caller's motor_return_home() brings it home */
+bool motor_close_through(int32_t to, bool (*poll)(void), struct motor_move *m, int32_t *err)
+{
+    init();
+    *err = 0;
+    *m = (struct motor_move){ .edge_on = -1, .edge_off = -1, .hall = hall_on() };
+    int32_t from = position, lead = -HOME_DIR * from;
+    if (!homed || m->hall || lead <= -HOME_EDGE_IN + HOME_EDGE_TOL)
+        return false;
+    side_set('x');
+    recount_to = to - HOME_EDGE_OFF;
+    recount_slow = recount_to;
+    recounted = false;
+    recount = true;
+    need_edge_by = lead + HOME_EDGE_IN + CLOSE_EDGE_LATE;
+    homing = true;                           /* the side kept by hand */
+    run(HOME_DIR * (lead + to), MOTOR_CLOSE_RATE, lead + to, MOTOR_CLOSE_RATE, false, poll, false, m);
+    homing = false;
+    recount = false;
+    need_edge_by = 0;
+    if (m->edge_on < 0) {                    /* stopped by the count: the magnet never came by */
+        home_error = HOME_ERR_UNSEEN;
+        side_set(side_of(position));
+        printf("motor: close: no magnet by %ld steps, stopped at %ld by the count\r\n",
+               (long)(lead + HOME_EDGE_IN + CLOSE_EDGE_LATE), (long)position);
+        return false;
+    }
+    home_error = *err = from + HOME_DIR * m->edge_on - HOME_DIR * HOME_EDGE_IN;
+    if (!recounted) {                        /* the "on" edge alone: the count from it */
+        position = HOME_DIR * (HOME_EDGE_IN + (abs(m->done) - m->edge_on));
+        side_set(side_of(position));
+        printf("motor: close: the magnet's off edge not met, at %ld by its on edge\r\n", (long)position);
+        return false;
+    }
+    position = HOME_DIR * (HOME_EDGE_OFF + (abs(m->done) - recount_at));
+    side_set(side_of(position));
+    printf("motor: close through home, the count %ld off at the magnet, now at %ld\r\n", (long)*err, (long)position);
+    return true;
 }
 
 static void cmd_hall(int argc, char **argv)

@@ -748,7 +748,20 @@ and the short homing of 2026-11-26 are compiled only.
   no count after a reset. The full `motor_home()` runs only when the side is unknown, the sensor is on at the start or
   the edge does not come. A big portion's first cycle stays open when the chamber is seen empty and the second starts
   there with no homing; any cycle not seen empty within 20 s of fully open ends as `nofood` (the app: "Feeder stuck:
-  Nothing dropped: the chamber did not empty"). Test only: a homing order over Wi-Fi (server/README.md). The feeding reports' positions (`steps`, `home_err`, `jam_at`) are steps of the train fitted: 1.604 x
+  Nothing dropped: the chamber did not empty"). Test only: a homing order over Wi-Fi (server/README.md).
+  **A serving in two moves since 2026-12-15** (user: "feeder was still not doing two simple moves, it stops, changing
+  speeds", "please dont do stop, continnue without stop until magnet is met", "whay you still moving back after
+  feeding done?", of the strong drive on the close: "use this only for retries"): (1) the opening, one move at
+  `MOTOR_RATE` from the lower-open position across the magnet, ended by the averaged beams; the wait for the level;
+  (2) the close and the emptying in ONE move across home to the lower-open position on the normal drive
+  (`motor_close_through()`): the magnet's off edge sets the rest of the move, and no on edge by `CLOSE_EDGE_LATE`
+  (305 steps) after its place by the count ends the move, after which the close runs as before (cut drive, cut retry
+  in full steps, back-offs, reopens) and the emptying is its own move. Then the wait for the empty chamber, and the
+  shaft STAYS there: no move back to the rest position (the lower disc stands open to the bowl between feedings, the
+  upper one sealed); only a cycle not seen empty (`nofood`) goes to rest. Gone with the stop on the magnet: the
+  settled level reading on the closed chamber; the level (`short`) is read just before the close, the disc still
+  open. Not tested on granules before it went to the feeder (no bench board connected): the first feedings are the
+  test. The feeding reports' positions (`steps`, `home_err`, `jam_at`) are steps of the train fitted: 1.604 x
   those before 2026-12-14 (the first granule came at 724-1064 steps on 2026-12-12/13 = 1161-1707 now).
 - **Every move ramps up and ramps down:** no move starts or stops at speed, homing, short back-offs and stall recovery
   included. A trapezoid from 40 steps/s (user 2026-11-27; 20 until then: held constant it stalled the assembled feeder, 40 lost

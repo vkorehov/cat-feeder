@@ -221,6 +221,11 @@ int32_t motor_home_found(bool *was_short);
                                       * rest edge at HOME_REST_RATE (2026-12-02; 413-414 with both at 100, 2026-11-27: the faster
                                       * homing sets its zero ~40 steps later; the other HOME_* edges wait for tests/test015 at 320) */
 void motor_rest(void);
+/* the close and the emptying in one move, the magnet checked in passing (motor.c) */
+#define CLOSE_EDGE_LATE   GEARED(190)       /* the "on" edge this many steps late by the count ends the move: under the
+                                             * 358 (30 : 1) from that edge to home, so the move ends before the count's
+                                             * home and the old close takes over from the upper-open side */
+bool motor_close_through(int32_t to, bool (*poll)(void), struct motor_move *m, int32_t *err);
 /* back to home from an open position, quickly (user 2026-11-26: the cycle faster): by the step count in one move from
  * the upper-open side, from the lower-open side HOME_TAKEUP_STEPS past home and back so the last move is in HOME_DIR;
  * the stall check (TODO.txt SAFETY) rides on it: the Hall edge must come at its count (HOME_EDGE_IN / _BACK +-

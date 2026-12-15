@@ -325,6 +325,7 @@ const char *feed_once(struct feed_result *r)
     if (full && pass && !motor_homed() && !motor_home())    /* no fill move to home in, and no count (a reset) */
         return finish("home");
     bool flowed = false;
+    bool through = false;                   /* the close ran on across home to the lower-open position (step 3) */
     if (!full) {
         /* open: fast to FILL_START_STEPS, then on slowly in the same move (not small start-stop moves: 23 of them put the count
          * 27-41 steps off; held at 40 steps/s a move lost 3 steps in 700, tests/test015), both ended by the averaged
@@ -370,10 +371,30 @@ const char *feed_once(struct feed_result *r)
                    (long)motor_position(), (unsigned long)open, (long)avg.flow_pos, avg.held ? "beams held" : "cap",
                    (unsigned long)since(phase_t0));
         }
-        /* 3. close (the stall check), then the settled reading decides */
+        /* 3. close. Since 2026-12-15 with granules seen: ONE move across home to the lower-open position, no stop on
+         * the magnet (motor_close_through(); user: "please dont do stop, continnue without stop until magnet is met"),
+         * on the moves' normal drive (user the same day, of the strong cut drive on the close: "we dont need this, use
+         * this only for retries"). The level is read just before it, the upper disc still open (the settled reading on
+         * the closed chamber went with the stop). Only when that move does not see the magnet where the count has it:
+         * the close as it was, on the cut drive (the cut retry in full steps, the back-offs, the reopens below), then
+         * the emptying as its own move */
         printf("feed: close\r\n");
-        motor_cut_drive(true);              /* the close cuts granules: the strong microsteps, full steps on every retry (motor.h) */
-        bool home = motor_return_home();
+        if (seen) {
+            int32_t cerr;
+            full = level_reached();
+            r->fill_before = beams();
+            printf("feed: level %s (the disc still open)\r\n", full ? "reached" : "short");
+            through = motor_close_through(MOTOR_EMPTY_STEPS, move_poll, &m, &cerr);
+            if (through) {
+                r->home_err = cerr;
+                r->empty_steps = m.done;
+            } else
+                printf("feed: the close did not pass home: the close with retries\r\n");
+        }
+        bool home = through;
+        if (!through) {
+        motor_cut_drive(true);              /* the strong microsteps, full steps on every retry (motor.h) */
+        home = motor_return_home();
         for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
             unjams++;
             printf("feed: close jammed: open %d steps again, home, try %d of %d\r\n", UNJAM_STEPS, k, UNJAM_TRIES);
@@ -390,7 +411,8 @@ const char *feed_once(struct feed_result *r)
             r->home_err = motor_home_error();
         if (!home)
             return finish("stall");
-        if (seen) {                         /* else fully open and nothing came: the container is empty */
+        }
+        if (seen && !through) {             /* !seen: fully open and nothing came: the container is empty */
             t = bflb_mtimer_get_time_ms();
             while (since(t) < FILL_SETTLE_MS) {
                 move_poll();
@@ -400,7 +422,8 @@ const char *feed_once(struct feed_result *r)
             printf("feed: level %s\r\n", full ? "reached" : "short");
         }
     }
-    r->fill_before = beams();
+    if (!through)
+        r->fill_before = beams();
     /* the portion as the closed chamber shows it (user 2026-12-04): still under its beam after the fill -> `short`
      * (an alarm at the server) */
     if (!flowed && !full)
@@ -408,9 +431,11 @@ const char *feed_once(struct feed_result *r)
     /* level short after the fill: what is in is dropped all the same, reported `short` (no top-ups since 2026-12-11) */
 
     /* 4. empty */
-    printf("feed: empty open\r\n");
-    motor_run(HOME_DIR * MOTOR_EMPTY_STEPS, MOTOR_RATE, false, move_poll, false, &m);
-    r->empty_steps = m.done;
+    if (!through) {
+        printf("feed: empty open\r\n");
+        motor_run(HOME_DIR * MOTOR_EMPTY_STEPS, MOTOR_RATE, false, move_poll, false, &m);
+        r->empty_steps = m.done;
+    }
     phase_t0 = bflb_mtimer_get_time_ms();  /* the wait counts from fully open, not from the move's start (2026-12-04:
                                             * ~5 s of the 20 went on the move in the first real feeding) */
     bool empty = false;
@@ -421,13 +446,16 @@ const char *feed_once(struct feed_result *r)
         vTaskDelay(pdMS_TO_TICKS(EMPTY_MARGIN_MS));
     }
 
-    /* 5. rest: no homing at the end (user 2026-11-26), straight to the rest position; the upper disc stays sealed.
-     * A big portion's first cycle with the chamber seen empty stays here for the second (chain_stay, above) */
-    bool stay = chain_stay && empty;
+    /* 5. no move back: seen empty, the shaft stays on the lower-open position after EVERY cycle since 2026-12-15 (user:
+     * "whay you still moving back after feeding done?"; until then to the rest position by the count, a big portion's
+     * first cycle alone stayed). The next feeding's opening crosses the magnet from here and takes the position from
+     * it (motor_run_fill(): the side kept in flash, a reset assumes this very position). The upper disc stays sealed;
+     * the lower one stands open to the bowl between feedings. Not seen empty (`nofood`): to rest as before */
+    bool stay = empty;
+    chain_cross = chain_stay && empty;
     chain_stay = false;
     if (stay) {
-        printf("feed: big: staying open for the second cycle\r\n");
-        chain_cross = true;
+        printf("feed: staying on the lower-open position\r\n");
     } else {
         printf("feed: rest\r\n");
         motor_rest();
@@ -519,10 +547,7 @@ static const char *cycles(struct feed_result *r, int portion, int rate, int out)
     const char *res = run(r, rate, out);
     chain_stay = false;
     if (portion == FEED_SMALL || r->servings == 0) {
-        if (chain_cross) {                  /* stayed open, yet no second cycle follows: to rest now */
-            chain_cross = false;
-            motor_rest();
-        }
+        chain_cross = false;                /* stayed open: it stays so (2026-12-15) */
         return res;
     }
     struct feed_result first = *r;
