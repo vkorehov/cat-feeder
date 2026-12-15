@@ -7,6 +7,8 @@
  * `provision main ver <version>` / `provision main sha <64 hex>`: what slot 0 holds after it was written over USB
  * (`make usb` in bl616_main, tools/main_keys.py): the keys the setup firmware's OTA keeps (bl616_setup/ota.h main_ver,
  * main_sha, main_broken), so its check-in says the right main= and the switch to slot 0 is allowed.
+ * `provision server <host[:port]>`: the server's address (api.h, the setup's parameter) set by hand; `provision`
+ * prints the one in use.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,6 +16,8 @@
 
 #include "easyflash.h"
 #include "shell.h"
+
+#include "api.h"
 
 /* zlib's CRC-32, as a test runner computes it over the network it set: the stored network is checked without ever
  * printing the passphrase */
@@ -163,6 +167,13 @@ static void cmd_provision(int argc, char **argv)
         printf("provision: main %s stored (%u)\r\n", argv[2], (unsigned)n);
         return;
     }
+    if (argc > 2 && !strcmp(argv[1], "server")) {      /* the bench and the factory: the setup's parameter by hand */
+        if (!api_addr_use(argv[2], strlen(argv[2])) || !api_addr_store())
+            printf("provision: server: host[:port], not stored\r\n");
+        else
+            printf("provision: server %s:%s stored\r\n", api_host(), api_port());
+        return;
+    }
     if (argc > 1 && !strcmp(argv[1], "erase")) {
         if (ef_del_env("wifi_ssid") != EF_NO_ERR || ef_del_env("wifi_psk") != EF_NO_ERR) {
             printf("provision: erase failed\r\n");     /* easyflash not up yet or a flash error */
@@ -177,8 +188,9 @@ static void cmd_provision(int argc, char **argv)
     printf("provision: pairing PIN %s\r\n", saved == 6 ? "stored" : "none (provision pin)");
     print_key("wifi_ssid");
     print_key("wifi_psk");
+    printf("provision: server %s:%s\r\n", api_host(), api_port());   /* not a secret (api.h) */
     print_blob("tls_ca");
     print_blob("tls_crt");
     print_blob("tls_key");
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_provision, provision, stored network and credentials: length and CRC only [erase | pin <6 digits> | tls ...]);
+SHELL_CMD_EXPORT_ALIAS(cmd_provision, provision, stored network and credentials: length and CRC only [erase | pin <6 digits> | server <host[:port]> | tls ...]);

@@ -5,6 +5,8 @@
  *
  *   SSID <hex>               -> OK | ERR SSID      (hex: any byte, nothing escaped)
  *   PSK <hex>                -> OK | ERR PSK       (empty = an open network)
+ *   SERVER <hex>             -> OK | ERR SERVER    (optional: the server's "host[:port]", api.h; without it the
+ *                                                   stored address stays)
  *   COMMIT <1|2> <attempt>   -> OK | ERR COMMIT    (1 check then store, 2 store as is)
  *   STATUS                   -> STATUS <state> <detail> <attempt>   (also sent by itself on every change)
  *   SETUP                    -> OK                 (the board is in the setup firmware already; the main firmware
@@ -20,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "api.h"
 #include "provision.h"
 #include "setup_port.h"
 
@@ -65,7 +68,7 @@ void setup_port_line(const char *cmd, char *arg)
         provision_on_status(status_changed);
         listening = true;
     }
-    char buf[64];
+    char buf[API_ADDR_CAP];
     int n;
     if (!strcmp(cmd, "SSID")) {
         n = unhex(arg, buf, 32);
@@ -73,6 +76,9 @@ void setup_port_line(const char *cmd, char *arg)
     } else if (!strcmp(cmd, "PSK")) {
         n = unhex(arg, buf, 63);
         setup_port_answer(n >= 0 && !provision_psk(buf, (size_t)n) ? "OK" : "ERR PSK");
+    } else if (!strcmp(cmd, "SERVER")) {
+        n = unhex(arg, buf, API_ADDR_CAP - 1);
+        setup_port_answer(n > 0 && !provision_server(buf, (size_t)n) ? "OK" : "ERR SERVER");
     } else if (!strcmp(cmd, "COMMIT")) {
         char *end;
         unsigned long c = strtoul(arg, &end, 10), id = strtoul(end, NULL, 10);

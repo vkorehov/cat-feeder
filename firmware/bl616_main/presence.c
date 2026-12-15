@@ -554,7 +554,7 @@ static void cmd_presence(int argc, char **argv)
         printf("presence: check-in now\r\n");
         return;
     }
-    printf("presence: id %s, server %s:%s, check-in every %lu s\r\n", device_id(), API_HOST, API_PORT,
+    printf("presence: id %s, server %s:%s, check-in every %lu s\r\n", device_id(), api_host(), api_port(),
            (unsigned long)checkin_s);
     struct feedlog_rec e;
     bool waits = feedlog_next(hbn_sleep_ack(), &e);

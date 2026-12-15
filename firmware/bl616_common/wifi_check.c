@@ -221,7 +221,7 @@ static void take_time(const char *headers)
 /* the feeder server's port: mTLS (tls_link.h); anything else (the connectivity probe) plain */
 static bool tls_target(const struct wifi_check_target *t)
 {
-    return strcmp(t->port, API_PORT) == 0;
+    return strcmp(t->port, api_port()) == 0 && strcmp(t->host, api_host()) == 0;
 }
 
 static bool tls_on;                      /* this request's session (one request at a time) */
@@ -246,6 +246,25 @@ static enum wifi_check_state internet(const struct wifi_check_target *t, uint16_
     int n = 0, want = (int)sizeof(buf) - 1;   /* the headers (X-Time) and a short answer's body */
     int rl;
 
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    if (lwip_getaddrinfo(t->host, t->port, &hints, &ai) != 0 || ai == NULL)
+        return WIFI_CHK_NO_DNS;
+    int fd = probe_connect(ai);
+    lwip_freeaddrinfo(ai);
+    if (fd < 0)
+        return WIFI_CHK_NO_INTERNET;
+    tls_on = tls_target(t);
+    if (tls_on && !tls_link_start(fd)) {
+        tls_on = false;
+        (void)lwip_close(fd);            /* no session: nothing goes out plain to the server */
+        return WIFI_CHK_NO_INTERNET;
+    }
+    /* the request is written here, with the session up, not before the connect: a join without a scan (the remembered
+     * AP) has no signal reading until the AP's first beacon after the join (~0.1 s apart), and written right after
+     * DHCP the form carried rssi=0 (the feeder's check-ins of 2026-12-15 20:55); the connect and the TLS handshake
+     * are longer than a beacon period */
     /* the check-in's form: the metrics (~230 B, metrics.h) + ssid (32 B, url-encoded up to 96) + the image's version
      * and main= (36 B each, up to 108 each): ~550 B at worst. 512 B overflowed into vAssertCalled() for a long or
      * non-ASCII network name */
@@ -265,21 +284,6 @@ static enum wifi_check_state internet(const struct wifi_check_target *t, uint16_
                       t->host);
     if (rl < 0 || rl >= (int)sizeof(req))
         vAssertCalled();                 /* a target too long for the request: a build-time mistake */
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    if (lwip_getaddrinfo(t->host, t->port, &hints, &ai) != 0 || ai == NULL)
-        return WIFI_CHK_NO_DNS;
-    int fd = probe_connect(ai);
-    lwip_freeaddrinfo(ai);
-    if (fd < 0)
-        return WIFI_CHK_NO_INTERNET;
-    tls_on = tls_target(t);
-    if (tls_on && !tls_link_start(fd)) {
-        tls_on = false;
-        (void)lwip_close(fd);            /* no session: nothing goes out plain to the server */
-        return WIFI_CHK_NO_INTERNET;
-    }
     int sink_status = -1;
     bool streamed = false;
     if (io_send(fd, req, (size_t)rl) == rl) {

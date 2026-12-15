@@ -68,7 +68,9 @@ DESIGN.md 3.4a, LEAKCAM's design: the phone (USB host) on the board's USB-C 1, w
 `ffff:fee0` (serial = the device ID), two CDC ACM ports: port 0 the shell (never opened by the app), port 1 the setup
 lines (`UsbLink.kt`; `res/xml/usb_device_filter.xml` makes the app the device's default handler, so a plug opens it
 without a dialog). The lines, one per command: `ID` -> `ID <id> <stored> <mV> <USB power> setup|main`, `PIN <6
-digits>` (the server's, as for BLE), `SSID <hex>`, `PSK <hex>`, `COMMIT <1|2> <attempt>`, each `OK` or `ERR ...`, and
+digits>` (the server's, as for BLE), `SSID <hex>`, `PSK <hex>`, `SERVER <hex>` (the boards' address of the server, `BuildConfig.BOARD_SERVER`, default
+`192.168.1.159:8444`, `-PfeederBoardServer=<host:port>`; an older board's `ERR CMD` is skipped; over BLE it is
+characteristic 6), `COMMIT <1|2> <attempt>`, each `OK` or `ERR ...`, and
 `STATUS <state> <detail> <attempt>` lines with the BLE status states; a board answering `ID ... main` gets `PIN` and
 `SETUP` first and comes back on the setup firmware. No pairing on the cable.
 

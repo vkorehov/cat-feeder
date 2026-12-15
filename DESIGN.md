@@ -183,7 +183,7 @@ main firmware (section 4).
 ### 3.4 BLE: Wi-Fi credentials only, in the setup firmware only (from LEAKCAM DESIGN.md 5.3)
 
 - **One GATT service**, LEAKCAM's protocol unchanged with the feeder's own UUID base `4644a000-4645-4544-4552-
-  00000000000N` (1 service, 2 SSID, 3 passphrase, 4 commit, 5 STATUS; feeder 2026-11-25, so the two apps never see
+  00000000000N` (1 service, 2 SSID, 3 passphrase, 4 commit, 5 STATUS, 6 the server's address: section 3.4b; feeder 2026-11-25, so the two apps never see
   each other's boards). SSID, passphrase and commit are write only; STATUS is read and notify (the check's progress
   and result, with the attempt id). Commit `0x01` checks then stores, `0x02` stores without checking.
 - **Authenticated link: LE Secure Connections passkey entry** (from LEAKCAM, user 2026-11-01). Each board holds its own
@@ -216,7 +216,8 @@ firmware/bl616_common/usb_console2.c, setup_port.c and firmware/bl616_setup/usb_
   (the feeder's own, `tools/99-feeder.rules`; the app's USB filter matches it), serial number = the device ID.
 - **The lines, LEAKCAM's** (its usb_setup.c, the BLE provisioning's operations without the GATT): `ID` ->
   `ID <id> <stored> <mV> <usb> setup|main`, `PIN <6 digits>` (the same PIN as BLE, from the server, wrong -> refused),
-  `SSID <hex>`, `PSK <hex>`, `COMMIT <1|2> <attempt>` (1 check, 2 store unchecked), `STATUS <state> <detail>
+  `SSID <hex>`, `PSK <hex>`, `SERVER <hex>` (the feeder's own, since 2026-12-15: the server's `host[:port]`, section
+  3.4b; optional), `COMMIT <1|2> <attempt>` (1 check, 2 store unchecked), `STATUS <state> <detail>
   <attempt>` (the BLE status states: joining, address, internet, saved, the failures), `SETUP`.
 - **The plug:** the phone's VBUS is USB power: PGOOD wakes the setup firmware from PDS, it attaches its USB device and
   stays awake; the app is opened by the plug (Android's USB_DEVICE_ATTACHED filter on ffff:fee0: LEAKCAM's "auto-launch
@@ -231,6 +232,28 @@ firmware/bl616_common/usb_console2.c, setup_port.c and firmware/bl616_setup/usb_
 - **The app's link icons** come back (LEAKCAM 5.3.4): a USB icon while the app holds the cable link, a plug icon for
   USB power without a link, the battery icon otherwise.
 - tests/test019 (the phone sees the board's USB device, low level), tests/test104 (the whole setup over the cable).
+
+### 3.4b The server's address is a setup parameter (user 2026-12-15: "setup should include server address")
+
+- **Not built into the firmware any more.** Until 2026-12-15 both firmwares carried the server as a constant
+  (192.168.1.159:8444); another server meant another build. Now the phone writes it at setup with the Wi-Fi network:
+  BLE characteristic 6 (write, authenticated like SSID and PSK) or the cable's `SERVER <hex>` line, the text
+  `host[:port]` (host: letters, digits, `.`, `-`, up to 63; port 1-65535, none = 8444).
+- **Checked before it is kept:** from the commit on, the credential check runs against that server (join, address,
+  internet, then the check-in there). Only when it answers are network and address stored together (flash key
+  `api_addr`, written only when it differs). A failed check leaves the stored address in use.
+- **Both firmwares read the key** (firmware/bl616_common/api.c `api_host()`, `api_port()`): check-in, feeding report,
+  crash upload, OTA download. The mTLS session is for exactly that host and port; the certificate's name is checked
+  as before, whatever the address.
+- **Without it nothing changes:** a board never told an address (set up before this, or by an app that does not
+  write it) uses the built-in default, the bench server. An app meeting a setup firmware without the characteristic
+  or the `SERVER` line (`ERR CMD`) skips it.
+- **Where the app gets it:** its build setting `BOARD_SERVER` (android/app/build.gradle.kts, `-PfeederBoardServer=`),
+  192.168.1.159:8444 in both build types: the boards stay on the Pi's private address (server/public.go).
+- **A dotted address is preferred:** a name costs a DNS query in every check-in.
+- **By hand:** `provision server <host[:port]>` on the console stores one; `provision` prints the one in use.
+  `tools/usb_setup.py <seconds> <host:port>` sends it over the cable.
+- A change of server needs a new setup (cable or BLE); the server cannot move a board to another server by itself.
 
 ### 3.5 The setup firmware's sleep: BL616 chip rules (from LEAKCAM, user 2026-10/11; skill bl616-ble-low-power)
 

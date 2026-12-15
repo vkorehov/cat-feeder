@@ -48,7 +48,7 @@ class FakeBoard(private val id: String, private val fail: String?, private val o
                 psk = p.getOrNull(1).orEmpty()
                 say("OK", 100)
             }
-            "PIN", "SETUP" -> say("OK", 100)
+            "PIN", "SETUP", "SERVER" -> say("OK", 100)
             "COMMIT" -> {
                 val attempt = p.getOrNull(2) ?: "0"
                 val f = FAILS[fail]

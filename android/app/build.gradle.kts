@@ -45,11 +45,16 @@ android {
             // the bench: the Pi's plain HTTP app port on the LAN (SOFTWARE.md); -PfeederServer=http://127.0.0.1:8093
             // for a local server through adb reverse
             buildConfigField("String", "SERVER", "\"${findProperty("feederServer") ?: "http://192.168.1.159:8093"}\"")
+            // the boards' own address of the server, "host:port" (mTLS, server/main.go): written to a board at its
+            // setup (firmware/bl616_common/api.h, DESIGN.md 3.4); -PfeederBoardServer=host:port for another server
+            buildConfigField("String", "BOARD_SERVER", "\"${findProperty("feederBoardServer") ?: "192.168.1.159:8444"}\"")
         }
         release {
             // the public name, boards and app on one TLS port (server/public.go); no plain HTTP at all
             // (src/release/res/xml/network_security_config.xml)
             buildConfigField("String", "SERVER", "\"https://chaplin-feeder.duckdns.org\"")
+            // the boards stay on the Pi's private address (server/public.go: 8444 is not forwarded)
+            buildConfigField("String", "BOARD_SERVER", "\"${findProperty("feederBoardServer") ?: "192.168.1.159:8444"}\"")
             signingConfig = signingConfigs.getByName("release").takeIf { releaseProps.isNotEmpty() }
             isMinifyEnabled = true
             isShrinkResources = true

@@ -60,8 +60,8 @@ fun barCount(dbm: Int) = when {
  *
  * The board's setup firmware advertises the provisioning service. The app scans for that service, connects, pairs (LE
  * Secure Connections passkey entry: the app gets the board's PIN from the server right before it pairs and enters it
- * itself; the app holds no secret, a phone without it cannot pair), subscribes to STATUS, then writes SSID, passphrase
- * and commit. Commit 0x01 makes the board join the network, get an address and reach the internet and the Feeder
+ * itself; the app holds no secret, a phone without it cannot pair), subscribes to STATUS, then writes SSID, passphrase,
+ * the server's address for the board (BuildConfig.BOARD_SERVER, since 2026-12-15) and commit. Commit 0x01 makes the board join the network, get an address and reach the internet and the Feeder
  * server before it stores anything; STATUS reports each step and the result (firmware/bl616_common/wifi_check_calc.h).
  * STATUS is the board's state for the commit's attempt id: read once a second as well, so a lost notification only
  * delays the answer; after a lost link (or Bluetooth off) the app reconnects and reads it (and asks the server whether
@@ -70,7 +70,7 @@ fun barCount(dbm: Int) = when {
  *
  * The USB cable first (DESIGN.md 3.4a: USB > BLE): a Feeder plugged into the phone (phone = USB host)
  * is the BL616's own USB device ffff:fee0, its CDC port 1 the setup lines (UsbLink.kt): ID, then PIN (the server's, as
- * for BLE), SSID and PSK in hex, COMMIT, and STATUS lines with the same states as the BLE characteristic; no pairing.
+ * for BLE), SSID, PSK and SERVER in hex, COMMIT, and STATUS lines with the same states as the BLE characteristic; no pairing.
  * A board answering `ID ... main` (the main firmware) gets PIN and SETUP first, switches to the setup firmware and
  * comes back. The plug launches the app (default handler) on the setup screen with the cable's board picked; it shows
  * with a USB icon only while the link is up.
@@ -97,6 +97,9 @@ class MainActivity : Activity() {
         val PSK: UUID = UUID.fromString("4644a000-4645-4544-4552-000000000003")
         val COMMIT: UUID = UUID.fromString("4644a000-4645-4544-4552-000000000004")
         val STATUS: UUID = UUID.fromString("4644a000-4645-4544-4552-000000000005")
+        // the server's address for the board, BuildConfig.BOARD_SERVER ("host:port"); a board whose setup firmware
+        // is older than 2026-12-15 has no such characteristic and keeps its built-in address: the write is skipped
+        val SERVER_ADDR: UUID = UUID.fromString("4644a000-4645-4544-4552-000000000006")
         val CCC: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         const val COMMIT_CHECK: Byte = 1
         const val COMMIT_UNCHECKED: Byte = 2
@@ -1292,6 +1295,7 @@ class MainActivity : Activity() {
         /* an open network writes no passphrase: the board starts each connection empty and its BLE stack refuses
          * zero-length writes (tests/test040) */
         planned = listOfNotNull(SSID to ssid, if (psk.isNotEmpty()) PSK to psk else null,
+            SERVER_ADDR to BuildConfig.BOARD_SERVER.toByteArray(Charsets.US_ASCII),
             COMMIT to byteArrayOf(commit) + id)
         writes = ArrayDeque(planned)
         this.device = device
@@ -1809,7 +1813,8 @@ class MainActivity : Activity() {
             commitAt = SystemClock.elapsedRealtime()
             lastState = -1
         }
-        val c = g.getService(SERVICE)?.getCharacteristic(uuid) ?: return fail(R.string.err_no_service)
+        val c = g.getService(SERVICE)?.getCharacteristic(uuid)
+            ?: return if (uuid == SERVER_ADDR) writeNext(g) else fail(R.string.err_no_service)   // an older board: skipped
         val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(c, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
         } else {
@@ -1941,14 +1946,16 @@ class MainActivity : Activity() {
             sending && viaUsb && usbAwait != null -> {
                 val cmd = usbAwait!!
                 usbAwait = null
-                when (line) {
-                    "OK" -> usbNext()
-                    "ERR PIN" -> fail(R.string.err_usb_pin, boardName)
-                    "ERR LOCKED" -> fail(R.string.err_usb_locked, boardName)
+                when {
+                    line == "OK" -> usbNext()
+                    cmd == "SERVER" && line == "ERR CMD" -> usbNext()   // an older board: it keeps its built-in address
+                    line == "ERR PIN" -> fail(R.string.err_usb_pin, boardName)
+                    line == "ERR LOCKED" -> fail(R.string.err_usb_locked, boardName)
                     else -> fail(R.string.err_usb_refused, boardName, getString(when (cmd) {
                         "SSID" -> R.string.what_ssid
                         "PSK" -> R.string.what_psk
                         "SETUP" -> R.string.what_setup
+                        "SERVER" -> R.string.what_server
                         else -> R.string.what_commit
                     }), line)
                 }
@@ -1956,7 +1963,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** the same check as over BLE, in lines: PIN, SSID, PSK (none for an open network), COMMIT; then STATUS reports.
+    /** the same check as over BLE, in lines: PIN, SSID, PSK (none for an open network), SERVER, COMMIT; then STATUS reports.
      *  On the main firmware (a set-up board, DESIGN.md 3.4a): PIN, SETUP, the switch, then those lines */
     private fun sendUsb(check: Boolean, ssid: ByteArray, psk: ByteArray) {
         if (!usbLink.up || usbId.isEmpty())
@@ -1979,6 +1986,7 @@ class MainActivity : Activity() {
         armTimeout()
         val hex = { b: ByteArray -> b.joinToString("") { "%02x".format(it) } }
         val lines = listOfNotNull("SSID ${hex(ssid)}", if (psk.isNotEmpty()) "PSK ${hex(psk)}" else null,
+            "SERVER ${hex(BuildConfig.BOARD_SERVER.toByteArray(Charsets.US_ASCII))}",
             "COMMIT ${if (check) 1 else 2} $attempt")
         fetchPin {
             usbSteps = ArrayDeque(listOf("PIN $pin") + if (usbMain) listOf("SETUP") else lines)
@@ -2691,6 +2699,7 @@ class MainActivity : Activity() {
     private fun what(uuid: UUID) = getString(when (uuid) {
         SSID -> R.string.what_ssid
         PSK -> R.string.what_psk
+        SERVER_ADDR -> R.string.what_server
         else -> R.string.what_commit
     })
 }

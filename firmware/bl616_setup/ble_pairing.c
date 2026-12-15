@@ -68,6 +68,15 @@ static ssize_t psk_write(struct bt_conn *conn, const struct bt_gatt_attr *attr,
     return provision_psk(buf, len) ? BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN) : len;
 }
 
+static ssize_t server_write(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                            const void *buf, u16_t len, u16_t offset, u8_t flags)
+{
+    (void)conn; (void)attr; (void)flags;
+    if (offset != 0)
+        return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+    return provision_server(buf, len) ? BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN) : len;
+}
+
 static ssize_t commit_write(struct bt_conn *conn, const struct bt_gatt_attr *attr,
                             const void *buf, u16_t len, u16_t offset, u8_t flags)
 {
@@ -104,6 +113,10 @@ static struct bt_gatt_attr provision_attrs[] = {
     BT_GATT_CHARACTERISTIC(FEEDER_UUID(0x000000000005), BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
                            BT_GATT_PERM_READ_AUTHEN, status_read, NULL, NULL),
     BT_GATT_CCC(status_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_AUTHEN),
+    /* the server's address (api.h), added 2026-12-15 after the CCC so STATUS keeps index 8; a phone that does not
+     * write it leaves the stored address */
+    BT_GATT_CHARACTERISTIC(FEEDER_UUID(0x000000000006), BT_GATT_CHRC_WRITE,
+                           BT_GATT_PERM_WRITE_AUTHEN, NULL, server_write, NULL),
 };
 static struct bt_gatt_service provision_svc = BT_GATT_SERVICE(provision_attrs);
 

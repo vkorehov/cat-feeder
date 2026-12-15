@@ -102,7 +102,7 @@ enum ota_result ota_fetch(const char *body, const char *ssid, size_t ssid_len, c
     printf("ota: main firmware %s (%ld B) into slot 0\r\n", ver, size);
     evlog_add(EV_OTA, 1, (unsigned)size);
     struct dl d = { (uint32_t)size, 0, 0 };
-    struct wifi_check_target t = { API_HOST, API_PORT, API_MAIN_IMAGE_PATH, 200, NULL, 0, false, NULL, NULL, flash_chunk, &d };
+    struct wifi_check_target t = { api_host(), api_port(), API_MAIN_IMAGE_PATH, 200, NULL, 0, false, NULL, NULL, flash_chunk, &d };
     uint16_t detail = 0;
     uint64_t t0 = bflb_mtimer_get_time_ms();
     enum wifi_check_state st = wifi_check_run(ssid, ssid_len, psk, psk_len, &t, NULL, no_progress, &detail);

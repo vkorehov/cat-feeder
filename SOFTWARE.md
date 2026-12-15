@@ -31,9 +31,10 @@ climate, NetHub SDIO bridge) is left out.
   slot 1 active when slot 0 holds no main firmware yet (first flash of a blank board through PR1).
 
 ### BLE (setup firmware <-> app)
-- The LEAKCAM GATT protocol unchanged (ble_pairing.c: SSID, PSK, COMMIT, STATUS characteristics, PIN pairing,
+- The LEAKCAM GATT protocol (ble_pairing.c: SSID, PSK, COMMIT, STATUS characteristics, PIN pairing,
   advertising fields), only the UUID base changed so the two apps never see each other's boards:
-  `4644a000-4645-4544-4552-00000000000N` (N = 1 service, 2 SSID, 3 PSK, 4 COMMIT, 5 STATUS);
+  `4644a000-4645-4544-4552-00000000000N` (N = 1 service, 2 SSID, 3 PSK, 4 COMMIT, 5 STATUS, and the feeder's own
+  6 SERVER: the server's `host[:port]`, DESIGN.md 3.4b, since 2026-12-15);
   LEAKCAM's was 4c43a000-4c45-4b43-414d-.
 - Pairing PIN: HMAC-SHA256 of "feeder-pin" + the device ID (the BL616 chip ID, also the USB serial) under the key in `.secrets/feeder_pairing_secret` (64 hex digits, not in git), stored
   in the board at flash time (`tools/provision_pin.py`), served by the server (`FEEDER_PIN_KEY`). Key and label both differ from LEAKCAM's.

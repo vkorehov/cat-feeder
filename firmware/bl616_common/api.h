@@ -13,11 +13,27 @@
 
 #include "wifi_check.h"
 
-/* the bench server on the Raspberry Pi (SOFTWARE.md "Server"). The boards'
- * port is mTLS only (tls_link.h): the server's name in its certificate is checked (TLS_SERVER_NAME), whatever the
- * address */
-#define API_HOST "192.168.1.159"
-#define API_PORT "8444"
+/* THE SERVER'S ADDRESS is a setup parameter (user 2026-12-15: "we should add to setup firmware one more parameter",
+ * "so setup should include server address"): the phone writes "host:port" with the Wi-Fi network (provision.c: BLE
+ * characteristic 6, the cable's SERVER line), the credential check runs against it and it is stored with the
+ * credentials, flash key api_addr. Both firmwares read it there; a board set up before this (no key) uses the
+ * default below, the bench server on the Raspberry Pi (SOFTWARE.md "Server"). The boards' port is mTLS only
+ * (tls_link.h): the server's name in its certificate is checked (TLS_SERVER_NAME), whatever the address. A dotted
+ * address costs no DNS query per check-in; a name works too (lwip_getaddrinfo) */
+#define API_HOST_DEFAULT "192.168.1.159"
+#define API_PORT_DEFAULT "8444"
+#define API_ADDR_KEY     "api_addr"
+#define API_ADDR_CAP     70                  /* "host:port", host up to 63 */
+/* the address in use: the stored one, else the default (read from flash at the first call) */
+const char *api_host(void);
+const char *api_port(void);
+/* another address from now on, in RAM (the check of a setup runs against it): "host[:port]", host of letters,
+ * digits, '.', '-' (1-63), port 1-65535 (none: the default's). false and nothing changed when it is not that */
+bool api_addr_use(const char *s, size_t n);
+/* the address in use into flash (written only when it differs); false: the write failed */
+bool api_addr_store(void);
+/* back to what flash holds (a setup's check failed) */
+void api_addr_reload(void);
 
 /* the main firmware's image (SOFTWARE.md "Check-in and OTA"): downloaded by the setup firmware into slot 0 (ota.c) */
 #define API_MAIN_IMAGE_PATH "/v1/images/bl616_main"
