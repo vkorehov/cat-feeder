@@ -12,7 +12,7 @@
 #include "usb_console2.h"
 
 #define PIN_TRIES 5
-#define LINE_CAP  160                        /* "SSID " + 64 hex, "PSK " + 126 hex: the longest lines */
+#define LINE_CAP  160                        /* "SSID " + 64 hex, "PSK " + 126 hex, "SERVER " + 138 hex: the longest lines */
 
 static char line[LINE_CAP];
 static unsigned len;
