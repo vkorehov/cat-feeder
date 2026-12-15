@@ -28,7 +28,12 @@
 #define GEAR_DEN          48
 #define GEARED(n)         (((n) * GEAR_NUM + GEAR_DEN / 2) / GEAR_DEN)
 #define GEARED_RATE(r)    ((r) * GEAR_NUM / GEAR_DEN)
-#define MOTOR_RATE       200.0f     /* 200 since 2026-12-14 on the 48.1 : 1 gears, heard one speed at a time in feedings
+/* 150 since 2026-12-15 (user: "use averaging of 0.5sec and 150 steps single speed please", "it will be quiet and more
+ * conservative to not over feed"): moves, opening and close alike, retries at 100. Calculated (tools/motor_model.py):
+ * 5.85 N.cm on the moves' drive and 6.19 on the cut drive, 3-4 % more than at 200. Not checked: the feeder's first
+ * calculated mode is 144 Hz (FREQ.txt; ~151 with the knock test's correction), next to 150 steps/s: the sound is the
+ * user's to hear. 200 ran 2026-12-14/15 (the text below) */
+#define MOTOR_RATE       150.0f     /* 200 on 2026-12-14 on the 48.1 : 1 gears, heard one speed at a time in feedings
                                        (user: "320 is resonating", then at 240: "240 resonates, try 200"; ~11 s more
                                        per feeding than 320; 200 not judged yet).
                                        Before, on 30 : 1, 320 full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are
@@ -125,7 +130,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 /* 200 since 2026-12-14 on the 48.1 : 1 gears: one speed for the moves and the close (user: "use single speed maybe?
  * 200 ?"). Calculated (tools/motor_model.py, the cut drive): 6.02 N.cm at 190-200 against 6.32 at 120, 5 % less at
  * the motor, and with the gears still ~52 % more at the disc than 30 : 1 had at 120; the close of ~2100 steps takes
- * 10.5 s instead of 17.5. The text above is the choice of 120 on 30 : 1. Not yet run on granules at 200 */
+ * 10.5 s instead of 17.5. The text above is the choice of 120 on 30 : 1. The 07:00 feeding of 2026-12-15 closed at 200 on granules: 2 servings, 1 try. 150 since then (MOTOR_RATE) */
 #define MOTOR_CLOSE_RATE  MOTOR_RATE
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES

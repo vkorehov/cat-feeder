@@ -81,9 +81,9 @@ Mechanics, version 2 (SolidWorks)
   will be needed"): pin into the inner bearing by its inner ring, spacer tube, gear, outer spacer, outer bearing; one
   that slides: thread-locker in the rings; only then two screwed printed caps (pilot holes in the deck's block
   drilled by hand through the cap). The gear's bore from the pin (mechanical/v1_gear2/build_feeder_v1.py IDLER_BORE).
-- NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware steps geared by 77 / 48, one speed 200 steps/s): tests/test015 on the new
+- NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware steps geared by 77 / 48, one speed, 150 steps/s since 2026-12-15): tests/test015 on the new
   train (the Hall edges, both ribs, the rest position: the constants in use are scaled, not measured), the sound and
-  lost steps at 200 steps/s, the close at 200 on granules, the one-pass homing in test015, test016, test017. The first feedings on it are the check so far.
+  lost steps at 150 steps/s, the one-pass homing in test015, test016, test017. The first feedings on it are the check so far.
 - DONE with real feedings since 2026-12-04: feed test with cat food at 320 steps/s (MOTOR_RATE since 2026-12-02, user: "mostly clear", resonance only on the
   ramps, 230 heard after it "clearly worse"; 100 from 2026-12-01, when 140 still resonated by ear); tests/test015-017 rerun at 320.
 - OPEN (user, 2026-11-27): the main noise is the motor's pinion against the middle gear; it is quiet only when the
