@@ -197,6 +197,14 @@ static int probe_connect(const struct addrinfo *ai)
 
 const struct wifi_check_link *wifi_check_last_link(void)
 {
+    if (run_link.rssi == 0 && run_link.channel != 0) {   /* a join without a scan (the remembered AP) has none yet, and
+                                                          * the radio reads 0 until the AP's first beacon after the
+                                                          * join (~0.1 s apart): read when asked for, which is when
+                                                          * the check-in's form is written, after the TLS handshake */
+        int rssi;
+        if (wifi_mgmr_sta_rssi_get(&rssi) == 0 && rssi < 0)
+            run_link.rssi = (int8_t)rssi;
+    }
     return &run_link;
 }
 
@@ -464,12 +472,6 @@ join:
     run_link.dhcp_ms = (uint32_t)xTaskGetTickCount() - t0 - run_link.scan_ms - run_link.join_ms;
     progress(WIFI_CHK_INTERNET, 0);
     st = internet(t, detail);
-    if (hinted) {                          /* no scan gave it; the radio reads 0 until the AP's first beacon after the
-                                            * join (~0.1 s apart), so it is read here, after the exchange */
-        int rssi;
-        if (wifi_mgmr_sta_rssi_get(&rssi) == 0 && rssi < 0)
-            run_link.rssi = (int8_t)rssi;
-    }
     if (st == WIFI_CHK_INTERNET && api != NULL && internet(api, detail) != WIFI_CHK_INTERNET)
         st = WIFI_CHK_NO_API;                  /* the internet works: the API's own failure (detail its status, 0 none) */
     if (st == WIFI_CHK_INTERNET && (api != NULL || t->api))
