@@ -28,6 +28,8 @@
 #include "wifi_mgmr.h"
 #include "wifi_mgmr_ext.h"
 
+#include "easyflash.h"
+
 #include "api.h"
 #include "crash_rec.h"
 #include "metrics.h"
@@ -101,6 +103,48 @@ static void scan_item(void *env, void *arg, wifi_mgmr_scan_item_t *item)
         s->channel = item->channel;
         memcpy(s->bssid, item->bssid, sizeof(s->bssid));
     }
+}
+
+/* THE LAST AP, REMEMBERED (user 2026-12-14: "maybe we can optimize checkin time? so we draw less battery?", "Skip the
+ * scan (remember the router's channel and address, full scan only if that fails)"): the scan of every channel is
+ * ~1.0 s of a check-in's ~1.3 s to the address (measured 2026-12-15: scan step 1010 -> 22 ms). Flash key wifi_ap: the
+ * SSID with the channel and BSSID it was last joined on, written only when one of them changes. A check of that SSID joins there at once, no scan; a join that
+ * does not come within HINT_JOIN_MS (a join takes 0.2-0.3 s) leaves and goes the old way: scan, join what it finds */
+#define AP_KEY       "wifi_ap"
+#define HINT_JOIN_MS 3000
+struct ap_hint {
+    uint8_t len, channel;
+    uint8_t bssid[6];
+    char ssid[32];
+};
+
+static bool ap_recall(struct seen *s)
+{
+    struct ap_hint h;
+    size_t n = 0;
+    if (ef_get_env_blob(AP_KEY, &h, sizeof(h), &n) != sizeof(h) || h.len != s->len || s->len > sizeof(h.ssid) ||
+        memcmp(h.ssid, s->ssid, s->len) != 0 || h.channel < 1 || h.channel > 14)
+        return false;
+    s->found = true;
+    s->channel = h.channel;
+    memcpy(s->bssid, h.bssid, sizeof(s->bssid));
+    return true;
+}
+
+static void ap_remember(const struct seen *s)
+{
+    struct ap_hint h, old;
+    size_t n = 0;
+    if (s->len > sizeof(h.ssid))
+        return;
+    memset(&h, 0, sizeof(h));
+    h.len = (uint8_t)s->len;
+    h.channel = s->channel;
+    memcpy(h.bssid, s->bssid, sizeof(h.bssid));
+    memcpy(h.ssid, s->ssid, s->len);
+    if (ef_get_env_blob(AP_KEY, &old, sizeof(old), &n) == sizeof(old) && memcmp(&old, &h, sizeof(h)) == 0)
+        return;                            /* the same AP: no flash write */
+    (void)ef_set_env_blob(AP_KEY, &h, sizeof(h));
 }
 
 static bool ssid_seen(struct seen *s, uint32_t dwell_tu)
@@ -360,13 +404,16 @@ enum wifi_check_state wifi_check_run(const char *ssid, size_t ssid_len, const ch
     }
 
     struct seen s = { ssid, ssid_len, false, 0, 0, { 0 } };
-    if (!ssid_seen(&s, FAST_TU) && !ssid_seen(&s, 0)) {   /* the full dwell before "not seen" */
+    bool hinted = ap_recall(&s);           /* the AP of the last join: no scan (above) */
+    EventBits_t b;
+join:
+    if (!hinted && !ssid_seen(&s, FAST_TU) && !ssid_seen(&s, 0)) {   /* the full dwell before "not seen" */
         st = WIFI_CHK_NOT_FOUND;
         goto out;
     }
     run_link.rssi = s.rssi;
     run_link.channel = s.channel;
-    run_link.scan_ms = (uint32_t)xTaskGetTickCount() - t0;   /* 1 ms ticks (FreeRTOSConfig.h) */
+    run_link.scan_ms = (uint32_t)xTaskGetTickCount() - t0;   /* 1 ms ticks (FreeRTOSConfig.h); no scan: the radio's start alone */
     memset(&p, 0, sizeof(p));
     memcpy(p.ssid, ssid, ssid_len);
     p.ssid_len = (uint8_t)ssid_len;
@@ -385,8 +432,20 @@ enum wifi_check_state wifi_check_run(const char *ssid, size_t ssid_len, const ch
         st = WIFI_CHK_JOIN_FAILED;
         goto out;
     }
-    EventBits_t b = wait(EV_CONNECTED | EV_DISCONNECTED, JOIN_MS);
+    b = wait(EV_CONNECTED | EV_DISCONNECTED, hinted ? HINT_JOIN_MS : JOIN_MS);
+    if (!(b & EV_CONNECTED) && hinted) {   /* the remembered AP did not take it (gone, moved, a new key): the old way */
+        LOG_I("no join on the remembered AP (channel %u): scanning\r\n", s.channel);
+        hinted = false;
+        s.found = false;
+        if (!leave()) {
+            st = WIFI_CHK_BUSY;
+            goto out;
+        }
+        goto join;
+    }
     run_link.join_ms = (uint32_t)xTaskGetTickCount() - t0 - run_link.scan_ms;
+    if (b & EV_CONNECTED)
+        ap_remember(&s);
     if (!(b & EV_CONNECTED)) {
         wifi_mgmr_connect_ind_stat_info_t info;
         memset(&info, 0, sizeof(info));
@@ -405,6 +464,12 @@ enum wifi_check_state wifi_check_run(const char *ssid, size_t ssid_len, const ch
     run_link.dhcp_ms = (uint32_t)xTaskGetTickCount() - t0 - run_link.scan_ms - run_link.join_ms;
     progress(WIFI_CHK_INTERNET, 0);
     st = internet(t, detail);
+    if (hinted) {                          /* no scan gave it; the radio reads 0 until the AP's first beacon after the
+                                            * join (~0.1 s apart), so it is read here, after the exchange */
+        int rssi;
+        if (wifi_mgmr_sta_rssi_get(&rssi) == 0 && rssi < 0)
+            run_link.rssi = (int8_t)rssi;
+    }
     if (st == WIFI_CHK_INTERNET && api != NULL && internet(api, detail) != WIFI_CHK_INTERNET)
         st = WIFI_CHK_NO_API;                  /* the internet works: the API's own failure (detail its status, 0 none) */
     if (st == WIFI_CHK_INTERNET && (api != NULL || t->api))

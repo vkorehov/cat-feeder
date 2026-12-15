@@ -41,7 +41,7 @@ extern const struct wifi_check_target wifi_check_probe;   /* WIFI_CHK_PROBE_HOST
 
 /* the link of the running (or last) check: the AP the scan picked and the time of each step, 0 = not reached */
 struct wifi_check_link {
-    int8_t rssi;                         /* dBm, at the scan */
+    int8_t rssi;                         /* dBm, at the scan; the joined AP's own when no scan ran (the remembered AP) */
     uint8_t channel;
     uint32_t scan_ms, join_ms, dhcp_ms;
 };

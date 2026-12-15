@@ -396,7 +396,7 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
 | `tdie`, `vdd` | the BL616's die (0.1 C) and its supply (mV) |
 | `up`, `boots`, `rst`, `crash` | uptime of this firmware, boots since the battery, the reset cause (the chip's reset record, hex: 00 the firmware's own reset - `reboot`, a firmware switch, a fatal error -, 08 the watchdog, 7d / 75 a power-on or a wake; measured 2026-11-26/27), the crash record's count |
 | `free`, `minfree`, `blocks` | the heap: free, lowest since boot, live allocations |
-| `rssi`, `ch`, `scan`, `join`, `dhcp`, `fails` | this check-in's access point, the time of each step (ms), failed check-ins before it |
+| `rssi`, `ch`, `scan`, `join`, `dhcp`, `fails` | this check-in's access point, the time of each step (ms), failed check-ins before it. Since 2026-12-15 the access point of the last join is remembered (flash key `wifi_ap`: SSID, channel, BSSID) and joined without a scan: `scan` ~22 ms (the radio's start alone) instead of ~1010 ms, `join` ~215 ms, `dhcp` ~55 ms (bench board, 8 check-ins). A join the remembered access point does not take (wrong channel or BSSID tried on the bench) falls back to the scan in the same check-in, ~0.9 s longer |
 | `sw`, `usbw` | since the last good check-in: firmware switches, USB plug wakes |
 | `fpoff`, `fpoffpc`, `fpofft` | only when found: how often since the boot running code had the FPU off (mstatus FS 0; looked for at every tick and in the motor's step interrupt), the first find's pc (hex) and task. The search for what crashed the feeding of 2026-12-07 05:00 UTC (tests/test017 HISTORY) |
 | `wchg` | the result of a remote Wi-Fi change (section 6.2), only after one |
