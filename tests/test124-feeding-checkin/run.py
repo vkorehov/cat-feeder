@@ -148,7 +148,7 @@ finally:
     # the run's real pushes (nofood, empty) leave their notifications on the phone: taken away here, or the next
     # test's alarm screen shows this board's "Out of food" (test125 failed on it, 2026-12-03)
     ui.ack_all()
-r.set("speed", "150 steps/s (`MOTOR_RATE` on the 48.1 : 1 train, the close too) = 100 % of the chosen speed")
+r.set("speed", "160 steps/s (`MOTOR_RATE` on the 48.1 : 1 train, the close too) = 100 % of the chosen speed")
 r.set(r"^Feeding start error", "n/a: the report carries the feeding's end time only (row Planned feeding: end - planned)")
 r.set(r"^One serving's motor time", "n/a: the motor's own lines are not read by this run (the report has steps, no time)")
 r.set(r"^Report -> push", "n/a: this run does not read the phone (test125 times the alarm screen)")
