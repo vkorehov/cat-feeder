@@ -21,8 +21,8 @@
  * GEARED_RATE(), 513 / 192 / 160 steps/s = the same speeds at the disc; calculated with tools/motor_model.py, mean
  * pull-out at the motor 5.10 N.cm at 320 and 4.27 at 513, so still 34 % more torque at the discs): three homings ran
  * and found home, and the user heard them: "it is noisy, speed is too fast". Back to the rates heard and measured
- * before. The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15; since then the opening is one move at MOTOR_RATE:
- * the portion was tuned to it.
+ * before. The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15
+ * (the portion was tuned to it); since then the opening is one move at MOTOR_RATE.
  * The ramp (V0, ACCEL) is in motor steps and not geared either */
 #define GEAR_NUM          77
 #define GEAR_DEN          48
