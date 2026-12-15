@@ -88,9 +88,9 @@ IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 48
 IDLER_BORE = 5.2                               # prints ~5.0. Measured 2026-12-15 (user): the M5 threaded bolt is 4.77 over the threads = 0.23 play in
                                                # the gear AND in each 625 bearing (bore 5.00): the 77-tooth gear wobbled. PLAN, not built: a hardened 5 x 35 pin
                                                # (20 ordered on AliExpress 2026-12-15, item 1005012395333058; tolerance not stated, may be m6 =
-                                               # 5.004-5.012: measure, pick the smallest, sand if it will not slide into a 625) floating between two
-                                               # screwed printed caps instead of the bolt and lock nut: the bearings' outer faces are 32 apart, so
-                                               # 1.5 of pin in each cap's pocket. Set this bore from the pin as measured. (5.0 was set here on 2026-12-14 for a tight fit
+                                               # 5.004-5.012: measure, pick the smallest, sand if it will not slide into a 625) instead of the bolt and
+                                               # lock nut: pressed into the 625s' inner rings if it is tight (nothing else needed), thread-locker if it
+                                               # slides, two screwed printed caps only as the fallback (the bearings' outer faces are 32 apart). Set this bore from the pin as measured. (5.0 was set here on 2026-12-14 for a tight fit
                                                # on the bolt and taken back: the bolt is loose in the bearings too.)
 IDLER_SPACER_D = 8.0                           # tube: inner bearing's inner ring to the idler (not the outer ring, ID ~12.7)
 IDLER_BLOCK, IDLER_BLOCK_Y = 22.0, 12.0        # block on the deck (chamber side) with the inner bearing's pocket, its top above the bed
