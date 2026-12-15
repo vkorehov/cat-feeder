@@ -65,7 +65,11 @@ static int fill_beam = FILL_BEAM_SMALL;
                                        * 2026-12-04); one real feeding so far (12-04 09:44, leftovers only) */
 /* the slow opening keeps its speed at the disc on the 48.1 : 1 train (motor.h GEARED_RATE): 40 steps/s on 30 : 1 = 64 now,
  * so the opening takes as long as before and the averaged beams see the same flow growing */
-#define FILL_SLOW_RATE   GEARED_RATE(40.0f)
+/* = MOTOR_RATE since 2026-12-15: the opening is one move at one speed (user: "use two speeds only 200 and 100, 100 to
+ * be used ONLY for retries. close and open use same 200"; after the 07:00 feeding: "it stops, changing speeds,
+ * why??"). The text above is the slow opening as it was (64 steps/s from FILL_START_STEPS on). Not measured: how much
+ * more the chamber overfills before the beams end the move, and what the close then has to cut */
+#define FILL_SLOW_RATE   MOTOR_RATE
 #define FILL_TIMEOUT_MS  20000      /* fully open and no granule seen this long: `empty` (placeholder: test017 step 5) */
 /* THE PORTION BY THE AVERAGED BEAMS (user 2026-12-04: "lets try not measuring by time, but instead take averaging of
  * beam tripping", "all beams return tripped at the same time with averaging", then "average all beams and all should

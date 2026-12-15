@@ -711,7 +711,7 @@ and the short homing of 2026-11-26 are compiled only.
   teeth at module 1, its 12 teeth -> the disc's 90; 30 : 1 until then, README Gears). Every step count and rate in
   this section and in section 11 was measured or chosen on 30 : 1 and is written here as that number, with its
   history. The firmware keeps those numbers too and gears them (`motor.h`): `GEARED(n)` = n x 77 / 48 for positions and
-  strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 only for the slow fill's rate (the same speed at the disc). The other rates
+  strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 was kept only for the slow fill's rate (64) until 2026-12-15, when the opening became one move at 200 (user: "close and open use same 200"). The other rates
   were geared too on 2026-12-14 (513 / 192 / 160) and taken back the same evening for the noise (user: "it is noisym
   speed is too fast"; then 320 "resonating", 240 "resonates", 180 "same noise" as 200: **one speed, 200 steps/s, for
   the moves and the close**, user: "keep 200"). So the slow fill opens as fast as before, and the Hall sensor answers as late in disc angle as when
@@ -731,7 +731,7 @@ and the short homing of 2026-11-26 are compiled only.
   | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
   | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
   | `MOTOR_RATE` | 320 steps/s | 200 (not geared) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 200 (= `MOTOR_RATE`) |
-  | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 64 (geared) |
+  | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 200 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
   | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | | | |
 
   Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 200 runs 64 steps where
@@ -942,7 +942,7 @@ and the short homing of 2026-11-26 are compiled only.
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
   at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
   15 degrees futher. otherwise too slow", "can be moved 15 degrees more"),
-  slowing down to `FILL_SLOW_RATE` 40 steps/s by then and on at it in the same move, no stop between (since 2026-12-05,
+  slowing down to `FILL_SLOW_RATE` 40 steps/s (no slow part since 2026-12-15 on 48.1 : 1: `FILL_SLOW_RATE` = `MOTOR_RATE` 200, section 10) by then and on at it in the same move, no stop between (since 2026-12-05,
   user: a stop only where the direction turns; 35 s to fully open), the stop beam read all the
   while, and turns back the moment it is blocked. (First built as 20-step openings with 0.5 s after each: 23 start-stop
   moves put the count 27-41 steps off, at the edge of the return's +-40 check; one flat move does not.) The numbers are for real granules to confirm at the end (tests/test017).
