@@ -80,18 +80,19 @@ static int fill_beam = FILL_BEAM_SMALL;
  * the level holds every beam below it. So from the start of the opening the beams LEVEL0 up to the portion's (fill_beam) are read
  * every FILL_AVG_PERIOD_MS (all of them, ~7 ms each, level_beam_blocked()), each beam's blocked readings counted over
  * the last FILL_AVG_N, and the opening stops - and the disc closes at once - only when EVERY one of those beams was
- * blocked in FILL_AVG_PCT % of its readings of the window (0.5 s since 2026-12-15, 1.0 s since 2026-12-11, 1.5 s before); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
+ * blocked in FILL_AVG_PCT % of its readings of the window (0.75 s since 2026-12-15, 1.0 s since 2026-12-11, 1.5 s before); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
  * (the report's open_ms counts from the first granule: the first reading with one of those beams blocked). The closed chamber's settled
  * reading then decides: the beam under the portion's not blocked (one beam less is enough, FILL_OK_BELOW) -> what is in is dropped, `short` (up to two
  * top-ups by the same rule until 2026-12-11, user: "remove topup from firmware, i think with retries it is not needed"). The window and the share are PLACEHOLDERS until real
  * granules (test017); what falls while the disc closes comes on top */
 #define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (3 beams take ~21 ms) */
-#define FILL_AVG_N         17       /* the window: 17 x 30 ms = 0.5 s, also the shortest time to a close. 0.5 s since
+#define FILL_AVG_N         25       /* the window: 25 x 30 ms = 0.75 s, also the shortest time to a close. 0.75 s since
                                      * 2026-12-15 (user, the opening now at 200 steps/s instead of 64: "maybe average
-                                     * speed should also be faster? if speed is faster"): in 1.0 s the disc opened 64
-                                     * steps further at 64 steps/s and 200 at 200; 0.5 s = 100 steps, and still 17
-                                     * readings in a row with every beam blocked (0.32 s would keep the 64 steps; a
-                                     * shorter window takes falling granules for the level sooner: not measured).
+                                     * speed should also be faster? if speed is faster", then "maybe change to 150
+                                     * steps": the disc's travel in one window, 0.75 s x 200 steps/s). In 1.0 s it
+                                     * opened 64 steps further at 64 steps/s and 200 at 200 (0.5 s = 100 was set for
+                                     * a few minutes and never ran a feeding; a shorter window takes falling granules
+                                     * for the level sooner: not measured).
                                      * 1.0 s (33) before (user
                                      * 2026-12-11: "fill a bit less granules, by making average of beams a bit
                                      * faster": 1.5 s before; 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
