@@ -90,7 +90,7 @@ static int fill_beam = FILL_BEAM_SMALL;
                                      * 2026-12-15 (user, the opening one move at 150 steps/s instead of the slow 64:
                                      * "maybe average speed should also be faster? if speed is faster", "use averaging
                                      * of 0.5sec and 150 steps single speed", "more conservative to not over feed"):
-                                     * the disc opens 75 steps further in one window at 150, 80 at the 160 in use (64 in the 1.0 s at 64 steps/s).
+                                     * the disc opens 75 steps further in one window at 150, 85 at the 170 in use (64 in the 1.0 s at 64 steps/s).
                                      * 0.75 s was set for some minutes on a misreading of "150 steps" and never ran a
                                      * feeding. A shorter window takes falling granules for the level sooner: not
                                      * measured.

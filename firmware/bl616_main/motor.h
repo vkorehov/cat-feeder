@@ -36,7 +36,8 @@
 /* 160 the same morning (user: "ok move to 160"; 150 never ran a feeding). Calculated ~5.8 N.cm on the moves' drive.
  * Earlier notes name 160 steps/s as a loud band (on the old base and gears: the list further down, TODO.txt): the
  * sound on this build is the user's to hear */
-#define MOTOR_RATE       160.0f     /* 200 on 2026-12-14 on the 48.1 : 1 gears, heard one speed at a time in feedings
+/* 170 next (user: "170 then?"): between the old loud band at 160 and the calculated mode near 190-199 */
+#define MOTOR_RATE       170.0f     /* 200 on 2026-12-14 on the 48.1 : 1 gears, heard one speed at a time in feedings
                                        (user: "320 is resonating", then at 240: "240 resonates, try 200"; ~11 s more
                                        per feeding than 320; 200 not judged yet).
                                        Before, on 30 : 1, 320 full steps/s, both windings: user 2026-12-02, for the speed ("otherwise tests are

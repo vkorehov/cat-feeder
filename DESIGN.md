@@ -713,7 +713,7 @@ and the short homing of 2026-11-26 are compiled only.
   history. The firmware keeps those numbers too and gears them (`motor.h`): `GEARED(n)` = n x 77 / 48 for positions and
   strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 was kept only for the slow fill's rate (64) until 2026-12-15, when the opening became one move at 200 (user: "close and open use same 200"). The other rates
   were geared too on 2026-12-14 (513 / 192 / 160) and taken back the same evening for the noise (user: "it is noisym
-  speed is too fast"; then 320 "resonating", 240 "resonates", 180 "same noise" as 200: **one speed, 200 steps/s (160 since 2026-12-15, user: "150 steps single speed", "quiet and more conservative to not over feed", then "ok move to 160"), for
+  speed is too fast"; then 320 "resonating", 240 "resonates", 180 "same noise" as 200: **one speed, 200 steps/s (170 since 2026-12-15, user: "150 steps single speed", "quiet and more conservative to not over feed", then "ok move to 160", "170 then?"), for
   the moves and the close**, user: "keep 200"). So the slow fill opens as fast as before, and the Hall sensor answers as late in disc angle as when
   the edges were measured. **The values in use are scaled, not measured on the new train** (its first stage has other
   teeth and another play): tests/test015 has to measure the edges again. In use now, steps of the motor:
@@ -730,17 +730,17 @@ and the short homing of 2026-11-26 are compiled only.
   | `HOME_REST_BACK` / `_LIMIT` | 250 / 150 | 401 / 241 | | `HOME_TAKEUP_STEPS` | 200 | 321 |
   | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
   | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
-  | `MOTOR_RATE` | 320 steps/s | 160 (not geared; 200 on 2026-12-14) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 160 (= `MOTOR_RATE`) |
-  | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 160 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
+  | `MOTOR_RATE` | 320 steps/s | 170 (not geared; 200 on 2026-12-14) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 170 (= `MOTOR_RATE`) |
+  | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 170 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
   | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | | | |
 
-  Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 160 runs 40 steps where
+  Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 170 runs 46 steps where
   the one to 320 ran 168) and the cut retry's `CUT_RATE` 100 steps/s (user 2026-12-14: "two speeds only 200 and 100, 100 to be used ONLY for retries"; 50 before; full steps 6.70 N.cm against ~6.9 at 50, calculated). **The torque, calculated
   (`tools/motor_model.py`, mean pull-out at the motor):** the moves' drive 5.10 N.cm at 320 steps/s and 5.68 at 190-200,
   x 1.604 at the disc = 79 % more than 30 : 1 had at 320, the disc turning at 39 % of that speed; the cutting close
   6.32 at 120 and 6.02 at 190-200 = 53 % more at the disc than 30 : 1 had at 120 (the close of ~2100 steps takes 10.5 s).
   Checked so far: homing passes over Wi-Fi at 200 and 180 found the magnet (off 0 / -11 steps) and one small feeding at
-  240 ended `ok`; the 07:00 feeding of 2026-12-15 ran at 200, the close too: 2 servings, 1 try. At 160 (~5.8 N.cm on the moves, ~6.15 on the cut drive, calculated) nothing has run yet; lost steps are not measured.
+  240 ended `ok`; the 07:00 feeding of 2026-12-15 ran at 200, the close too: 2 servings, 1 try. At 170 (~5.77 N.cm on the moves, ~6.1 on the cut drive, calculated) no feeding has run yet; lost steps are not measured.
   **One-pass homing (2026-12-14, user: "optimize home now, to be done on speed and in one direction", "save in flash
   that we are in fare open position"):** every feeding leaves the shaft on the lower-open side past the magnet and
   stores that in flash (`motor_side` 'p' / '+'); the next fill's opening move (`motor_run_fill()`) crosses the magnet at
@@ -821,7 +821,7 @@ and the short homing of 2026-11-26 are compiled only.
 - **Homing stops by decelerating after the Hall edge**, then, when it ran past, goes back to the recorded edge position
   with another ramped move.
 - **The Hall lag:** the DRV5032FA samples only every 50 ms (20 Hz), so at 320 steps/s an edge is seen up to ~16 steps
-  late (at 160 on 48.1 : 1 up to ~8 steps, less in disc angle) (~9 at the 184 of the homing constants' measurement, ~5 at 100). Homing from one direction only keeps that lag the same every time; tests/test015 measures its spread.
+  late (at 170 on 48.1 : 1 up to ~9 steps, less in disc angle) (~9 at the 184 of the homing constants' measurement, ~5 at 100). Homing from one direction only keeps that lag the same every time; tests/test015 measures its spread.
 - **Clearance from home:** the number of steps that always moves the magnet off the sensor from home (with headroom) is
   measured by tests/test015 and kept as a constant (`HOME_CLEAR_STEPS`).
 - **The drive: 8 microsteps per full step by PWM** (user, 2026-11-28: "try smooth drive", "super smooth", "definitely
@@ -991,7 +991,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). LEVEL_ON on: the
      four beams 20 / 40 / 60 / 80 % of the serving (LEVEL0 the lowest, LEVEL3 the highest: found on V1, 2026-11-25), a
      beam blocked reads high. **Since 2026-12-06, the feeder mounted at 45 deg the other way round: every cycle fills
-     to the third beam (LEVEL2, three beams), averaged over 0.5 s** (since 2026-12-15, the opening one move at 160 steps/s, user: "maybe average speed should also be faster", "use averaging of 0.5sec and 150 steps single speed", then 160; 1.0 s from 2026-12-11; 1.5 s until 2026-12-11, user: "fill a bit less granules") (four beams for the first feedings that day, then
+     to the third beam (LEVEL2, three beams), averaged over 0.5 s** (since 2026-12-15, the opening one move at 170 steps/s, user: "maybe average speed should also be faster", "use averaging of 0.5sec and 150 steps single speed", then 160, then 170; 1.0 s from 2026-12-11; 1.5 s until 2026-12-11, user: "fill a bit less granules") (four beams for the first feedings that day, then
      user: "change feed to 3 beams"; before that, user: "recalibrate feeding algorithm, increase
      averaging timing to be 3x more then current and need to use 4 beams not 2 to detect chamber full, otherwise too
      low portion"). Before that, 2026-12-05, standing upright: every cycle filled to the 40 % beam
@@ -1005,7 +1005,7 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
      on, and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
-     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 17 (0.5 s since 2026-12-15: the disc opens 80 steps further in one window at 160 steps/s, 64 in the old 1.0 s at 64 steps/s; 33 = 1.0 s since 2026-12-11; 1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
+     30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 17 (0.5 s since 2026-12-15: the disc opens 85 steps further in one window at 170 steps/s, 64 in the old 1.0 s at 64 steps/s; 33 = 1.0 s since 2026-12-11; 1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
      `FILL_OPEN_MAX_MS` 20 s (10 s until 2026-12-06, then 30 s for an hour, then user: "make it 15 second timeout", and after a feeding that closed on it: "increase timeout to 20 secs") after the disc stood fully open (counted from the first granule until 2026-12-06: it ran
