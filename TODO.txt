@@ -74,6 +74,11 @@ Mechanics, version 2 (SolidWorks)
   (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
 - DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
   user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
+- WAITING (2026-12-15): hardened 5 x 35 pins (20, AliExpress item 1005012395333058) as the idler's axle. The M5 bolt
+  measures 4.77 (user): 0.23 play in the 77-tooth gear and in both 625 bearings = the wobble and the noise at every
+  speed (180 "same noise" as 200). When they come: measure a pin, try it in a 625 (tolerance not stated, may need
+  sanding), then two screwed printed caps instead of the bolt and nut (mechanical/v1_gear2/build_feeder_v1.py
+  IDLER_BORE note; pilot holes in the deck's block drilled by hand through the cap), the gear's bore from the pin.
 - NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware steps geared by 77 / 48, one speed 200 steps/s): tests/test015 on the new
   train (the Hall edges, both ribs, the rest position: the constants in use are scaled, not measured), the sound and
   lost steps at 200 steps/s, the close at 200 on granules, the one-pass homing in test015, test016, test017. The first feedings on it are the check so far.
