@@ -42,10 +42,6 @@ Battery path
 5. The cells' plug: JB1 (PH 2.0) is rated 2 A per pin and the motor draws 2.2-2.7 A. A part rated 3 A or more, or one
    plug per cell (two cells in parallel since 2026-11-27, soldered together on V1).
 
-Main board
-----------
-6. A pull-down for LEVEL_ON on the main board (tests/test003 HISTORY: only the emitter board's R15 holds it on V1).
-
 Open, not decided
 -----------------
 - Winding current regulation (sense resistors on U4's AISEN / BISEN instead of GND): the torque would stop following
