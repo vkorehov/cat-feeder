@@ -38,8 +38,13 @@ controller board and SMD fill sensor boards and what follows from them (board po
 magnet 16.51 from the axis over U2, sensor seats, wall screws at 39.0). The cell, its tray (plate, posts, height over the
 deck) and the 26 mm stop arm are version 1's (user 2026-11-26); only the tray's NTC channel and red-LED notch are left
 out (no JT, no through-hole LED on this board). All 139 gap checks of the script pass (PART = None; the assert that
-enforces them had stood inside another loop in the earlier version 2 script and enforced only the last one: fixed). **The parts (`*.SLDPRT`) and `feeder.SLDASM` in `mechanical/` are still the earlier
-single-stage version 2: not rebuilt and no interference check yet** (SolidWorks needed).
+enforces them had stood inside another loop in the earlier version 2 script and enforced only the last one: fixed). The parts (`*.SLDPRT`) and `feeder.SLDASM` in `mechanical/` are still the earlier
+single-stage version 2. The version 2 build with the full top part (`mechanical/build_v2_full.py`, on the PC in
+`C:\hw\feeder_try\v2_full`, not in git) was built 2026-12-02 and checked again 2026-12-16 with the version 2 boards
+(placements, outline and unplated holes unchanged from the 2026-11-20 export to the 2026-12-16 one, git bc1753a):
+nothing cuts into the boards except the USB-C plug's tip in the receptacle model's shallow opening (23.8 mm3, model
+only) and a 0.004 mm3 touch of the board on a post. **Its gears are still the 30 : 1 of 2026-11-26:** the 48.1 : 1
+stage (12 -> 77 teeth at module 1, motor at 44.5, 2026-12-13) is only in `mechanical/v1_gear2/build_feeder_v1.py`.
 
 The pipe stays in one straight line. Two gear discs cross it, 35.5 mm apart; the bore between them
 is the dosing chamber. Both discs sit on one square shaft with their openings 190 deg apart, so one
