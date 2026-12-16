@@ -37,7 +37,7 @@ scripts of the built and tested version 1 with the second gear stage (`mechanica
 controller board and SMD fill sensor boards and what follows from them (board posts 6.7, header pockets, USB-C plug, the
 magnet 16.51 from the axis over U2, sensor seats, wall screws at 39.0). The cell, its tray (plate, posts, height over the
 deck) and the 26 mm stop arm are version 1's (user 2026-11-26); only the tray's NTC channel and red-LED notch are left
-out (no JT, no through-hole LED on this board). All 139 gap checks of the script pass (PART = None; the assert that
+out (no JT, no through-hole LED on this board). All 207 asserted gap checks of the script pass (2026-12-16; PART = None; the assert that
 enforces them had stood inside another loop in the earlier version 2 script and enforced only the last one: fixed). The parts (`*.SLDPRT`) and `feeder.SLDASM` in `mechanical/` are still the earlier
 single-stage version 2. The version 2 build with the full top part (`mechanical/build_v2_full.py`, on the PC in
 `C:\hw\feeder_try\v2_full`, not in git) was built 2026-12-02 and checked again 2026-12-16 with the version 2 boards
