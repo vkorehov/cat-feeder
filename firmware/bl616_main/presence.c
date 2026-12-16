@@ -534,7 +534,9 @@ void setup_port_line(const char *cmd, char *arg)
         return;
     }
     setup_port_answer("OK");
-    if (xTaskCreate(cable_task, "cable", 512, NULL, 5, NULL) != pdPASS)
+    /* 2048 words: the switch's flash writes (easyflash, boot2's partition table) overflowed 512 (2026-12-16 bench:
+     * a stack overflow, the board reset into the main firmware again); the task lives only until the reset */
+    if (xTaskCreate(cable_task, "cable", 2048, NULL, 5, NULL) != pdPASS)
         vAssertCalled();
 }
 
