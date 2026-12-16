@@ -1,6 +1,6 @@
 """VERSION 2 (2026-11-26, user: "update V2 mechanical design to be based on V1; only board is different and sensor
 boards"): the mechanics of version 1 as built and tested (mechanical/v1_gear2: the second axle with the two-stage gear
-on two 625 bearings, 30 : 1, the motor 45 mm towards the back wall with its walls run on to the idler's block, the idler
+on two 625 bearings, 48.1 : 1 since 2026-12-13 (30 : 1 before), the motor 44.5 mm towards the back wall with its walls run on to the idler's block, the idler
 holder, the motor pinion with 8 mm teeth turned over, the plain disc's hole shape v4) with the version 2 controller
 board and SMD fill sensor boards and what follows from them (board posts and headers, USB-C plug, the 604050 cell's
 tray, the shorter stop arm with the magnet over U2, sensor seats with dome strips and header pockets, wall screws at
@@ -43,12 +43,12 @@ HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       #
 MODULE, Z_DISC, Z_PINION, PA = 1.5, 90, 12, math.radians(20)
 FLANK_THIN, CENTRE_EXTRA = 0.1, 0.0            # clearance between the two gears: 0.2 between mating flanks (each flank 0.1 thinner), centres nominal
 PINION_THIN = 0.0                              # motor pinion unthinned (user 2026-11-22): 0.19 play at the pitch circle against the
-                                               # 48 teeth instead of 0.38 (the idler-disc pair's), for the play in the build (pinion's set screw on a 5.2 bore)
+                                               # 77 teeth instead of 0.38 (the idler-disc pair's), for the play in the build (pinion's set screw on a 5.2 bore)
 MOTOR_ADJ = 1.0                                # the motor's holes are slots: +- this towards / away from the disc, set at mounting
 PLAIN_DISC_RIM = 3.0                           # upper disc (not driven, no teeth): rim beyond its opening
 DISC_T, RUN_CLEAR = 2.0, 0.3                   # disc thickness (thin: its opening cannot carry granules), gap to the plates each side
 EDGE_LAND = 0.6                                # cutting edge left at the opening's rim; the rest of the thickness is bevelled (45 deg)
-PINION_FACE = 8.0                              # twice the 48 teeth's 4 mm (user 2026-11-26): the idler meshes wherever it settles along its bolt
+PINION_FACE = 8.0                              # twice the 77 teeth's 4 mm (user 2026-11-26): the idler meshes wherever it settles along its bolt
 PIVOT_X = 36.0                                 # disc pivot from the pipe axis
 DISC_HOLE_D = 50.0                             # the disc's opening: the full 50 mm pipe circle
 HOLE_ANGLE = 95.0                              # disc hole away from the pipe when closed (deg round the pivot)
@@ -69,8 +69,8 @@ STOP_RIB_T = 5.0                               # stop ribs in the middle halves,
 MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
 # --- second axle (idler) where the first version's pinion was (from the V1 retrofit, v1_gear2). Layers along the axis, s = distance outwards from the lower
 # deck's disc face (negative: into the deck and its block): disc 0.3..2.3; idler's 12 teeth 0.3..9.0 (mesh the disc;
-# they run straight into the 48, no ring between, user 2026-11-20), its 48 teeth 9.0..13.0; the V1 pinion on the motor
-# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 48; 8 wide since 2026-11-26). The idler has a plain 5 mm bore on an M5 bolt that turns in
+# they run straight into the 77, no ring between, user 2026-11-20), its 77 teeth 9.0..13.0; the V1 pinion on the motor
+# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 77; 8 wide since 2026-11-26). The idler has a plain 5 mm bore on an M5 bolt that turns in
 # two 625 bearings in the supports (user 2026-11-20): one in a pocket of the block on the deck (s -12..-7), one in the
 # holder (a trapezoid plate on four legs screwed to the deck). Stack on the bolt: head + washer on the inner
 # bearing's inner ring, spacer tube (s -7..0.3) through the deck, idler, outer spacer (s 13..15, dia 9.6, through the
@@ -78,10 +78,15 @@ MOTOR_ANGLE = 90.0                             # pinion round the pivot from the
 # holder's OUTER face (s 15..20, user 2026-11-22: the idler vibrated with the bearing on the inner face and the lock
 # nut on a 1 mm floor), lock nut outside on its inner ring.
 # Fixed centres (no slots): the motor's slots set the pinion's mesh. A 6 mm hole in the holder over the motor's shaft (user).
-Z_BIG = 48
+# first stage (motor pinion -> the idler's big gear), 2026-12-13 (ported from v1_gear2/build_feeder_v1.py 2026-12-16):
+# module 1, 12 -> 77 teeth, 6.42 x 7.5 = 48.1 : 1 (was 12 -> 48 at module 1.5, 30 : 1; user: more torque on pinched
+# granules), centres 44.5. Version 2 prints the deck new, so the motor's seat (its slots' middle) is the mesh itself
+# (the retrofit keeps the printed seat at 45 and slides the motor 0.5). The 77 teeth's tips are cut back to where they
+# would run into the 12 teeth's flank under its base circle (RA_BIG_MAX below); contact ratio 1.4.
+MODULE1, Z_PIN1, Z_BIG = 1.0, 12, 77
 IDLER_S0, IDLER_BIG_S0, IDLER_S1 = 0.3, 9.0, 13.0
-IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 48
-IDLER_BORE = 5.2                               # on the M5 bolt (prints ~5.0)
+IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 77
+IDLER_BORE = 5.2                               # prints ~5.0; the M5 bolt is 4.77 (loose): a hardened 5 x 35 pin is planned, set this from it (v1_gear2/build_feeder_v1.py)
 IDLER_SPACER_D = 8.0                           # tube: inner bearing's inner ring to the idler (not the outer ring, ID ~12.7)
 IDLER_BLOCK, IDLER_BLOCK_Y = 22.0, 12.0        # block on the deck (chamber side) with the inner bearing's pocket, its top above the bed
 BRG_HOLE = 11.0                                # hole under each bearing pocket: the tube / the lock nut (9.2 over corners) pass
@@ -188,8 +193,9 @@ CENTRE = RP_DISC + RP_PIN + CENTRE_EXTRA
 a = math.radians(MOTOR_ANGLE)
 PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
 IDLER_X, IDLER_Z = PINION_X, PINION_Z          # the idler takes the V1 pinion's place (meshes the disc)
-CENTRE2 = MODULE * (Z_BIG + Z_PINION) / 2      # idler to motor: 45
-PINION_X = IDLER_X - CENTRE2                   # the motor moved towards the back wall (-X), same Z
+CENTRE2 = MODULE1 * (Z_BIG + Z_PIN1) / 2       # idler to motor pinion in mesh: 44.5
+RA_BIG_MAX = math.hypot(MODULE1 * Z_BIG / 2 * math.cos(PA), CENTRE2 * math.sin(PA))   # the 77 teeth's tip radius without interference: 39.26
+PINION_X = IDLER_X - CENTRE2                   # the motor (its seat = the slots' middle) towards the back wall (-X), same Z
 HOLDER_S0 = IDLER_S1 + WASHER_T                # holder plate's face towards the deck (a washer between the idler and the bearing's inner ring)
 IDLER_SPACER_L = (IDLER_BLOCK_Y - BRG_W) + IDLER_S0     # from the inner bearing (s -7) to the idler (s 0.3)
 IDLER_OSPACER_D = BRG_HOLE - 1.4                # outer spacer (dia 9.6, 0.7 free all round): idler to the outer bearing's inner ring, through the holder's hole
@@ -201,10 +207,12 @@ h = math.radians(HOLE_ANGLE)
 HOLE_X, HOLE_Z = -PIVOT_X * math.cos(h), PIVOT_X * math.sin(h)             # disc's own axes (pivot at 0, 0)
 
 
-def gear(z, gap_at=None, thin=FLANK_THIN):
-    """Outline of an involute spur gear, tooth centred at angle 0 (or a gap centred at gap_at deg); thin = flank thinning."""
-    rp = MODULE * z / 2
-    rb, ra, rf = rp * math.cos(PA), rp + MODULE, rp - 1.25 * MODULE
+def gear(z, gap_at=None, thin=FLANK_THIN, m=MODULE, ra_max=None):
+    """Outline of an involute spur gear, tooth centred at angle 0 (or a gap centred at gap_at deg); thin = flank thinning;
+    m = module; ra_max = tip circle cut back to this radius."""
+    rp = m * z / 2
+    rb, ra, rf = rp * math.cos(PA), rp + m, rp - 1.25 * m
+    if ra_max: ra = min(ra, ra_max)
     inv = lambda x: math.tan(x) - x
     half = math.pi / (2 * z) - thin / rp
     r0 = max(rb, rf)
@@ -380,7 +388,7 @@ MOTOR_RIBS = [(IDLER_X, _zi + MOTOR_RIB_T), (MOTOR_END_X, _zi + MOTOR_RIB_T), (M
 MOTOR_TAB_END = _zo - MOTOR_RIB_T
 IDLER_BLOCK_RECT = (IDLER_X - IDLER_BLOCK / 2, MOTOR_TAB_END, IDLER_X + IDLER_BLOCK / 2, _zi + MOTOR_RIB_T)   # wall to wall
 # four legs (user 2026-11-20: two more beside the motor, the plate a trapezoid): two at the motor's back corners (its end
-# wall's line, beyond the disc's teeth on the +Z side, beyond the motor's -Z wall), two beyond the 48 teeth on the +X side;
+# wall's line, beyond the disc's teeth on the +Z side, beyond the motor's -Z wall), two beyond the 77 teeth on the +X side;
 # the plate is the trapezoid over them (parallel sides along Z)
 HOLDER_C_X = MOTOR_END_X + HOLDER_LEG / 2 + 1.1          # leg inside the deck's -X edge
 HOLDER_A_X, HOLDER_A_DZ = IDLER_X + HOLDER_LEG_R, 13.5
@@ -769,17 +777,22 @@ CAP = [(BACK, -BACK_Z - BLOCK / 2), (BACK, BACK_Z + BLOCK / 2), (10, 33), (BRG_B
 # ---------------------------------------------------------------- numbers and gap checks
 _, RF_DISC, RA_DISC = gear(Z_DISC)
 _, RF_PIN, RA_PIN = gear(Z_PINION)
-_, RF_BIG, RA_BIG = gear(Z_BIG)
+_, RF_BIG, RA_BIG = gear(Z_BIG, m=MODULE1, ra_max=RA_BIG_MAX)
+_, RF_PIN1, RA_PIN1 = gear(Z_PIN1, thin=PINION_THIN, m=MODULE1)          # the motor's pinion
 sweep = [(PIVOT_X - PIVOT_X * math.cos(math.radians(d)), -PIVOT_X * math.sin(math.radians(d))) for d in range(0, int(HOLE_ANGLE) + 1, 5)]
 checks = {
     "chamber height": CHAMBER_H,
     "middle half height": MID_H,
-    "ratio": Z_DISC / Z_PINION * Z_BIG / Z_PINION,
+    "ratio": Z_DISC / Z_PINION * Z_BIG / Z_PIN1,
+    "first stage contact ratio (over 1.2)": (math.sqrt(RA_PIN1 ** 2 - (MODULE1 * Z_PIN1 / 2 * math.cos(PA)) ** 2) + math.sqrt(RA_BIG ** 2 - (MODULE1 * Z_BIG / 2 * math.cos(PA)) ** 2)
+                                             - CENTRE2 * math.sin(PA)) / (math.pi * MODULE1 * math.cos(PA)) - 1.2 + 0.6,
+    "motor pinion's tips to the 77 teeth's root": CENTRE2 - RA_PIN1 - RF_BIG + 0.6 - 0.2,
+    "77 teeth's tips to the motor pinion's root": CENTRE2 - RA_BIG - RF_PIN1 + 0.6 - 0.2,
     "motor shaft through the turned-over pinion (beyond its teeth)": (MOTOR_SHAFT_L - DECK_T) - (PIN_S0 + PINION_FACE) + 0.6,
-    "pinion's hub to the idler's 48 teeth (along the axis, 0.5 needed)": IDLER_BIG_S0 - PIN_S0 - 0.5 + 0.6,
-    "pinion teeth overlap the 48 teeth (of 4)": min(PIN_S0 + PINION_FACE, IDLER_S1) - max(PIN_S0, IDLER_BIG_S0),
-    "pinion teeth beyond the 48 teeth, deck side": IDLER_BIG_S0 - PIN_S0,
-    "pinion teeth beyond the 48 teeth, holder side (0.5)": PIN_S0 + PINION_FACE - IDLER_S1 + 0.1,
+    "pinion's hub to the idler's 77 teeth (along the axis, 0.5 needed)": IDLER_BIG_S0 - PIN_S0 - 0.5 + 0.6,
+    "pinion teeth overlap the 77 teeth (of 4)": min(PIN_S0 + PINION_FACE, IDLER_S1) - max(PIN_S0, IDLER_BIG_S0),
+    "pinion teeth beyond the 77 teeth, deck side": IDLER_BIG_S0 - PIN_S0,
+    "pinion teeth beyond the 77 teeth, holder side (0.5)": PIN_S0 + PINION_FACE - IDLER_S1 + 0.1,
     "pinion teeth to the holder plate (0.5 needed)": HOLDER_S0 - (PIN_S0 + PINION_FACE) + 0.1,
     "set screw pilot within the hub": HUB_L - 2.9 - SETSCREW_D / 2 + 0.6,
     "idler's 12 teeth cover the disc": IDLER_SMALL_S1 - (RUN_CLEAR + DISC_T),
@@ -795,14 +808,14 @@ checks = {
     "holder plate round the bearing pocket": min(margin(HOLDER_PLATE, IDLER_X + (BRG_OD + BRG_FIT) / 2 * math.cos(t / 10), -IDLER_Z + (BRG_OD + BRG_FIT) / 2 * math.sin(t / 10)) for t in range(63)),
     "spacer tube on the inner ring only (outer ring ID ~12.7)": (12.7 - IDLER_SPACER_D) / 2,
     "idler's 12 teeth to the pinion's hub (same layer)": CENTRE2 - RA_PIN - HUB_D / 2,
-    "idler's 12 teeth to the pinion's teeth (s 8.5..9.0)": CENTRE2 - RA_PIN - RA_PIN,
-    "holder walls clear of the 48 teeth": min(math.hypot(max(w[0] - IDLER_X, 0, IDLER_X - w[2]), max(w[1] + IDLER_Z, 0, -IDLER_Z - w[3])) for w in HOLDER_WALLS) - RA_BIG,
-    "holder walls clear of the motor pinion": min(math.hypot(max(w[0] - PINION_X, 0, PINION_X - w[2]), max(w[1] + PINION_Z, 0, -PINION_Z - w[3])) for w in HOLDER_WALLS) - RA_PIN,
+    "idler's 12 teeth to the pinion's teeth (s 8.5..9.0)": CENTRE2 - RA_PIN - RA_PIN1,
+    "holder walls clear of the 77 teeth": min(math.hypot(max(w[0] - IDLER_X, 0, IDLER_X - w[2]), max(w[1] + IDLER_Z, 0, -IDLER_Z - w[3])) for w in HOLDER_WALLS) - RA_BIG,
+    "holder walls clear of the motor pinion": min(math.hypot(max(w[0] - PINION_X, 0, PINION_X - w[2]), max(w[1] + PINION_Z, 0, -PINION_Z - w[3])) for w in HOLDER_WALLS) - RA_PIN1,
     "holder walls clear of the disc's teeth": min(math.hypot(max(w[0] - PIVOT_X, 0, PIVOT_X - w[2]), max(w[1], 0, -w[3])) for w in HOLDER_WALLS) - RA_DISC,
     "holder walls inside the plate": min(margin(HOLDER_PLATE, x, z) for w in HOLDER_WALLS for x in w[0::2] for z in w[1::2]) + 0.6,
-    "holder legs clear of the 48 teeth": HOLDER_LEG_R - HOLDER_LEG / 2 - RA_BIG,
+    "holder legs clear of the 77 teeth (1.0 needed)": min(math.hypot(max(abs(x - IDLER_X) - HOLDER_LEG / 2, 0), max(abs(z + IDLER_Z) - HOLDER_LEG / 2, 0)) for x, z in HOLDER_LEGS) - RA_BIG - 1.0 + 0.6,
     "holder legs clear of the disc's teeth": min(math.hypot(x - PIVOT_X, z) - HOLDER_LEG / math.sqrt(2) for x, z in HOLDER_LEGS) - RA_DISC,
-    "holder legs clear of the motor pinion": min(math.hypot(x - PINION_X, z + PINION_Z) - HOLDER_LEG / math.sqrt(2) for x, z in HOLDER_LEGS) - RA_PIN,
+    "holder legs clear of the motor pinion": min(math.hypot(x - PINION_X, z + PINION_Z) - HOLDER_LEG / math.sqrt(2) for x, z in HOLDER_LEGS) - RA_PIN1,
     "holder legs clear of the motor's screw heads (dia 6.4, slots +-1)": min(max(abs(x - (PINION_X + dx)) - MOTOR_ADJ, abs(z - (-PINION_Z + dz))) - _hl - 3.2
                                                                        for x, z in HOLDER_LEGS for dx in (-MOTOR_PITCH / 2, MOTOR_PITCH / 2) for dz in (-MOTOR_PITCH / 2, MOTOR_PITCH / 2)),
     "holder leg screw heads (dia 6.4) clear of the motor walls": min(min(abs(z - _zi - MOTOR_RIB_T / 2), abs(z - _zo + MOTOR_RIB_T / 2)) - MOTOR_RIB_T / 2 - 3.2
@@ -813,9 +826,9 @@ checks = {
     "lower deck round the holder legs": min(margin(DECK_LOWER, x + sx * _hl, z + sz * _hl) for x, z in HOLDER_LEGS for sx in (-1, 1) for sz in (-1, 1)),
     "holder leg round its screw pilot": (HOLDER_LEG - PILOT_D) / 2 - 1.0 + 0.6,
     "pinion's hub clear of the disc's teeth": math.hypot(PINION_X - PIVOT_X, PINION_Z) - HUB_D / 2 - RA_DISC,
-    "48 teeth clear of the cap's plate (plan)": -max(margin(CAP, IDLER_X + RA_BIG * math.cos(t / 20), -IDLER_Z + RA_BIG * math.sin(t / 20)) for t in range(126)) ,
-    "48 teeth clear of the outlet fitting's seal bulge": math.hypot(IDLER_X, IDLER_Z) - RA_BIG - HT_SEAL_OD / 2,
-    "48 teeth clear of the axle's lock nut (dia 9.2)": math.hypot(IDLER_X - PIVOT_X, IDLER_Z) - RA_BIG - 4.6,
+    "77 teeth clear of the cap's plate (plan)": -max(margin(CAP, IDLER_X + RA_BIG * math.cos(t / 20), -IDLER_Z + RA_BIG * math.sin(t / 20)) for t in range(126)) ,
+    "77 teeth clear of the outlet fitting's seal bulge": math.hypot(IDLER_X, IDLER_Z) - RA_BIG - HT_SEAL_OD / 2,
+    "77 teeth clear of the axle's lock nut (dia 9.2)": math.hypot(IDLER_X - PIVOT_X, IDLER_Z) - RA_BIG - 4.6,
     "lower deck round the motor (at the slots' ends)": min(margin(DECK_LOWER, PINION_X + sx * (MOTOR_BODY / 2 + MOTOR_ADJ), -PINION_Z + sz * MOTOR_BODY / 2) for sx in (-1, 1) for sz in (-1, 1)),
     "motor (slid to the back) to the end wall (0.4 needed)": round((PINION_X - MOTOR_BODY / 2 - MOTOR_ADJ) - (MOTOR_END_X + MOTOR_RIB_T) - 0.4 + 0.6, 6),
     "motor walls clear of the stop arm's sweep": math.hypot(max(0, PIVOT_X - _xr), PINION_Z - MOTOR_BODY / 2 - MOTOR_GAP - MOTOR_RIB_T) - ARM_L,
@@ -826,7 +839,7 @@ checks = {
     "disc seal on the bevelled face": 2 * PIVOT_X * math.sin(h / 2) - (PIPE_ID + DISC_HOLE_D) / 2 - (DISC_T - EDGE_LAND),
     "disc hole (with its bevel) to coupling hole": PIVOT_X - DISC_HOLE_D / 2 - (DISC_T - EDGE_LAND) - (BAR / 2 + BAR_FIT) / math.cos(math.radians(HOLE_ANGLE - 90)),
     "disc tips to the back bolt blocks": math.hypot(PIVOT_X - (BACK_X + BLOCK / 2), BACK_Z - BLOCK / 2) - RA_DISC,
-    "pinion root to shaft bore": RF_PIN - SHAFT_BORE / 2,
+    "pinion root to shaft bore": RF_PIN1 - SHAFT_BORE / 2,
     "lower deck round the chamber wall": min(margin(DECK_LOWER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
     "upper deck round the chamber wall": min(margin(DECK_UPPER, CHAMBER_OD / 2 * math.cos(t / 10), CHAMBER_OD / 2 * math.sin(t / 10)) for t in range(63)) + 0.6,
     "tie screw block inside the chamber wall, clear of the bore": math.hypot(TIE_BLOCK[0], TIE_BLOCK[1]) - PIPE_ID / 2,
@@ -1128,7 +1141,7 @@ elif PART == "disc_plain":    # upper gate disc: not driven, so no teeth
     finish("disc_plain", f"X,Z +-{d / 2} Y 0..{DISC_T}")
 
 elif PART == "pinion":        # 12 teeth + hub with an M3 set screw on the round 5 mm shaft
-    pts, rf, ra = gear(Z_PINION, thin=PINION_THIN)       # a tooth towards the pivot: the disc has a gap there (motor at 90 deg)
+    pts, rf, ra = gear(Z_PIN1, thin=PINION_THIN, m=MODULE1)       # module 1 since 2026-12-13; a tooth towards the pivot: the disc has a gap there (motor at 90 deg)
     boss("Gear", 0, PINION_FACE, polys=[pts])
     boss("Hub", PINION_FACE, PINION_FACE + HUB_L, circles=[(0, 0, HUB_D)])
     cut("Shaft bore", 0, PINION_FACE + HUB_L, circles=[(0, 0, SHAFT_BORE)])
@@ -1240,7 +1253,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
-        # slots: the motor slides +-MOTOR_ADJ towards the idler (X) to set the pinion's mesh with the 48 teeth
+        # slots: the motor slides +-MOTOR_ADJ towards the idler (X) to set the pinion's mesh with the 77 teeth
         cut("Motor pilot slot", 0, DECK_T, polys=[slot_x(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4, MOTOR_ADJ)])
         cut("Motor screw slots M3", 0, DECK_T, polys=[slot_x(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
         cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_x(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
@@ -1338,12 +1351,12 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     else:
         finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {HOLDER_LEGS[1][1] - 6 if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
-elif PART == "idler":         # V1 retrofit: 48 + 12 teeth, plain 5 mm bore on the turning M5 bolt. As printed: the 48 teeth on
+elif PART == "idler":         # V1 retrofit: 77 + 12 teeth, plain bore (IDLER_BORE) on its axle. As printed: the 77 teeth on
                               # the bed (outer face), the 12 teeth on top (towards the deck in use)
     L = IDLER_S1 - IDLER_S0
     big = IDLER_S1 - IDLER_BIG_S0
-    pts, rf, ra = gear(Z_BIG)
-    boss("48 teeth", 0, big, polys=[pts])
+    pts, rf, ra = gear(Z_BIG, m=MODULE1, ra_max=RA_BIG_MAX)
+    boss("77 teeth", 0, big, polys=[pts])
     pts12, _, _ = gear(Z_PINION)
     boss("12 teeth", big, L, polys=[pts12])
     cut("Bore 5", 0, L, circles=[(0, 0, IDLER_BORE)])
