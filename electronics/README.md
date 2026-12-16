@@ -172,11 +172,11 @@ dots (the 3D model's leads ran past them). Repaired, 34 pads in 8 libraries: DRV
 capacitors (0.5 x 0.54). The pin check compares positions only: run this check too after generating a footprint.
 After a repair: Tools > Update From PCB Libraries, a rule check and new fabrication outputs.
 
-## JLCPCB order files (version 2, 2026-11-18)
+## JLCPCB order files (version 2, 2026-11-18; rebuilt 2026-12-16 from bc1753a, the boost on the cells)
 
 Upload: `catfeeder_fab.zip` (Gerbers and drill files as Altium wrote them, outline from the ODB++ profile),
 `BOM_ASSEMBLY.csv` (41 part numbers), `PickPlace_catfeeder.csv` (79 placements, all on top; verify_jlc_cpl: 79 ok, 0 fail).
-No through-hole parts: the only plated holes are the 221 vias (0.3) and the USB-C's 4 shell slots (0.8; C165948 is
+No through-hole parts: the only plated holes are the 227 vias (0.3) and the USB-C's 4 shell slots (0.8; C165948 is
 placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuild after every export:
 
     S=~/.claude/skills/find-cheapest-part/scripts
