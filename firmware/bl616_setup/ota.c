@@ -87,10 +87,25 @@ enum ota_result ota_fetch(const char *body, const char *ssid, size_t ssid_len, c
 
     if (!api_answer_str(body, "main", ver, sizeof(ver)))
         return OTA_NONE;
-    if (ota_main_ok() && strcmp(ver, api_main_version()) == 0)
-        return OTA_NONE;                     /* slot 0 holds it already */
-    if (!api_answer_str(body, "main_sha", sha, sizeof(sha)) || strlen(sha) != 64 || size <= 0 ||
-        size > OTA_SLOT0_LEN) {
+    bool sha_ok = api_answer_str(body, "main_sha", sha, sizeof(sha)) && strlen(sha) == 64 && size > 0 &&
+                  size <= OTA_SLOT0_LEN;
+    if (ota_main_ok() && strcmp(ver, api_main_version()) == 0) {
+        /* the keys say slot 0 holds it; slot 0 itself must say so too, once per start: a slot 0 written past the keys
+         * (a `make usb` that stopped before tools/main_keys.py) made the main firmware go to setup for the offered
+         * image and setup straight back, ~12 switches in 24 s on the bench (2026-12-16) */
+        static char checked[65];
+        if (!sha_ok || strcmp(checked, sha) == 0)
+            return OTA_NONE;
+        uint64_t t0 = bflb_mtimer_get_time_ms();
+        flash_sha256(OTA_SLOT0, (uint32_t)size, got);
+        printf("ota: slot 0 SHA-256 read in %lu ms\r\n", (unsigned long)(bflb_mtimer_get_time_ms() - t0));
+        if (strcmp(got, sha) == 0) {
+            memcpy(checked, sha, sizeof(checked));
+            return OTA_NONE;                 /* slot 0 holds it already */
+        }
+        printf("ota: slot 0 is not %s by its SHA-256 (%.16s...): download\r\n", ver, got);
+    }
+    if (!sha_ok) {
         printf("ota: main firmware %s offered, but its sha or size (%ld B, slot 0 %u B) is not usable\r\n", ver, size,
                OTA_SLOT0_LEN);
         return OTA_FAILED;
