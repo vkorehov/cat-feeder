@@ -81,12 +81,16 @@ Mechanics, version 2 (SolidWorks)
   rssi -40/-41, scan step 21 ms, free steady, no TCP left, no crash. An OTA through the new setup firmware
   (1235552 B, checked). Found and fixed: the main firmware's cable SETUP overflowed its 512-word task (c7a458b,
   2048), the board reset into main instead of setup. main 0.1+gc7a458b published 2026-12-16 07:40 Riga, the
-  feeder took it 07:42. Still to do: the setup firmware into the feeder by wire (it runs setup 0.1+g19e6adf, no
-  SERVER line, no characteristic 6), and BLE characteristic 6 + the app's BOARD_SERVER on the phone.
-- OPEN (2026-12-16): a main/setup ping-pong when the setup firmware's stored main keys do not match slot 0 (a `make
-  usb` that failed after the write, before main_keys.py): main sees the server's image differ from its own and
-  switches to setup, setup trusts its keys, sees nothing to download and switches back (bench: ~12 switches in 24 s,
-  ended when the offered image matched). Setup should compare slot 0's real hash, not the stored key.
+  feeder took it 07:42. The feeder runs setup 0.1+gc4c6af0 since 2026-12-16 08:34 Riga (by wire) and main
+  0.1+g2a28847. Still to do: BLE characteristic 6 + the app's BOARD_SERVER on the phone.
+- FIXED (2026-12-16, setup 2a28847): a main/setup ping-pong when the setup firmware's stored main keys did not match
+  slot 0 (a `make usb` that failed after the write, before main_keys.py): main saw the server's image differ from its
+  own and switched to setup, setup reported main= from its keys, got no offer and switched back (bench: ~12 switches
+  in 24 s). Setup now looks for "feeder-build main <ver>" (with its NUL) in slot 0 once per start and drops the keys
+  when it is not there (ota.c api_main_version): the bench went once to setup, downloaded, and stayed in main.
+- FIXED (2026-12-16, c4c6af0): every other incremental build appended the SDK's DWARF CFI table to the .bin a second
+  time (+20480 B, e.g. main 1235552 vs 1215072 B for the same ELF): firmware/bl616_common/host.mk now relinks every
+  build. Same fix in LEAKCAM (b173f61dd).
 - WAITING (2026-12-15): hardened 5 x 35 pins (20, AliExpress item 1005012395333058) as the idler's axle. The M5 bolt
   measures 4.77 (user): 0.23 play in the 77-tooth gear and in both 625 bearings = the wobble and the noise at every
   speed (180 "same noise" as 200). When they come: measure a pin, try it in a 625 (tolerance not stated, may need
