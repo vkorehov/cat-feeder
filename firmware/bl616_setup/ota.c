@@ -38,12 +38,13 @@ void ota_guard(void)
     printf("ota: the main firmware never reached a check-in: kept out until a new version is offered\r\n");
 }
 
-/* slot 0 carries "feeder-build main <ver>" (feeder_version.h, the build tag) somewhere in its first `len` bytes */
+/* slot 0 carries "feeder-build main <ver>" (crash_rec_build, a NUL-terminated array) somewhere: matched with its NUL,
+ * else "...g<hash>" would match "...g<hash>-dirty-<time>" (the bench, 2026-12-16) */
 static bool slot0_has(const char *tag)
 {
-    static uint8_t buf[4096 + 64];
-    size_t t = strlen(tag), keep = 0;
-    if (t == 0 || t > 64)
+    static uint8_t buf[4096 + 72];
+    size_t t = strlen(tag) + 1, keep = 0;
+    if (t < 2 || t > 72)
         return false;
     for (uint32_t off = 0; off < OTA_SLOT0_LEN; off += 4096) {
         if (bflb_flash_read(OTA_SLOT0 + off, buf + keep, 4096) != 0)
@@ -70,7 +71,7 @@ const char *api_main_version(void)
     (void)ef_get_env_blob(OTA_ENV_VER, ver, sizeof(ver) - 1, &n);
     ver[n < sizeof(ver) ? n : sizeof(ver) - 1] = 0;
     if (n && !checked) {
-        char tag[64];
+        char tag[72];             /* "feeder-build main " + a version of up to 47 + NUL */
         snprintf(tag, sizeof(tag), "feeder-build main %s", ver);
         uint64_t t0 = bflb_mtimer_get_time_ms();
         bool there = slot0_has(tag);
