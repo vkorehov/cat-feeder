@@ -37,12 +37,14 @@ $(FLASHER):
 # build recompiled the whole SDK: over 10 min. With the configuration unchanged (defconfig and
 # CMakeLists.txt older than the cache) the generated build in build/ runs directly: only changed files compile, and
 # CMake still re-runs by itself when one of its files changed. Otherwise the SDK's path.
+# The ELF goes first: post_build appends the DWARF CFI table (bflb_flash.cmake, CONFIG_BACKTRACE) to the .bin, and on
+# a make that relinked nothing it appended it a second time to the old .bin (+20480 B on every other build, 2026-12-16)
 INCREMENTAL := $(foreach f,defconfig CMakeLists.txt,[ build/CMakeCache.txt -nt $(f) ] &&) true
 all build:
 	mkdir -p $(FLASH_CUBE)
 	python3 $(FEEDER_ROOT)/firmware/bl616_common/sdk_check.py $(BL_SDK_BASE)
 	$(RUN) -e FEEDER_IN_CONTAINER=1 -e BL_SDK_BASE=$(BL_SDK_BASE) -e PATH=$(TOOLCHAIN)/bin:/usr/bin:/bin $(RUN_IMAGE) \
-	    sh -c 'if $(INCREMENTAL); then for t in pre_build all post_build combine; do \
+	    sh -c 'if $(INCREMENTAL); then rm -f build/build_out/*_bl616.elf; for t in pre_build all post_build combine; do \
 	        make --no-print-directory -C build -j8 $$t || exit 1; done; else make -j5; fi'
 	@ls -l build/build_out/*_bl616.bin
 	@python3 $(TOOLS)/image_check.py $(IMAGE_MAX) build/build_out/*_bl616.bin
