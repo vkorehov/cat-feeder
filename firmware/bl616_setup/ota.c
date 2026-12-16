@@ -38,13 +38,51 @@ void ota_guard(void)
     printf("ota: the main firmware never reached a check-in: kept out until a new version is offered\r\n");
 }
 
-/* the form's main= (api.c): the version slot 0 holds, "none" without one */
+/* slot 0 carries "feeder-build main <ver>" (feeder_version.h, the build tag) somewhere in its first `len` bytes */
+static bool slot0_has(const char *tag)
+{
+    static uint8_t buf[4096 + 64];
+    size_t t = strlen(tag), keep = 0;
+    if (t == 0 || t > 64)
+        return false;
+    for (uint32_t off = 0; off < OTA_SLOT0_LEN; off += 4096) {
+        if (bflb_flash_read(OTA_SLOT0 + off, buf + keep, 4096) != 0)
+            return false;
+        size_t n = keep + 4096;
+        for (size_t i = 0; i + t <= n; i++)
+            if (buf[i] == (uint8_t)tag[0] && memcmp(buf + i, tag, t) == 0)
+                return true;
+        keep = t - 1;
+        memmove(buf, buf + n - keep, keep);
+    }
+    return false;
+}
+
+/* the form's main= (api.c): the version slot 0 holds, "none" without one. The keys say it; once per start slot 0 is
+ * read for that version's build tag too: a slot 0 written past the keys (a `make usb` that stopped before
+ * tools/main_keys.py) made the main firmware go to setup for the server's image and setup straight back, as main= named
+ * that image, ~12 switches in 24 s on the bench (2026-12-16). Not there: the keys go, main=none, the server offers. */
 const char *api_main_version(void)
 {
     static char ver[48];
+    static bool checked;
     size_t n = 0;
     (void)ef_get_env_blob(OTA_ENV_VER, ver, sizeof(ver) - 1, &n);
     ver[n < sizeof(ver) ? n : sizeof(ver) - 1] = 0;
+    if (n && !checked) {
+        char tag[64];
+        snprintf(tag, sizeof(tag), "feeder-build main %s", ver);
+        uint64_t t0 = bflb_mtimer_get_time_ms();
+        bool there = slot0_has(tag);
+        checked = true;
+        printf("ota: slot 0 %s main %s (read in %lu ms)\r\n", there ? "holds" : "does NOT hold", ver,
+               (unsigned long)(bflb_mtimer_get_time_ms() - t0));
+        if (!there) {
+            (void)ef_del_env(OTA_ENV_VER);
+            (void)ef_del_env(OTA_ENV_SHA);
+            n = 0;
+        }
+    }
     return n ? ver : "none";
 }
 
@@ -87,25 +125,10 @@ enum ota_result ota_fetch(const char *body, const char *ssid, size_t ssid_len, c
 
     if (!api_answer_str(body, "main", ver, sizeof(ver)))
         return OTA_NONE;
-    bool sha_ok = api_answer_str(body, "main_sha", sha, sizeof(sha)) && strlen(sha) == 64 && size > 0 &&
-                  size <= OTA_SLOT0_LEN;
-    if (ota_main_ok() && strcmp(ver, api_main_version()) == 0) {
-        /* the keys say slot 0 holds it; slot 0 itself must say so too, once per start: a slot 0 written past the keys
-         * (a `make usb` that stopped before tools/main_keys.py) made the main firmware go to setup for the offered
-         * image and setup straight back, ~12 switches in 24 s on the bench (2026-12-16) */
-        static char checked[65];
-        if (!sha_ok || strcmp(checked, sha) == 0)
-            return OTA_NONE;
-        uint64_t t0 = bflb_mtimer_get_time_ms();
-        flash_sha256(OTA_SLOT0, (uint32_t)size, got);
-        printf("ota: slot 0 SHA-256 read in %lu ms\r\n", (unsigned long)(bflb_mtimer_get_time_ms() - t0));
-        if (strcmp(got, sha) == 0) {
-            memcpy(checked, sha, sizeof(checked));
-            return OTA_NONE;                 /* slot 0 holds it already */
-        }
-        printf("ota: slot 0 is not %s by its SHA-256 (%.16s...): download\r\n", ver, got);
-    }
-    if (!sha_ok) {
+    if (ota_main_ok() && strcmp(ver, api_main_version()) == 0)
+        return OTA_NONE;                     /* slot 0 holds it already */
+    if (!api_answer_str(body, "main_sha", sha, sizeof(sha)) || strlen(sha) != 64 || size <= 0 ||
+        size > OTA_SLOT0_LEN) {
         printf("ota: main firmware %s offered, but its sha or size (%ld B, slot 0 %u B) is not usable\r\n", ver, size,
                OTA_SLOT0_LEN);
         return OTA_FAILED;
