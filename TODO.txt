@@ -74,13 +74,19 @@ Mechanics, version 2 (SolidWorks)
   (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
 - DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
   user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
-- NOT TESTED ON A BOARD (2026-12-15): the server's address as a setup parameter (DESIGN.md 3.4b: firmware api.c,
-  provision.c, BLE characteristic 6, the cable's SERVER line, `provision server`; the app's BOARD_SERVER) and the
-  check-in's request written after the TLS session is up (the signal reading of a join without a scan). Both
-  firmwares and the debug app build; nothing of it is flashed or published: the bench board left USB before the
-  test. To do on the bench board over USB: setup over the cable with and without SERVER, a wrong address (the check
-  must fail and the stored address stay), `provision` printing it, 8 check-ins (rssi not 0, memory, TCP), an OTA
-  through the setup firmware; then the setup firmware into the feeder by wire and the main firmware published.
+- TESTED ON THE BENCH BOARD (2026-12-16, setup 0.1+gfb0bb49 by wire, main 0.1+gc7a458b): the server's address as a
+  setup parameter (DESIGN.md 3.4b) over the cable: `bad..host:99999` -> ERR SERVER; `192.168.1.250:8444` -> STATUS
+  25 (0x19 NO_API) in 6 s and the stored address kept; `vhome:8444` (the Pi's name from the router's DNS) saved,
+  the main firmware checks in through it; setup without SERVER keeps it; back to 192.168.1.159:8444. 8 check-ins:
+  rssi -40/-41, scan step 21 ms, free steady, no TCP left, no crash. An OTA through the new setup firmware
+  (1235552 B, checked). Found and fixed: the main firmware's cable SETUP overflowed its 512-word task (c7a458b,
+  2048), the board reset into main instead of setup. main 0.1+gc7a458b published 2026-12-16 07:40 Riga, the
+  feeder took it 07:42. Still to do: the setup firmware into the feeder by wire (it runs setup 0.1+g19e6adf, no
+  SERVER line, no characteristic 6), and BLE characteristic 6 + the app's BOARD_SERVER on the phone.
+- OPEN (2026-12-16): a main/setup ping-pong when the setup firmware's stored main keys do not match slot 0 (a `make
+  usb` that failed after the write, before main_keys.py): main sees the server's image differ from its own and
+  switches to setup, setup trusts its keys, sees nothing to download and switches back (bench: ~12 switches in 24 s,
+  ended when the offered image matched). Setup should compare slot 0's real hash, not the stored key.
 - WAITING (2026-12-15): hardened 5 x 35 pins (20, AliExpress item 1005012395333058) as the idler's axle. The M5 bolt
   measures 4.77 (user): 0.23 play in the 77-tooth gear and in both 625 bearings = the wobble and the noise at every
   speed (180 "same noise" as 200). When they come: measure a pin, try it in a 625 (tolerance not stated, may need
