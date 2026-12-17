@@ -19,8 +19,8 @@ replaced without the programming header (SOFTWARE.md "Check-in and OTA"; LEAKCAM
   which downloads it into slot 0;
 - 410 -> `setup_why=unused`; failed server contacts for an hour and three in a row at least (`LOST_AFTER_S` 3600,
   `MISSED_MAX` 3, counted in HBN RAM, since 2026-12-12) -> `setup_why=lost`; no network stored -> the switch;
-- `main_why=fallback` (the setup firmware's 7 h fallback feeding): one serving as any other (the portion last told,
-  kept in HBN RAM; big without one), kept in the feeding log, its report sent with the first answered contact; it
+- `main_why=fallback` (the setup firmware's 7 h fallback feeding): always a big portion (user 2026-12-17: no server told
+  one), kept in the feeding log, its report sent with the first answered contact; it
   restarts the 7 h clock (`bl616_common/fallback.c`; a switch with `lost` and no feeding recorded yet starts the 7 h
   count); then one check-in: answered -> it stays, not -> straight back (`lost`);
 - the feedings the server tells (`"feed"`, `"servings"`, `"portion"`, the app's `"order"`), each logged in flash at
@@ -50,7 +50,7 @@ commands (`motor`, `vmot`, `level`, `feed`, `buzz`) and the alarm drive anything
 | `motor accel [steps/s^2]` | test only: every ramp's acceleration (default 300; until a reset), for the torque-by-hand runs of tests/test014 |
 | `motor v0 [steps/s]` | test only: the speed every ramp starts and ends at (default 40; until a reset), to find a start speed that does not stall (tests/test015 HISTORY 2026-11-27) |
 | `motor home` | homing (DESIGN.md 10): the approach in `HOME_DIR`, decelerating after the Hall edge; past the magnet's centre it goes back against `HOME_DIR` by the overshoot + `HOME_CLEAR_STEPS`, then the exact count in `HOME_DIR` to edge + half the window, so the last move is always in `HOME_DIR` (also the stall retry's return home); `motor: home at <n>, approach <dir>, clear <steps>` or `motor: home not found`. With the magnet not seen it goes towards home from the side kept in flash (key `motor_side`: `0`, `+`, `-`, `?`; written when it changes), so it does not search towards the nearer end rib; only with no side kept it searches blind (`motor: side not known, blind search`), `HOME_DIR` first, `HOME_BLIND_STEPS` (1450) at most each way. `HOME_DIR` +1, `HOME_CLEAR_STEPS` 600, `HOME_WINDOW_STEPS` 716, `HOME_OFF_STEPS` 960 measured in tests/test015 2026-11-26 (motor.h) |
-| `motor park` | from home to the rest position (just past the edge where the sensor turns off in `HOME_DIR`, at `HOME_REST_RATE` 100 steps/s); `motor home` from there is the short homing |
+| `motor park` | from home to the rest position (just past the edge where the sensor turns off in `HOME_DIR`, at `MOTOR_RATE` 170 steps/s since 2026-12-17); `motor home` from there is the short homing |
 | `motor micro [n] [gain %]` | test only, until a reset: n microsteps per full step (1, 2, 4, 8, 16, 32; 1 = plain full steps) and their gain (50-400 %); default 8 at 141 %, the cut drive 200 % (`CUT_GAIN`) |
 | `motor hold <ms>` | both windings on in the current full step, no stepping, at most 5000 ms (refused above), then off (tests/test013: the full load) |
 | `motor off` | windings and VMOT_EN off |

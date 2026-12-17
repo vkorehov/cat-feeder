@@ -694,7 +694,7 @@ int32_t motor_home_found(bool *was_short)
 static bool to_rest_edge(int32_t limit)
 {
     struct motor_move m;
-    motor_run(HOME_DIR * limit, HOME_REST_RATE, false, hall_gone, false, &m);
+    motor_run(HOME_DIR * limit, MOTOR_RATE, false, hall_gone, false, &m);
     for (uint32_t i = 0; i < edges && i < EDGES; i++)
         if (!edge_on[i]) {
             int32_t counted = position;

@@ -72,11 +72,11 @@ try:
     t = ui.wait_log(rf"feed again {b.id}: 200")
     steps["Retry"] = time.time() - t0 if t is not None else None
     check("4: Retry reaches the server", t is not None)
-    n, t = ui.dump_until(lambda n: not ui.card(n) and "Feed one serving" in ui.text_of(n, "pending_list"))
+    n, t = ui.dump_until(lambda n: not ui.card(n) and "Feed now" in ui.text_of(n, "pending_list"))
     steps["Retry -> card gone"] = t
     check("4: the card goes as soon as the server took Retry", t is not None, ui.card(n))
     check("4: Feed now is off while the feeding waits", not (ui.find(n, res="feed_now") or {}).get("enabled"))
-    check("4: the pending list names it", "Feed one serving" in ui.text_of(n, "pending_list"), ui.text_of(n, "pending_list"))
+    check("4: the pending list names it", "Feed now" in ui.text_of(n, "pending_list"), ui.text_of(n, "pending_list"))
     a = b.checkin()
     check("4: the board's next check-in is told to feed now", a.get("feed") == 0, a)
     b.feed("ok", order=a.get("order", 0))

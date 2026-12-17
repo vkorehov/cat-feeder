@@ -6,7 +6,7 @@ DESIGN.md 3.3 and 11 (user, 2026-11-25: "switch to setup and back, same design a
 server 3 times. In contrast to LEAKCAM, we should keep feeding every 7 hours, hardcoded, until out of granules";
 "if we lose the server, we switch from the setup firmware to the main firmware every 7 hours for that briefly"):
 - three failed server contacts in a row -> the setup firmware (reason `lost`), BLE advertising;
-- every 7 h (`FALLBACK_FEED_S`, from the last feeding) setup -> main (reason `fallback`): home, one serving, the result
+- every 7 h (`FALLBACK_FEED_S`, from the last feeding) setup -> main (reason `fallback`): home, a big portion (two cycles), the result
   kept as an offline record, one server try; not answered -> back to setup at once;
 - an empty fill level ends the fallback feedings (`feed_empty`) until food is seen or the server answers;
 - the server answering again: the main firmware stays, sends every offline record (each with its own `at`), the
@@ -22,7 +22,7 @@ a reset or a real board keeps 7 h; step 8 checks that). Check-in interval 20 s.
 
 ## Needs
 
-Main firmware: the three-contact rule, reason `fallback` (home, one serving, one try, back), the offline records (more
+Main firmware: the three-contact rule, reason `fallback` (home, a big portion, one try, back), the offline records (more
 than one), the fill level, `feed_empty`. Setup firmware: the 7 h fallback timer from the last feeding (HBN RAM, RTC),
 `fallback` status and the RAM-only `fallback period <s>` override. Server: `/feed` taking late records in order.
 
@@ -31,7 +31,7 @@ than one), the fill level, `feed_empty`. Setup firmware: the 7 h fallback timer 
 1. **Server lost -> setup:** `ssh pi@192.168.1.159 sudo systemctl stop feeder-server`. The main firmware's console
    counts its failed contacts 1, 2 (still main), 3 -> `slot: 0 -> 1`, reason `lost` (as test119). The app's Setup
    screen sees the board advertising within 10 s.
-2. **First fallback feeding:** 90 s after the last feeding: setup -> main (`fallback`), home, one serving (the moves
+2. **First fallback feeding:** 90 s after the last feeding: setup -> main (`fallback`), home, a big portion (the moves
    ramped, `MOTOR_RATE` 170 steps/s), the fill level read before and after, the record kept, one check-in tried and failed, back to
    setup (`lost`) at once. Record: the time in the main firmware (switch to switch) and the feeding's start error.
 3. **Second fallback feeding:** the same 90 s later; the hopper now runs empty: the fill level after the serving reads

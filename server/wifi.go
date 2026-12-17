@@ -27,7 +27,7 @@ type WifiChange struct {
 
 // Pending: one thing waiting for a board's check-in, as the app lists it: a Wi-Fi change, a feeding asked from the app
 type Pending struct {
-	Kind  string `json:"kind"`           // "wifi", "feed" (Feed now / Feed again: one serving at its next check-in)
+	Kind  string `json:"kind"`           // "wifi", "feed" (Feed now / Feed again: one feeding at its next check-in)
 	SSID  string `json:"ssid,omitempty"` // the new network
 	Asked int64  `json:"asked"`          // unix s
 	State string `json:"state"`          // "waiting": for its next check-in; "sent": handed over, its result awaited

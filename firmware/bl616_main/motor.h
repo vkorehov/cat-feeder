@@ -22,7 +22,7 @@
  * pull-out at the motor 5.10 N.cm at 320 and 4.27 at 513, so still 34 % more torque at the discs): three homings ran
  * and found home, and the user heard them: "it is noisy, speed is too fast". Back to the rates heard and measured
  * before; since 2026-12-15 one speed, MOTOR_RATE below, for the moves, the opening and the close (CUT_RATE for the
- * retries, HOME_REST_RATE onto the rest edge). The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15
+ * retries only; the rest edge too since 2026-12-17). The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15
  * (the portion was tuned to it); since then the opening is one move at MOTOR_RATE.
  * The ramp (V0, ACCEL) is in motor steps and not geared either */
 #define GEAR_NUM          77
@@ -213,14 +213,13 @@ int32_t motor_home_found(bool *was_short);
  * lower-open side straight to the rest position by the step count, no Hall search and never across home, so the upper
  * disc is not opened again (the quick return ran 200 steps past home, over its seal: new granules fell). The next
  * feeding's homing finds the position */
-/* the move onto the rest edge keeps the 100 steps/s the positions were measured at: at MOTOR_RATE 320 the ramp down
- * ran ~120 steps further (parked at 529-530), the short homing's HOME_REST_BACK no longer reached the magnet and every
- * feeding did the full homing (tests/test122, 2026-12-02) */
-#define HOME_REST_RATE    100.0f
-#define HOME_REST_STEPS   (HOME_EDGE_OFF + 16)       /* where motor_park() stands, from home: the rest edge + the ~16 steps the ramp down from
-                                      * HOME_REST_RATE runs out (motor steps, not geared). On 30 : 1 it was 374: 373-374 with the homing at 320 steps/s and the
-                                      * rest edge at HOME_REST_RATE (2026-12-02; 413-414 with both at 100, 2026-11-27: the faster
-                                      * homing sets its zero ~40 steps later; the other HOME_* edges wait for tests/test015 at 320) */
+/* the move onto the rest edge at MOTOR_RATE too since 2026-12-17 (user: "one consistent speed. 100 only for
+ * retries"; at 100 since 2026-12-02: at 320 the ramp down ran ~120 steps further and the short homing's
+ * HOME_REST_BACK no longer reached the magnet, tests/test122). From 170 the ramp down (V0 40, ACCEL 300, motor.c) runs
+ * (170^2 - 40^2) / 600 = ~46 steps past the edge: the rest position 620 -> back HOME_REST_BACK (401) = 219, still
+ * inside the magnet's edge on the way back (HOME_EDGE_BACK 308) */
+#define HOME_REST_STEPS   (HOME_EDGE_OFF + 46)       /* where motor_park() stands, from home: the rest edge + the ramp down
+                                      * from MOTOR_RATE (motor steps, not geared; 16 at 100 steps/s until 2026-12-17) */
 void motor_rest(void);
 /* the close and the emptying in one move, the magnet checked in passing (motor.c) */
 #define CLOSE_EDGE_LATE   GEARED(190)       /* the "on" edge this many steps late by the count ends the move: under the

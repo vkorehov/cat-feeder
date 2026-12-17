@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test128 (README.md; also tests/test120's cycle): the server lost: after three failed contacts the board goes to the
-setup firmware, which sends it back to the main firmware every fallback period for one serving and one try at the
+setup firmware, which sends it back to the main firmware every fallback period for a big portion and one try at the
 server; the records wait in the board's feeding log and arrive, once each, when the server is back. The period
 shortened by the console (`fallback period`, RAM only: set again after every switch); the real one read at the end.
 USB-C 1 on the bench, the simulated chamber. The motor runs two feedings.
@@ -71,7 +71,7 @@ try:
     t = until("setup", 90)
     check("1: the server stopped: after three failed contacts the setup firmware", t is not None, f"{t:.0f} s" if t else "still main after 90 s")
 
-    # 2-3. two fallback feedings, each: setup -> main, one serving, one try at the server, back to setup
+    # 2-3. two fallback feedings, each: setup -> main, a big portion, one try at the server, back to setup
     times = []
     for k in (1, 2):
         fb = con(f"fallback period {PERIOD}", r"fallback: [^\r\n]*")
@@ -116,7 +116,7 @@ try:
     r.set(r"^Contacts failed before the switch", f"3 by the firmware's rule; the count itself is not read: the switch came {t:.0f} s after the "
           "server stopped at a 10 s check-in" if t else "n/a: the switch was not seen")
     trips = [f"{b:.0f}" for u, b in times if u is not None and b is not None]
-    r.set(r"^Fallback round trip", (" / ".join(trips) + " s in the main firmware (home, one serving, one try at the server)") if trips
+    r.set(r"^Fallback round trip", (" / ".join(trips) + " s in the main firmware (home, a big portion, one try at the server)") if trips
           else "n/a: no fallback run seen")
     r.set(r"^Fallback start error", " / ".join(f"{u - PERIOD:+.0f}" for u, _ in times if u is not None)
           + f" s to the switch seen from the host (period {PERIOD} s set just before; 1 s polls)" if any(u is not None for u, _ in times)

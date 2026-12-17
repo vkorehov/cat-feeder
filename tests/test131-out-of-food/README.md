@@ -43,7 +43,7 @@ End to end (the real feeder):
    fully, the timeout, `empty`; the phone rings; the feeder beeps 1 x 800 ms every 5 min, the LED blinks slowly.
 6. **The next scheduled feeding** (another time two minutes on): it tries again, the phone rings again, the card
    counts 2.
-7. **Refill and Feed now:** granules in, Feed now: one serving drops, everything closes; the motor energy of an
+7. **Refill and Feed now:** granules in, Feed now: a big portion (two servings) drops, everything closes; the motor energy of an
    empty attempt recorded (ENERGY.txt: it costs a fill move each time).
 
 ## Pass
@@ -59,9 +59,8 @@ End to end (`tools/test-runner/e2e.py 131`, the real feeder on the simulated cha
 13**, 2026-11-27 15:55 UTC: `empty` reported, the alarm and the card, again at the next try with the count 2, Feed now
 after the "refill" `ok`, the count back to 0.
 
-Open: real granules (user: "at very end"); the motor energy of an empty attempt (step 7). Not run since 2026-11-27:
-e2e.py still expects one serving after the refill, while a big portion is two cycles since 2026-12-05 (feed.c
-cycles()); not run on the 48.1 : 1 gears.
+Open: real granules (user: "at very end"); the motor energy of an empty attempt (step 7). Not run since 2026-11-27;
+e2e.py expects the big default (servings 2) after the refill since 2026-12-17; not run on the 48.1 : 1 gears.
 
 ## Metrics
 

@@ -96,7 +96,7 @@ try:
           f"{told}; planned in {p - time.time():.0f} s")
     f = fed(dev, p)
     took = f["at"] - p if f else None
-    check("2: fed at the planned time and reported ok, one serving", f and f["result"] == "ok" and f["servings"] == 1 and took <= 75,
+    check("2: fed at the planned time and reported ok, a big portion (two servings)", f and f["result"] == "ok" and f["servings"] == 2 and took <= 240,
           f"report's end time {took:+d} s after the planned one, home_err {f.get('home_err')}, bat_min {f.get('bat_min')}" if f else "no report")
     d = device(dev)
     check("2: no alarm, the next feeding from the schedule", not d["alarm"].get("open") and d.get("next_feed", 0) > p, (d["alarm"], d.get("next_feed")))

@@ -44,7 +44,7 @@ try:
     steps["low -> card"] = t
     c = ui.card(n)
     check("2: the card's title", c.get("title") == f"Battery low — {b.id}", c.get("title"))
-    check("2: the level, and that every serving tells again", re.match(r"\d+ % left \(3\.45 V\)\. It switches itself off", c.get("text", ""))
+    check("2: the level, and that every serving tells again", re.match(r"\d+ % left \(3\.35 V\)\. It keeps feeding until", c.get("text", ""))
           and "told again with every serving" in c.get("text", ""), c.get("text"))
     check("2: how to charge", c.get("steps", "").startswith("Plug a USB-C charger") and "about 1.5 hours" in c.get("steps", ""),
           c.get("steps"))

@@ -103,7 +103,7 @@ def stuck(dev):
     queued, f, t = order(dev, "feed_again", 150)
     check("130: Retry on the card queued at the server", queued)
     check("130: the card went and the alarm closed as soon as the server took Retry", gone[0])
-    check("130: the board fed one serving and reported ok", f and f["result"] == "ok" and f["servings"] == 1,
+    check("130: the board fed a big portion (two servings) and reported ok", f and f["result"] == "ok" and f["servings"] == 2,
           f"{t:.0f} s, home_err {f.get('home_err')}, bat_min {f.get('bat_min')}" if f else "no report")
     check("130: the alarm closed at the server", not device(dev)["alarm"].get("open"), device(dev)["alarm"])
     check("130: the card gone in the app", not card(lambda c: not c), ui.card(ui.dump()))
@@ -132,7 +132,7 @@ def out_of_food(dev):
     check("131: the card counts two", "2 feedings in a row" in c.get("text", ""), c.get("text"))
     check("131: refilled: the normal simulated chamber", "in 50 %/s" in con("feed mode sim 50", r"feed: mode.*"))
     queued, f, t = order(dev, "feed_again", 150)
-    check("131: Feed now after the refill: ok", f and f["result"] == "ok" and f["servings"] == 1, f"{t:.0f} s" if f else "no report")
+    check("131: Feed now after the refill: ok, a big portion (two servings)", f and f["result"] == "ok" and f["servings"] == 2, f"{t:.0f} s" if f else "no report")
     d = device(dev)
     check("131: the alarm closed, the count back to 0", not d["alarm"].get("open") and d["missed_feeds"] == 0, (d["alarm"], d["missed_feeds"]))
     check("131: the card gone in the app", not card(lambda c: not c), ui.card(ui.dump()))

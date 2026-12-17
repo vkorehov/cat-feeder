@@ -91,8 +91,8 @@ Firmware notes (from the circuit)
 - Stepper: both windings in every move (8 microsteps by PWM, the close's cut at 200 % gain, full steps on its retries;
   motor.c). The motor's current no longer passes the charger's battery switch: the boost runs from the cells
   (bugs/bug-001, resolved 2026-12-17).
-- Stepper speed: one speed, 170 motor steps/s for the moves, the opening and the close (2026-12-15), 100 for the cut
-  retries and the rest edge; ramp from 40 steps/s at 300 steps/s^2 (motor.h MOTOR_RATE, CUT_RATE, HOME_REST_RATE;
+- Stepper speed: one speed, 170 motor steps/s for the moves, the opening and the close (2026-12-15), 100 only for the cut
+  retries (the rest edge at 170 too since 2026-12-17); ramp from 40 steps/s at 300 steps/s^2 (motor.h MOTOR_RATE, CUT_RATE;
   motor.c V0, ACCEL). Homing in one pass at speed in one direction, the side of home kept in flash (key motor_side)
   through a reset (motor.h motor_run_fill()).
 - SAFETY (user, 2026-11-20): the force at the last pinch is ~114 N on 30 : 1 (both windings), so ~180 N on 48.1 : 1

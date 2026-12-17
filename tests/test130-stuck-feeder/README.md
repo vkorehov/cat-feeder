@@ -32,7 +32,7 @@ UI part (`run.py`):
 2. **The alarm:** the board reports `stall`; the push: the full screen "Feeder stuck - <id>", "The motor stalled.".
 3. **The card:** I see it -> Feeders with the feeder picked: title, "The motor stalled. The feeding at HH:MM was not
    given.", the three cleaning steps, Retry and Dismiss; the alert icon on the row; the status's "Last feed ... failed".
-4. **Retry:** reaches the server, the button off and "Feed one serving" in the pending list while it waits; the
+4. **Retry:** reaches the server, the button off and "Feed now" in the pending list while it waits; the
    board's next check-in is told `"feed":0`; its OK report closes the card and the icon.
 5. **Dismiss:** a second failure (`nofood`): the card again with its own words; Dismiss closes it and the server's alarm.
 
@@ -41,7 +41,7 @@ End to end (the real feeder):
 6. **A real stall:** the disc blocked with the stick, `Feed now`: the board tries, backs off, retries three times, reports
    `stall`; the push rings the locked phone within 15 s of the report; the feeder beeps 3 x 200 ms and its LED blinks fast.
 7. **Clean and Retry:** the stick out, the cleaning steps followed as written on the card (are they right and
-   complete for this mechanism? fix the text if not), Retry: the feeder homes, feeds one serving, the card and the
+   complete for this mechanism? fix the text if not), Retry: the feeder homes, feeds a big portion (two servings), the card and the
    beeps go at the OK report.
 8. **Nothing dropped:** the chamber's outlet taped shut: `nofood` and its words on the card.
 
@@ -56,11 +56,11 @@ from a dark screen, the card with its texts, Retry (off while the feeding waits)
 
 End to end (`tools/test-runner/e2e.py 130`, the real feeder on the simulated chamber with nothing leaving it): **12 of
 12**, 2026-11-27 18:31 UTC: Feed now -> `nofood`, the alarm open, the card Feeder stuck with Retry; Retry closes the
-alarm as soon as the server takes it, one serving `ok`, the card gone.
+alarm as soon as the server takes it, `ok` with servings 2 (the big default), the card gone.
 
 Open: steps 6-8 by hand (a real stall with the stick, the cleaning text checked on the mechanism, the outlet taped).
-Not run since 2026-11-27: e2e.py still expects one serving for Retry, while a big portion is two cycles since
-2026-12-05 (feed.c cycles()); not run on the 48.1 : 1 gears.
+Not run since 2026-11-27; e2e.py expects the big default (servings 2) for Retry since 2026-12-17; not run on the
+48.1 : 1 gears.
 
 ## Metrics
 

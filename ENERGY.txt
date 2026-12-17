@@ -2,11 +2,11 @@ Cat feeder: battery energy budget
 =================================
 
 Where the cell's charge goes and how long the feeder runs on it. Every figure is marked:
-  [m] measured (test named), [L] measured on LEAKCAM (same BL616 module, charger and 3.3 V converter; its ENERGY.txt),
+  [m] measured (test or live run named), [L] measured on LEAKCAM (same BL616 module, charger and 3.3 V converter; its ENERGY.txt),
   [d] datasheet / design value, [e] estimate to replace with a measurement.
-Nothing here is measured on the feeder's cell yet except the setup firmware's sleep (tests/test020). The feeder's own
-figures come from tests/test020 (sleep, one check-in), tests/test017 (one serving) and tests/test013 (the boost).
-Written 2026-11-26, checked 2026-12-17.
+The per-day figures come from the feeder's live run on its cells (2026-12-16/17, the server's metrics.jsonl and
+feeds.jsonl on the Pi); the sleep and one check-in from LEAKCAM and tests/test020.
+Written 2026-11-26, recalculated from the live run 2026-12-17.
 
 
 1. The battery
@@ -33,23 +33,15 @@ Written 2026-11-26, checked 2026-12-17.
   One check-in from HBN: wake, radio up,     ~0.036 mAh plain HTTP        [L test100: 1.71 s awake, 128 mA*s]
   join the remembered AP, DHCP, the call,    ~0.043 mAh with mTLS         [e] + ~0.3 s at 80 mA for the TLS session
   back to HBN                                                             (LEAKCAM test109's estimate)
-  Stepper moving, both windings, from the    2.2-2.7 A from the cell      [d] DESIGN.md 2 (2 x 0.36 A at 9.4 V
-  cell through the 9.4 V boost               (2.45 A taken below)         through the MT3608); on a bench supply
-                                                                          1.83 A at 4.4 V .. 2.86 A at 3.2 V, both
-                                                                          windings held (bugs/bug-001, 2026-12-13)
-  One serving's motor time                   ~61 s at 100 steps/s         [e] from the move lengths at 100 steps/s
-                                             (NOT recomputed for the      (2026-12-01; 33 s at 184). MOTOR_RATE is
-                                             320 of 2026-12-02: about     320 since 2026-12-02: this row and what
-                                             a third, to measure)         follows from it below are stale: short
-                                                                          homing 5.5 s, open + close 2 x 14.4 s,
-                                                                          empty + return 2 x 14.4 s, park 3.7 s; the
-                                                                          fill stops early when the beam trips
-                                                                          (on the 48.1 : 1 gears since 2026-12-14
-                                                                          the moves are 77 / 48 longer in steps and
-                                                                          one speed, 170 steps/s, since 2026-12-15:
-                                                                          not recomputed)
-  One serving                                ~149 A*s = ~42 mAh           [e] 2.45 A x 61 s (+ its report, one
-                                                                          more server call: 0.04 mAh)
+  Stepper moving, both windings, from the    ~2.0 A from the cells at    [m] bench supply 1.83 A at 4.4 V .. 2.86 A
+  cell through the 9.4 V boost               3.9-4.0 V (2.08 A at 4.0 V)  at 3.2 V, both windings held (bugs/bug-001,
+                                                                          2026-12-13)
+  One feeding, awake time (wake to report)   big (two cycles) 112-117 s,  [m] the feeder's live reports (`up` in
+                                             small (one cycle) 57 s       feeds.jsonl on the Pi, 2026-12-16/17, 170
+                                                                          steps/s, 48.1 : 1, granules)
+  One feeding's charge                       big ~60 mAh, small ~30 mAh   [e] the awake time less ~5 s of boot and
+                                                                          radio, x 2.0 A (the motor is on nearly the
+                                                                          whole feeding; the fill's beam wait included)
   Fill-level emitters, beeper, red LED       not counted                  small beside the stepper; an open alarm's
                                                                           beeps and LED are extra (tests/test126)
 
@@ -57,57 +49,43 @@ Written 2026-11-26, checked 2026-12-17.
 3. Per day and battery life
 ---------------------------
 
-  RECALCULATED 2026-12-14 (user: "calculate if 1m checkin will draw battery faster then feedings"), estimates, neither
-  measured on the feeder; the table below it is the older one (one ~950 mAh cell, 61 s of motor at 100 steps/s):
-    One serving: the motor on ~41 s (short homing 2.5 s, to the fill start 4.5 s, slow opening ~13 s, the close
-      11 s, the emptying's opening 5.5 s, to rest 4.4 s; computed with the 30 : 1 train's moves and rates,
-      320 / 120 / 100 steps/s and a slow opening) x ~2.0 A from the cells (2.1-2.3 A at the lowest reading, bugs/bug-001) = ~82 A*s = ~23 mAh;
-      four small a day ~91 mAh. NOT recomputed for 2026-12-15's one speed of 170 steps/s with the opening in one
-      move (motor.h MOTOR_RATE) on the 48.1 : 1 train (77 / 48 more steps per move): to take from a feeding's log.
-    Check-ins every minute (the feeder sleeps in HBN between them: hbnw 1, up 1 s in its metrics; scan ~1.06 s,
-      join 0.21 s, DHCP 0.01 s): 1440 x ~0.043-0.046 mAh = ~62-66 mAh a day; hourly ~1 mAh. Since 2026-12-15
-      (bfece69) a check-in joins the remembered access point without a scan (scan step ~22 ms), so each costs less:
-      not measured again.
-    So the feedings take more than the check-ins (~91 against ~64 mAh a day), but the minute check-ins add ~70 %:
-      ~157 mAh a day against ~94 with hourly ones. The two 1000 mAh cells in parallel (since 2026-11-27):
-      ~13 days against ~21. The check-in stays every minute (user's decision).
+  FROM THE LIVE RUN (2026-12-17): the feeder on its two cells, no USB, since the charge ended 2026-12-16 06:34 UTC
+  (4187 mV; 4028 at rest an hour later). Schedule (Riga): 07:00, 13:00, 17:00 big, 22:00 small, as the server
+  ran them: 3 big + 1 small a day. Check-ins every minute (the user's decision), HBN sleep between.
 
-  The older table (2026-12-01, history): four servings a day (the default schedule), ONE cell, never on USB power:
+  Measured on the cell's resting voltage (`bat` at the check-ins, metrics.jsonl):
+    - 7 h of night, check-ins only (2026-12-16 21:03 -> 12-17 04:14): 3966 -> 3960 mV, ~1 mV/h.
+    - 26 h with 4 feedings: 4028 -> 3950 mV, ~78 mV; each big feeding ~20-30 mV, the small ~10-20 mV.
+    - Under load the cell sags to 3706-3761 mV (`bat_min` of the feedings): ~0.25 V below rest at ~2 A, ~0.12 ohm.
 
-  Check-in every   Check-ins        Sleep      Servings (4)   Self-disch.   Total        Days on ~950 mAh
-  ---------------  ---------------  ---------  -------------  ------------  -----------  ----------------
-  1 min            1440 x 0.043     0.9        ~166           0.8           ~230 mAh     ~4
-                   = 62 mAh
-  5 min            288 = 12 mAh     0.9        ~166           0.8           ~180 mAh     ~5
-  15 min           96 = 4.1 mAh     0.9        ~166           0.8           ~172 mAh     ~5.5
-  60 min (the      24 = 1.0 mAh     0.9        ~166           0.8           ~169 mAh     ~5.6
-  server default)
+  Converted with a typical Li-ion open-circuit curve (~10 mV per % near 4.0 V, ~6-7 mV per % near 3.9 V) [e]:
+    Check-ins + sleep    ~0.7 % per 7 h = ~2 % a day = ~45-50 mAh a day (the estimate 1440 x ~0.04 = ~58 agrees)
+    Feedings             ~7-8 % a day = ~140-160 mAh (3 big + 1 small; the model above: 3 x 60 + 30 = ~210)
+    Total                ~9-10 % a day, ~190-260 mAh a day of the two cells' ~1900 usable
 
-  - With check-ins every minute the cell lasts about 4 days; the check-ins take 62 mAh a day of the 230.
-  - The stepper is the largest item at every interval: about 166 mAh a day for four servings (90 at 184 steps/s: the
-    quieter 100 costs ~4.5 days, 10 -> 5.6). Slower check-ins than every 5 min gain almost nothing; ~5.6 days is the
-    ceiling with this motor time.
-  - Without any feeding, check-ins every minute alone would empty the cell in about 15 days; hourly ones in about a
-    year (sleep and self-discharge then decide).
-  - The bench server gives 60 s (server/deploy.sh's default); the server's own default is 3600 s.
-  - While an alarm is open the board checks in every 15 s the first day (DESIGN.md 11): 5760 a day, ~250 mAh.
+  Extrapolated: about 7-10 days from full to the motor's limit (~3.5 V at the board under load, ~3.75 V at rest; bugs/
+  bug-001); the server's low-battery notice (3.4 V idle / 3.2 V under load, server/watch.go) comes near the end. The
+  user expects it to run until the cells are empty (2026-12-17): the run goes on, this section is to be replaced with
+  the days actually reached.
+
+  Without feedings the minute check-ins alone would last ~40 days; the feedings decide the battery life.
+  While an alarm is open the board checks in every 15 s the first day (DESIGN.md 11): 5760 a day, ~230 mAh.
 
 
 4. Levers (in order of size)
 ----------------------------
 
-  1. Motor time per serving: every second is ~0.7 mAh. The fill already stops at the beam; the emptying move could
-     stop short of fully open; the rest position already saves 8 s of homing per serving.
-  2. One winding at a time (1.1-1.4 A, ~70 % torque): about half the charge per second moved, if the torque is
+  1. Motor time per feeding: a big portion is two full cycles (~2 x 55 s); every second is ~0.55 mAh.
+  2. Small instead of big portions: half the charge per feeding.
+  3. One winding at a time (1.1-1.4 A, ~70 % torque): about half the charge per second moved, if the torque is
      enough at 170 steps/s. Not tried on the assembled feeder; the firmware drives both windings (motor.c).
-  3. The check-in interval: 5 min instead of 1 min saves ~50 mAh a day; beyond that little.
-  4. USB power: on USB the charger runs everything and the cell only bridges outages; the budget above is for a
+  4. The check-in interval: stays every minute (user, UX); hourly would save ~45 mAh a day.
+  5. USB power: on USB the charger runs everything and the cell only bridges outages; the budget above is for a
      feeder with no cable at all.
 
 
 5. To measure
 -------------
 
-  - The cell's current with the stepper moving (bench supply's display in place of the cell): replaces the 2.45 A.
-  - One serving's motor time with granules (tests/test017): replaces the 61 s.
-  - The HBN floor and one check-in's charge on the feeder (tests/test020 steps 1 and 5).
+  - The days the live run reaches until the motor stalls (the extrapolation above).
+  - The cells' real capacity: a full discharge on the bench (the 1000 mAh each is the label's).

@@ -295,34 +295,34 @@ try:
     tap_on(res="feed_now")
     n = dump_until(lambda n: find(n, res="message"), 3)
     ask = (find(n, res="message") or {}).get("text", "")
-    check("7: Feed now asks first, naming the next check-in", re.search(rf"Feed one serving from {FAKE}\? It feeds at its "
+    check("7: Feed now asks first, naming the next check-in", re.search(rf"Feed from {FAKE} now: a small or a big portion\? It feeds at its "
           r"next check-in \(", ask), ask)
-    tap_on(res="button2")                                   # Cancel: nothing asked
+    tap_on(res="button3")                                   # Cancel (neutral; button1 Big, button2 Small): nothing asked
     time.sleep(1)
     check("7: Cancel asks the server nothing", "feed again" not in applog() and
           [p["kind"] for p in device(FAKE).get("pending", [])] == [])
     tap_on(res="feed_now")
     t0 = time.time()
-    tap_on(res="button1")
+    tap_on(res="button1")                                   # Big
     t = wait_log(rf"feed again {FAKE}: 200")
     steps["Feed now"] = time.time() - t0
     check("7: Feed now reaches the server", t is not None and steps["Feed now"] < USER_S, f"{steps['Feed now']:.1f} s")
-    n = dump_until(lambda n: "Feed one serving" in (find(n, res="pending_list") or {}).get("text", ""))
+    n = dump_until(lambda n: "Feed now" in (find(n, res="pending_list") or {}).get("text", ""))
     plist = (find(n, res="pending_list") or {}).get("text", "")
-    check("7: the pending list names the feeding", re.search(r"1\. Feed one serving, asked ", plist), plist)
+    check("7: the pending list names the feeding", re.search(r"1\. Feed now, asked ", plist), plist)
     check("7: the status says when it feeds, without the feeder's ID", re.search(r"^Feeds at the next check-in", status_text(n)) and FAKE not in status_text(n), status_text(n))
     check("7: Feed now is off while one waits", not (find(n, res="feed_now") or {}).get("enabled"))
     a1 = checkin(FAKE)
-    check("7: the next check-in is told to feed now", a1.get("feed") == 0 and a1.get("servings") == 1, str(a1))
+    check("7: the next check-in is told to feed now", a1.get("feed") == 0 and a1.get("servings") == 1 and a1.get("portion") == 2, str(a1))
     n = dump()
     check("7: told to the board: Feed now stays off until the board says it fed", not (find(n, res="feed_now") or {}).get("enabled"))
     # the board's acknowledgement: its report names the order it fed for (DESIGN.md 11.1); step 8's first History line
     as_board(FAKE, f"/v1/devices/{FAKE}/feed", urllib.parse.urlencode(
-        {"result": "ok", "servings": 1, "steps": 1440, "fill_before": 3, "fill_after": 0, "at": int(time.time()),
+        {"result": "ok", "servings": 2, "steps": 1440, "fill_before": 3, "fill_after": 0, "at": int(time.time()),
          "order": a1.get("order", 0)}).encode())
     n = dump_until(lambda n: (find(n, res="feed_now") or {}).get("enabled"), USER_S)
     check("7: acknowledged by the board: off the pending list, Feed now on again", (find(n, res="feed_now") or {}).get("enabled")
-          and "Feed one serving" not in (find(n, res="pending_list") or {}).get("text", ""))
+          and "Feed now" not in (find(n, res="pending_list") or {}).get("text", ""))
 
     # 8. the last feeding in the status, and the History screen: the board's reports, the newest first
     as_board(FAKE, f"/v1/devices/{FAKE}/feed", urllib.parse.urlencode(

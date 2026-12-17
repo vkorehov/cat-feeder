@@ -763,12 +763,12 @@ proved only by those feedings so far.
   | `HOME_EDGE_IN` | -358 | -574 | | `HOME_BLIND_STEPS` | 1450 | 2326 |
   | `HOME_EDGE_BACK` | 192 | 308 | | `HOME_PEEK_STEPS` | 300 | 481 |
   | `HOME_EDGE_OFF` | 358 | 574 | | `HOME_SURE_MINUS` / `_PLUS` | 340 / 170 | 545 / 273 |
-  | `HOME_REST_STEPS` | 374 | 590 (574 + the ~16 of the ramp down from 100 steps/s) | | `HOME_EDGE_TOL` | 40 | 64 |
+  | `HOME_REST_STEPS` | 374 | 620 (574 + the ~46 of the ramp down from 170 steps/s; 590 at 100 until 2026-12-17) | | `HOME_EDGE_TOL` | 40 | 64 |
   | `HOME_REST_BACK` / `_LIMIT` | 250 / 150 | 401 / 241 | | `HOME_TAKEUP_STEPS` | 200 | 321 |
   | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
   | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
   | `MOTOR_RATE` | 320 steps/s | 170 (not geared; 200 on 2026-12-14) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 170 (= `MOTOR_RATE`) |
-  | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 170 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
+  | rest edge rate | 100 steps/s | `MOTOR_RATE` 170 since 2026-12-17 (`HOME_REST_RATE` 100 removed: one speed, 100 only for retries) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 170 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
   | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | `CLOSE_EDGE_LATE` (the close through home) | 190 | 305 |
 
   Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 170 runs 46 steps where
@@ -1163,7 +1163,7 @@ presence.c, feedlog.c) and the app (Schedule, alarm, History); the feeder feeds 
   hungry for a Wi-Fi outage) and keeps the result (records in flash, as LEAKCAM's offline leak record, LEAKCAM
   DESIGN.md 5.3.6); they are sent at the next API contact. After three failed contacts in a row that span an hour
   (section 3.3) the board goes to setup and
-  from then feeds one serving every 7 h (the fallback feeding, section 3.3) until out of granules or the server
+  from then feeds a big portion every 7 h (the fallback feeding, user 2026-12-17, section 3.3) until out of granules or the server
   answers.
 - **The server watches for silence** (user, 2026-11-25: "server should send a notification to the phone if no
   check-in at the expected time happened, or no report about an OK feeding reached it"). The board cannot report what

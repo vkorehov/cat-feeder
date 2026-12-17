@@ -116,7 +116,7 @@
                 android:orientation="vertical" />
 
 
-            <!-- the picked board's actions: Feed now (one serving at its next check-in), Schedule (its four feeding
+            <!-- the picked board's actions: Feed now (a small or big portion at its next check-in), Schedule (its four feeding
                  times); the rare ones (History, Change Wi-Fi, Delete) behind the three dots at the right -->
             <LinearLayout
                 android:layout_width="match_parent"

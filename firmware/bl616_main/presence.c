@@ -419,12 +419,11 @@ static bool send_reports(void)
 
 /* the feeding the server told (DESIGN.md 11): one serving, logged in flash at its start and its end, then always the
  * report, OK or failed */
-static void feeding(void)
+static void feeding(int portion)
 {
     struct feed_result r;
     const char *res;
     long order = feed_order;
-    int portion = hbn_sleep_portion();      /* the one told with this feeding */
     hbn_sleep_feed_set(0);
     feed_order = 0;
     uint32_t seq = feedlog_start(order);
@@ -443,7 +442,7 @@ static void fallback_feed(void)
 {
     printf("presence: fallback feeding\r\n");
     feed_order = 0;
-    feeding();
+    feeding(FEED_BIG);                      /* big (user 2026-12-17): no server told a portion */
 }
 
 static void presence_task(void *arg)
@@ -489,7 +488,7 @@ static void presence_task(void *arg)
         busy = true;
         uint32_t feed = hbn_sleep_feed_due();
         if (feed && (int32_t)(feed - rtc_clock_s()) <= 0 && !asked) {
-            feeding();                      /* its report is a contact: the next check-in a period on */
+            feeding(hbn_sleep_portion());                    /* its report is a contact: the next check-in a period on */
             hbn_sleep_checkin_set(rtc_clock_s() + checkin_s);
             busy = false;
             (void)ulTaskNotifyTake(pdTRUE, 0);

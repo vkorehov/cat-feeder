@@ -29,8 +29,8 @@ for the run; the schedule, the interval, the alarm and the phone's notifications
 
 1. **The plan reaches the board:** one of the schedule's times moved to the minute after next (`PUT
    /v1/devices/<id>/schedule`), `presence now`; the board's `presence` names the feeding within 5 s of the planned time.
-2. **OK feeding** (`feed mode sim 50`): fed at the planned time, `POST .../feed` with `result=ok`, one serving, the
-   report's end at most 75 s after the planned time; no alarm, the next feeding from the schedule.
+2. **OK feeding** (`feed mode sim 50`): fed at the planned time, `POST .../feed` with `result=ok`, a big portion (servings 2, the
+   server's default), the report's end at most 240 s after the planned time; no alarm, the next feeding from the schedule.
 3. **Failed feeding** (`feed mode sim 50 0`: nothing leaves the chamber): reported `nofood`, the alarm open with that
    reason at the server (a real push goes to the bench phone); the check-ins come every 15 s while it is open.
 4. **Feed again** (`POST .../feed-again`, the app's button is test130's): fed at the next check-in, `ok`, the alarm
@@ -59,8 +59,8 @@ Pass 2026-12-03, steps 1-5: the plan reached the board, the OK feeding's report 
 empty hopper was reported `empty` with 0 servings.
 
 Open: steps 6-7 (the server stopped at the feeding time, the resend) are not in run.py. Not run since a big portion
-became two cycles (feed.c cycles(), 2026-12-05) and the 48.1 : 1 gears: run.py's step 2 still expects one serving,
-while a schedule time's default portion is big (two servings); to settle at the next run. The phone's side of the alarm
+became two cycles (feed.c cycles(), 2026-12-05) and the 48.1 : 1 gears: run.py's step 2 expects the big default
+(servings 2, at most 240 s: 2x the live big feedings' 112-117 s awake, 2026-12-17). The phone's side of the alarm
 (push, full screen, sound) is not read here: test125 and test130. The run sends real pushes to the bench phone
 (`nofood`, `empty`): it takes their notifications away at its end (they showed up in test125's first case before).
 

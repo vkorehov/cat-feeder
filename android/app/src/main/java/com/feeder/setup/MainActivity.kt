@@ -2214,7 +2214,7 @@ class MainActivity : Activity() {
 
     /** the picked board's problem card on top of the Feeders screen, as the server has it (read with the list every
      *  10 s: it goes when the server's state does): a title, what happened, what to do, and the one thing to tap:
-     *  Retry / Feed now (one serving at its next check-in), Set up again (the setup screen, this board allowed);
+     *  Retry / Feed now (the chosen portion, big by default, at its next check-in), Set up again (the setup screen, this board allowed);
      *  Dismiss only where it means something (stuck, a feeding never reported). Out of food and battery low stay until the
      *  feeder itself is fine again */
     private fun drawAlarm() {
@@ -2356,7 +2356,7 @@ class MainActivity : Activity() {
         return (0 until p.length()).any { p.getJSONObject(it).optString("kind") == "feed" }
     }
 
-    /** Feed now: one serving at the board's next check-in, asked first (a tap by mistake would feed the cat); the
+    /** Feed now: a portion at the board's next check-in, asked first (a tap by mistake would feed the cat); the
      *  same request as the alarm panel's Feed again, shown in the pending list until the board took it */
     /** Feed now asks the size too (user 2026-12-04: "feed now should offer size of feeding now"): Small or Big, as
      *  the schedule's portions; the server tells the board with the order (POST .../feed-again?portion=) */

@@ -50,7 +50,7 @@ server's times and on the USB plug at once, keeps its schedule, position, counte
 ## Result
 
 Last run 2026-12-03 (run.py, 421 s): 11 of 13. Steps 1, 2, 4 and 7 pass (step 7 since the rest-edge move went back to
-HOME_REST_RATE 100 steps/s, 2026-12-02); the wake by USB and `usbw` pass after `hbn` is asked until answered (a stray
+100 steps/s, 2026-12-02; at 170 since 2026-12-17 with the rest at 620, not re-run yet); the wake by USB and `usbw` pass after `hbn` is asked until answered (a stray
 byte on the fresh port, HISTORY.md). Step 3 fails one gap in three of the last five runs: a check-in 30 s (2026-12-03)
 or 43 s (2026-12-02, one failed contact, recovered at the next wake) after the one before, the others 21-23 s; the
 cause is not known (no console on the cell). Passed 13 of 13 on 2026-11-27.

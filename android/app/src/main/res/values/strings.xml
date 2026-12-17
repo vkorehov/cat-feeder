@@ -59,7 +59,7 @@
     <string name="pending_title">Waiting for the next check-in (%1$s):</string>
     <string name="pending_item">%1$d. %2$s, asked %3$s</string>
     <string name="pending_wifi">Change Wi-Fi to \"%1$s\"</string>
-    <string name="pending_feed">Feed one serving</string>
+    <string name="pending_feed">Feed now</string>
     <string name="pending_wifi_sent">Change Wi-Fi to \"%1$s\" (sent, its answer comes next)</string>
     <string name="busy_sending">Sending…</string>
     <string name="busy_server">Reading your Feeders from the server…</string>
@@ -186,13 +186,13 @@
     <string name="battery_title">Battery low — %1$s</string>
     <string name="problem_missed_one">The feeding at %1$s was not given.</string>
     <string name="problem_missed">%1$d feedings in a row were not given, the last at %2$s.</string>
-    <string name="stuck_steps">1. Take the food container off and tip the granules out.\n2. Clear granules and crumbs jammed between the two discs and in the outlet.\n3. Put the container back and tap Retry: the feeder finds its home position and feeds one serving.</string>
+    <string name="stuck_steps">1. Take the food container off and tip the granules out.\n2. Clear granules and crumbs jammed between the two discs and in the outlet.\n3. Put the container back and tap Retry: the feeder finds its home position and feeds a big portion.</string>
     <string name="empty_steps">1. Fill the food container.\n2. Tap Feed now.\nUntil then the feeder tries again at every feeding time and tells you each time.</string>
-    <string name="offline_since_text">No check-in since %1$s. It may still feed by itself: without the server it gives one serving every 7 hours.</string>
+    <string name="offline_since_text">No check-in since %1$s. It may still feed by itself: without the server it gives a big portion every 7 hours.</string>
     <string name="offline_steps">1. Check that the Wi-Fi router is on and the feeder is in its range.\n2. Wi-Fi name or password changed? Bring the phone to the feeder, or plug the feeder into the phone with a USB-C cable, and tap Set up again.\n3. No light on the feeder at all: charge it with a USB-C charger.</string>
-    <string name="battery_low_text">%1$d %% left (%2$s V). It switches itself off when the battery gets too low to turn the motor; you are told again with every serving until it is charged.</string>
-    <string name="battery_low_unknown">The battery is low. It switches itself off when the battery gets too low to turn the motor; you are told again with every serving until it is charged.</string>
-    <string name="stuck_battery_steps">1. Plug a USB-C charger (any phone charger) into the feeder.\n2. Tap Retry: the feeder finds its home position and feeds one serving; it can feed while it charges.\nA full charge takes about 1.5 hours.</string>
+    <string name="battery_low_text">%1$d %% left (%2$s V). It keeps feeding until the battery is too low to turn the motor; you are told again with every serving until it is charged.</string>
+    <string name="battery_low_unknown">The battery is low. It keeps feeding until the battery is too low to turn the motor; you are told again with every serving until it is charged.</string>
+    <string name="stuck_battery_steps">1. Plug a USB-C charger (any phone charger) into the feeder.\n2. Tap Retry: the feeder finds its home position and feeds a big portion; it can feed while it charges.\nA full charge takes about 1.5 hours.</string>
     <string name="battery_steps">Plug a USB-C charger (any phone charger) into the feeder. It keeps feeding while it charges; a full charge takes about 1.5 hours.</string>
     <string name="retry">Retry</string>
     <string name="dismiss">Dismiss</string>
