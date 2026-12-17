@@ -16,7 +16,8 @@ Written 2026-11-26, recalculated from the live run 2026-12-17.
                  the feeder since 2026-11-27 (DESIGN.md 10): 2000 mAh
   Usable         ~95 % [e]: no shutdown of its own since 2026-12-09, the feeder runs until the motor stalls
                  (DESIGN.md 3.6); the board works down to 2.0 V (tests/test021), the cell's protection cuts at
-                 ~2.4 V, the motor's supply holds to 3.5 V at the board (bugs/bug-001): ~950 mAh per cell
+                 ~2.4 V, the motor's supply holds full to 3.5 V at the board and 94 % at 3.2 V (bugs/bug-001);
+                 the motor has fed with the cell at 3.2 V under load (user, 2026-12-17): ~950 mAh per cell
   Self-discharge ~2-3 %/month [d]: ~25 mAh/month, ~0.8 mAh/day
   Charging       0.89 A into the cell (0.94 A on USB) [L test001]: full in ~1-1.5 h
 
@@ -64,12 +65,13 @@ Written 2026-11-26, recalculated from the live run 2026-12-17.
     Feedings             ~7-8 % a day = ~140-160 mAh (3 big + 1 small; the model above: 3 x 60 + 30 = ~210)
     Total                ~9-10 % a day, ~190-260 mAh a day
 
-  The motor's limit is ~3.5 V at the board under load (bugs/bug-001), ~3.75 V at rest with the ~0.25 V sag, about
-  40 % left on a typical curve: from full only ~60 % (~1200 mAh of the two cells) is usable by the motor, not the
-  ~1900 down to an empty cell. Extrapolated: ~5-6 days from full.
-  From 2026-12-17 13:02 (feeding seq 188: 3922 mV at rest, bat_min 3680; ~19 mV per feeding at rest and under load
-  over seq 177-188): ~180 mV to the limit = ~10-15 more feedings, ~3-4 days. The server's low-battery notice (3.4 V
-  idle / 3.2 V under load, server/watch.go) comes after the motor's limit. The user expects it to run until the
+  The motor has fed with the cell at 3.2 V under load (user, 2026-12-17; the boost holds full VMOT to 3.5 V and
+  94 % at 3.2 V, bugs/bug-001): ~3.45 V at rest with the ~0.25 V sag, ~5-10 % left on a typical curve, so ~85-90 %
+  of the two cells (~1700-1800 mAh) is usable by the motor. Extrapolated: ~8 days, ~30 feedings from full.
+  From 2026-12-17 13:02 (feeding seq 188: 3922 mV at rest, bat_min 3680, ~65-70 % left on the curve): ~1200-1300 mAh
+  = ~20-25 more feedings, ~5-6 days (the mV per feeding, ~19 over seq 177-188, flattens on the plateau and steepens
+  below ~3.6 V at rest). The server's low-battery notice (3.4 V idle / 3.2 V under load, server/watch.go) comes at
+  about the motor's limit. The user expects it to run until the
   cells are empty (2026-12-17): the run goes on, this section is to be replaced with the feedings actually reached.
 
   Without feedings the minute check-ins alone would last ~40 days; the feedings decide the battery life.
