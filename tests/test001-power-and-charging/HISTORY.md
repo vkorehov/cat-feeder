@@ -35,7 +35,7 @@ Written 2026-11-25 for the feeder.
     is on U1's side: U1.7 (QFN) joint suspected. Not reworked (user, 2026-11-25). Setup firmware still reads it
     low; the main firmware's ACOMP0 at 1.65 V would read 2.4 V as no USB (test006 to show).
     The joint looks solid (user). BL616 held in reset (EN to GND): no change, so the BL616 does not drive IO3. Over a
-    longer reading it drifts down to ~2.0 V. TI SLUS810N: PGOOD VOL <= 0.4 V at 5 mA sink, we ask ~10-13 uA: U1's
+    longer reading it drifts down to ~2.0 V. TI SLUS810K: PGOOD VOL <= 0.4 V at 5 mA sink, we ask ~10-13 uA: U1's
     PGOOD output is far out of spec on this board (weak or damaged FET, or the output toggling and the meter averaging).
     LEAKCAM (same U1, pin, R23) saw the plug at 1.65 V. Software fix (user): main firmware ACOMP0 at 2.85 V.
     Design checked (V1 = bad6f9c): schematic PGOOD = U1.7, R23.2, U11.7 only; the layout's netlist (ODB++) the same;

@@ -125,8 +125,10 @@ Library footprints and sheet pins against the datasheets, pin by pin (all match)
 | BZ1 SMD9018 | XHXDZ-9018 drawing (`datasheets/`) | piezo, no polarity, lands 8.4 mm apart inside |
 | XUNPU WAFER-PH2.0-2/3/4/6PWB | XUNPU drawing (`datasheets/`), JST PH convention | seen from above with the opening towards the viewer, circuit 1 is on the left |
 
-Not settled by a datasheet: the battery plug's wire order on JB1 (pin 1 GND, 2 BAT, 3 NTC) against the cell that is bought, and
-the motor's wire order on J5 (1-2 one winding, 3-4 the other).
+The motor's wire order on J5 (1-2 one winding, AOUT1/2; 3-4 the other, BOUT2/1) is the version 1 board's, nets unchanged
+(e69bde7): the motor cable that runs the V1 feeder fits V2 as it is. Open until a cell is chosen: the battery plug's wire
+order on JB1 (pin 1 GND, 2 BAT, 3 NTC). Sellers wire 3-wire cells differently and a reversed plug puts the cell backwards
+on the charger: check the cell's drawing (or measure) against this order before the first plug-in.
 
 ## Antenna model for CST Studio
 
