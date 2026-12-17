@@ -1,11 +1,12 @@
 # bug-001: the motor stalls with the cells still near full
 
-Status: **open.** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
-Working conclusion (user, 2026-12-09): the cure is the boost fed straight from the cells plus the firmware's
-battery self-stops removed (done, 0.1+g1fccf89); both V1 boards are reworked (the second 2026-12-09, the feeder's
-2026-12-11). Measured 2026-12-13 on the second board: the motor's supply is held under the full load down to 3.5 V at
-the board. Still to prove: the same sweep with the trace restored (Next 2) and the feeder under its real load on the
-cell (Next 3).
+Status: **resolved (2026-12-17).** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
+The cure: the boost fed straight from the cells (both V1 boards reworked, the second 2026-12-09, the feeder's
+2026-12-11; V2 has it in the layout, bc1753a, 2026-12-16) and the firmware's battery self-stops removed
+(0.1+g1fccf89). Measured 2026-12-13: the motor's supply is held under the full load down to 3.5 V at the board. With the
+48.1 : 1 gear and the gears greased (user, 2026-12-17) the feeder runs much better on its cell, the motor sounds
+different, and the user expects it to run until the cell is empty. Next 2 and 3 (trace restored, the unpatched board
+for comparison) are not needed any more.
 
 ## Problem
 
@@ -65,7 +66,7 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
 - The resets of 2026-12-09 were the firmware stopping itself, not lost power: the 2.5 V in-move stop and the 3.0 V
   low-battery shutdown. Both were removed at the user's request (firmware 0.1+g1fccf89).
 
-## Next
+## Next (closed 2026-12-17: not needed after the fix)
 
 1. Done 2026-12-13 (the table above). Left of it: a multimeter on VMOT in a hold (the scope's 10.0 V against
    9.42 V), and where the board starts again when the supply comes back up from under 1.9 V.
@@ -75,8 +76,8 @@ ceramic on the motor supply replaces it. No capacitor on the battery node.
 
 ## Fixes (V1 by rework; V2 takes them into the layout, [../v2.txt](../v2.txt))
 
-1. Boost from the cells (cut + wire, above): done on the second board, effect still to be shown (Next 2).
-2. Firmware: one winding at a time for normal moves (half the current, about 70 % of the torque).
-3. JB1 (PH 2.0, 2 A): solder the cell leads, or two pins in parallel.
+1. Boost from the cells (cut + wire, above): done on both V1 boards; V2 layout bc1753a. This was the fix.
+2. Firmware: one winding at a time for normal moves (half the current, about 70 % of the torque): not needed.
+3. JB1 (PH 2.0, 2 A per pin against 2.86 A at most): still open for V2 ([../v2.txt](../v2.txt) item 5).
 4. Capacitors: not needed on the battery node (measured). On VMOT the level is held with what is fitted down to
    3.5 V at the board (2026-12-13).
