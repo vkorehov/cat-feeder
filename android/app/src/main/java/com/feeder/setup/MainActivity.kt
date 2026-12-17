@@ -42,8 +42,6 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.UUID
 
 /** the signal as 1-4 bars, everywhere the app shows it */
@@ -206,7 +204,6 @@ class MainActivity : Activity() {
     private val found = LinkedHashMap<String, Pair<BluetoothDevice, String>>()   // address -> device, name
     private val seen = HashMap<String, Long>()       // address -> last advertisement (elapsedRealtime ms)
     private val ids = HashMap<String, String>()   // address -> device ID from the advertisement
-    private val stored = HashMap<String, Boolean>()   // address -> the board has a Wi-Fi network (flags bit 0)
     private val usbPower = HashMap<String, Boolean>()   // address -> the board has USB power (flags bit 1)
     // device ID -> its battery (DESIGN.md 7): the board's last reading on battery (mV) and USB power (charging), from
     // whichever channel told last: the server (check-in), the BLE advertisement
@@ -224,29 +221,29 @@ class MainActivity : Activity() {
     private val ssids = HashMap<String, String>()   // device ID -> the network it checked in from (server; not kept)
     /* the server is the one source of truth (DESIGN.md 6.3): this phone's boards are the server's list, held here
      * only in memory, never stored on the phone */
-    private var mine = JSONObject()
+    private var mine = setOf<String>()
     private var loaded = false                       // the server answered with its list at least once in this activity
     private var fails = 0                            // presence reads failed in a row (loadMine)
     private var loadSeq = 0                          // the newest read asked: an older one's late answer is dropped
+    private var askedAt = 0L                         // elapsedRealtime of the newest read asked
     private var front = false                        // between onResume and onPause
     private val phoneId by lazy { PushService.phoneId(this) }   // the phone as the server knows its user
     private var selected = ""                        // the Feeder picked on the status screen (radio)
-    private var rows = listOf<Triple<String, String, String>>()   // the remembered ones: ID, name, presence line
+    private var rows = listOf<Pair<String, String>>()   // mine as last read: ID, its status lines
     private val online = HashMap<String, Boolean>()   // device ID -> the server sees it online (a Wi-Fi icon)
     private val nextAt = HashMap<String, Long>()      // device ID -> its next check-in due (unix s, server), 0 unknown
     private val pend = HashMap<String, org.json.JSONArray>()   // device ID -> what waits for its check-ins (server)
     private val alarms = HashMap<String, Pair<String, Long>>() // device ID -> its open alarm: reason, when (server)
     private val offlineSince = HashMap<String, Long>()  // device ID -> its last contact once a check-in is overdue (server)
     private val missedFeeds = HashMap<String, Int>()    // device ID -> feedings in a row not given (server)
-    private val batteryLow = HashMap<String, Boolean>() // device ID -> its battery low on the cell (server)
     // The server's state machine per device (DESIGN.md 9.4; user 2026-11-27: "drive UI buttons from server", "base on
-    // device state machine"): its state (empty, stuck, offline, battery_low, ok, new) and the actions it
+    // device state machine"): its state (empty, stuck, short, offline, battery_low, ok, new) and the actions it
     // offers there (feed, dismiss, setup). The card, the buttons and the notifications follow these, nothing is
-    // worked out here; absent (an older server): the app's own reading of the alarm, as before
+    // worked out here
     private val devState = HashMap<String, String>()
     private val devActions = HashMap<String, Set<String>>()
 
-    private fun may(id: String, action: String) = devActions[id]?.contains(action)
+    private fun may(id: String, action: String) = devActions[id]?.contains(action) == true
     private var resetup = ""                         // an offline board of mine the setup screen may list (Set up again)
     private var shown = ""                           // what the list shows now: rebuilt only when it changes
     private var shownRows = ""                       // the rows' part of it (render())
@@ -285,7 +282,6 @@ class MainActivity : Activity() {
     private lateinit var usbLink: UsbLink
     private val usbTimer = Handler(Looper.getMainLooper())   // main's callbacks get cleared by every scan stop
     private var usbId = ""               // the board on the cable (its ID answer), "" when none
-    private var usbStored = false        // it has a network stored
     private var usbMain = false          // the main firmware answers (ID's last field): SETUP first, then the setup's lines
     private var usbSwitching = false     // SETUP answered OK: the link goes and comes back with the setup firmware
     private var usbLater = ArrayDeque<String>()   // the setup firmware's lines, sent after the switch; never logged
@@ -411,7 +407,7 @@ class MainActivity : Activity() {
         // the app's menu, the usual three lines (user 2026-11-07): the screens; not while a setup is sent
         findViewById<View>(R.id.nav_menu).setOnClickListener { v ->
             android.widget.PopupMenu(this, v).apply {
-                if (known().length() > 0)        // no boards yet: Setup alone (user 2026-11-07)
+                if (mine.isNotEmpty())        // no boards yet: Setup alone (user 2026-11-07)
                     menu.add(R.string.mine_title).setOnMenuItemClickListener { if (!sending) showStatus(); true }
                 menu.add(R.string.nav_setup).setOnMenuItemClickListener { if (!sending) openSetup(null); true }
                 show()
@@ -422,18 +418,8 @@ class MainActivity : Activity() {
         // search), and the setup screen that keeps looking for Feeders; an empty list answered by the server opens the setup at once
         // (loadMine), so does a Feeder plugged in (the plug opened the app)
         usbLink = UsbLink(this, ::onUsbLine, ::onUsbUp)
-        val plug = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            registerReceiver(plugReceiver, plug, Context.RECEIVER_EXPORTED)   // attach comes from the system
-        else
-            registerReceiver(plugReceiver, plug)
-        if (BuildConfig.DEBUG) {          // the bench's simulated plug (FakeBoard.kt), from adb
-            val t = IntentFilter().apply { addAction(TEST_PLUG); addAction(TEST_UNPLUG) }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                registerReceiver(testPlug, t, Context.RECEIVER_EXPORTED)
-            else
-                registerReceiver(testPlug, t)
-        }
+        listen(plugReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED))   // attach comes from the system
+        testPlug?.let { listen(it, IntentFilter().apply { addAction(TEST_PLUG); addAction(TEST_UNPLUG) }) }   // adb
         PushService.register(this)        // the server can push the feeding alarm to this phone (DESIGN.md 11)
         when {
             intent.hasExtra(PushService.EXTRA_BOARD) -> showBoard(intent)
@@ -478,8 +464,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         unregisterReceiver(plugReceiver)
-        if (BuildConfig.DEBUG)
-            unregisterReceiver(testPlug)
+        testPlug?.let { unregisterReceiver(it) }
         stopUsb()
         ticker.removeCallbacksAndMessages(null)
         scheduler.removeCallbacksAndMessages(null)
@@ -637,7 +622,7 @@ class MainActivity : Activity() {
     /** the list read now, not at the ticker's next turn: the app back in front (after the phone slept the ticker,
      *  which does not count sleep, was up to 10 s away and the last read may have failed without a network) */
     private fun refreshNow() {
-        if (!onStatus)
+        if (!onStatus || SystemClock.elapsedRealtime() - askedAt < 1000)   // one asked just now: its answer comes
             return
         fails = 0
         ticker.removeCallbacksAndMessages(null)
@@ -810,7 +795,7 @@ class MainActivity : Activity() {
      *  battery filled to its charge, green on USB power, once anything about it is known (DESIGN.md 3.4a, 7) */
     private fun rowIcons(id: String, address: String?): List<RowIcon> {
         val icons = mutableListOf<RowIcon>()
-        if (known().has(id) && online[id] == true)
+        if (id in mine && online[id] == true)
             icons.add(RowIcon(getDrawable(R.drawable.ic_wifi)!!, getString(R.string.icon_wifi)))
         if (address == null && problemOf(id) != null)   // on Feeders: something to do about it (its card says what)
             // red here: the drawable itself is the notifications' white status bar icon, which was invisible on the
@@ -929,8 +914,8 @@ class MainActivity : Activity() {
             devices.clearCheck()
             devices.removeView(shown)
         }
-        stored[d.address] = mfg != null && mfg.size >= 7 && (mfg[6].toInt() and 1) != 0
-        Log.i(TAG, "found $name id ${devId ?: "none"} creds ${if (stored[d.address] == true) 1 else 0}")   // test110
+        val creds = mfg != null && mfg.size >= 7 && (mfg[6].toInt() and 1) != 0   // a network stored (flags bit 0)
+        Log.i(TAG, "found $name id ${devId ?: "none"} creds ${if (creds) 1 else 0}")   // test110
         found[d.address] = d to name
         devices.addView(RadioButton(this).apply {
             id = View.generateViewId()
@@ -1027,7 +1012,7 @@ class MainActivity : Activity() {
     private fun tick() {
         if (!onStatus)
             return
-        refreshPresence()
+        loadMine()
         ticker.postDelayed({ tick() }, TICK_MS / timeScale)
     }
 
@@ -1035,15 +1020,14 @@ class MainActivity : Activity() {
      *  icons); the action row acts on the picked one: Feed now, Schedule; History, Change Wi-Fi and Delete in the
      *  three dots */
     private fun render() {
-        val k = known()
-        val all = rows.filter { k.has(it.first) }
+        val all = rows.filter { it.first in mine }
         if (all.none { it.first == selected })
             selected = all.firstOrNull()?.first.orEmpty()
         // every presence refresh lands here: the views are rebuilt only for a change, a rebuild under a finger lost
         // the tap (test110's Delete, 2026-11-01)
         val now = all.joinToString("|") {
-            "${it.first},${it.third},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
-            "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]}"
+            "${it.first},${it.second},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
+            "${offlineSince[it.first]},${missedFeeds[it.first]},${devState[it.first]},${devActions[it.first]}"
         } + "|$selected|${getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()}" +
             "|$loaded,${fails >= FAILS_SHOWN}"
         if (now == shown)
@@ -1053,13 +1037,13 @@ class MainActivity : Activity() {
         // every minute of "Last check-in", which is the status below, not a row (tests/test109, 2026-12-02)
         val rowsNow = all.joinToString("|") {
             "${it.first},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${alarms[it.first]}," +
-            "${offlineSince[it.first]},${missedFeeds[it.first]},${batteryLow[it.first]},${devState[it.first]}"
+            "${offlineSince[it.first]},${missedFeeds[it.first]},${devState[it.first]}"
         } + "|$selected"
         val rebuild = rowsNow != shownRows
         shownRows = rowsNow
         if (rebuild)
             mineList.removeAllViews()
-        for ((id, _, _) in if (rebuild) all else emptyList())
+        for ((id, _) in if (rebuild) all else emptyList())
             mineList.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL    // the name and the icons on one line
@@ -1090,7 +1074,7 @@ class MainActivity : Activity() {
         // (user 2026-11-07: "always include next checkin time in status")
         val status = android.text.SpannableStringBuilder(listOfNotNull(
             note?.takeIf { it.first == selected && SystemClock.elapsedRealtime() < it.third }?.second,
-            all.firstOrNull { it.first == selected }?.third,
+            all.firstOrNull { it.first == selected }?.second,
             // a fresh start whose list is not read yet: said under the spinner once it keeps failing
             getString(R.string.mine_unknown).takeIf { !loaded && fails >= FAILS_SHOWN }).joinToString("\n"))
         // notifications off: always said here, with the way to turn them on (user 2026-11-08): without them a
@@ -1111,12 +1095,9 @@ class MainActivity : Activity() {
         mainStatus.text.text = status
         mainStatus.text.movementMethod = android.text.method.LinkMovementMethod.getInstance()
         drawAlarm()
-        // one asked feeding waits at most (the server keeps one): off until the board took it
-        // off for a feeder that cannot take it: not present at the server (user 2026-11-27: "feed now should be disabled
-        // if ... not presence"; the board no longer switches itself off, 2026-12-09)
-        // (the server's "feed" action says so: present, no feeding ordered or in progress)
-        feedNowButton.isEnabled = selected.isNotEmpty() && !feedSending &&
-            (may(selected, "feed") ?: (!feedWaits(selected) && online[selected] == true))
+        // the server's "feed" action: present, no feeding ordered or in progress (one asked feeding waits at most; user
+        // 2026-11-27: "feed now should be disabled if ... not presence")
+        feedNowButton.isEnabled = selected.isNotEmpty() && !feedSending && may(selected, "feed")
         scheduleButton.isEnabled = selected.isNotEmpty()
         // what waits for its check-ins, in the server's order (user 2026-11-07): one Wi-Fi change and one asked
         // feeding at most
@@ -1208,8 +1189,9 @@ class MainActivity : Activity() {
 
     /** debug builds: a simulated Feeder on the cable (FakeBoard.kt), as a real plug: from Feeders straight to Setup.
      *  `adb shell am broadcast -a com.feeder.setup.TEST_PLUG -p com.feeder.setup [--es id <12 hex>]
-     *  [--es fail wrong_password|not_found|no_address|no_internet|no_api]`, `TEST_UNPLUG` */
-    private val testPlug = object : BroadcastReceiver() {
+     *  [--es fail wrong_password|not_found|no_address|no_internet|no_api]`, `TEST_UNPLUG`. null in a release build,
+     *  so R8 drops it and FakeBoard with it */
+    private val testPlug: BroadcastReceiver? = if (!BuildConfig.DEBUG) null else object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action == TEST_UNPLUG)
                 return usbLink.close()
@@ -1220,6 +1202,14 @@ class MainActivity : Activity() {
         }
     }
 
+    /** a receiver for broadcasts from the system or the Bluetooth app: exported (the bond broadcast comes from the
+     *  Bluetooth app's uid and a NOT_EXPORTED receiver never got it, Samsung Android 13, test102 2026-10-30); the
+     *  flag counts from Android 13, older ones ignore it (the call itself exists since 8.0) */
+    @SuppressLint("InlinedApi")
+    private fun listen(r: BroadcastReceiver, f: IntentFilter) {
+        registerReceiver(r, f, Context.RECEIVER_EXPORTED)
+    }
+
     /** the Change Wi-Fi screen's send: to the server (PUT /v1/devices/<id>/wifi), handed over at its next
      *  check-in; the board tests it before it keeps it, else keeps its old network (DESIGN.md 8.2). Done at once */
     private fun sendViaServer(id: String, ssid: String, psk: String) {
@@ -1227,28 +1217,15 @@ class MainActivity : Activity() {
         setupStatus.busy(getString(R.string.busy_sending))
         show(STEP_SAVE, R.string.help_server_sending, id)
         Thread {
-            val (code, at) = try {
-                val c = Api.open("/v1/devices/$id/wifi")
-                c.requestMethod = "PUT"
-                c.doOutput = true
-                c.connectTimeout = 5000
-                c.readTimeout = 5000
-                c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(JSONObject().put("ssid", ssid).put("psk", psk).toString().toByteArray()) }
-                val code = c.responseCode
-                val at = if (code == 200) JSONObject(c.inputStream.bufferedReader().readText()).optLong("at", 0) else 0L
-                c.disconnect()
-                code to at
-            } catch (e: Exception) {
-                -1 to 0L
-            }
+            val (code, body) = Api.call("/v1/devices/$id/wifi", "PUT", JSONObject().put("ssid", ssid).put("psk", psk))
+            val at = body?.let { runCatching { JSONObject(it) }.getOrNull() }?.optLong("at", 0) ?: 0L
             runOnUiThread {
                 Log.i(TAG, "wifi via server $id answer $code")   // test118
                 sendButton.isEnabled = true
                 setupStatus.busy(null)
                 if (code != 200)
                     return@runOnUiThread problem(STEP_SAVE, R.string.err_wifi_server, id)
-                note = Triple(id, getString(R.string.wifi_pending, id, ssid, checkinAt(at)), SystemClock.elapsedRealtime() + 60_000L)
+                note = Triple(id, getString(R.string.wifi_pending, ssid, checkinAt(at)), SystemClock.elapsedRealtime() + 60_000L)
                 showStatus()
             }
         }.start()
@@ -1322,24 +1299,16 @@ class MainActivity : Activity() {
         val id = boardId
         pinAdded = ""
         Thread {
-            val got = try {
-                if (id.isEmpty()) throw IllegalStateException("no device ID advertised")
-                val c = Api.open("/v1/devices/$id/pin?phone=$phoneId")
-                c.connectTimeout = 3000
-                c.readTimeout = 3000
-                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                c.disconnect()
-                j.getString("pin").takeIf { it.length == 6 && it.all(Char::isDigit) } ?: ""
-            } catch (e: Exception) {
-                ""
-            }
+            // no device ID advertised: no PIN
+            val got = (if (id.isEmpty()) null else Api.call("/v1/devices/$id/pin?phone=$phoneId", timeoutMs = 3000).second)
+                ?.let { runCatching { JSONObject(it) }.getOrNull() }?.optString("pin")?.takeIf { it.length == 6 && it.all(Char::isDigit) } ?: ""
             runOnUiThread {
                 if (!sending)
                     return@runOnUiThread
                 if (got.isEmpty())
                     return@runOnUiThread fail(R.string.err_no_pin, boardName)
                 pin = got
-                pinAdded = if (known().has(id)) "" else id
+                pinAdded = if (id in mine) "" else id
                 then()
             }
         }.start()
@@ -1367,11 +1336,7 @@ class MainActivity : Activity() {
             }
         }
         pinReceiver = receiver
-        val filter = IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST).apply { priority = IntentFilter.SYSTEM_HIGH_PRIORITY - 1 }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)   // the Bluetooth app's broadcast (cf. bond)
-        else
-            registerReceiver(receiver, filter)
+        listen(receiver, IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST).apply { priority = IntentFilter.SYSTEM_HIGH_PRIORITY - 1 })
     }
 
     private fun removeBond(d: BluetoothDevice) = try {
@@ -1452,17 +1417,9 @@ class MainActivity : Activity() {
         val id = pinAdded
         pinAdded = ""
         if (id.isNotEmpty())
-            Thread {
-                try {
-                    val c = Api.open("/v1/devices/$id")     // a new board: nobody else had it on the list
-                    c.requestMethod = "DELETE"
-                    c.connectTimeout = 3000
-                    c.readTimeout = 3000
-                    Log.i(TAG, "setup failed: $id not added (${c.responseCode})")
-                    c.disconnect()
-                } catch (e: Exception) {
-                    Log.w(TAG, "setup failed: $id still on the list ($e)")
-                }
+            Thread {                                     // a new board: nobody else had it on the list
+                val code = Api.call("/v1/devices/$id", "DELETE", timeoutMs = 3000).first
+                Log.i(TAG, if (code < 0) "setup failed: $id still on the list" else "setup failed: $id not added ($code)")
             }.start()
     }
 
@@ -1511,8 +1468,7 @@ class MainActivity : Activity() {
         // "once done we need to go to status screen automatically")
         if (boardId.isNotEmpty())
             selected = boardId           // no "Done. Joined" note: the status keeps its one format (user 2026-12-04)
-        showStatus()
-        loadMine()
+        showStatus()                     // reads the list at once
         if (boardId.isNotEmpty())
             defaultSchedule(boardId)
         alertPermissions()
@@ -1551,27 +1507,19 @@ class MainActivity : Activity() {
             while (true) {
                 if (!(reconciling && sending))   // read off the main thread: a stale read costs one more poll
                     return@Thread
-                try {
-                    val c = Api.open("/v1/devices/$id")
-                    c.connectTimeout = 3000
-                    c.readTimeout = 3000
-                    val j = if (c.responseCode == 200) JSONObject(c.inputStream.bufferedReader().readText()) else null
-                    c.disconnect()
-                    val since = (SystemClock.elapsedRealtime() - commitAt) / 1000
-                    if (j != null && j.optBoolean("online") && j.optString("ssid") == ssid &&
-                        j.optLong("last_seen_s", Long.MAX_VALUE) < since) {
-                        main.post {
-                            if (reconciling && sending) {
-                                Log.i(TAG, "lost link: $id checked in on the new network: saved")
-                                reconciling = false
-                                main.removeCallbacks(reconcileDeadline)
-                                saved()
-                            }
+                val j = Api.call("/v1/devices/$id", timeoutMs = 3000).second?.let { runCatching { JSONObject(it) }.getOrNull() }
+                val since = (SystemClock.elapsedRealtime() - commitAt) / 1000
+                if (j != null && j.optBoolean("online") && j.optString("ssid") == ssid &&
+                    j.optLong("last_seen_s", Long.MAX_VALUE) < since) {
+                    main.post {
+                        if (reconciling && sending) {
+                            Log.i(TAG, "lost link: $id checked in on the new network: saved")
+                            reconciling = false
+                            main.removeCallbacks(reconcileDeadline)
+                            saved()
                         }
-                        return@Thread
                     }
-                } catch (e: Exception) {
-                    Log.w(TAG, "lost link: server check ($e)")
+                    return@Thread
                 }
                 SystemClock.sleep(1500)
             }
@@ -1590,7 +1538,7 @@ class MainActivity : Activity() {
             }
         }
         adapterReceiver = receiver
-        registerReceiver(receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        listen(receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
     /** a pairing that did not complete: declined, or the board on battery */
@@ -1707,13 +1655,7 @@ class MainActivity : Activity() {
             }
         }
         bondReceiver = receiver
-        val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            /* exported: the bond broadcast comes from the Bluetooth app's uid, and a NOT_EXPORTED receiver never got it
-             * (Samsung, Android 13, test102 2026-10-30); only the system may send this protected broadcast */
-            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-        else
-            registerReceiver(receiver, filter)
+        listen(receiver, IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED))
         if (device.bondState == BluetoothDevice.BOND_NONE)
             device.createBond()
     }
@@ -1868,7 +1810,6 @@ class MainActivity : Activity() {
         Log.i(TAG, "usb board ${usbId.ifEmpty { "-" }} gone")
         usbId = ""
         ids.remove(USB_TAG)
-        stored.remove(USB_TAG)
         devices.findViewWithTag<View>(USB_TAG)?.let {
             if (it.id == devices.checkedRadioButtonId)
                 devices.clearCheck()            // the cable's board gone: looking again
@@ -1918,15 +1859,13 @@ class MainActivity : Activity() {
                 if (p[1] != boardId)
                     held = false                     // another board on the cable: the last one's result goes
                 usbId = p[1]
-                usbStored = p[2] == "1"
                 usbMain = p.getOrNull(5) == "main"   // ID <id> <stored> <mV> <USB power> setup|main (DESIGN.md 3.4a)
                 ids[USB_TAG] = usbId
-                stored[USB_TAG] = usbStored
                 if (p.size >= 5) {                   // ID <id> <stored> <battery mV, -1 none> <USB power>
                     p[3].toIntOrNull()?.takeIf { it >= 0 }?.let { batteryMv[p[1]] = it }
                     charging[p[1]] = p[4] == "1"
                 }
-                Log.i(TAG, "usb board $usbId creds ${if (usbStored) 1 else 0}")   // test104
+                Log.i(TAG, "usb board $usbId creds ${p[2]}")   // test104
                 // its row added, picked (the list adjusted on the fly), never over a setup that runs (the board
                 // just set up is one of mine now: not listed)
                 if (!onStatus && !sending)
@@ -2014,11 +1953,9 @@ class MainActivity : Activity() {
 
     // ---------------- the Feeders set up from this phone ----------------
 
-    private fun known() = mine
-
     /** one of mine as the setup list sees it: never listed (new boards only), but the offline one whose card's Set up
      *  again opened the setup */
-    private fun isMine(id: String) = known().has(id) && id != resetup
+    private fun isMine(id: String) = id in mine && id != resetup
 
     private var refusedShown = false
 
@@ -2044,20 +1981,13 @@ class MainActivity : Activity() {
      *  network. No server: the list unchanged, asked again after 1 s, said so per row from the third failed read in a
      *  row on (then every 3 s while the app is in front) */
     private fun loadMine() {
+        askedAt = SystemClock.elapsedRealtime()
         val seq = ++loadSeq
         Thread {
-            val list = try {
-                val c = Api.open("/v1/devices")
-                c.connectTimeout = 3000
-                c.readTimeout = 3000
-                if (c.responseCode == 401 || c.responseCode == 403)   // this phone not on the server's list (auth.go)
-                    runOnUiThread { notAllowed() }
-                val a = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
-                c.disconnect()
-                (0 until a.length()).map { a.getJSONObject(it) }
-            } catch (e: Exception) {
-                null
-            }
+            val (code, body) = Api.call("/v1/devices", timeoutMs = 3000)
+            if (code == 401 || code == 403)              // this phone not on the server's list (auth.go)
+                runOnUiThread { notAllowed() }
+            val list = body?.let { runCatching { org.json.JSONArray(it).let { a -> (0 until a.length()).map { n -> a.getJSONObject(n) } } }.getOrNull() }
             runOnUiThread {
                 if (seq != loadSeq)                  // a newer read is out: its answer counts
                     return@runOnUiThread
@@ -2082,7 +2012,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (list != null) {
-                    mine = JSONObject().apply { for (j in list) put(j.getString("id"), JSONObject()) }
+                    mine = list.map { it.getString("id") }.toSet()
                     for (j in list) {
                         online[j.getString("id")] = j.getBoolean("online")
                         j.optInt("battery_mv", -1).takeIf { it >= 0 }?.let { batteryMv[j.getString("id")] = it }
@@ -2097,40 +2027,35 @@ class MainActivity : Activity() {
                             ?: alarms.remove(j.getString("id"))
                         offlineSince[j.getString("id")] = j.optLong("offline_since", 0)
                         missedFeeds[j.getString("id")] = j.optInt("missed_feeds", 0)
-                        batteryLow[j.getString("id")] = j.optBoolean("battery_low")
                         val id = j.getString("id")
-                        if (j.has("state")) {
-                            devState[id] = j.getString("state")
-                            devActions[id] = j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
-                            // the notifications follow the state too: one whose cause is over at the server goes,
-                            // whoever ended it (another phone, the feeder's next OK feeding, the charger)
-                            val nm = getSystemService(android.app.NotificationManager::class.java)
-                            if (devState[id] !in setOf("stuck", "short", "empty") && alarms[id] == null)
-                                FeedAlarm.acknowledge(this, id)
-                            if (devState[id] != "battery_low")
-                                nm.cancel(("battery$id").hashCode())
-                            // only the "is offline" notice: "is back online" shares its place and stays until read
-                            if (devState[id] != "offline" && nm.activeNotifications.any {
-                                    it.id == ("presence$id").hashCode() && it.notification.extras.getBoolean(PushService.EXTRA_OFFLINE) })
-                                nm.cancel(("presence$id").hashCode())
-                        } else {
-                            devState.remove(id)
-                            devActions.remove(id)
-                        }
+                        devState[id] = j.optString("state")
+                        devActions[id] = actionsOf(j)
+                        // the notifications follow the state too: one whose cause is over at the server goes,
+                        // whoever ended it (another phone, the feeder's next OK feeding, the charger)
+                        val nm = getSystemService(android.app.NotificationManager::class.java)
+                        if (devState[id] !in setOf("stuck", "short", "empty") && alarms[id] == null)
+                            FeedAlarm.acknowledge(this, id)
+                        if (devState[id] != "battery_low")
+                            nm.cancel(("battery$id").hashCode())
+                        if (devState[id] != "offline")
+                            nm.cancel(("presence$id").hashCode())
                     }
                 }
-                rows = (list?.map { j -> Triple(j.getString("id"), j.getString("id"), line(j)) }
-                        ?: mine.keys().asSequence().map { Triple(it, it, getString(R.string.mine_unknown)) }.toList())
+                rows = list?.map { j -> j.getString("id") to line(j) } ?: mine.map { it to getString(R.string.mine_unknown) }
                 for (r in rows)
-                    Log.i(TAG, "mine ${r.first}: ${r.third}")
+                    Log.i(TAG, "mine ${r.first}: ${r.second}")
                 // an empty status list is no screen: straight to the setup (user 2026-11-07); only one the server gave
-                if (onStatus && list != null && mine.length() == 0)
+                if (onStatus && list != null && mine.isEmpty())
                     openSetup(null)
                 else if (onStatus)
                     render()
             }
         }.start()
     }
+
+    /** the actions the server offers in a device's state (its `actions`) */
+    private fun actionsOf(j: JSONObject): Set<String> =
+        j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
 
     /** "small" / "big" from a feed record's servings (1 = one cycle, 2 = big, DESIGN.md 11) */
     private fun portionName(f: JSONObject): String =
@@ -2181,33 +2106,17 @@ class MainActivity : Activity() {
 
     // ---------------- the alarm panel (DESIGN.md 11, tests/test125) ----------------
 
-    /** what is wrong with a board, the most important first (DESIGN.md 9.3): the server's open alarm by its reason
-     *  (switched off for its battery, out of food, stuck, a feeding never reported), else offline (not for a minute
-     *  after an action's answer for that board), else battery low;
-     *  null: nothing */
+    /** what is wrong with a board, as the server's state machine has it (DESIGN.md 9.3, 9.4): empty, stuck, short,
+     *  offline, battery; null: nothing */
     private fun problemOf(id: String): String? {
-        val a = alarms[id]
+        // offline not while the last action's answer for this board is fresh (a minute) and no alarm is open: just set
+        // up or its Wi-Fi changed, the server still counts it offline until its next check-in, and the tall card
+        // pushed the row and the answer off the screen (test106, 2026-11-27)
         val fresh = note?.takeIf { it.first == id && SystemClock.elapsedRealtime() < it.third } != null
-        when (devState[id]) {                // the server's state machine decides (see devState)
-            "empty" -> return "empty"
-            "stuck" -> return "stuck"
-            "short" -> return "short"
-            "offline" -> return if (a == null && fresh) null else "offline"   // not over a fresh answer (below)
-            "battery_low" -> return "battery"
-            "ok", "new" -> return null
-        }
-        return when {
-            a != null -> when (a.first) {
-                "empty" -> "empty"
-                "short" -> "short"
-                "noreport" -> "offline"
-                else -> "stuck"
-            }
-            // not while the last action's answer for this board is fresh (a minute): just set up or its Wi-Fi changed,
-            // the server still counts it offline until its next check-in, and the tall card pushed the row and the
-            // answer off the screen (seen in test106 with a server that calls a board offline after 6 s, 2026-11-27)
-            (offlineSince[id] ?: 0) > 0 && note?.takeIf { it.first == id && SystemClock.elapsedRealtime() < it.third } == null -> "offline"
-            batteryLow[id] == true -> "battery"
+        return when (devState[id]) {
+            "empty", "stuck", "short" -> devState[id]
+            "offline" -> if (alarms[id] == null && fresh) null else "offline"
+            "battery_low" -> "battery"
             else -> null
         }
     }
@@ -2243,9 +2152,7 @@ class MainActivity : Activity() {
             }
             "offline" -> {
                 title = getString(R.string.offline_card_title, selected)
-                val since = offlineSince[selected]?.takeIf { it > 0 } ?: (System.currentTimeMillis() / 1000 - 0)
-                text = listOfNotNull(getString(R.string.offline_since_text, if ((offlineSince[selected] ?: 0) > 0) time(since)
-                                                                            else getString(R.string.checkin_unknown)),
+                text = listOfNotNull(getString(R.string.offline_since_text, time(offlineSince[selected] ?: 0)),
                                      notGiven.takeIf { a != null }).joinToString(" ")
                 steps = R.string.offline_steps; primary = R.string.setup_again; dismiss = a != null
             }
@@ -2275,9 +2182,8 @@ class MainActivity : Activity() {
         first.visibility = if (primary == null) View.GONE else View.VISIBLE
         primary?.let { first.setText(it) }
         // one asked feeding waits at most: Retry / Feed now off until the board took it
-        first.isEnabled = if (kind == "offline") may(selected, "setup") ?: true
-                          else !feedSending && (may(selected, "feed") ?: !feedWaits(selected))
-        second.visibility = if (may(selected, "dismiss") ?: dismiss) View.VISIBLE else View.GONE
+        first.isEnabled = if (kind == "offline") may(selected, "setup") else !feedSending && may(selected, "feed")
+        second.visibility = if (may(selected, "dismiss")) View.VISIBLE else View.GONE
         second.setText(R.string.dismiss)
         second.isEnabled = !feedSending
     }
@@ -2300,28 +2206,18 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.feed_again).isEnabled = false
         findViewById<View>(R.id.all_clear).isEnabled = false
         Thread {
-            val (code, j) = try {
-                val c = Api.open("/v1/devices/$id/${if (again) "feed-again" else "clear"}" +
-                    (portion?.let { "?portion=$it" } ?: ""))
-                c.requestMethod = "POST"
-                c.connectTimeout = 5000
-                c.readTimeout = 5000
-                val code = c.responseCode
-                val j = if (code == 200) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
-                c.disconnect()
-                code to j
-            } catch (e: Exception) {
-                -1 to null
-            }
+            val (code, body) = Api.call("/v1/devices/$id/${if (again) "feed-again" else "clear"}" +
+                                        (portion?.let { "?portion=$it" } ?: ""), "POST")
+            val j = body?.let { runCatching { JSONObject(it) }.getOrNull() }
             runOnUiThread {
                 Log.i(TAG, "${if (again) "feed again" else "all clear"} $id: $code")   // test125
                 mainStatus.busy(null)
                 feedSending = false
                 val text = when {
                     code != 200 -> getString(R.string.err_alarm_action)
-                    again -> j?.optInt("within_s", -1)?.takeIf { it >= 0 }?.let { getString(R.string.feed_again_within, id, it) }
-                        ?: getString(R.string.feed_again_at, id, checkinAt(j?.optLong("at", 0) ?: 0))
-                    else -> getString(R.string.all_clear_done, id, checkinAt(nextAt[id] ?: 0))
+                    again -> j?.optInt("within_s", -1)?.takeIf { it >= 0 }?.let { getString(R.string.feed_again_within, it) }
+                        ?: getString(R.string.feed_again_at, checkinAt(j?.optLong("at", 0) ?: 0))
+                    else -> getString(R.string.all_clear_done, checkinAt(nextAt[id] ?: 0))
                 }
                 note = Triple(id, text, SystemClock.elapsedRealtime() + 60_000L)
                 if (code == 200) {
@@ -2335,7 +2231,7 @@ class MainActivity : Activity() {
                     // next refresh (tests/test135: the card stayed as "The feeding failed ()" until then)
                     j?.optString("state")?.takeIf { it.isNotEmpty() }?.let { st ->
                         devState[id] = st
-                        devActions[id] = j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
+                        devActions[id] = actionsOf(j)
                     }
                 }
                 shown = ""
@@ -2350,16 +2246,9 @@ class MainActivity : Activity() {
 
     private var feedSending = false      // a Feed now / Feed again / All clear on its way to the server
 
-    /** an asked feeding still waits for the board's check-in (the server's pending list) */
-    private fun feedWaits(id: String): Boolean {
-        val p = pend[id] ?: return false
-        return (0 until p.length()).any { p.getJSONObject(it).optString("kind") == "feed" }
-    }
-
-    /** Feed now: a portion at the board's next check-in, asked first (a tap by mistake would feed the cat); the
-     *  same request as the alarm panel's Feed again, shown in the pending list until the board took it */
-    /** Feed now asks the size too (user 2026-12-04: "feed now should offer size of feeding now"): Small or Big, as
-     *  the schedule's portions; the server tells the board with the order (POST .../feed-again?portion=) */
+    /** Feed now: a portion at the board's next check-in, asked first (a tap by mistake would feed the cat) with its
+     *  size, Small or Big as the schedule's portions (user 2026-12-04); the same request as the alarm panel's Feed
+     *  again (POST .../feed-again?portion=), shown in the pending list until the board took it */
     private fun feedNow(id: String) {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.feed_now_ask, id, checkinAt(nextAt[id] ?: 0)))
@@ -2402,16 +2291,8 @@ class MainActivity : Activity() {
         if (id.isEmpty())
             return
         Thread {
-            val got = try {
-                val c = Api.open("/v1/devices/$id/feeds?n=30")
-                c.connectTimeout = 5000
-                c.readTimeout = 5000
-                val a = if (c.responseCode == 200) org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() }) else null
-                c.disconnect()
-                a?.let { (0 until it.length()).map { n -> it.getJSONObject(n) } }
-            } catch (e: Exception) {
-                null
-            }
+            val got = Api.call("/v1/devices/$id/feeds?n=30").second
+                ?.let { runCatching { org.json.JSONArray(it).let { a -> (0 until a.length()).map { n -> a.getJSONObject(n) } } }.getOrNull() }
             runOnUiThread {
                 if (historyFor != id)
                     return@runOnUiThread                  // left meanwhile
@@ -2501,18 +2382,9 @@ class MainActivity : Activity() {
         if (!scheduleLoaded)
             scheduleStatus.busy(getString(R.string.schedule_loading))
         Thread {
-            // (code, the four times or null): 200 with four valid times, 404 none stored, -1 no answer
-            val (code, got) = try {
-                val c = Api.open("/v1/devices/$id/schedule")
-                c.connectTimeout = 5000
-                c.readTimeout = 5000
-                val code = c.responseCode
-                val got = if (code == 200) Schedule.fromJson(JSONObject(c.inputStream.bufferedReader().use { it.readText() })) else null
-                c.disconnect()
-                code to got
-            } catch (e: Exception) {
-                -1 to null
-            }
+            // the four times or null: 200 with four valid times, 404 none stored, -1 no answer
+            val (code, body) = Api.call("/v1/devices/$id/schedule")
+            val got = body?.let { runCatching { JSONObject(it) }.getOrNull() }?.let { Schedule.fromJson(it) }
             runOnUiThread {
                 if (scheduleFor != id)
                     return@runOnUiThread                  // left meanwhile
@@ -2605,48 +2477,27 @@ class MainActivity : Activity() {
                     scheduleNote = if (code < 0) getString(R.string.schedule_not_saved) else getString(R.string.schedule_refused, code)
                     return@runOnUiThread drawSchedule()
                 }
-                note = Triple(id, getString(R.string.schedule_saved, id, checkinAt(nextAt[id] ?: 0)),
+                note = Triple(id, getString(R.string.schedule_saved, checkinAt(nextAt[id] ?: 0)),
                               SystemClock.elapsedRealtime() + 60_000L)
-                showStatus()
-                loadMine()                // the next feeding from the server at once
+                showStatus()              // the list read at once: the next feeding from the server
             }
         }.start()
     }
 
     /** the PUT's HTTP status, -1 when the server did not answer (5 s each way: Save stays under 15 s) */
-    private fun putSchedule(id: String, send: List<Schedule.Slot>): Int = try {
-        val c = Api.open("/v1/devices/$id/schedule")
-        c.requestMethod = "PUT"
-        c.doOutput = true
-        c.connectTimeout = 5000
-        c.readTimeout = 5000
-        c.setRequestProperty("Content-Type", "application/json")
-        c.outputStream.use { it.write(Schedule.toJson(send, java.util.TimeZone.getDefault().id).toString().toByteArray()) }
-        c.responseCode.also { c.disconnect() }
-    } catch (e: Exception) {
-        -1
-    }
+    private fun putSchedule(id: String, send: List<Schedule.Slot>): Int =
+        Api.call("/v1/devices/$id/schedule", "PUT", Schedule.toJson(send, java.util.TimeZone.getDefault().id)).first
 
     /** a setup Done: the default schedule for the new board when the server has none (DESIGN.md 11: it feeds from its
      *  first day); in the background, a few tries */
     private fun defaultSchedule(id: String) = Thread {
         for (attempt in 1..3) {
-            val code = try {
-                val c = Api.open("/v1/devices/$id/schedule")
-                c.connectTimeout = 5000
-                c.readTimeout = 5000
-                val code = c.responseCode
-                // stored: four valid times; none: 404 (or an answer without them)
-                val stored = code == 200 &&
-                    Schedule.fromJson(JSONObject(c.inputStream.bufferedReader().use { it.readText() })) != null
-                c.disconnect()
-                when {
-                    stored -> 0
-                    code == 200 || code == 404 -> putSchedule(id, Schedule.DEFAULT)
-                    else -> -1
-                }
-            } catch (e: Exception) {
-                -1
+            val (got, body) = Api.call("/v1/devices/$id/schedule")
+            // stored: four valid times; none: 404 (or an answer without them)
+            val code = when {
+                body?.let { runCatching { JSONObject(it) }.getOrNull() }?.let { Schedule.fromJson(it) } != null -> 0
+                got == 200 || got == 404 -> putSchedule(id, Schedule.DEFAULT)
+                else -> -1
             }
             Log.i(TAG, "default schedule $id: ${if (code == 0) "one stored already" else "$code"}")
             if (code == 0 || code == 200)
@@ -2662,17 +2513,8 @@ class MainActivity : Activity() {
             .setMessage(getString(R.string.delete_ask, id))
             .setPositiveButton(R.string.delete) { _, _ ->
                 Thread {
-                    val ok = try {
-                        val c = Api.open("/v1/devices/$id")
-                        c.requestMethod = "DELETE"
-                        c.connectTimeout = 3000
-                        c.readTimeout = 3000
-                        val code = c.responseCode
-                        c.disconnect()
-                        code == 200 || code == 404     // 404: already deleted (from another phone)
-                    } catch (e: Exception) {
-                        false
-                    }
+                    val code = Api.call("/v1/devices/$id", "DELETE", timeoutMs = 3000).first
+                    val ok = code == 200 || code == 404     // 404: already deleted (from another phone)
                     runOnUiThread {
                         if (!ok)
                             return@runOnUiThread android.widget.Toast.makeText(this, getString(R.string.err_delete, id),
@@ -2690,12 +2532,9 @@ class MainActivity : Activity() {
     private fun remember() {
         if (boardId.isEmpty())
             return
-        mine.put(boardId, JSONObject())  // registered at the server when it issued the PIN; its list confirms it
+        mine = mine + boardId            // registered at the server when it issued the PIN; its list confirms it
     }
 
-
-    /** the list and each board's presence, from the server; logged for the tests */
-    private fun refreshPresence() = loadMine()
 
     private fun what(uuid: UUID) = getString(when (uuid) {
         SSID -> R.string.what_ssid

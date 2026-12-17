@@ -8,8 +8,6 @@ import android.util.Log
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * The server's push (Firebase Cloud Messaging, DESIGN.md 11; server/README.md, fcm.go, watch.go): it
@@ -31,7 +29,6 @@ class PushService : FirebaseMessagingService() {
         const val PRESENCE_CHANNEL = "presence"
         const val BATTERY_CHANNEL = "battery"
         const val EXTRA_BOARD = "board"         // MainActivity: this board picked on the Feeders screen
-        const val EXTRA_OFFLINE = "offline"     // on a presence notice: it says "is offline" (MainActivity takes only that one back)
 
         /** one message, from FCM or the bench's trigger */
         fun handle(context: Context, data: Map<String, String>) {
@@ -55,6 +52,7 @@ class PushService : FirebaseMessagingService() {
 
         /** the phone as the server knows its user: its Android ID; a debug build on the bench can be another phone
          *  (`settings put global feeder_phone_id <16 hex>`: a phone with no boards, the person's list kept) */
+        @android.annotation.SuppressLint("HardwareIds")     // the Android ID is the phone's name at the server
         fun phoneId(context: Context): String {
             if (BuildConfig.DEBUG)
                 android.provider.Settings.Global.getString(context.contentResolver, "feeder_phone_id")
@@ -66,19 +64,8 @@ class PushService : FirebaseMessagingService() {
         private fun send(context: Context, token: String) {
             val phone = phoneId(context)
             Thread {
-                try {
-                    val c = Api.open("/v1/phones/$phone/token")
-                    c.requestMethod = "PUT"
-                    c.doOutput = true
-                    c.connectTimeout = 5000
-                    c.readTimeout = 5000
-                    c.setRequestProperty("Content-Type", "application/json")
-                    c.outputStream.use { it.write(org.json.JSONObject().put("token", token).toString().toByteArray()) }
-                    Log.i(TAG, "token sent: ${c.responseCode}")
-                    c.disconnect()
-                } catch (e: Exception) {
-                    Log.w(TAG, "token not sent: ${e.message}")
-                }
+                val code = Api.call("/v1/phones/$phone/token", "PUT", org.json.JSONObject().put("token", token)).first
+                Log.i(TAG, "token sent: $code")                 // -1: no answer, sent again at the next start
             }.start()
         }
 
@@ -130,7 +117,6 @@ class PushService : FirebaseMessagingService() {
                 .setContentText(context.getString(R.string.offline_text, time))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .addExtras(android.os.Bundle().apply { putBoolean(EXTRA_OFFLINE, true) })
                 .build())
             Log.i(TAG, "presence $id offline since $since")
         }

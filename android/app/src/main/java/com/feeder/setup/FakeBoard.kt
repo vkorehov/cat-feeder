@@ -13,8 +13,8 @@ import android.os.Looper
  * With [fail] (TEST_PLUG's `--es fail <name>`, a key of [FAILS]) the check stops at that step with the board's failure
  * state (firmware/bl616_common/wifi_check_calc.h), nothing stored, no check-in; a resend with another password then
  * passes (the user put it right), the same password fails again.
- * Nothing reaches a server from here: the check's check-in is logged (tag FeederFake) at the internet step, for a
- * bench script to make it at the mock server, as the real check does.
+ * Nothing reaches a server from here: the check's check-in is logged (tag FeederFake) at the internet step, so it can
+ * be made at a mock server by hand, as the real check does.
  */
 class FakeBoard(private val id: String, private val fail: String?, private val onLine: (String) -> Unit) {
     companion object {
@@ -62,9 +62,9 @@ class FakeBoard(private val id: String, private val fail: String?, private val o
                 }
                 for ((st, at) in CHECK)
                     say("STATUS $st 0 $attempt", at)
-                // the real check's API step is the board's check-in (provision.c): at the internet step this line asks
-                // the bench's mock board to make it (tools: the watcher on `adb logcat -s FeederFake`); the SSID only,
-                // never the password
+                // the real check's API step is the board's check-in (provision.c): at the internet step this line
+                // says which check-in to make at a mock server (`adb logcat -s FeederFake`); the SSID only, never the
+                // password
                 main.postDelayed({ android.util.Log.i("FeederFake", "checkin $id ssid=$ssid") }, CHECK[2].second)
                 say("OK", 400)                             // the first STATUS comes before the OK, as on the board
             }

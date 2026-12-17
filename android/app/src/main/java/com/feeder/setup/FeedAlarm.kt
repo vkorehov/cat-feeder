@@ -21,8 +21,8 @@ object FeedAlarm {
     // a channel's sound is fixed once it exists: a new sound needs a new channel ID. So is its Do Not Disturb bypass:
     // setBypassDnd(true) counts only if the app has DND access when the channel is first made, and a channel deleted
     // and made again comes back with its old settings. So the channel ID depends on the access:
-    // "_dnd" once granted, made then with the bypass. "feed_alarm" / "feed_alarm_dnd" had the alarm sound until
-    // 2026-12-10: deleted at the next start, the silent channel takes their place
+    // "_dnd" once granted, made then with the bypass. "feed_alarm" / "feed_alarm_dnd" (with sound until 2026-12-10)
+    // are deleted on phones that still have them
     private const val BASE = "feed_alarm_silent"
     // the bench's quiet nights (user 2026-11-07): debug builds with `settings put global feeder_quiet 1` post
     // the alarm on a channel without sound or vibration; everything else the same
@@ -33,7 +33,6 @@ object FeedAlarm {
     const val EXTRA_ID = "id"
     const val EXTRA_TEXT = "text"
     const val EXTRA_TITLE = "title"
-    const val ACTION_TEST_ALERT = "com.feeder.setup.TEST_ALERT"
     const val ACTION_TEST_ACK = "com.feeder.setup.TEST_ACK"
     const val ACTION_CLOSE = "com.feeder.setup.ALERT_CLOSE"   // the open alarm screens close
     const val TAG = "FeederAlarm"

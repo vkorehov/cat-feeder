@@ -32,10 +32,11 @@ The app opens here (a Feeder plugged into the phone opens Setup instead, section
 (GET /v1/devices: every Feeder on the server, the same on every allowed phone), read again every 10 s; the phone stores no list. An empty list the server answered with opens the setup screen at once; a list not read yet (a fresh start without a network) shows the spinner [busy_server] and never the setup. Also read at once when the app comes back in front (resume, or the lock screen gone); a failed read is asked again after 1 s and the rows stay as last read, [mine_unknown] only from the third failed read in a row, then asked every 3 s while the app is in front. (2026-12-08: after a restart without a network the Feeders were gone and only the setup showed.) (Setup: section 2.) Tried on the phone 2026-12-08 (release 1.0.13, Wi-Fi and mobile data switched off over adb): a start without a network stayed on Feeders with the spinner, the list came 1 s after the network; a 9 s loss while open showed no [mine_unknown]. The row's problem icon is the notifications' white triangle tinted red (untinted it was invisible on the list: a gap between Wi-Fi and the battery).
 
   ☰ Feeders
-  +----------------------------------------------+   the alarm panel, only while the server has the picked
-  | Feeding failed — Feeder 7C3E8262B149         |   feeder's alarm open (its `alarm`, read with the list):
-  | The motor stalled. The feeding at 12:00.     |   [alarm_title], [alarm_panel_text] with the reason
-  | [ Feed again        ] [ All clear        ]   |   (section 7)
+  +----------------------------------------------+   the problem card, only while the server's state for the
+  | Feeder stuck — 7C3E8262B149                  |   picked feeder is a problem (its `state`, read with the
+  | The motor stalled. The feeding at 12:00 was  |   list): title, what happened, what to do, its buttons
+  | not given.                                   |   (section 7)
+  | [ Retry             ] [ Dismiss          ]   |
   +----------------------------------------------+
   (•) 7C3E8262B149 · HomeNet   [wifi] [battery]      one radio per Feeder set up from this phone: serial ·
   ( ) 02AB12CD34EF · HomeNet   [battery]             network (red text: not online); the icons right after it
@@ -292,14 +293,18 @@ cat-feeder-ace438, the file out of git):
                                  [alarm_why_other]) and the time, the button [alert_ack]. No sound (user 2026-12-10):
                                  vibration repeating until then, through Do Not Disturb (channel [alarm_channel]). One per feeder: a second replaces it.
   offline {id, since}            [offline_title] / [offline_text]: a normal high-priority notification (channel
-  online {id, since}             [presence_channel]), no alarm screen; online replaces offline ([online_title] /
-                                 [online_text]); a tap opens Feeders with that feeder picked.
+                                 [presence_channel]), no alarm screen; a tap opens Feeders with that feeder picked.
+  online {id, since}             the offline notice taken away, nothing shown (user 2026-12-12); the list read
+                                 also takes it away once the server's state is no longer offline.
 
 The failure cases (DESIGN.md 9.3, tests/test130-133; case 5 "switched off" gone 2026-12-09: the board never switches
 itself off). The alarm's title and the card's are per case
 (FeedAlarm.title): [stuck_title] for stall / home / nofood, [stuck_battery_title] for stuck_battery, [short_title] for short, [empty_title],
 [offline_card_title] for noreport, [alarm_title] else. The card (MainActivity drawAlarm) on top of Feeders for the
 picked feeder, the most important problem only; a feeder with one carries the alert icon [icon_problem] in its row.
+The case is the server's `state` (stuck, short, empty, offline, battery_low: server deviceState, worked out as the
+column below says), the buttons enabled and Dismiss shown by its `actions` (feed, dismiss, setup); the app works
+none of it out itself.
 
   case               shown when (server)                   text                                  steps              buttons
   stuck              alarm stall / home / nofood           the reason + [problem_missed_one]     [stuck_steps]      [retry], [dismiss]

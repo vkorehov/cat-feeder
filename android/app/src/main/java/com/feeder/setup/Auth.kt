@@ -20,12 +20,13 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.security.auth.x500.X500Principal
+import org.json.JSONObject
 
 /**
  * This phone's own key for the feeder server (user 2026-12-04: the authentication built into the app, no Google; the
  * allowed phones listed on the server, server/auth.go). Made once in the Android Keystore (EC P-256; the private key
  * never leaves the phone's key store), its self-signed certificate shown as the TLS client certificate on every https
- * request (Api.open). The phone's code - the first 8 bytes of SHA-256 over the public key, 7F3A-91C2-0B4D-E615 - is
+ * request (Api.call). The phone's code - the first 8 bytes of SHA-256 over the public key, 7F3A-91C2-0B4D-E615 - is
  * what the owner adds to the server's list; the app shows it when the server refuses the phone. A reinstall makes a
  * new key (a new code). The bench's plain HTTP server on the LAN asks for none.
  */
@@ -93,10 +94,34 @@ object PhoneKey {
 
 /** every request to the feeder server: BuildConfig.SERVER + path, https with this phone's key */
 object Api {
-    fun open(path: String): HttpURLConnection {
+    private fun open(path: String): HttpURLConnection {
         val c = URL(BuildConfig.SERVER + path).openConnection() as HttpURLConnection
         if (c is HttpsURLConnection)
             c.sslSocketFactory = PhoneKey.socketFactory
         return c
     }
+
+    /** one request, on the caller's (never the main) thread: the HTTP status and the body of a 200; -1 and null
+     *  without an answer. [timeoutMs] each way: every user-facing wait stays under 15 s */
+    fun call(path: String, method: String = "GET", json: JSONObject? = null, timeoutMs: Int = 5000): Pair<Int, String?> =
+        try {
+            val c = open(path)
+            try {
+                c.requestMethod = method
+                c.connectTimeout = timeoutMs
+                c.readTimeout = timeoutMs
+                if (json != null) {
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", "application/json")
+                    c.outputStream.use { it.write(json.toString().toByteArray()) }
+                }
+                val code = c.responseCode
+                code to if (code == 200) c.inputStream.bufferedReader().use { it.readText() } else null
+            } finally {
+                c.disconnect()
+            }
+        } catch (e: Exception) {
+            Log.i("FeederApi", "$method $path: no answer (${e.javaClass.simpleName})")
+            -1 to null
+        }
 }

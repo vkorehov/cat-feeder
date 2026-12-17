@@ -18,9 +18,12 @@ project settings). The google-services plugin is applied only when the file is t
   picked one's last check-in, last feed and next feed in the status block (three lines, the most important last),
   what waits for its next check-in under it. Action row: **Feed now** (asked first, Small or Big; one serving
   at its next check-in), **Schedule**, and **⋮ > History, Change Wi-Fi, Delete** (Delete confirmed). An empty list opens the setup
-  screen. Back from Schedule, History and Change Wi-Fi returns here.
+  screen. Back from Schedule, History and Change Wi-Fi returns here. The list is read again every 10 s, at once when
+  the app comes back in front, and 1 s after a failed read ("Status unknown" only from the third failure in a row; a
+  list never read shows a spinner, not the setup).
 - **History**: the picked board's latest 30 feedings from the server, the newest first, one line each: when, and
-  "Fed, big" (the size) or what failed (red), with ", 3 attempts" when the feeder needed more than one attempt to get its discs home; read again every 10 s, at once when the app comes back in front, and 1 s after a failed read ("Status unknown" only from the third failure in a row; a list never read shows a spinner, not the setup).
+  "Fed, big" (the size) or what failed (red), with ", 3 attempts" when the feeder needed more than one attempt to get
+  its discs home; read again every 10 s, 3 s after a failed read.
 - **Feeder setup**: new boards only (one set up from this phone is never listed); it keeps scanning BLE and watching
   the USB cable, the cable's board first, else the nearest new one is offered; a plug opens the app here; the Wi-Fi name and password, **Pair, check and save**; the board checks the network before it
   stores it; Done goes back to Feeders with the board picked. **⋮ > Save without checking** after a check that may
@@ -37,7 +40,7 @@ project settings). The google-services plugin is applied only when the file is t
   again: the setup screen with that board listed), battery low (how to charge). No "switched off" card since 2026-12-09: the board never
   switches itself off (DESIGN.md 3.6); a flat cell shows as offline. A feeder with a problem carries an alert icon in its row. The battery-low push is a normal notification.
 - **Offline / online notices** (tests/test127): a normal high-priority notification (channel `presence`, no alarm
-  screen) when the server says a feeder missed its check-in, and again when it is back.
+  screen) when the server says a feeder missed its check-in, taken away when it is back (user 2026-12-12).
 - **Change Wi-Fi**: the picked board's network sent to the server, which hands it over at the board's next check-in.
 - **Schedule** (`Schedule.kt`): the picked board's four feeding times, each a row with the time (the phone's time
   picker) and an on/off switch, Save; default 07:00, 12:00, 17:00, 22:00, all on, also written for a new board at
@@ -83,7 +86,7 @@ builds `https://chaplin-feeder.duckdns.org` (below).
 
 | Route | When |
 |---|---|
-| `GET /v1/devices` | the Feeders list (every Feeder on the server, the same on every allowed phone), every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`, `offline_since`, `missed_feeds`, `battery_low`) |
+| `GET /v1/devices` | the Feeders list (every Feeder on the server, the same on every allowed phone), every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`, `offline_since`, `missed_feeds`, `state`, `actions`: the card and the buttons follow the server's state and actions) |
 | `GET /v1/devices/{id}/pin?phone={phone}` | before each pairing (also makes the phone the board's user) |
 | `GET /v1/devices/{id}` | after a link lost post-commit: checked in on the new network = Done |
 | `PUT /v1/devices/{id}/wifi` | Change Wi-Fi (`{"ssid","psk"}`; the answer's `at` = its next check-in) |
@@ -112,9 +115,10 @@ as LEAKCAM's test133).
 `adb shell am broadcast -a com.feeder.setup.TEST_PLUG -p com.feeder.setup [--es id <12 hex>]` (debug builds) plugs a
 simulated Feeder into the cable (FakeBoard.kt: a new board on its setup firmware whose Wi-Fi check passes; default ID
 02AB12CD34EF); `com.feeder.setup.TEST_UNPLUG` pulls it. At the check's internet step it logs `FeederFake: checkin <ID>
-ssid=<name>` (never the password) for a bench script to make the board's check-in at a mock server, as the real
-check's API step does. `--es fail wrong_password|not_found|no_address|no_internet|no_api` makes its check fail at
-that step with the board's failure state (no check-in); a resend with another password passes. For walking the USB setup without a free board; it never
+ssid=<name>` (never the password), so the board's check-in can be made at a mock server by hand (no script in tools/
+does it), as the real check's API step does. `--es fail wrong_password|not_found|no_address|no_internet|no_api` makes its check fail at
+that step with the board's failure state (no check-in); a resend with another password passes. For walking the USB
+setup without a free board (no test script uses it; the release build has none of it: R8 drops it); it never
 talks to a server, so the PIN fetch and the list need one (the Pi, or a local server through
 `adb reverse tcp:8093 tcp:8093` with a build made with `-PfeederServer=http://127.0.0.1:8093`).
 
@@ -147,13 +151,12 @@ The APK is signed with the debug key. The SDK needs `platforms;android-35` and `
   APK from our server. `android/publish.sh` (raise `versionCode` / `versionName` first) builds, verifies the
   signature, refuses a version not above the published one and puts `feeder.apk` + `app.json` on the Pi
   (server/app.go). A phone opens `https://chaplin-feeder.duckdns.org/app`, taps Download, allows the browser to
-  install apps once, taps Install. The app asks `/v1/app` every time it comes to the front and offers a newer version
-  until it is installed; Later hides it until the app is started anew (Update.kt; until 2026-12-06 at most every 6 h
-  and once per version, so a second version on the same day was not offered).
+  install apps once, taps Install. The app asks `/v1/app` every time it comes to the front (at most every 30 s) and
+  offers a newer version until it is installed; Later hides it until the app is started anew (Update.kt).
 - **Phone key (no Google sign-in; user 2026-12-04):** the server's app side lets in only phones on its list
   (server/auth.go, `~/feeder-server/allowed_phones.txt` on the Pi). The app makes its own key once in the Android
   Keystore (PhoneKey in Auth.kt; the private key never leaves it) and shows it as the TLS client certificate on
-  every https request (Api.open). Refused (401 / 403): "This phone is not allowed yet" with the phone's code
+  every https request (Api.call). Refused (401 / 403): "This phone is not allowed yet" with the phone's code
   (`7F3A-91C2-0B4D-E615`) and "Send the code" (the phone's share sheet) for the owner, who adds the line on the Pi.
   A reinstall makes a new key, a new code.
 

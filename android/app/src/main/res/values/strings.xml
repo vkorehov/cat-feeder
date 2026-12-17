@@ -32,7 +32,7 @@
     <string name="err_wifi_server">The Feeder server did not take the new network for %1$s. Check the phone\'s network, then try again.</string>
     <!-- the status notes on Feeders do not name the feeder: the picked row says which one (user 2026-11-27: "no need
          to repeat same board id in status report, it is clear by selected radio already"); %1$s stays unused -->
-    <string name="wifi_pending">Takes \"%2$s\" at the next check-in (%3$s). If it cannot join it, it keeps its old network.</string>
+    <string name="wifi_pending">Takes \"%1$s\" at the next check-in (%2$s). If it cannot join it, it keeps its old network.</string>
     <string name="setup_change">Change Wi-Fi</string>
     <string name="delete">Delete</string>
     <string name="delete_ask">Remove %1$s for everyone? It leaves every phone\'s list and goes back to setup mode.</string>
@@ -148,7 +148,7 @@
     <string name="schedule_load_failed">No answer from the Feeder server. Trying again…</string>
     <string name="schedule_not_saved">Not saved: the Feeder server is not reachable. Check the phone\'s network, then tap Save again.</string>
     <string name="schedule_refused">Not saved: the Feeder server refused the schedule (answer %1$d).</string>
-    <string name="schedule_saved">Schedule saved. Taken at the next check-in (%2$s).</string>
+    <string name="schedule_saved">Schedule saved. Taken at the next check-in (%1$s).</string>
     <string name="mine_feed">Next feed: %1$s</string>
     <string name="mine_no_feed">Next feed: none planned</string>
     <string name="feed_tomorrow">tomorrow %1$s</string>
@@ -211,13 +211,12 @@
     <string name="alarm_why_reset">The feeder restarted during the feeding.</string>
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>
-    <string name="alarm_panel_text">%1$s The feeding at %2$s.</string>
     <string name="alert_ack">I see it</string>
     <string name="feed_again">Feed again</string>
     <string name="all_clear">All clear</string>
-    <string name="feed_again_within">Feeds at the next check-in (within %2$d s).</string>
-    <string name="feed_again_at">Feeds at the next check-in (%2$s).</string>
-    <string name="all_clear_done">All clear. Back to the normal check-ins (next %2$s).</string>
+    <string name="feed_again_within">Feeds at the next check-in (within %1$d s).</string>
+    <string name="feed_again_at">Feeds at the next check-in (%1$s).</string>
+    <string name="all_clear_done">All clear. Back to the normal check-ins (next %1$s).</string>
     <string name="err_alarm_action">The Feeder server could not be reached. Check the phone\'s internet and try again.</string>
     <string name="err_notify_permission">Feeding alarms need notifications.</string>
     <string name="notify_off">Feeding alarms are off: notifications are not allowed.</string>
