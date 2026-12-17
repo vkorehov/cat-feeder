@@ -82,7 +82,8 @@ port, BLE name); the main firmware arrives in slot 0 by OTA and starts; 8 reboot
 
 Partly run, board 7C3E8262BA4F (V1), 2026-11-25. The blank module entered the ROM by itself over USB-C 1 (no BOOT link); `make flash` wrote the setup firmware, the pairing PIN and the TLS identity; the console answers; the main firmware arrived by OTA (test121) and later by `make push` (45 s) and `make usb` (28 s). The first attempts through PR1's wires failed: no CC resistor on that path, so the host port stayed off (HISTORY.md).
 
-Open: run.py's steps (repeated flashes, timings).
+run.py: pass 2026-11-27, 31 of 31 checks, four runs (96-100 s; HISTORY.md): the repeated flashes and their timings
+(Metrics). No leak verdict: every reboot starts a fresh heap.
 
 ## Metrics
 

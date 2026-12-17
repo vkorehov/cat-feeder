@@ -8,7 +8,8 @@ DESIGN.md 11 (user, 2026-11-25: "server should send a notification to the phone 
 happened, or no report about an OK feeding reached it"):
 - a planned feeding + 10 min with no `POST .../feed` -> the failed-feeding alarm, reason `noreport` (push, full-screen
   alert, the back-off check-ins); a later OK report closes it, a later failure keeps it with its own reason;
-- a check-in overdue (last + the interval told + 2 min) -> one notification `offline` ("has not checked in since
+- a check-in overdue (last + the interval told + 2 min, and silent at least 1 h since 2026-12-12: watch.go
+  OfflineAfter, OfflineSilence) -> one notification `offline` ("has not checked in since
   HH:MM"), not the alarm screen; one `online` when it checks in again; once per silence.
 
 ## Setup

@@ -1,8 +1,8 @@
 # test100: the BLE low-power setup mode (PDS + lpfw advertising)
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test120, adapted to the feeder.
+Status: **fail 2026-12-03 (run.py, 7 of 8 checks: the sleeping board found in 6 of 10 scans within 6 s; the bench phone hears ~40 % of the adverts while its own 2.4 GHz Wi-Fi is on; open: the user's decision on 2 s or 1 s advertising)** (written 2026-11-25): copied from LEAKCAM test120, adapted to the feeder.
 
-The setup firmware asleep in PDS while the SDK's low-power firmware (lpfw, CONFIG_LPAPP) sends connectable advertisements every 2 s; a phone connecting wakes it; USB-C 1 plugged wakes it (PGOOD, IO3). LEAKCAM proved it on its setup test bed (`lp_boot`, `wakeup_timer`, `lp_sleepstat`: test-only commands the feeder has no firmware for: user 2026-11-25, low-level tests on the product firmwares only). On the feeder it is checked through the product setup firmware with the relay box (all its commands exist: `evlog`, `blecore`, `mem`): `run.py` (written 2026-12-02, not run yet).
+The setup firmware asleep in PDS while the SDK's low-power firmware (lpfw, CONFIG_LPAPP) sends connectable advertisements every 2 s; a phone connecting wakes it; USB-C 1 plugged wakes it (PGOOD, IO3). LEAKCAM proved it on its setup test bed (`lp_boot`, `wakeup_timer`, `lp_sleepstat`: test-only commands the feeder has no firmware for: user 2026-11-25, low-level tests on the product firmwares only). On the feeder it is checked through the product setup firmware with the relay box (all its commands exist: `evlog`, `blecore`, `mem`): `run.py` (written 2026-12-02, run 2026-12-02 and 12-03).
 
 ## Setup
 

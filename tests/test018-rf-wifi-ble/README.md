@@ -1,11 +1,11 @@
 # test018: Wi-Fi and BLE radio - the antenna across the 2.4 GHz band, the board transmitting, the bench phone measuring
 
-Status: **planned, not run** (written 2026-11-25). From LEAKCAM test042, where the same module's receive path was level
+Status: **fail 2026-12-02 (run.py, 5 of 9 checks): the firmware has no `wifi ap` and no `ble chan`, the hand step (phone to 5 m) not done in 90 s** (written 2026-11-25). From LEAKCAM test042, where the same module's receive path was level
 with the bench phone's, board - phone -3 .. +1 dB. Low level (the radio and antenna), on the main firmware's console
-for Wi-Fi and the setup firmware's for BLE (no test firmware, user 2026-11-25). run.py written 2026-12-02 (compiled and
-dry-run against fake bench modules only, not run on the board). The firmware has neither `wifi ap` nor `ble chan` yet
-(checked 2026-12-02: `wifi` takes only `off | on`, firmware/bl616_main/presence.c; there is no `ble` command): the run
-fails those parts at once, by name ("firmware has no `wifi ap`"), and measures the rest (step 4). Bring-up order 18.
+for Wi-Fi and the setup firmware's for BLE (no test firmware, user 2026-11-25). The firmware has neither `wifi ap` nor
+`ble chan` yet (checked again 2026-12-17: `wifi` takes only `off | on`, firmware/bl616_main/presence.c; there is no
+`ble` command in either firmware): run.py fails those parts at once, by name ("firmware has no `wifi ap`"), and
+measures the rest (step 4). Bring-up order 18.
 
 No RF instruments on the bench (no VNA, no spectrum analyser): the board's antenna is judged by the bench phone, a
 fixed known receiver, at the same spot. **The method (user, 2026-11-25): the board is the transmitter on a channel the
@@ -82,7 +82,12 @@ the home router) recorded; no leak, no TCP left.
 
 ## Result
 
-Not run.
+Run once on the board, 2026-12-02 (run.py, 310 s, 5 of 9 checks; HISTORY.md): **fail** on what the firmware lacks
+(`wifi ap`, `ble chan`) and on the hand step (the phone not moved to 5 m within 90 s). Step 4 at 1 m: the board read
+the home router at -45 dBm, the phone's scans gave no reading of it (`phone -` in the run's check), so board - phone is
+open.
+
+Open: `wifi ap` and `ble chan` in the firmware; the run again with a person at the stand.
 
 ## Metrics
 

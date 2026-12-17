@@ -1,7 +1,7 @@
 """VERSION 1 RETROFIT (2026-11-20): the version 1 parts as printed on 2026-11-15/17 (this script = build_feeder.py of
 befbd6b) with a second axle: a two-stage gear (idler) on two 625 bearings where the V1 pinion was, 30 : 1 instead of
-7.5 : 1 (bench test: the disc stalled on pinched granules). Only mid_lower is new, plus the parts idler and idler_spacer;
-the motor moves 45 mm towards the back wall and takes the V1 pinion turned over (hub towards the deck). Parts are
+7.5 : 1 (bench test: the disc stalled on pinched granules); 48.1 : 1 since 2026-12-13 (first stage 12 -> 77 at module 1). Only mid_lower is new, plus the parts idler and idler_spacer;
+the motor moves 45 mm towards the back wall (its seat; the 12 -> 77 mesh is at 44.5, the motor slid 0.5 in its slots) and takes the V1 pinion turned over (hub towards the deck). Parts are
 saved to mechanical/v1_gear2; assembly feeder_v1_gear2.SLDASM (assemble.py here).
 
     PART = "idler"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\v1_gear2\\build_feeder_v1.py").read())
@@ -9,9 +9,9 @@ saved to mechanical/v1_gear2; assembly feeder_v1_gear2.SLDASM (assemble.py here)
 Build the cat feeder's printed parts in SolidWorks. Run on the SolidWorks PC through the
 solidworks-mcp run_python tool (it provides sw, get, nothing, byref_int):
 
-    PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\build_feeder.py").read())
+    PART = "disc"; exec(open(r"C:\\hw\\cat-feeder\\mechanical\\v1_gear2\\build_feeder_v1.py").read())
 
-PART: idler, idler_spacer, idler_spacer_outer, idler_holder (V1 retrofit), sensor_keeper, disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
+PART: idler, idler_spacer, idler_spacer_outer, idler_holder (V1 retrofit), sensor_keeper, rod_m4, disc, disc_plain, pinion, coupling, mid_lower, mid_upper, spacer, axle_spacer, cap, vibrator, magnet, ntc, controller_board, sensor_board, battery_tray, battery_clip, battery, hall_board, hall_stand, bearing, pipe. PART = None only computes and prints the numbers.
 
 The controller board and the two fill sensor boards come from Altium's STEP export (pcb_real, sensor_emitter,
 sensor_receiver .SLDPRT, see assemble.py). Every part is modelled as printed: bed face at Y 0, growing up, no overhangs. X, Z are the plan
@@ -41,12 +41,12 @@ HT_SEAL_FROM, HT_SEAL_L, HT_SEAL_ID, HT_SEAL_OD = 28.0, 10.0, 58.0, 62.0       #
 MODULE, Z_DISC, Z_PINION, PA = 1.5, 90, 12, math.radians(20)
 FLANK_THIN, CENTRE_EXTRA = 0.1, 0.0            # clearance between the two gears: 0.2 between mating flanks (each flank 0.1 thinner), centres nominal
 PINION_THIN = 0.0                              # motor pinion unthinned (user 2026-11-22): 0.19 play at the pitch circle against the
-                                               # 48 teeth instead of 0.38 (the idler-disc pair's), for the play in the build (pinion's set screw on a 5.2 bore)
+                                               # 77 teeth instead of 0.38 (the idler-disc pair's), for the play in the build (pinion's set screw on a 5.2 bore)
 MOTOR_ADJ = 1.0                                # the motor's holes are slots: +- this towards / away from the disc, set at mounting
 PLAIN_DISC_RIM = 3.0                           # upper disc (not driven, no teeth): rim beyond its opening
 DISC_T, RUN_CLEAR = 2.0, 0.3                   # disc thickness (thin: its opening cannot carry granules), gap to the plates each side
 EDGE_LAND = 0.6                                # cutting edge left at the opening's rim; the rest of the thickness is bevelled (45 deg)
-PINION_FACE = 8.0                              # twice the 48 teeth's 4 mm (user 2026-11-26): the idler meshes wherever it settles along its bolt
+PINION_FACE = 8.0                              # twice the 77 teeth's 4 mm (user 2026-11-26): the idler meshes wherever it settles along its bolt
 PIVOT_X = 36.0                                 # disc pivot from the pipe axis
 DISC_HOLE_D = 50.0                             # the disc's opening: the full 50 mm pipe circle
 HOLE_ANGLE = 95.0                              # disc hole away from the pipe when closed (deg round the pivot)
@@ -67,8 +67,8 @@ STOP_RIB_T = 5.0                               # stop ribs in the middle halves,
 MOTOR_ANGLE = 90.0                             # pinion round the pivot from the pipe direction (deg): beside the pipe
 # --- V1 retrofit: second axle (idler) where the V1 pinion was. Layers along the axis, s = distance outwards from the lower
 # deck's disc face (negative: into the deck and its block): disc 0.3..2.3; idler's 12 teeth 0.3..9.0 (mesh the disc;
-# they run straight into the 48, no ring between, user 2026-11-20), its 48 teeth 9.0..13.0; the V1 pinion on the motor
-# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 48; 8 wide since 2026-11-26). The idler has a plain bore (IDLER_BORE) on an M5 bolt (4.77 measured: loose, see IDLER_BORE) that turns in
+# they run straight into the 77, no ring between, user 2026-11-20), its 77 teeth 9.0..13.0 (48 until 2026-12-13); the V1 pinion on the motor
+# turned over: hub 0.3..5.5, teeth 5.5..13.5 (mesh the 77; 8 wide since 2026-11-26). The idler has a plain bore (IDLER_BORE) on an M5 bolt (4.77 measured: loose, see IDLER_BORE) that turns in
 # two 625 bearings in the supports (user 2026-11-20): one in a pocket of the block on the deck (s -12..-7), one in the
 # holder (a trapezoid plate on four legs screwed to the deck). Stack on the bolt: head + washer on the inner
 # bearing's inner ring, spacer tube (s -7..0.3) through the deck, idler, outer spacer (s 13..15, dia 9.6, through the
@@ -84,7 +84,7 @@ MOTOR_ANGLE = 90.0                             # pinion round the pivot from the
 MODULE1, Z_PIN1, Z_BIG = 1.0, 12, 77
 MOTOR_SEAT = 45.0                              # motor's seat in mid_lower (the slots' middle) from the idler: as printed, not changed
 IDLER_S0, IDLER_BIG_S0, IDLER_S1 = 0.3, 9.0, 13.0
-IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 48
+IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 77
 IDLER_BORE = 5.2                               # prints ~5.0. Measured 2026-12-15 (user): the M5 threaded bolt is 4.77 over the threads = 0.23 play in
                                                # the gear AND in each 625 bearing (bore 5.00): the 77-tooth gear wobbled. PLAN, not built: a hardened 5 x 35 pin
                                                # (20 ordered on AliExpress 2026-12-15, item 1005012395333058; tolerance not stated, may be m6 =
@@ -201,7 +201,7 @@ a = math.radians(MOTOR_ANGLE)
 PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
 IDLER_X, IDLER_Z = PINION_X, PINION_Z          # the idler takes the V1 pinion's place (meshes the disc)
 CENTRE2 = MODULE1 * (Z_BIG + Z_PIN1) / 2       # idler to motor pinion in mesh: 44.5
-RA_BIG_MAX = math.hypot(MODULE1 * Z_BIG / 2 * math.cos(PA), CENTRE2 * math.sin(PA))   # the 77 teeth's tip radius without interference: 39.26
+RA_BIG_MAX = math.hypot(MODULE1 * Z_BIG / 2 * math.cos(PA), CENTRE2 * math.sin(PA))   # the 77 teeth's tip radius without interference: 39.25
 PINION_X = IDLER_X - MOTOR_SEAT                # the motor's seat (slots' middle): moved towards the back wall (-X), same Z
 MESH_X = IDLER_X - CENTRE2                     # where the motor and its pinion sit in mesh (the assembly places them here)
 HOLDER_S0 = IDLER_S1 + WASHER_T                # holder plate's face towards the deck (a washer between the idler and the bearing's inner ring)
@@ -1213,7 +1213,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     if lower:
         p = MOTOR_PITCH / 2
         screws = [(PINION_X + dx, -PINION_Z + dz) for dx in (-p, p) for dz in (-p, p)]
-        # slots: the motor slides +-MOTOR_ADJ towards the idler (X) to set the pinion's mesh with the 48 teeth
+        # slots: the motor slides +-MOTOR_ADJ towards the idler (X) to set the pinion's mesh with the 77 teeth
         cut("Motor pilot slot", 0, DECK_T, polys=[slot_x(PINION_X, -PINION_Z, MOTOR_PILOT_D + 0.4, MOTOR_ADJ)])
         cut("Motor screw slots M3", 0, DECK_T, polys=[slot_x(x, z, 3.4, MOTOR_ADJ) for x, z in screws])
         cut("Motor screw head slots (countersunk M3)", 0, 1.8, polys=[slot_x(x, z, 6.4, MOTOR_ADJ) for x, z in screws])
@@ -1314,7 +1314,7 @@ elif PART in ("mid_lower", "mid_upper"):    # deck on the bed (a disc runs on it
     else:
         finish(PART, f"X {BACK}..{TONGUE_X1 if lower else 50} Z {HOLDER_LEGS[1][1] - 6 if lower else -FLANGE_Z}..{FLANGE_Z} Y 0..{MID_H:.2f}")
 
-elif PART == "idler":         # V1 retrofit: 48 + 12 teeth, plain 5 mm bore on the turning M5 bolt. As printed: the 48 teeth on
+elif PART == "idler":         # V1 retrofit: 77 + 12 teeth, plain bore (IDLER_BORE) on the turning M5 bolt. As printed: the 77 teeth on
                               # the bed (outer face), the 12 teeth on top (towards the deck in use)
     L = IDLER_S1 - IDLER_S0
     big = IDLER_S1 - IDLER_BIG_S0

@@ -21,8 +21,8 @@ IO30; each `vib on` also ends by itself after `VIB_MAX_MS`, 30 s, so a lost cons
 
 ## Needs
 
-Main firmware: the `vib` command (on / off / pulse, the safety limit), `bat`, `metrics`, `mem`. The feeding cycle's
-own use of IO30 is built (feed.c).
+Main firmware (as written): the `vib` command (on / off / pulse, the safety limit), `bat`, `metrics`, `mem`. Neither
+`vib` nor the feeding cycle's use of IO30 exists any more (removed 2026-11-26; feed.c: "No vibration motor").
 
 ## Steps
 
@@ -54,9 +54,7 @@ its safety limit.
 Partly run, board 7C3E8262BA4F (V1), 2026-11-25, on USB power before assembly: `vib pulse 500` spins the motor (by eye)
 and ends by itself; no reset, no crash record.
 
-Open: every measured step (the current, VBAT under it, the 30 s limit, in the assembled feeder).
-
-Open (test quality review, 2026-11-25): no run.py yet (`vib` exists since 2026-11-25: vib.c); step 1's 60 s of listening and step 2's "by ear and hand" are hand judgements (`r.hand` with a prompt and bound, or a current reading); steps 5-6 use the bench supply in place of the cell (hand); memory before / after 100 pulses only (a `mem` per batch, >= 8).
+Nothing open: the test is dropped with the command (Status); the measured steps were never run.
 
 ## Metrics
 

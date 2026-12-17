@@ -6,15 +6,15 @@ FW partition (SOFTWARE.md "Flash layout"):
 | Slot | Address | Firmware | Folder |
 |---|---|---|---|
 | 1 | 0x210000 (0x168000 long) | **setup**: BLE provisioning in PDS low power, the check-in, the main firmware's download into slot 0, the switch to it | `bl616_setup` |
-| 0 | 0x10000 (0x200000 long) | **main**: the placeholder growing into the feeding firmware: check-ins, OTA offer -> back to setup, boot guard, HBN sleep on the cell, the feeding cycle and the low-level commands (`motor`, `level`, `feed`, `vmot`, `buzz`), the alarm's beeps and LED | `bl616_main` |
+| 0 | 0x10000 (0x200000 long) | **main**: the feeding firmware: check-ins, the server's feedings and their reports, the fallback feeding, OTA offer -> back to setup, boot guard, HBN sleep on the cell, the low-level commands (`motor`, `level`, `feed`, `vmot`, `buzz`), the alarm's beeps and LED | `bl616_main` |
 
 High-level diagrams (the two firmwares' hand-over, the main firmware's tasks and modules, one serving, the motor's
 positions, the day on the cell, the setup firmware): [docs/firmware-design.pdf](../docs/firmware-design.pdf), drawn
 from `docs/firmware-design/*.dot` by `docs/firmware-design/build.sh`; change the `.dot` with the code.
 
 Shared modules (only those both firmwares build): `bl616_common`. Both are copies of LEAKCAM's BL616 firmwares
-(k230d-hw `LEAKCAM/firmware/bl616_setup`, `bl616_full`, `bl616_common`) with everything K230-, AHT20-, leak-probe-,
-NetHub- and USB-cable-setup-related left out. Comments name LEAKCAM's tests and bugs where the reasoning was found
+(k230d-hw `LEAKCAM/firmware/bl616_setup`, `bl616_full`, `bl616_common`) with everything K230-, AHT20-, leak-probe-
+and NetHub-related left out (the USB cable setup, left out at first, came back: `setup_port.c`, `usb_setup.c`). Comments name LEAKCAM's tests and bugs where the reasoning was found
 (k230d-hw `LEAKCAM/tests`, `LEAKCAM/bugs`); rules and obstacles are in the skills bl616-ble-low-power,
 bl616-wifi-firmware and firmware-crash-recorder.
 
@@ -25,22 +25,26 @@ Version: `VERSION` (0.1) + the git commit (+ `-dirty-<UTC time>` for a tree with
 
 ```
 setup (slot 1)                                              main (slot 0)
-  start / new credentials / USB plug / every 60 s on USB    every "checkin" s (60 s until the server says)
+  start / new credentials / USB plug / every "checkin" s    every "checkin" s (60 s until the server says)
   check-in, form setup=..&main=..                           check-in, form main=<its version>
     offer -> download into slot 0, SHA-256 read back  --->    offer -> setup_why=ota, switch to setup
     main_sha stored, main_broken absent -> switch     --->    410 -> setup_why=unused, switch
-    410 / failed -> stays in setup                    <---    3 failed contacts in a row -> setup_why=lost
-    on the cell: 7 h after the last feeding           <---    3 starts without a check-in -> setup_why=guard
+    410 / failed -> stays in setup                    <---    1 h of failed contacts (3 at least) -> setup_why=lost
+    7 h after the last feeding (fallback)             <---    3 starts without a check-in -> setup_why=guard
       -> main_why=fallback (feed, one check-in)       --->    cable SETUP -> setup_why=cable
 ```
 
 After a `cable` start the setup firmware holds its own check-ins (the old network is still stored) until the phone's
 credentials are checked, the cable leaves, `switch_to_main now`, or 120 s (`CABLE_SETUP_S`, switch_to_main.c).
 
-Flash keys (easyflash): `wifi_ssid`, `wifi_psk`, `pair_pin`, `tls_ca`, `tls_crt`, `tls_key`, `setup_why`, `main_ver`,
-`main_sha`, `main_broken` (setup's `ota.c`), `main_starts` (main's boot guard), `main_why` (setup's `fallback` for the main firmware). HBN RAM (survives resets and the
+Flash keys (easyflash): `wifi_ssid`, `wifi_psk`, `api_addr` (the server's address, set with the network: `bl616_common/api.h`),
+`wifi_ap` (the last AP's channel and BSSID: the join without a scan, `wifi_check.c`), `pair_pin`, `tls_ca`, `tls_crt`, `tls_key`,
+`setup_why`, `main_ver`, `main_sha`, `main_broken` (setup's `ota.c`), `main_starts` (main's boot guard), `main_why`
+(setup's `fallback` for the main firmware), `feed_log`, `motor_side`, `bat_trace` (main's feeding log, the shaft's side of
+home, the last move's battery), `bat_fake` (test only). HBN RAM (survives resets and the
 switch, `bl616_common/bl616_feeder.ld.in`): the crash record, the fallback clock, the metrics, the wall clock, the event
-log.
+log; in the main firmware also the open alarm (`beep.c`) and the sleep's state: the next check-in and feeding, the
+motor's position (`hbn_sleep.c`).
 
 ## Build
 

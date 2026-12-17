@@ -1,6 +1,6 @@
 # test111: the slot switch between the main and the setup firmware, both ways
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test126, adapted to the feeder.
+Status: **pass 2026-11-28 (run.py, 21 of 21 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test126, adapted to the feeder.
 
 boot2 keeps two copies of the partition table (0xE000, 0xF000) and boots the one with the higher age; slot 0 at 0x10000 (main, 2 MB), slot 1 at 0x210000 (setup). `slot switch` flips the FW entry's active index, writes the other copy with age + 1 and resets. The way into the setup firmware with a network stored: no user (its check-in gets 410, so it stays), `switch_to_setup unused` (assumed) or the main firmware's next 410.
 
@@ -29,7 +29,11 @@ record, no boot loop; the board back on the main firmware with its user.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 21 of 21 checks; HISTORY.md): both directions every time, the partition age +1 per switch,
+the settings equal, no crash record. One run of 2026-11-28 failed with the board staying in the main firmware on each
+main -> setup (the age rising by 2); no cause recorded (HISTORY.md has the run only); the runs before and after passed.
+
+Open: the cause of that run's failure (the main firmware back after each switch to setup).
 
 ## Metrics (skill feeder-test-metrics)
 

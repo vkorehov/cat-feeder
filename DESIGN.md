@@ -21,7 +21,9 @@ cut to a board with no K230. Where a decision was inherited it keeps LEAKCAM's d
 | Manufacturing and costs | [MANUFACTURING.txt](MANUFACTURING.txt), [MARKETING.txt](MARKETING.txt) |
 | The two firmwares | [firmware/bl616_setup](firmware/bl616_setup), [firmware/bl616_main](firmware/bl616_main), [firmware/bl616_common](firmware/bl616_common) |
 
-Status (2026-12-04): version 1 boards hand-soldered, version 2 (all SMD, JLCPCB) laid out. The feeder runs at home on
+Status (2026-12-17): version 1 boards hand-soldered (both reworked: the boost on the cells, bugs/bug-001), version 2
+(all SMD, JLCPCB) laid out with the boost on the cells, order files rebuilt 2026-12-16 (git bc1753a), not ordered
+(bugs/v2.txt). The gear train is 48.1 : 1 since 2026-12-14 (section 10). The feeder runs at home on its cells on
 the main firmware with the feeding (feed.c: scheduled small / big portions, the fill beams, alarms), updated over the
 air from the server; the server is deployed on the Pi on its public name, the app shared from it. Where code was
 checked this file says "built"; "decided, not built yet" marks a decision with no code behind it so far.
@@ -65,7 +67,7 @@ These apply to every part of the project (from LEAKCAM, user 2026-09/10).
    |                         v                           |
    |                   TPS63802 -> 3V3_SLEEP (always on) |
    v                         |
- +----------------------------------------------------+       MT3608 boost 9.4 V (VMOT) -> DRV8833 -> NEMA 16 stepper (J5)
+ +----------------------------------------------------+       BAT -> MT3608 boost 9.4 V (VMOT) -> DRV8833 -> NEMA 16 stepper (J5)
  | BL616 (U11, Ai-M62-CBS): the only processor        |--IO29 VMOT_EN (boost EN + DRV8833 nSLEEP, 100 k to GND)
  |  - setup firmware (slot 1): BLE in PDS, OTA        |--IO0/IO1/IO10/IO15 AIN1/AIN2/BIN1/BIN2
  |  - main firmware (slot 0): feeding, check-ins      |<-IO11 HALL_IN (DRV5032, home position)
@@ -79,8 +81,8 @@ These apply to every part of the project (from LEAKCAM, user 2026-09/10).
 |---|---|---|
 | One chip | The BL616 alone; no K230 (2026-11-15, the board started from the LEAKCAM main board) | A feeder needs a motor, a few sensors and the radios, no camera computer |
 | USB | USB-C 1 goes **straight to the BL616's USB** (U11.27/28), as well as to PR1.1/PR1.2 | The console and `make flash` (through the running firmware's `isp`) work over a plain USB-C cable; only a blank chip needs PR1's BOOT strap and EN. No CH340, no relay through another chip |
-| Power | BQ24072 charger (U1, the RGT variant: LEAKCAM bug-001, the T variant never charged), TPS63802 3V3_SLEEP, 604050 cell (6 x 40 x 50 mm, 3-wire with its own 10 k NTC on TS: V2 JB1.3; on the version 1 board JB1 is 2-pin GND / BAT and the NTC goes to the separate 2-pin JT, JT.1 = TS) | As LEAKCAM; a 2-wire cell does not charge (TS open) |
-| Motor | NEMA 16 stepper (16HS2405L20) through a DRV8833 (no current regulation) from an MT3608 boost at 9.4 V. One winding draws 1.1-1.4 A from the cell, both 2.2-2.7 A, and the charger's battery path trips above ~2 A (the datasheet's worst case, 2 to 6 A by part and temperature, never measured on the board: bugs/bug-001; TODO.txt "Firmware notes", 2026-11-20); the feed speed uses both windings (section 10) | The cell alone is too low for the stepper's torque |
+| Power | BQ24072 charger (U1, the RGT variant: LEAKCAM bug-001, the T variant never charged), TPS63802 3V3_SLEEP, 604050 cell (two in parallel on the feeder since 2026-11-27, section 10; 6 x 40 x 50 mm, 3-wire with its own 10 k NTC on TS: V2 JB1.3; on the version 1 board JB1 is 2-pin GND / BAT and the NTC goes to the separate 2-pin JT, JT.1 = TS) | As LEAKCAM; a 2-wire cell does not charge (TS open) |
+| Motor | NEMA 16 stepper (16HS2405L20) through a DRV8833 (no current regulation) from an MT3608 boost at 9.4 V, **fed from the cells' node BAT** (the rework on both V1 boards, 2026-12-09 / 12-11; V2 in the layout, bc1753a, 2026-12-16; no large boost capacitor: bugs/v2.txt items 1-2). One winding draws 1.1-1.4 A from the cell, both 2.2-2.7 A (2.86 A at most, bugs/bug-001); as first designed (V1) the boost sat behind the charger's battery switch, which drops and cuts off near that current: bugs/bug-001, resolved 2026-12-17. The feed speed uses both windings (section 10) | The cell alone is too low for the stepper's torque |
 | Home position | DRV5032 Hall switch (U2) under a magnet in the stop arm: low while the discs are both closed; the other positions by step count | One cheap sensor; the end stops are mechanical ribs |
 | Fill level | Four IR beams across the dosing chamber at 20/40/60/80 % of a serving: IR26-21C emitters switched together by LEVEL_ON (Q5), PT26-21C phototransistors on four ADC pins (beam free = low, blocked = high) | electronics/README.md "Chamber fill" |
 | Vibration motor | Q6 switch with a flyback diode, IO30 | Not used (user 2026-11-26: the stepper alone shakes the granules enough); the firmware only parks IO30 low |
@@ -102,7 +104,7 @@ there so the app can always reach a board that is not online.
 
 | | Setup firmware (firmware/bl616_setup, slot 1) | Main firmware (firmware/bl616_main, slot 0) |
 |---|---|---|
-| Runs while | no network stored, the main firmware sent it back (section 3.3), or no main firmware in slot 0 | the normal run: the feeding (to come) and the check-ins |
+| Runs while | no network stored, the main firmware sent it back (section 3.3), or no main firmware in slot 0 | the normal run: the feeding and the check-ins |
 | BLE | advertising every 2 s while the chip sleeps in PDS, every 100 ms while awake on USB power; a phone sets the Wi-Fi | **none** (from LEAKCAM, user 2026-11-02): every BLE need switches to the setup firmware |
 | Wi-Fi | the credential check, its own check-in, **the main firmware's OTA download** (section 4) | the check-ins |
 | Changes by | wire only (`make flash` over USB-C or PR1) | over the air, from the server (section 4) |
@@ -119,8 +121,7 @@ main firmware (section 4).
   copy with a higher age and resets (~1 s).
 - `make flash` in firmware/bl616_setup writes the setup image into slot 1, and the partition table with slot 1 active
   when slot 0 holds no main firmware yet (the first flash of a blank board through PR1). Then it stores the pairing PIN
-  and the mTLS identity once (host.mk: tools/provision_pin.py, tools/provision_tls.py; decided, the two tools are not in
-  the repository yet).
+  and the mTLS identity once (firmware/bl616_common/host.mk: tools/provision_pin.py, tools/provision_tls.py).
 - **One product version for both images** (from LEAKCAM, user 2026-11-02): firmware/VERSION (0.1) plus git describe;
   each image carries `feeder-build <image> <version>` (`setup` or `main`), printed at boot and by `slot`; the server
   reads the main firmware's version from that tag (section 4).
@@ -131,7 +132,7 @@ main firmware (section 4).
 
 ### 3.3 Switching
 
-- **Main -> setup** (main firmware, built in the placeholder): `setup_why` stored for the setup firmware, then the
+- **Main -> setup** (main firmware, built: presence.c): `setup_why` stored for the setup firmware, then the
   switch, on:
   - no network stored;
   - `410 Gone` to its check-in: the board's last phone left (`unused`, section 6.3);
@@ -170,7 +171,9 @@ main firmware (section 4).
     main firmware homes, feeds **one serving**, keeps the result (the offline record, section 11), tries the server
     once: answered -> presence is back, it stays and sends its records; not answered -> straight back to setup (reason
     `lost`), which advertises BLE again until the next 7 h;
-  - **until out of granules:** a fallback feeding whose fill level reads empty (before or after) is the last: the
+  - **until out of granules** (decided, **not built yet**: the firmware has no `feed_empty`, so a fallback feeding
+    comes every 7 h whatever the fill level; tests/test128's pass of 2026-12-03 ran on USB power with two feedings
+    and never reached the empty steps): a fallback feeding whose fill level reads empty (before or after) is the last: the
     flag `feed_empty` is stored, no more fallback feedings until food is seen again (a later fallback switch checks the
     fill level only, no move) or the server answers; the red LED blink (section 9.2) needs the main firmware awake, so
     while in setup the empty state shows only to the app and the server (open: a short blink at each advertising wake);
@@ -200,7 +203,7 @@ main firmware (section 4).
 - **Stored in easyflash** (`wifi_ssid`, `wifi_psk`), nothing else from the phone.
 - **The advertisement** carries the device ID (manufacturer data, company 0xFFFF: the BL616's factory MAC, 12 hex
   digits; the same ID goes with every check-in and is the USB serial number), a flags byte (bit 0 a network stored,
-  bit 1 USB power) and the battery in 20 mV steps (0xFF none: always none until BAT_SENSE is read, section 7).
+  bit 1 USB power) and the battery in 20 mV steps from BAT_SENSE (0xFF when there is no reading; section 7).
 - **No other BLE features:** no shell, no OAD, no status beyond STATUS.
 
 ### 3.4a Setup over the USB cable, as LEAKCAM (user, 2026-11-25: "same design on provisioning over USB as with LEAKCAM")
@@ -210,7 +213,8 @@ the board with no Bluetooth; USB first, then BLE, then (for a set-up board's net
 whole design; only the path is shorter: **USB-C 1 is the BL616's own USB**, so the setup firmware itself is the
 phone's USB device (LEAKCAM: the K230's USB device relaying lines to the BL616 over the link UART). The app side is
 built (2026-11-25: android/UsbLink.kt opens CDC port 1 of ffff:fee0, interfaces 2/3); the firmware side is
-firmware/bl616_common/usb_console2.c, setup_port.c and firmware/bl616_setup/usb_setup.c. Not run yet.
+firmware/bl616_common/usb_console2.c, setup_port.c and firmware/bl616_setup/usb_setup.c. Run: tests/test019 and
+tests/test104 pass (2026-12-03).
 - **Its own CDC port, never the console** (LEAKCAM's rule: no credentials on a console): the setup firmware's USB
   device is a composite of two CDC ACM ports, port 0 the shell (as now), port 1 the setup lines. USB ID ffff:fee0
   (the feeder's own, `tools/99-feeder.rules`; the app's USB filter matches it), serial number = the device ID.
@@ -315,8 +319,9 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   moves; the user: "maybe dont switch off, just report low battery instead, try to feed until stuck", "make sure stuck
   with low battery reports straight away stuck because low battery". The notice marks were briefly 3700 / 3300 the
   same day and restored ("barely feeded with low battery, please restore warning back to previous level").
-- **Why the motor stalls high (bugs/bug-001):** on V1 the boost is fed through the charger's battery switch. With the
-  boost fed from the cell's node (the rework, both V1 boards) it holds the motor's supply under the full load (both
+- **Why the motor stalled high (bugs/bug-001, resolved 2026-12-17):** on V1 as designed the boost is fed through the
+  charger's battery switch. With the boost fed from the cell's node (the rework, both V1 boards; V2 in the layout,
+  bc1753a) it holds the motor's supply under the full load (both
   windings on) down to 3.5 V at the board; below that VMOT and the torque fall: 2 % at 3.4 V, 6 % at 3.2 V, 13 % at
   3.0 V, 38 % at 2.5 V, and at 2.4 V the boost fails (bench supply on short leads, 2026-12-13, the only bench-supply
   measurement kept; bugs/bug-001). The supply's current peaks at 2.86 A (3.2 V). A battery-node capacitor is not
@@ -334,7 +339,7 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   main firmware) whose form field `main` (the version slot 0 holds, or `none`) differs gets
   `"main":"<v>","main_sha":"<64 hex>","main_size":<bytes>`. No prompt, no app, no user action. Publishing needs no
   server restart (the file is read again when its time stamp or size changes).
-- **The main firmware, offered one:** stores `setup_why=ota` and switches to slot 1 (built in the placeholder).
+- **The main firmware, offered one:** stores `setup_why=ota` and switches to slot 1 (built, presence.c).
 - **The setup firmware's download** (ota.c, built): `main_broken` stored before the first erase; each 4 KB sector
   erased as the download reaches it, never past the offered length; the SHA-256 read back from slot 0 must equal
   `main_sha`; then `main_ver` and `main_sha` stored, `main_broken` cleared, and the switch to slot 0. A failed download
@@ -359,8 +364,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   8445, the only open port; only allowed phones, server/auth.go; user 2026-12-04: "two different ports one for
   private mtls and another for public"); clear of the LEAKCAM server's ports. The bench and a mock server without FEEDER_DOMAIN: boards on mTLS 8444, the app on plain
   HTTP 8093.
-- **The board stays on the Pi's LAN address** (firmware api.h API_HOST 192.168.1.159; user 2026-12-04: "leave private
-  ip"): the feeder lives at home with its server, so it keeps working without the internet, DuckDNS or the router's
+- **The board stays on the Pi's LAN address** (192.168.1.159:8444: the address the app writes at setup, section 3.4b,
+  and the firmware's default, api.h `API_HOST_DEFAULT`; user 2026-12-04: "leave private ip"): the feeder lives at home with its server, so it keeps working without the internet, DuckDNS or the router's
   loopback; only the phones use the public name. Its mTLS checks the feeder CA's server certificate, not the address.
 - **The server is the one source of truth; clients are views** (from LEAKCAM, user 2026-11-04): users, their boards and
   every state live on the server; the app keeps no list of its own and reads `GET /v1/devices`: every allowed phone sees every Feeder on the server and
@@ -375,7 +380,7 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   K230 image, and **no wake route** (feeder, 2026-11-25; LEAKCAM dropped its own on 2026-11-07). Push alerts come back
   for the failed-feeding alarm (section 11; built in the server 2026-11-25, server/fcm.go).
 
-### 5.2 mTLS for the boards, plain HTTP for the app (from LEAKCAM, user 2026-11-10; feeder 2026-11-25)
+### 5.2 mTLS for the boards, TLS for the app (from LEAKCAM, user 2026-11-10; feeder 2026-11-25; the app's TLS 2026-12-04)
 
 - **The check-in over mTLS both ways**, as LEAKCAM (decided 2026-11-25): the feeder's own CA (tools/pki/feeder_pki.py,
   files in `.secrets/pki/`, outside git) signs the server's certificate (name `feeder-server`) and each board's (CN =
@@ -391,7 +396,9 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   Time is taken only from a verified answer, never from a plain or failed exchange; no plain-HTTP fallback.
 - **The app over TLS on the public name** (since 2026-12-04; the release build, android/README.md "Release, sharing
   and sign-in"): its own Keystore key as the client certificate, no plain HTTP. Debug builds for the bench keep plain
-  HTTP 8093 to a server without FEEDER_DOMAIN (cleartext only to 192.168.1.159 and 127.0.0.1).
+  HTTP 8093 to a server without FEEDER_DOMAIN (cleartext only to 192.168.1.159 and 127.0.0.1). The Pi also serves the
+  app's routes on the bench's test port 8094, plain HTTP on the LAN with no phone key (server/deploy.sh
+  `FEEDER_TEST_ADDR`, user 2026-12-13), for the test runner and tools.
 - HTTP/1.1 over TLS 1.3 (1.2 the fallback) over TCP, one request at a time. QUIC was tried on LEAKCAM and dropped
   (user, 2026-11-10: slower on the BL616, twice the heap, +223 KB flash, LEAKCAM DESIGN.md 5.3.12).
 
@@ -404,7 +411,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   stops only with the battery; the base lives in HBN RAM, so the clock survives resets and the switch between the
   firmwares. `clock` on the console prints it.
 - All times are UTC on the board and the server; the app shows the phone's time zone.
-- The feeding schedule will need this clock (section 11).
+- The next feeding is kept as an RTC second for the HBN wake (hbn_sleep.c; section 11); the schedule itself is the
+  server's.
 
 ## 6. The check-in
 
@@ -415,33 +423,35 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
 | Key | What |
 |---|---|
 | `ssid`, `setup` or `main`, `main` | the network, the running image and its version, the version slot 0 holds (`none` without one) |
-| `chg` | USB power (BQ24072 PGOOD) |
+| `bat`, `chg` | the battery (mV, BAT_SENSE, section 7), USB power (BQ24072 PGOOD) |
 | `tdie`, `vdd` | the BL616's die (0.1 C) and its supply (mV) |
 | `up`, `boots`, `rst`, `crash` | uptime of this firmware, boots since the battery, the reset cause (the chip's reset record, hex: 00 the firmware's own reset - `reboot`, a firmware switch, a fatal error -, 08 the watchdog, 7d / 75 a power-on or a wake; measured 2026-11-26/27), the crash record's count |
 | `free`, `minfree`, `blocks` | the heap: free, lowest since boot, live allocations. Read when the report is written, which since 2026-12-15 (main 94d0842) is with the TLS session up: the session's ~14.6 KB and 44 blocks are in it (the feeder: free 229.9 -> 215.3 KB, blocks 102 -> 146, steady from one check-in to the next; not a leak) |
 | `rssi`, `ch`, `scan`, `join`, `dhcp`, `fails` | this check-in's access point, the time of each step (ms), failed check-ins before it. Since 2026-12-15 the access point of the last join is remembered (flash key `wifi_ap`: SSID, channel, BSSID) and joined without a scan: `scan` ~22 ms (the radio's start alone) instead of ~1010 ms, `join` ~215 ms, `dhcp` ~55 ms (bench board, 8 check-ins). A join the remembered access point does not take (wrong channel or BSSID tried on the bench) falls back to the scan in the same check-in, ~0.9 s longer |
-| `sw`, `usbw` | since the last good check-in: firmware switches, USB plug wakes |
+| `sw`, `usbw`, `hbnw` | since the last good check-in: firmware switches, USB plug wakes, HBN wakes |
+| `fseq`, `ford` | main firmware only: the newest feeding number and the last order executed (section 11.1) |
 | `fpoff`, `fpoffpc`, `fpofft` | only when found: how often since the boot running code had the FPU off (mstatus FS 0; looked for at every tick and in the motor's step interrupt), the first find's pc (hex) and task. The search for what crashed the feeding of 2026-12-07 05:00 UTC (tests/test017 HISTORY) |
 | `wchg` | the result of a remote Wi-Fi change (section 6.2), only after one |
 
 - Sensors are read before the radio starts (metrics_sample()). Counters live in HBN RAM, start again after a check-in
   the server answered, and keep counting through a failed one.
-- `bat` (the battery, mV) and `hbnw` (HBN wakes) are keys the server already takes; the board sends them once the
-  battery reading and the main firmware's sleep exist (decided, not built yet). The feeding firmware adds its own
-  (fill level, feeds done, stalls): decided with it.
+- A feeding's own figures (result, servings, steps, fill levels, `home_err`, `bat_min`, `tries`) go in its report
+  (`POST .../feed`, section 11), not in the check-in.
 - The server keeps the last check-in's metrics in `GET /v1/devices/{id}` and appends every check-in to `FEEDER_METRICS`.
 - **Every call of a board carries all the metrics** (user 2026-11-26: "add all metrics to all api calls"): the check-in,
   a crash record (built 2026-11-26: api.c appends them; the record's own uptime is `cup`) and a feeding's report (the
-  server takes them with `home_err` and `bat_min`, built 2026-11-26; the firmware sends no feeding report yet). The
+  server takes them with `home_err` and `bat_min`, built 2026-11-26; the main firmware's report carries them, api.c). The
   server stores them with the record. A test without a console (tests/test021) reads the board from them.
   Unknown keys are dropped.
 
 ### 6.2 Intervals and the answer (from LEAKCAM DESIGN.md 5.3.12, user 2026-11-07)
 
-- **The server drives the check-in interval:** every answer carries `"checkin":<s>` (5 s - 1 h; the server's default
-  `FEEDER_CHECKIN_S` 3600, the bench deploy 60), per device through `PUT /v1/devices/<id>/intervals`. The board keeps it
-  in HBN RAM across resets and firmware switches (built in both firmwares). The placeholder main firmware starts at
-  60 s until it has one; the setup firmware uses it on USB power and 6 h on the cell.
+- **The server drives the check-in interval:** every answer carries `"checkin":<s>` (5 s - 1 h; the server's built-in
+  default 3600, main.go `CheckinS`; the Pi's deploy sets `FEEDER_CHECKIN_S` 60, server/deploy.sh: **the feeder checks
+  in every minute**, a user decision that stays; ENERGY.txt counts its cost), per device through `PUT
+  /v1/devices/<id>/intervals`. The board keeps it in HBN RAM across resets and firmware switches (built in both
+  firmwares). Both firmwares start at 60 s until they have one; the setup firmware uses it on USB power and on the
+  cell alike since 2026-12-12 (section 3.3; 6 h on the cell before).
 - **Offline** at the server after an hour of silence at least (`OfflineSilence`, user 2026-12-12: "only alert if device
   missing presence for more than 1h"), and never before the interval told + 2 min (`OfflineAfter`).
 - The answer also carries a pending Wi-Fi change and the OTA offer (section 4); `410 Gone` when the board has no user.
@@ -457,8 +467,9 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   the next check-in and feeding, the motor's position and last direction (section 10: valid only at home, so the motor
   is always homed before the sleep), the wall clock and the metrics' ages are kept in HBN RAM against the RTC (the HBN
   RAM rule, section 3.5); a wake counts as `hbnw` in the check-in, not as a boot. On USB power it does not sleep (as
-  LEAKCAM: the charger runs the system from USB, staying awake costs the cell nothing). tests/test122. Built
-  (firmware/bl616_main/hbn_sleep.c, 2026-11-25), not run on a board yet. The feeder's budget is ENERGY.txt (from
+  LEAKCAM: the charger runs the system from USB, staying awake costs the cell nothing). Built
+  (firmware/bl616_main/hbn_sleep.c, 2026-11-25) and in use on the feeder on its cells (section 9.2; ENERGY.txt: `hbnw`
+  1 per check-in); tests/test122 itself not run yet. The feeder's budget is ENERGY.txt (from
   LEAKCAM's measured sleep and check-in figures and the stepper's design current; the stepper is by far the largest item).
 
 ### 6.3 A board nobody uses (from LEAKCAM DESIGN.md 5.3.5, user 2026-11-04 / 2026-11-07)
@@ -479,16 +490,16 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   record. Built.
 - It is sent over Wi-Fi only, by whichever firmware reaches the API first, to `POST /v1/devices/{id}/crash`; the board
   clears it only after the server's answer; the server keys it by the whole record text, so a resend is harmless; a new
-  crash before the old one was sent overwrites it (the count tells how many were lost). The server side is built; the
-  board's sending (api.c has the request) has no caller yet: **decided, not built yet.**
+  crash before the old one was sent overwrites it (the count tells how many were lost). Built on both sides (the
+  board's: wifi_check.c `send_crash()` at the first contact with the API; tests/test117 pass 2026-11-26).
 - Every allocation failure is fatal (from LEAKCAM, user 2026-11-19): one FATAL line, the record, the reset.
 
 ## 7. The battery level on every channel (from LEAKCAM DESIGN.md 5.3.9, user 2026-11-06; feeder BAT_SENSE)
 
 - **Measured by the BL616 itself** on BAT_SENSE (IO12): the cell through a 1 M / 1 M divider with 100 nF (LEAKCAM had
   no BL616 battery input; its K230 measured). The divider is always on: ~2 uA from the cell at 4 V.
-- Decided as on LEAKCAM, **not built yet** (ble_pairing.c sends 0xFF, the check-in has no `bat`): read before the radio
-  or the motor starts, kept in HBN RAM, reported on every channel:
+- As on LEAKCAM, **built** (metrics.c, both firmwares; tests/test007 for the reading): read before the radio or the
+  motor starts, reported on every channel:
   - Wi-Fi: `bat=<mV>&chg=<0|1>` in every check-in; the server answers `battery_mv` and `charging`;
   - BLE: the advertisement's battery byte (20 mV steps, 0xFF none) and the USB-power flag.
 - **On USB power** the BQ24072 charges the cell and its voltage reads high: whether such a reading is kept or only the
@@ -502,8 +513,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   level on every channel and the app's icon).
 - **The app** (built) shows one battery icon per board, filled to the charge by a 1-cell Li-ion curve, green on USB
   power, red at 15 % and below, only the outline while no level is known; the percent on a long press.
-- A battery-low rule (no feeding below a voltage the stepper still turns at, tell the user) comes with the reading
-  (section 12).
+- The battery-low rule: notices only, from the server (3400 mV idle, 3200 mV under load); the board never stops or
+  skips a feeding for its battery (section 3.6, user 2026-12-09).
 
 ## 8. Wi-Fi
 
@@ -529,8 +540,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   the board has it.
 - For Bluetooth instead the person deletes the board in the app; with no user left it goes to the setup firmware and
   is listed as new (section 6.3).
-- The server side and the app are built (after a failed change the server answers `checkin` of at most 300 s for 24 h,
-  so a new attempt reaches the board sooner); **the board's side is decided, not built yet** in the feeder firmwares.
+- Built on all three sides (after a failed change the server answers `checkin` of at most 300 s for 24 h, so a new
+  attempt reaches the board sooner; the board's side: presence.c `wifi_change()`, tests/test118 pass 2026-11-26).
 - Open (security, from LEAKCAM DESIGN.md 5.3.2): the passphrase must not rest at the server in clear, and a remote
   change needs the app authorized for that device (section 8.3).
 
@@ -545,7 +556,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   lengths and CRCs). The passphrase is write-only over BLE.
 - **On the board:** `wifi_ssid`, `wifi_psk`, the PIN and the TLS key are in easyflash, not encrypted. Whoever has the
   board in hand can read them (USB console, ISP). Accepted for now; flash encryption and eFuse locks are open.
-- **Gaps:** the PIN route and every app route are open to anyone on the LAN until the server authenticates the app; a
+- **Gaps:** on the public name only allowed phones get through (server/auth.go), but the bench's test port 8094 serves
+  the PIN route and every app route in plain HTTP to anyone on the LAN (section 5.2); a
   6-digit PIN resists only online guessing (one pairing attempt per connection, no lockout yet); anyone holding the
   server's pairing key derives every PIN; the remote Wi-Fi change passes the passphrase through the server; OTA images
   are checked by SHA-256 only, not signed; the release build's shell commands are not decided.
@@ -571,7 +583,7 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   first, one line each: when, "Fed" or what failed (red).
   **Schedule** (user, 2026-11-25; section 11): the four feeding times of the picked feeder, default 07:00 / 12:00 /
   17:00 / 22:00, each with an on/off switch, Save. Built in the app (2026-11-25, android/APP.txt 6; JSON
-  `{"times":[{"at","on","portion"} x4],"zone"}`, portion small or big per time, user 2026-12-04); not run on a phone yet (tests/test123).
+  `{"times":[{"at","on","portion"} x4],"zone"}`, portion small or big per time, user 2026-12-04); tests/test123 pass 2026-12-02.
 - **The setup channel: USB cable > BLE > Wi-Fi, as LEAKCAM** (user, 2026-11-25; section 3.4a): a board on the cable
   is set up over it, else over BLE; a set-up board's network changes through the server.
 - **Link icons:** Bluetooth with the signal as 1-4 bars (the dBm on a long press) on the setup screen; Wi-Fi presence
@@ -585,7 +597,8 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   state, read again and again (the Feeders list every 10 s), never the memory of an event; every wait names what it
   waits for and until when, every failure says what happens next and it does happen on a timer; a tap that did not
   reach the server is not shown as done.
-- **Notifications** (built in the app 2026-11-25, android/APP.txt 7; not run yet: tests/test125, test127): the
+- **Notifications** (built in the app 2026-11-25, android/APP.txt 7; tests/test125 pass 2026-12-03, tests/test127
+  fails at its step 8 so far): the
   failed-feeding alarm (section 11) brings back LEAKCAM's push and full-screen alert (FeedAlarm, AlertActivity, the
   alarm panel with Feed again / All clear); `offline` / `online` are normal notifications. The push comes through the
   Firebase project cat-feeder-ace438 (android/app/google-services.json in the build, the server's key .secrets/fcm.json; both out
@@ -595,7 +608,7 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
 ### 9.2 The red LED: blinking = out of granules (user, 2026-11-25)
 
 - **The red LED D10 (IO21) blinking means the feeder is out of granules:** the fill level sensors say the hopper /
-  dosing chamber is empty. It is the main firmware's signal (the feeding firmware's, to come).
+  dosing chamber is empty. It is the main firmware's signal.
 - The main firmware drives it (beep.c): slow, 200 ms in 2 s, while the hopper is empty; fast, 100 ms in 250 ms,
   after a failed feeding; otherwise off. The setup firmware keeps it off (board_pins_park()). The SDK's boot2 lit it
   for a moment at every boot, so at every HBN wake about once a minute (its UART download sets IO21 up as UART0 TX,
@@ -680,9 +693,9 @@ notification: it goes when the state does. Only one card shows, the most importa
 - **No offline card for a minute after an action's answer for that board** (2026-11-27): just set up or its Wi-Fi
   changed, the server still counts it offline until its next check-in; the card then pushed the row and the answer
   off the screen (seen in test106 against a server that calls a board offline after 6 s).
-- **Open:** the 7 h fallback feeding named on the offline card is a placeholder in the firmware; the push itself
-  needs the Firebase project (until then the tests use the debug build's broadcast); a quiet window at night for the
-  repeats is not decided (the default schedule has no night feeding).
+- **Open:** a quiet window at night for the repeats is not decided (the default schedule has no night feeding). (The
+  7 h fallback feeding named on the offline card is built, section 3.3, tests/test128; the push runs through Firebase
+  since 2026-12-02, section 9.1.)
 
 ### 9.4 The feeder's state machine drives the app (user, 2026-11-27)
 
@@ -727,8 +740,9 @@ server without them: the app's own reading of the alarm, as before).
 ## 10. Motor and homing (main firmware; user, 2026-11-25)
 
 The rules for every stepper move of the feeding firmware. Built in firmware/bl616_main/motor.c and feed.c; the moves
-and the homing ran on the assembled version 1 feeder on 2026-11-26 (tests/test015), the quick return, the rest position
-and the short homing of 2026-11-26 are compiled only.
+and the homing ran on the assembled version 1 feeder on 2026-11-26 (tests/test015); the feedings with granules at
+home run since 2026-12-04. The newest ways (the one-pass homing 2026-12-14, the serving in two moves 2026-12-15) are
+proved only by those feedings so far.
 
 - **The gear train is 48.1 : 1 since 2026-12-14** (user: "50 to 1 gear installed"; motor pinion 12 -> middle gear 77
   teeth at module 1, its 12 teeth -> the disc's 90; 30 : 1 until then, README Gears). Every step count and rate in
@@ -737,8 +751,8 @@ and the short homing of 2026-11-26 are compiled only.
   strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 was kept only for the slow fill's rate (64) until 2026-12-15, when the opening became one move at 200 (user: "close and open use same 200"). The other rates
   were geared too on 2026-12-14 (513 / 192 / 160) and taken back the same evening for the noise (user: "it is noisym
   speed is too fast"; then 320 "resonating", 240 "resonates", 180 "same noise" as 200: **one speed, 200 steps/s (170 since 2026-12-15, user: "150 steps single speed", "quiet and more conservative to not over feed", then "ok move to 160", "170 then?"), for
-  the moves and the close**, user: "keep 200"). So the slow fill opens as fast as before, and the Hall sensor answers as late in disc angle as when
-  the edges were measured. **The values in use are scaled, not measured on the new train** (its first stage has other
+  the moves and the close**, user: "keep 200"). So the discs turn slower than on 30 : 1 and the Hall sensor's lag is smaller in disc angle than
+  when the edges were measured (the Hall lag, below). **The values in use are scaled, not measured on the new train** (its first stage has other
   teeth and another play): tests/test015 has to measure the edges again. In use now, steps of the motor:
 
   | Constant | 30 : 1 | 48.1 : 1 | | Constant | 30 : 1 | 48.1 : 1 |
@@ -749,13 +763,13 @@ and the short homing of 2026-11-26 are compiled only.
   | `HOME_EDGE_IN` | -358 | -574 | | `HOME_BLIND_STEPS` | 1450 | 2326 |
   | `HOME_EDGE_BACK` | 192 | 308 | | `HOME_PEEK_STEPS` | 300 | 481 |
   | `HOME_EDGE_OFF` | 358 | 574 | | `HOME_SURE_MINUS` / `_PLUS` | 340 / 170 | 545 / 273 |
-  | `HOME_REST_STEPS` | 374 | 615 (574 + the ramp's 41) | | `HOME_EDGE_TOL` | 40 | 64 |
+  | `HOME_REST_STEPS` | 374 | 590 (574 + the ~16 of the ramp down from 100 steps/s) | | `HOME_EDGE_TOL` | 40 | 64 |
   | `HOME_REST_BACK` / `_LIMIT` | 250 / 150 | 401 / 241 | | `HOME_TAKEUP_STEPS` | 200 | 321 |
   | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
   | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
   | `MOTOR_RATE` | 320 steps/s | 170 (not geared; 200 on 2026-12-14) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 170 (= `MOTOR_RATE`) |
   | `HOME_REST_RATE` | 100 steps/s | 100 (not geared) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 170 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
-  | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | | | |
+  | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | `CLOSE_EDGE_LATE` (the close through home) | 190 | 305 |
 
   Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 170 runs 46 steps where
   the one to 320 ran 168) and the cut retry's `CUT_RATE` 100 steps/s (user 2026-12-14: "two speeds only 200 and 100, 100 to be used ONLY for retries"; 50 before; full steps 6.70 N.cm against ~6.9 at 50, calculated). **The torque, calculated
@@ -763,7 +777,10 @@ and the short homing of 2026-11-26 are compiled only.
   x 1.604 at the disc = 79 % more than 30 : 1 had at 320, the disc turning at 39 % of that speed; the cutting close
   6.32 at 120 and 6.02 at 190-200 = 53 % more at the disc than 30 : 1 had at 120 (the close of ~2100 steps takes 10.5 s).
   Checked so far: homing passes over Wi-Fi at 200 and 180 found the magnet (off 0 / -11 steps) and one small feeding at
-  240 ended `ok`; the 07:00 feeding of 2026-12-15 ran at 200, the close too: 2 servings, 1 try. At 170 (~5.77 N.cm on the moves, ~6.1 on the cut drive, calculated) no feeding has run yet; lost steps are not measured.
+  240 ended `ok`; the 07:00 feeding of 2026-12-15 ran at 200, the close too: 2 servings, 1 try. The feedings since
+  2026-12-15 run at 170 (~5.77 N.cm on the moves, ~6.1 on the cut drive, calculated); user 2026-12-17: with the gears
+  greased the feeder runs much better on its cells (bugs/bug-001). Lost steps at 170 are not measured (test015 to run
+  again).
   **One-pass homing (2026-12-14, user: "optimize home now, to be done on speed and in one direction", "save in flash
   that we are in fare open position"):** every feeding leaves the shaft on the lower-open side past the magnet and
   stores that in flash (`motor_side` 'p' / '+'); the next fill's opening move (`motor_run_fill()`) crosses the magnet at
@@ -788,7 +805,7 @@ and the short homing of 2026-11-26 are compiled only.
   those before 2026-12-14 (the first granule came at 724-1064 steps on 2026-12-12/13 = 1161-1707 now).
 - **Every move ramps up and ramps down:** no move starts or stops at speed, homing, short back-offs and stall recovery
   included. A trapezoid from 40 steps/s (user 2026-11-27; 20 until then: held constant it stalled the assembled feeder, 40 lost
-  no step, tests/test015) up to `MOTOR_RATE` (320 steps/s since 2026-12-02; 200 on 48.1 : 1 since 2026-12-14, first bullet) and back down; a move too short to reach it is a
+  no step, tests/test015) up to `MOTOR_RATE` (320 steps/s from 2026-12-02; on 48.1 : 1 200 from 2026-12-14 and 170 since 2026-12-15, first bullet) and back down; a move too short to reach it is a
   triangle. **The ramp is 300 steps/s^2 since 2026-11-27** (user: "always use soft", "speed is not that important"): in the
   assembled feeder, braked by hand at 184 steps/s, 300 was harder to stop than 600 and 1500 stalled; of the speeds 100,
   184, 250, 320 steps/s (at 600) 184 was the hardest to stop (tests/test014 HISTORY). On the bench the ramp ran at 600 steps/s^2 (tools/motor_bench.py `--accel 600`; the script's default is
@@ -807,7 +824,8 @@ and the short homing of 2026-11-26 are compiled only.
   half the motor's current. With them the line sagged from 3.85-3.96 V to 3.79-3.80 V in a move.
   Measured 2026-11-27 on a bench supply in place of the cells (tests/test021): the motor works with 2.75 V at the
   board in the move, loses steps at 2.65 V and stalls at 2.55 V (the board then unpatched: the boost behind the
-  charger's switch); with the boost fed from the cell the practical limit is about 3.1 V (bugs/bug-001). A return home that
+  charger's switch); with the boost fed from the cell the torque is full down to 3.5 V at the board and 90 % at 3.1 V
+  (bugs/bug-001, 2026-12-13). A return home that
   never saw the magnet is reported as `home_err` 9999 (`HOME_ERR_UNSEEN`) when the full homing then found home.
 - **No hold at a turn-round, measured** (user, 2026-11-27: "too fast turn around?"). A move's end switches the
   windings and the boost off within ~10 ms of the last step, and the next move gives the boost 5 ms before the
@@ -815,13 +833,14 @@ and the short homing of 2026-11-26 are compiled only.
   and after the last step): after three swings -900 / +300 (six turn-rounds) the home was off by 4 and -1 steps with
   no hold, 2 and 8 with 150 ms. No difference: the lost steps of that day came from the supply (the bullet above),
   the default stays 0.
-- **The speed: 320 full steps/s on 30 : 1 (200 on 48.1 : 1 since 2026-12-14, first bullet), both windings on** (user, 2026-12-02; the choice at the end of this bullet. First: "300 is perfect, tacky geeze solved final
+- **The speed: 320 full steps/s on 30 : 1 (on 48.1 : 1 200 from 2026-12-14, 170 since 2026-12-15: first bullet), both windings on** (user, 2026-12-02; the choice at the end of this bullet. First: "300 is perfect, tacky geeze solved final
   noises": the gears were greased with tacky grease that day; first "200 setps is perfect now, no noise", after asking
   for double the 100 because the tests took too long). Tried from the console before the change, moves of 1400-1600
   steps out and back: at 200 four moves, home then at 0 steps (39 after the same moves at 100), 1600 steps in 8.5 s
   against 16.2 s; at 300 eight moves, every Hall edge within 7 steps of its place from move to move, home then at 2,
   1600 steps in 6.1 s, the cell 4150 mV. ~77 % of the motor's torque at 320 (README Motor, calculated: 82 % at 300, 89 % at 200, 95 % at 100; ~77 % in the earlier estimate):
-  **not tried with granules yet**, a pinched granule has less force against it. The full-top unit's first calculated
+  not tried with granules on the day it was chosen (the feedings with granules ran at it from 2026-12-04 to the gear
+  change), a pinched granule has less force against it. The full-top unit's first calculated
   resonance is 270 Hz, the second 315 (FREQ.txt, upper limits): 300 lies between them; by ear it is quiet.
   Heard on the bench the same day (user, one move of 1200 steps out and back per speed from the console, each
   judged before the next): 200 "perfect now, no noise", 230 "no resonance", 250 / 260 / 270 resonances, 280 "lower
@@ -831,7 +850,7 @@ and the short homing of 2026-11-26 are compiled only.
   calculated first resonance (270). **320 is the speed (user, for the speed): above the band, which every move crosses
   twice on its ramps (~0.15 s each at 300 steps/s^2).** 230, "no resonance" on the first pass, heard again right after
   320: "230 clearly worse", "320 was better".
-  Not yet rerun at 320: tests/test015-017 and a serving with granules. Before, 100 (user, 2026-12-01: 140 was set first, the user still heard a
+  Not rerun at 320: tests/test015-017. Before, 100 (user, 2026-12-01: 140 was set first, the user still heard a
   resonance at it and asked for lower; 100 is among the quietest in the close microphone run of 2026-11-28 below and
   clear of the 115 / 160 tone band; ~94 % torque; by ear against 120 on the same out-and-back moves the user
   found 100 better), homing too. 140 came from
@@ -839,8 +858,9 @@ and the short homing of 2026-11-26 are compiled only.
   laptop microphone, the constant-speed part, room -69.4 dB): 80 -65.3, 100 -69.8, 120 -69.6, **140 -71.1**, 160 -68.3,
   184 -64.9 (the only one loud in 2-8 kHz, a 1468 Hz whine), 200 -65.5, 210 -67.2, 230 -64.1, 250 -64.8, 280 -64.2,
   300 -66.8 dB. The microphone was far off (the motor 0-5 dB over the room), too far to tell 100-160 apart. Before: 184 (user, 2026-11-24, by ear on the 30 : 1 train, tried 80-280,
-  tools/motor_bench.py `FEED_RATE`). Open: both windings draw 2.2-2.7 A, above the charger's
-  ~2 A battery path (section 2), so a move on the cell must be checked against it.
+  tools/motor_bench.py `FEED_RATE`). Both windings draw 2.2-2.7 A, above the charger's ~2 A battery path: solved by
+  feeding the boost from the cells (section 2, bugs/bug-001, resolved 2026-12-17); open is only JB1, rated 2 A per pin
+  (bugs/v2.txt item 5).
 - **The motor is de-energised whenever it is not moving** (user, 2026-11-25: "need to de-energise the motor always when
   idle"): at the end of every move (after its ramp down) the driver's inputs AIN1/AIN2/BIN1/BIN2 go low (coast) and
   VMOT_EN goes low (the boost and the DRV8833 asleep) at once, also between the phases of a feeding (while the
@@ -899,7 +919,8 @@ and the short homing of 2026-11-26 are compiled only.
   direction differs from the previous move's gets `BACKLASH_STEPS` added (inside the same ramped move), so the discs reach
   the commanded angle (the open positions, the return to home) whichever way the motor last turned. The firmware keeps
   the last direction with the position. Re-measured by test016 after a gear change or reprint, and the constant
-  updated.
+  updated. **In use now: `BACKLASH_STEPS` 0** (motor.h): test016 gave only the Hall figure (~168 steps of play and
+  hysteresis together, 30 : 1), not the play alone, so nothing is added yet.
 - **Backlash found on the very edge of the Hall sensor** (user, 2026-11-25: "use the very edge of the Hall sensor to
   detect motion", no hands): parked where the sensor has just switched, single steps back until it switches again
   (tests/test016). That count is the backlash plus the sensor's hysteresis in steps (h, the magnet-sensor geometry:
@@ -931,11 +952,14 @@ and the short homing of 2026-11-26 are compiled only.
   in the band where the sensor is still on, to -541, missed the edge by a few steps). Shown on the feeder by
   restarts 0.3, 2.5, 4, 5 and 6.5 s into a feeding: home found each time, no rib.
 - **A feeding (user 2026-11-26: faster; close as soon as LEVEL1 is tripped; limited by the sensor, a timeout only with
-  no granules):** it starts with a homing, always (user: "better home at start"). While the upper disc opens only the
+  no granules):** it starts with a homing, always (user: "better home at start"; since 2026-12-14 that homing is the
+  fill's opening pass across the magnet, the full homing only when the side is unknown: first bullet). While the upper disc opens only the
   stop beam is read, fast (~7 ms), at every 20 ms poll, and the disc turns back at once when it is blocked; fully open
   with the beam still free it waits `FILL_TIMEOUT_MS` and ends `empty`. The lower disc always opens fully (a part-open
   disc closing on the last granules pinches them). After the fill the return home goes by the step count in one
-  move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check. **The close cuts granules
+  move; the Hall edge comes at its count (+-40 steps) on the way: that is the stall check (since 2026-12-15 the close
+  runs on through home to the emptying in one move on the normal drive, `motor_close_through()`, first bullet; what
+  follows here is the close's retry path when that move misses the magnet). **The close cuts granules
   with the most torque (user 2026-12-11: steps were lost there in 8 of 25 feedings since 12-05, 5 never saw the
   magnet; "full steps on retry", "do all this"; 2026-12-13: "full steps are way too loud", "find optimal speed and
   microsteps, while having high torque"):** the close runs on the 8 microsteps at 200 % gain (`motor_cut_drive()`,
@@ -945,7 +969,7 @@ and the short homing of 2026-11-26 are compiled only.
   microsteps written here until then was that lowest value, not the mean) and 15 dB quieter by microphone
   (`tools/sound_sweep.py` on the feeder, the close at 120: full steps -43.8 dB, 400 % -52.2, 283 % -49.8, 200 % -58.4,
   141 % -55.7, the room -56 .. -65; 16 microsteps no quieter). Plain full steps only from the first close that missed
-  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (200 = `MOTOR_RATE` on 48.1 : 1 since 2026-12-14, not measured there; on 30 : 1 measured the same day:
+  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (= `MOTOR_RATE` on 48.1 : 1, 200 from 2026-12-14 and 170 since 2026-12-15, not measured there; on 30 : 1 measured the same day:
   160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
@@ -957,9 +981,10 @@ and the short homing of 2026-11-26 are compiled only.
   edge and the return goes on (no back-off: that reopened the upper disc); no edge at all -> on in the same
   direction, stopping on the magnet, then a homing on it; only then a back-off and a
   full homing, 3 tries (the back-and-forth that freed a real jam the same evening). **No homing at the end (user 2026-11-26: "dont re-home at the end, leave sealed. next cycle
-  will re-home"):** after the emptying the shaft goes straight to the rest position by the count (`motor_rest()`, 374 since 2026-12-02: the homing at 320 steps/s, the rest edge at 100; 413 with both at 100; 388
+  will re-home"):** until 2026-12-15 the shaft went after the emptying straight to the rest position by the count (`motor_rest()`, 374 from 2026-12-02: the homing at 320 steps/s, the rest edge at 100; 413 with both at 100; 388
   steps from home), never across home: the old return ran 200 steps past home, over the upper disc's seal, and new
-  granules fell. Lost steps in the emptying show at the next feeding's homing.
+  granules fell. Since 2026-12-15 it stays on the lower-open position (first bullet); only `nofood` goes to rest.
+  Lost steps in the emptying show at the next feeding's homing.
   **A big portion's two cycles run in one go since 2026-12-14** (user: "we can remove homing in between of big
   portion, it is enought o reach magnet in the middle of run"): the first cycle, once its chamber is seen empty, stays
   on the lower-open position (no move to rest), and the second starts there with no homing: one move across home to
@@ -974,35 +999,39 @@ and the short homing of 2026-11-26 are compiled only.
   start, which is the rest position (+374) after the short homing, so the slow part began at -406 from home, ~9 s of
   slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean drops"). Now
   counted from home, as written below.
-  **The fill opens slowly since 2026-11-27 (user):** opened all the way at once the upper disc "would fill
+  **The fill opened slowly from 2026-11-27 to 2026-12-15 (user; since then one move at `MOTOR_RATE`, first bullet):** opened all the way at once the upper disc "would fill
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
   at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
   15 degrees futher. otherwise too slow", "can be moved 15 degrees more"),
-  slowing down to `FILL_SLOW_RATE` 40 steps/s (no slow part since 2026-12-15 on 48.1 : 1: `FILL_SLOW_RATE` = `MOTOR_RATE` 200, section 10) by then and on at it in the same move, no stop between (since 2026-12-05,
+  slowing down to `FILL_SLOW_RATE` 40 steps/s (no slow part since 2026-12-15 on 48.1 : 1: `FILL_SLOW_RATE` = `MOTOR_RATE`, 170) by then and on at it in the same move, no stop between (since 2026-12-05,
   user: a stop only where the direction turns; 35 s to fully open), the stop beam read all the
   while, and turns back the moment it is blocked. (First built as 20-step openings with 0.5 s after each: 23 start-stop
   moves put the count 27-41 steps off, at the edge of the return's +-40 check; one flat move does not.) The numbers are for real granules to confirm at the end (tests/test017).
 - **The rest position (user 2026-11-26: "leave it on the edge of homing to home faster", on "the side which will close
-  the plain disc sealed maximum way"):** after a feeding the shaft goes on in `HOME_DIR` from home until the sensor
+  the plain disc sealed maximum way"; since 2026-12-15 used only after `nofood`, a feeding with nothing to drop and
+  `motor park`: a good serving leaves the shaft on the lower-open position, the lower disc open to the bowl, the upper
+  sealed, first bullet):** after a feeding the shaft goes on in `HOME_DIR` from home until the sensor
   turns off and stands there, just past that edge (358 steps from home + the ramp's run-out, ~24 deg at the disc), the
   upper (plain) disc turned its furthest into closed that the sensor can mark. The next homing is short: 250 steps
   back onto the magnet and forward to the same edge, which gives the position (~3 s instead of ~11 s); the feeding's
-  moves then count from there. `motor park`, `motor home`.
+  moves then count from there (since 2026-12-14 the fill's opening pass takes the position from the magnet instead,
+  first bullet). `motor park`, `motor home`.
   **The lower disc is not closed at rest, accepted (user, 2026-11-26):** at ~24 deg past home the LOWER disc stands
   that far towards open. Its round hole seals the bore by 4.9 mm at the middle, which is used up after ~11 deg, so at
   the rest position it shows a crescent about 5 mm wide into the bore by the geometry (about 9 mm if home lies ~100
   steps to the `+` side of the mechanism's middle, as the nearer `+` rib suggests; not measured on the feeder). The
   chamber is empty at rest, so no food can fall.
-- tests/test015 (homing) partly run and tests/test016 (backlash) partly run (2026-11-26); tests/test017 (the cycle): no
-  serving yet.
+- tests/test015 (homing) and tests/test016 (backlash) passed in part on 30 : 1 (2026-11-27), test015 to run again on
+  48.1 : 1; tests/test017 (the cycle): simulated cycles only, the servings with granules are the feedings at home.
 
 ## 11. Feeding, driven by the server (user, 2026-11-25)
 
 User: "same design as with leakcam, but server will drive next checkin i.e. feeding, server controls feeding after
 checkin, successful feeding calls API again, failed feeding calls also API always, failed feeding produces alarm on
 phone, same as with leaks". The pattern is LEAKCAM's leak check (LEAKCAM DESIGN.md 5.3.12, 5.3.13, 5.3.23, 5.3.30):
-the board acts, always reports to the server, and the server's answer decides what comes next. **The server's side is
-built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's and the app's are not yet.
+the board acts, always reports to the server, and the server's answer decides what comes next. **Built on all three
+sides:** the server (2026-11-25, server/feed.go, its Go tests; deployed on the Pi), the main firmware (feed.c,
+presence.c, feedlog.c) and the app (Schedule, alarm, History); the feeder feeds this way at home since 2026-12-04.
 
 - **The schedule: four feedings a day, set on one app screen** (user, 2026-11-25: "one screen to configure feeding
   schedule, just 4 times to be set during day, with no night feeding: first feeding 7 AM, then in 5 h, then in 5 h,
@@ -1019,8 +1048,9 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
 - **One serving, the feeding cycle** (user, 2026-11-25: "first we need to home first, then open until the sensor
   sees half the chamber, then close it back and move all the way until the chamber is empty (IR beams open); the
   vibration motor on during the opening and during the emptying"; the vibration motor dropped 2026-11-26, user: "it
-  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, `MOTOR_RATE` (320 steps/s on 30 : 1, 200 on 48.1 : 1, section 10):
-  1. **Home** (section 10: the last approach seals the upper valve). Home not found -> failure `home`.
+  is vibrating pretty ok by stepper alone", "eliminate vibration from code"). Every move ramped, `MOTOR_RATE` (320 steps/s on 30 : 1, 170 on 48.1 : 1 since 2026-12-15, section 10):
+  1. **Home** (section 10: the last approach seals the upper valve; since 2026-12-14 in the fill's opening pass across
+     the magnet, a full homing only when the side is unknown). Home not found -> failure `home`.
   2. **Fill, the portion by the averaged beams** (user 2026-12-04, in steps the same evening: by time, 1 s / 2 s
      from the first granule: about half a spoon; "lets try not measuring by time, but instead take averaging of beam
      tripping"; "all beams return tripped at the same time with averaging"; then "average all beams and all should
@@ -1039,8 +1069,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      at the 40 % beam gave about a tablespoon; at the 60 % beam with the opening stopped at the first granule, about
      the same: the beams were all blocked by then, `open_ms` 480.) While the disc is open the beams also see the
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
-     level holds every beam below it. So the upper (hopper-side) disc opens fast to `FILL_START_STEPS` 780 and slowly
-     on, and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
+     level holds every beam below it. So the upper (hopper-side) disc opens in one move at `MOTOR_RATE` (since
+     2026-12-15; until then fast to `FILL_START_STEPS` 780 and slowly on), and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
      30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 17 (0.5 s since 2026-12-15: the disc opens 85 steps further in one window at 170 steps/s, 64 in the old 1.0 s at 64 steps/s; 33 = 1.0 s since 2026-12-11; 1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
@@ -1055,8 +1085,10 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      until the feeder was stood upright.
      Fully open (`MOTOR_FILL_STEPS`: 1750 steps on 30 : 1, 2807 on 48.1 : 1) with no granule seen after `FILL_TIMEOUT_MS` -> the hopper is
      empty: failure `empty` (the red LED blinks, section 9.2).
-  3. **Close and check:** back to home (the upper valve sealed), `FILL_SETTLE_MS` for the last granules, then the
-     settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
+  3. **Close and check** (since 2026-12-15, with granules seen: the level is read just before the close, the upper
+     disc still open, and the close runs on across home to the emptying in one move, `motor_close_through()`, section
+     10; what follows is the way when that move misses the magnet, and the way until then): back to home (the upper
+     valve sealed), `FILL_SETTLE_MS` for the last granules, then the settled reading of the closed chamber decides: more than one beam under the portion's (one beam less is enough:
      user 2026-12-06, "i would recommend not toping up if one beam less only"; `FILL_OK_BELOW` 1, so with the third
      beam as the portion's the second must be blocked) -> what is in is dropped, `short`. **No top-ups since
      2026-12-11** (user: "remove topup from firmware, i think with retries it is not needed"; until then up to two:
@@ -1076,21 +1108,25 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
      "Feeder stuck: nothing dropped"), in every cycle, since 2026-12-14 (user: "chamfer should be fully open and
      that cannot leave beams blocked"). Until then only when a beam was also still blocked after the move to rest
      (the first real feeding, 2026-12-04, timed out open yet was all free at rest with the food in the bowl).
-  5. **Rest:** straight to the rest position by the step count, no homing (the next feeding homes; the upper disc
-     stays sealed), LEVEL_ON off, the motor off (no holding current). The fill level read (`fill_after`, all beams
-     open), then the report (`POST .../feed`).
+  5. **Stay:** seen empty, the shaft stays on the lower-open position (since 2026-12-15, user: "whay you still moving
+     back after feeding done?"; the upper disc sealed, the lower open to the bowl, the side kept in flash for the next
+     opening pass); not seen empty (`nofood`): to the rest position by the step count, no homing (until 2026-12-15
+     every serving). LEVEL_ON off, the motor off (no holding current). The fill level (`fill_after`, 0 when it stayed:
+     just seen empty), then the report (`POST .../feed`).
   A return home whose magnet never comes, not even on the longer trip (section 10) -> stop, ramped back off, a few
-  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` / `FILL_BEAM_BIG`, the doses, the timeouts, the margins) are
-  firmware constants set by tests/test017 (the doses: small 1000 ms, big 2000 ms, the top-up 300 ms, user 2026-12-04 after the first real small feeding with dose 0 gave "half of spoon"; to tune with real granules); the beams and their levels by tests/test011.
+  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` = the beam for both sizes, the
+  averaging window, the timeouts, the margins) are firmware constants in feed.c, placeholders until tests/test017 sets
+  them with real granules (the timed doses of 2026-12-04, small 1000 ms, big 2000 ms, top-up 300 ms, went with the
+  averaged beams the same day); the beams and their levels by tests/test011.
 - **Synchronisation of the feeder and the server: section 11.1 below** (user 2026-11-27).
 - **Commands are state at the server, acknowledged by the board** (user 2026-11-27: "board should ack all commands
   and eventually consistent state should be achieved"; the rule of LEAKCAM's protocols: state, not events). A Feed now
   / Feed again is kept at the server and told in EVERY answer to the board (`"feed":0` with `"order":<n>`) until the
   board's feeding report names that order back (`order=<n>`): an answer the board never received loses nothing, and
   the app's pending list shows the order ("waiting", then "sent") until the report. A Wi-Fi change is kept the same
-  way until the board's result (section 3.4); the schedule and the check-in interval are restated in every answer. A
+  way until the board's result (section 8.2); the schedule and the check-in interval are restated in every answer. A
   board that sends no order acknowledges with a feeding made after the order. The report itself is kept by the board
-  until the server has it (in RAM for now: the flash record of an unreachable server is not built).
+  until the server has it (the feeding log in flash, feedlog.c, the last 4: section 11.1).
 - **Built 2026-11-27 (main firmware, presence.c):** the feeding told by the answer (kept through the HBN sleep), run by
   `feed_run()`, always followed by `POST .../feed`; no switch-off for the battery (section 3.6, gone 2026-12-09); test-only switches kept in flash for the end-to-end runs
   without granules or a bench supply: `feed mode sim <in> [out]`, `bat fake <mV>` (tools/test-runner/e2e.py).
@@ -1125,7 +1161,8 @@ built** (2026-11-25, server/feed.go, its Go tests; not deployed); the firmware's
   clear ends it. All server driven through the answer's `checkin`.
 - **The server unreachable at the feeding time:** the board feeds at the time it was last told (a cat must not go
   hungry for a Wi-Fi outage) and keeps the result (records in flash, as LEAKCAM's offline leak record, LEAKCAM
-  DESIGN.md 5.3.6); they are sent at the next API contact. After three failed contacts the board goes to setup and
+  DESIGN.md 5.3.6); they are sent at the next API contact. After three failed contacts in a row that span an hour
+  (section 3.3) the board goes to setup and
   from then feeds one serving every 7 h (the fallback feeding, section 3.3) until out of granules or the server
   answers.
 - **The server watches for silence** (user, 2026-11-25: "server should send a notification to the phone if no
@@ -1159,20 +1196,20 @@ that is lost is simply repeated by the next one.
 
 **1. Every answer of the server restates the whole desired state** (built): `checkin`, `feed` + `servings`, an open
 order (`"feed":0` with `"order":<n>`, again in every answer until acknowledged), `alarm`, the Wi-Fi change, the main
-firmware on offer, and (new) `"ack":<seq>`: the highest feeding number the server holds for this feeder.
+firmware on offer, and `"ack":<seq>`: the highest feeding number the server holds for this feeder.
 
-**2. The feeder keeps a feeding log in flash** (new): every feeding gets a number `seq`, counted up by the feeder and
+**2. The feeder keeps a feeding log in flash** (built, feedlog.c): every feeding gets a number `seq`, counted up by the feeder and
 kept in flash, so it survives a reset, the HBN sleep and a power loss, and needs no clock. A record is written when
 the feeding STARTS (`started`) and again when it ends (the result, the order it answered, the steps, the fill levels,
 the lowest battery, the wall-clock time if known). The last 4 records are kept.
 
-**3. A report is repeated until the server acknowledges it by number** (new): after a feeding, and after every
+**3. A report is repeated until the server acknowledges it by number** (built, presence.c `send_reports()`): after a feeding, and after every
 successful check-in, the feeder sends `POST .../feed` for every record whose `seq` is above the server's `ack`, the
 oldest first, each carrying its `seq`. The server stores a report once (the same `seq` again is answered and
 ignored), and its next `ack` says so. A report lost on the way, a server that was down, a feeder that lost power
 right after the feeding: the record is still in flash and goes at the next contact.
 
-**4. The check-in reconciles** (new; "if sync misses presence check should reconcile"): every check-in's form carries
+**4. The check-in reconciles** (built, api.c `api_poll_sync()`; "if sync misses presence check should reconcile"): every check-in's form carries
 `fseq=<the newest feeding number>` and `ford=<the last order executed>`. The server compares with what it holds:
 - `fseq` above its `ack`: reports are on their way (the feeder sends them in the same wake); it keeps the planned
   feeding watched instead of calling it unreported;
@@ -1181,7 +1218,7 @@ The feeder compares the answer with its log: an `order` it already executed (it 
 sends that feeding's report again instead. So an order is executed exactly once, even when its acknowledgement is
 lost several times.
 
-**5. A feeding cut short is not lost** (new): a record still `started` at the next start (a reset, a crash, a power
+**5. A feeding cut short is not lost** (built, feedlog.c): a record still `started` at the next start (a reset, a crash, a power
 loss in the feeding) is closed as result `reset` and reported like any failed feeding (the phone's card "Feeder
 stuck": the feeder restarted during the feeding), with the battery record of the last move (`motor bat`) as the
 evidence on the board.
@@ -1202,7 +1239,7 @@ report is for the phone's display only (a feeder that does not know the time sen
 | The order's acknowledgement is lost | the order is told again; the feeder finds it in its log, does not feed, sends the report again |
 | The server restarts | everything it must not forget is on disk: the feedings, and since 2026-11-27 the alarms, the open orders, the intervals and the watch's state (`state.json`, at most the last second lost; Go test `TestStateKept`). What was due while it was down is not held against a feeder: the silence watch counts from the restart. A waiting Wi-Fi change is lost (its password is not written to disk) |
 | The feeder's flash log is lost (a full erase) | `seq` starts again below the server's `ack`: the server takes a lower `fseq` with a newer time as a new count (OPEN: decided when it happens) |
-| Three contacts fail in a row | the setup firmware (section 3.3); the log and the next feeding time stay in flash / HBN RAM for the main firmware's return |
+| Three contacts fail in a row, spanning an hour | the setup firmware (section 3.3); the log and the next feeding time stay in flash / HBN RAM for the main firmware's return |
 
 **Tests:** the server's Go tests (the same `seq` twice, `ack`, an order executed and told again, `reset`); on the real
 feeder tools/test-runner/e2e.py: a report lost on purpose (`wifi off` for the report) arrives after the next
@@ -1210,24 +1247,24 @@ check-in exactly once; a reset in a feeding is reported; an order told twice is 
 
 ## 12. Open
 
-- **The feeding firmware itself:** the stepper moves (section 10: ramps, speed, homing; stall detection with back-off
-  and a few retries, no holding current when idle: TODO.txt "Firmware notes" and "SAFETY"), the
-  beeper, all in the main firmware.
-- **Feeding driven by the server** (section 11): built in the server (2026-11-25); the board's side (`feed` from the
-  answers, `POST .../feed`, the offline records), the schedule screen, push + the alert screen back in the app; HBN sleep between feeds and check-ins.
-- **Fill level -> the red LED:** reading the four beams (LEVEL_ON, LEVEL0..3), the light budget not yet measured on a
-  printed seat; an empty reading blinks D10 (section 9.2) and goes to the server with the check-in.
-- **The battery reading on BAT_SENSE (IO12)**, which LEAKCAM lacked: the reading, its reporting (section 7) and a
-  battery-low rule.
-- **Presence lost in the main firmware** (three failed check-ins -> setup), the board's side of the remote Wi-Fi change
-  and the crash record's sending: decided, not built yet.
+Built since this list was first written (2026-11-25): the feeding firmware (section 10), the feeding driven by the
+server with its offline log (section 11, 11.1), the HBN sleep (section 6.2), the battery reading (section 7), presence
+lost in the main firmware (section 3.3), the board's side of the remote Wi-Fi change (section 8.2), the crash record's
+sending (section 6.4), the app over TLS on the public name (section 5.2), the tests (tests/, LEAKCAM's flow tests
+renumbered for the feeder). Still open:
+
+- **The motor on the 48.1 : 1 train:** the edges, the clearances and lost steps at 170 steps/s not measured
+  (tests/test015, test016; section 10); `BACKLASH_STEPS` still 0.
+- **The fill's constants with real granules** (tests/test017): the averaging window, the timeouts, the margins.
+- **The fill level beams:** granules, ambient light and the emitter current not measured (tests/test011).
+- **The fallback feedings' stop when out of granules** (`feed_empty`, section 3.3): decided, not built.
+- **Faults on the red LED** with a pattern of their own (section 9.2): not decided.
 - **The setup firmware is not OTA-upgradeable:** by wire only (USB-C or PR1), as LEAKCAM; a fix to it reaches only
   boards someone plugs in.
-- **The app over TLS:** the app's routes are plain HTTP on the LAN with no authentication; the server cannot leave the
-  LAN before that.
+- **The bench's test port 8094** serves the app's routes without a phone key on the LAN (sections 5.2, 8.3).
 - **The BLE core wedge** (section 3.5): inherited with the chip; detected and logged, no software recovery known. A
   feeder on the cell that wedges stays silent over BLE until a power loss or EN.
 - What an unused feeder (no user left) does with its schedule.
+- A quiet window at night for the alarm's repeats and the beeps (sections 9.3, 11).
+- The V2 board: not ordered; JB1 rated 2 A per pin against the motor's 2.86 A at most (bugs/v2.txt item 5).
 - Signed OTA images, flash encryption, eFuse locks, a pairing lockout (section 8.3).
-- tests/: the setup, presence, slot, OTA, crash and clock tests copied from LEAKCAM keep LEAKCAM's numbers; not in the
-  repository yet (2026-11-25).

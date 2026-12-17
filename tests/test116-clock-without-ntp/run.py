@@ -4,8 +4,8 @@ Every server answer carries X-Time; the BL616 sets its clock from it only when i
 kept on the RTC through resets. The host's UTC is the reference (the bench PC runs NTP). USB-C 1 on the bench, no hand.
     tests/test116-clock-without-ntp/run.py [--day]     (--day: step 12, 24 h)
 
-Not run here (README Open): step 9 (HBN sleeps: the main firmware's HBN is not built), step 11 (a server with a
-foreign CA: test113's bench), step 13 (the offline feeding record: the feeding firmware is not built).
+Not run here (README Steps): step 9 (HBN sleeps on the cell: test122's bench), step 11 (a server with a foreign CA:
+test113's bench), step 13 (the offline feeding record's time: test120 / test128 make the records).
 """
 import os
 import re
@@ -129,7 +129,7 @@ try:
     if c is not None:
         switch_off.append(c - time.time())
     r.set("^Clock after a firmware switch", ("switch: " + ", ".join(f"{x:+.1f} s" for x in switch_off) +
-                                             f"; 10 HBN wakes: not run (HBN not built) ({r.date})")
+                                             f"; 10 HBN wakes: not in this run.py ({r.date})")
           if switch_off else None)
 
     # 10. no clock at all: `clock 0`, the first check-in (certificate dates ignored only then) sets it

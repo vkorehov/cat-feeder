@@ -207,7 +207,7 @@
     <string name="alarm_why_home">The disc did not get back to its home position.</string>
     <string name="alarm_why_empty">Out of food.</string>
     <string name="alarm_why_nofood">Nothing dropped: the chamber did not empty.</string>
-    <string name="alarm_why_short">Less food than the portion: the chamber did not fill to its level, even after a second try.</string>
+    <string name="alarm_why_short">Less food than the portion: the chamber did not fill to its level; what was in was served.</string>
     <string name="alarm_why_reset">The feeder restarted during the feeding.</string>
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>

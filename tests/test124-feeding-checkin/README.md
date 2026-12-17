@@ -13,7 +13,7 @@ vibration until acknowledged, no sound since 2026-12-10), and the board checks i
 
 Main firmware (feeding firmware) in slot 0, setup in slot 1, network stored, the server on the Pi, the bench phone with
 the Feeder app (registered user of the board, FCM token sent), USB-C 1 on the bench relay box. Feeder on the bench with
-the 30 : 1 train, homed; food in the hopper for step 2. Check-in interval 20 s for the run.
+the 48.1 : 1 train (since 2026-12-14; the runs so far on 30 : 1), homed; food in the hopper for step 2. Check-in interval 20 s for the run.
 
 ## Needs
 
@@ -24,7 +24,7 @@ App: push token, the alert screen and sound, Feed again, All clear (brought back
 ## Steps
 
 run.py (steps 1-5, hands-free): the hopper and the chamber are simulated by the firmware (`feed mode sim <fill> [<after>]`:
-the fill level before and after the move), the motor really turns at `MOTOR_RATE` (320 steps/s). Check-in interval 20 s
+the fill level before and after the move), the motor really turns at `MOTOR_RATE` (170 steps/s since 2026-12-15; 320 in the runs of 2026-12-02/03). Check-in interval 20 s
 for the run; the schedule, the interval, the alarm and the phone's notifications are put back at the end.
 
 1. **The plan reaches the board:** one of the schedule's times moved to the minute after next (`PUT
@@ -58,7 +58,9 @@ Pass 2026-12-03, steps 1-5: the plan reached the board, the OK feeding's report 
 `nofood` opened the alarm and the check-ins came every 17 s, Feed again fed at the next check-in and closed it, an
 empty hopper was reported `empty` with 0 servings.
 
-Open: steps 6-7 (the server stopped at the feeding time, the resend) are not in run.py. The phone's side of the alarm
+Open: steps 6-7 (the server stopped at the feeding time, the resend) are not in run.py. Not run since a big portion
+became two cycles (feed.c cycles(), 2026-12-05) and the 48.1 : 1 gears: run.py's step 2 still expects one serving,
+while a schedule time's default portion is big (two servings); to settle at the next run. The phone's side of the alarm
 (push, full screen, sound) is not read here: test125 and test130. The run sends real pushes to the bench phone
 (`nofood`, `empty`): it takes their notifications away at its end (they showed up in test125's first case before).
 
@@ -68,8 +70,8 @@ Open: steps 6-7 (the server stopped at the feeding time, the resend) are not in 
 |---|---|---|---|
 | Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 6.90 / 6.90 s (median / max of 1); slowest: port gone 0.37 s, enumerated +3.43 s, shell +3.09 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
-| Test run time | 588 s automated (run.py, 2026-11-27), no setup | - |  |
-| Speed against the top | 320 steps/s (`MOTOR_RATE`) = 100 % of the chosen speed | skill feeder-test-metrics 3 | % of the top |
+| Test run time | 612 s automated (run.py, 2026-12-03), no setup | - |  |
+| Speed against the top | the motor at `MOTOR_RATE` = 100 % of the chosen speed (320 steps/s in the run of 2026-12-03; 170 since 2026-12-15) | skill feeder-test-metrics 3 | % of the top |
 | Feeding start error vs the planned time (s) | n/a: the report carries the feeding's end time only (row Planned feeding: end - planned) | - |  |
 | One serving's motor time (s) | n/a: the motor's own lines are not read by this run (the report has steps, no time) | - |  |
 | Report -> push on the phone (s) | n/a: this run does not read the phone (test125 times the alarm screen) | - |  |

@@ -1,8 +1,8 @@
 # test116: time without NTP
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test138 (the server -> BL616 part), adapted to the
+Status: **pass 2026-11-28 (run.py, 11 of 11 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test138 (the server -> BL616 part), adapted to the
 feeder; steps 7-13 added 2026-11-25 (the switch, the setup firmware, HBN, no clock, verified answers only, drift, the
-offline record's time). run.py covers steps 1-6 so far.
+offline record's time). run.py covers steps 1-8, 10 and 12 (`--day`).
 
 The board's time comes from the server, not NTP: every answer carries `X-Time: <unix s>`, the BL616 sets its clock from any exchange when it is more than 5 s off, and keeps it on the RTC through resets (wall_clock.c, rtc_clock.c). LEAKCAM's K230 clock (from the BL616's frames) is not on the feeder.
 
@@ -38,8 +38,8 @@ Server: X-Time on every answer. BL616: wall_clock.c (`clock [unix s]`), the X-Ti
 13. **The time the board stamps** (the offline feeding record's `at`, DESIGN.md 11): a feeding with the server stopped,
     the server back: the record's `at` within 2 s of the feeding's real UTC (the console's log line).
 
-Not in run.py yet (Open in tests/README.md): step 9 (the main firmware's HBN is not built), step 11 (a server
-with a foreign CA, test113's bench), step 13 (the feeding firmware is not built). Every asked check-in bounded at
+Not in run.py yet: step 9 (HBN sleeps on the cell: hbn_sleep.c exists, its runs are test122), step 11 (a server
+with a foreign CA, test113's bench), step 13 (the offline feeding record's `at`: the records exist, test120 / test128). Every asked check-in bounded at
 20 s; no TCP connection left after the check-ins. Restored in `finally`: the clock on time, this phone the user, the
 main firmware, the product interval.
 
@@ -51,7 +51,12 @@ recorded; the board's own time stamps right.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 11 of 11 checks; HISTORY.md): X-Time on every answer, the clock within 5 s of UTC, no step
+for 3 s, set back from 30 s off, kept through a reset and a firmware switch, set by the setup firmware's check-in, set
+from nothing by the first check-in. One run that day failed when the board stayed in the main firmware at the switch
+to setup; the next passed.
+
+Open: steps 9, 11, 13 not in run.py (above); the drift per day (`--day`) not run.
 
 ## Metrics (skill feeder-test-metrics)
 
@@ -63,7 +68,7 @@ Not run on the feeder yet.
 | Speed against the top | a wrong clock set right 1.7 s after `presence now` (the next check-in's X-Time); top: one check-in (test115) | skill feeder-test-metrics 3 | % of the top |
 | Clock error BL616 against UTC | BL616 -0.3 s after the server set it (2026-11-26) | - | <= 5 s |
 | RTC drift per day (s) | n/a: measured only with --day (24 h, step 12) | - | LEAKCAM ~1.7 s/day |
-| Clock after a firmware switch / 10 HBN wakes (s off) | switch: +0.2 s, -1.2 s; 10 HBN wakes: not run (HBN not built) (2026-11-26) | - | <= 2 s, no set (HBN wakes: when built) |
+| Clock after a firmware switch / 10 HBN wakes (s off) | switch: +0.2 s, -1.2 s; 10 HBN wakes: not in run.py (step 9) (2026-11-26) | - | <= 2 s, no set |
 | Current idle / during (min / avg / peak) | n/a: on USB power (the bench), not metered | - | USB-C 1 VBUS meter |
 | Voltage under load (min) | VBAT min 4161 mV (`bat`), VDD min 3338 mV over 3 samples, on USB power (the charger's voltage, not the cell under load) (2026-11-26) | - |  |
 | Power, energy per operation | n/a: not metered (no meter on the hands-free bench) | - |  |

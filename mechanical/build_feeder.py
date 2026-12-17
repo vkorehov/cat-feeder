@@ -2,7 +2,7 @@
 boards"): the mechanics of version 1 as built and tested (mechanical/v1_gear2: the second axle with the two-stage gear
 on two 625 bearings, 48.1 : 1 since 2026-12-13 (30 : 1 before), the motor 44.5 mm towards the back wall with its walls run on to the idler's block, the idler
 holder, the motor pinion with 8 mm teeth turned over, the plain disc's hole shape v4) with the version 2 controller
-board and SMD fill sensor boards and what follows from them (board posts and headers, USB-C plug, the 604050 cell's
+board and SMD fill sensor boards and what follows from them (board posts and headers, USB-C plug, the cells'
 tray, the shorter stop arm with the magnet over U2, sensor seats with dome strips and header pockets, wall screws at
 39.0). Made as a three-way merge of v1_gear2/build_feeder_v1.py and the earlier version 2 script over their common
 start (build_feeder.py of befbd6b); from the earlier version 2 only its own motor ribs (the motor stood beside the
@@ -86,7 +86,7 @@ MOTOR_ANGLE = 90.0                             # pinion round the pivot from the
 MODULE1, Z_PIN1, Z_BIG = 1.0, 12, 77
 IDLER_S0, IDLER_BIG_S0, IDLER_S1 = 0.3, 9.0, 13.0
 IDLER_SMALL_S1 = IDLER_BIG_S0                  # the 12 teeth run up to the 77
-IDLER_BORE = 5.2                               # prints ~5.0; the M5 bolt is 4.77 (loose): a hardened 5 x 35 pin is planned, set this from it (v1_gear2/build_feeder_v1.py)
+IDLER_BORE = 5.2                               # prints ~5.0; the M5 bolt is 4.77 (loose): hardened 5 x 35 pins ordered 2026-12-15, not here yet; set this from one (v1_gear2/build_feeder_v1.py)
 IDLER_SPACER_D = 8.0                           # tube: inner bearing's inner ring to the idler (not the outer ring, ID ~12.7)
 IDLER_BLOCK, IDLER_BLOCK_Y = 22.0, 12.0        # block on the deck (chamber side) with the inner bearing's pocket, its top above the bed
 BRG_HOLE = 11.0                                # hole under each bearing pocket: the tube / the lock nut (9.2 over corners) pass
@@ -194,7 +194,7 @@ a = math.radians(MOTOR_ANGLE)
 PINION_X, PINION_Z = PIVOT_X - CENTRE * math.cos(a), CENTRE * math.sin(a)   # this part's motor at -Z
 IDLER_X, IDLER_Z = PINION_X, PINION_Z          # the idler takes the V1 pinion's place (meshes the disc)
 CENTRE2 = MODULE1 * (Z_BIG + Z_PIN1) / 2       # idler to motor pinion in mesh: 44.5
-RA_BIG_MAX = math.hypot(MODULE1 * Z_BIG / 2 * math.cos(PA), CENTRE2 * math.sin(PA))   # the 77 teeth's tip radius without interference: 39.26
+RA_BIG_MAX = math.hypot(MODULE1 * Z_BIG / 2 * math.cos(PA), CENTRE2 * math.sin(PA))   # the 77 teeth's tip radius without interference: 39.25
 PINION_X = IDLER_X - CENTRE2                   # the motor (its seat = the slots' middle) towards the back wall (-X), same Z
 HOLDER_S0 = IDLER_S1 + WASHER_T                # holder plate's face towards the deck (a washer between the idler and the bearing's inner ring)
 IDLER_SPACER_L = (IDLER_BLOCK_Y - BRG_W) + IDLER_S0     # from the inner bearing (s -7) to the idler (s 0.3)

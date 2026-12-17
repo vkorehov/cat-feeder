@@ -56,10 +56,11 @@ app):
 | passphrase | `...0003` | 1-63 bytes; not written for an open network |
 | commit | `...0004` | `0x01` check then store, `0x02` store without checking; then the attempt id (LE32) |
 | status | `...0005` | read/notify: state, detail (LE16), attempt id (LE32); `firmware/bl616_common/wifi_check_calc.h` |
+| server address | `...0006` | `host:port` the board checks in at (`BuildConfig.BOARD_SERVER`, since 2026-12-15); a board without it keeps its built-in address |
 
 The board advertises the service UUID, and in the scan response manufacturer data (company 0xFFFF) its device ID (6
 bytes, the factory MAC), a flags byte (bit 0 network stored, bit 1 USB power) and the battery in 20 mV steps (0xFF
-none). The app asks for an MTU of 247 first, pairs, subscribes to status, then writes SSID, passphrase and commit and
+none). The app asks for an MTU of 247 first, pairs, subscribes to status, then writes SSID, passphrase, the server address and commit and
 follows status (notified, and read once a second) to the end.
 
 ## Setup over the USB cable
@@ -76,12 +77,13 @@ characteristic 6), `COMMIT <1|2> <attempt>`, each `OK` or `ERR ...`, and
 
 ## Server routes used
 
-`BuildConfig.SERVER`, default `http://192.168.1.159:8093` (plain HTTP on the LAN; `res/xml/network_security_config.xml`
-allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` builds against another one.
+`BuildConfig.SERVER`: debug builds `http://192.168.1.159:8093` (plain HTTP on the LAN; `res/xml/network_security_config.xml`
+allows cleartext only to 192.168.1.159 and 127.0.0.1; `-PfeederServer=<url>` builds against another one), release
+builds `https://chaplin-feeder.duckdns.org` (below).
 
 | Route | When |
 |---|---|
-| `GET /v1/devices` | the Feeders list (every Feeder on the server, the same on every allowed phone), every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`) |
+| `GET /v1/devices` | the Feeders list (every Feeder on the server, the same on every allowed phone), every 10 s on that screen (`id`, `online`, `last_seen_s`, `ssid`, `next_checkin`, `battery_mv`, `charging`, `pending`, `next_feed`, `last_feed`, `alarm`, `offline_since`, `missed_feeds`, `battery_low`) |
 | `GET /v1/devices/{id}/pin?phone={phone}` | before each pairing (also makes the phone the board's user) |
 | `GET /v1/devices/{id}` | after a link lost post-commit: checked in on the new network = Done |
 | `PUT /v1/devices/{id}/wifi` | Change Wi-Fi (`{"ssid","psk"}`; the answer's `at` = its next check-in) |
@@ -91,7 +93,8 @@ allows cleartext only to 192.168.1.159 and 127.0.0.1); `-PfeederServer=<url>` bu
 | `GET /v1/devices/{id}/feeds?n=30` | the History screen, on opening and every 10 s |
 | `POST /v1/devices/{id}/clear` | the alarm panel's All clear |
 | `PUT /v1/phones/{phone}/token` | the phone's FCM token, at every start and on a new one |
-| `PUT /v1/devices/{id}/schedule` | Save (`{"times":[{"at":"HH:MM","on":bool} x4],"zone":"<IANA zone>"}`), and the default at setup Done |
+| `PUT /v1/devices/{id}/schedule` | Save (`{"times":[{"at":"HH:MM","on":bool,"portion":"small\|big"} x4],"zone":"<IANA zone>"}`), and the default at setup Done |
+| `GET /v1/app` | every time the app comes to the front: a newer version offered (Update.kt) |
 
 Push messages (FCM data, server/README.md): `feed_failed` `{id, reason, at}` (reason `stall`, `home`, `empty`,
 `nofood`, `short`, `reset`, `stuck_battery`, `noreport`) -> the alarm (an `ok` feeding shows in the status line and the

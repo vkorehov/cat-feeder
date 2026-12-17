@@ -1,6 +1,6 @@
 # test110: more than one Feeder: one device ID everywhere, presence through the server
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test111, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 27 of 27 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test111, adapted to the feeder.
 
 Each Feeder is known by its device ID, the BL616's factory MAC: its USB serial number, its BLE advertisement (manufacturer data) and its check-ins carry the same 12 hex digits. The app lists this phone's Feeders from the server, online or offline as the server sees them; a delete reaches the server first; a board with no phone left gets 410 and goes back to the setup firmware.
 
@@ -37,7 +37,9 @@ phone left sends the board back to setup; every user-facing step under 15 s; the
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 27 of 27 checks in the last three runs; HISTORY.md): the same ID on USB, BLE and the
+check-ins; the list from the server with the second (fake) Feeder online / offline as the server sees it; the delete
+-> 410 -> the setup firmware, set up again.
 
 ## Metrics (skill feeder-test-metrics)
 

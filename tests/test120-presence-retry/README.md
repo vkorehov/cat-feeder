@@ -1,8 +1,8 @@
 # test120: the fallback feeding switch from setup (replaces LEAKCAM's 6 h retry)
 
-Status: **pass** 2026-12-03 (run.py, 43/43 checks, 298 s): copied from LEAKCAM test125, adapted to the feeder.
+Status: **pass 2026-12-03 (run.py, 43/43 checks, 298 s)** (written 2026-11-25): copied from LEAKCAM test125, adapted to the feeder.
 
-DESIGN.md 11 (user 2026-11-25): LEAKCAM's 6 h presence retry is replaced by the 7 h fallback feeding: the setup firmware switches to the main firmware with reason `fallback` every FALLBACK_FEED_S (7 h, hardcoded; for the test a console override in RAM, e.g. `fallback period 60`), the main firmware homes, gives one serving, keeps an offline record and tries the server once: not answered -> back to setup at once (reason `lost`); answered -> it stays and sends the records. This test covers only the switch cycle and its timing; the feeding until out of granules is test128. `run.py` written 2026-12-02, not run yet. **The motor moves:** the fallback run gives a real serving since 2026-11-27 (presence.c fallback_feed -> feeding()), here on the simulated chamber (`feed mode sim 50`: the beams faked, the discs turn; user 2026-11-27: real granules "at very end"), re-homed first (`motor home`). Two facts of the code the steps rest on: the override is RAM of the setup firmware and every switch is a reset, so it is set again in every cycle; and the setup firmware's check-in task takes a new period only at its next wake, so `switch_to_main now` follows each `fallback period <s>` (one check-in, failing with the server stopped). On USB power the setup firmware also checks in by itself at the server's interval: held at 3600 s for the run, or its own check-in would end setup before the fallback once the server is back.
+DESIGN.md 11 (user 2026-11-25): LEAKCAM's 6 h presence retry is replaced by the 7 h fallback feeding: the setup firmware switches to the main firmware with reason `fallback` every FALLBACK_FEED_S (7 h, hardcoded; for the test a console override in RAM, e.g. `fallback period 60`), the main firmware homes, gives one serving, keeps an offline record and tries the server once: not answered -> back to setup at once (reason `lost`); answered -> it stays and sends the records. This test covers only the switch cycle and its timing; the feeding until out of granules is test128. `run.py` written 2026-12-02. **The motor moves:** the fallback run gives a real serving since 2026-11-27 (presence.c fallback_feed -> feeding()), here on the simulated chamber (`feed mode sim 50`: the beams faked, the discs turn; user 2026-11-27: real granules "at very end"), re-homed first (`motor home`). Two facts of the code the steps rest on: the override is RAM of the setup firmware and every switch is a reset, so it is set again in every cycle; and the setup firmware's check-in task takes a new period only at its next wake, so `switch_to_main now` follows each `fallback period <s>` (one check-in, failing with the server stopped). On USB power the setup firmware also checks in by itself at the server's interval: held at 3600 s for the run, or its own check-in would end setup before the fallback once the server is back.
 
 ## Setup
 
@@ -51,6 +51,9 @@ goes back to setup at once; an answered one stays and the records reach the serv
 ## Result
 
 Pass 2026-12-03 (43 of 43 checks, also 07:42 the same day).
+
+Open: run on the 30 : 1 gears at 320 steps/s; not run since the 48.1 : 1 gears and the single 170 steps/s (2026-12-14
+/ 15), which make a serving longer than the ~45 s that run.py's 120 s bound (`FEED_S`) was set from.
 
 ## Metrics (skill feeder-test-metrics)
 

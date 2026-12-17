@@ -37,7 +37,7 @@ the test that found them.
       paired 10 s after connecting is dropped (ble_pairing.c AUTH_DEADLINE_MS).
     - The cable (setup_port.c): every line but ID needs "PIN <6 digits>" first; 5 wrong PINs lock the port until
       the next reset ("ERR LOCKED").
-    Remaining gaps: the PIN endpoint is open on the LAN (section 4); anyone with the key or the flashing host derives
+    Remaining gaps: the PIN endpoint is open on the LAN through the bench's test port :8094 (section 4); anyone with the key or the flashing host derives
     every PIN; 6 digits only resist online guessing (no BLE lockout yet).
   The link: P-256 ECDH, AES-CCM; LE Secure Connections must stay on (legacy pairing is crackable).
   The shared SDK carries LEAKCAM's fixes, checked before every build (firmware/bl616_common/sdk_check.py): Secure
@@ -60,19 +60,28 @@ the test that found them.
 4. Network and server
 ---------------------
 
-  The server runs on the Pi (192.168.1.159), two ports (SOFTWARE.md "Server"):
-    - :8444 mTLS, the boards only (check-in /v1/poll, feed reports, crash records, OTA images). One CA
+  The server runs on the Pi (192.168.1.159), its ports as deployed (SOFTWARE.md "Server"):
+    - :8444 mTLS, the boards only, LAN (check-in /v1/poll, feed reports, crash records, OTA images). One CA
       (tools/pki/feeder_pki.py, the feeder's own, not LEAKCAM's) for the server and every board; CN = the device ID,
-      and a board may only post under its own ID. The board pins the CA; it ignores certificate dates only on the
-      first check without a clock and takes the time from that verified answer's X-Time (from LEAKCAM). No plain
-      fallback. So feeding orders, Wi-Fi changes and OTA offers reach the board only from the real server.
-    - :8093 plain HTTP, the app, NO authentication, LAN only: device state, the pairing PIN, the feeding schedule,
-      feed-again, clear alarm, intervals, the remote Wi-Fi change (PUT .../wifi carries the passphrase in clear),
-      phone registration and push tokens. Anyone on the LAN can read a PIN, change the schedule, feed the cat,
-      clear an alarm or move a board onto another network. Must get app authentication (TLS + a per-phone
-      credential bound to the devices it set up) before the server leaves the LAN.
+      and a board may only post under its own ID. The board pins the CA and checks the server's name
+      "feeder-server" whatever address it was given (the address is a setup parameter since 2026-12-15, set only
+      through the PIN-protected setup); it ignores certificate dates only on the first check without a clock and
+      takes the time from that verified answer's X-Time (from LEAKCAM). No plain fallback. So feeding orders, Wi-Fi
+      changes and OTA offers reach the board only from the real server.
+    - :8445 TLS, the app, public as https://chaplin-feeder.duckdns.org/ (the router forwards internet 443 to it, the
+      only open port; Let's Encrypt certificate, since 2026-12-04). Every app request needs the phone's key: each
+      app makes a key pair in the Android Keystore (the private key never leaves the phone) and shows its client
+      certificate; only phone codes (64 bits of the key's SHA-256) listed by hand in allowed_phones.txt on the Pi
+      pass (server/auth.go: 401 without a certificate, 403 not listed). Open without one: the app's download page
+      and APK. Every allowed phone sees and controls every feeder of the server (no per-device binding).
+    - :8094 plain HTTP, the bench's test port (FEEDER_TEST_ADDR), LAN only, NO authentication: the same app routes
+      as :8445 (device state, the pairing PIN, the schedule, feed-again, clear alarm, intervals, the remote Wi-Fi
+      change with the passphrase in clear, phone tokens). Anyone on the LAN can read a PIN, change the schedule,
+      feed the cat, clear an alarm or move a board onto another network. (:8093, the plain app port, is opened
+      only when the server runs without the public name.)
   - The remote Wi-Fi passphrase rides inside the board's mTLS answer and is dropped at the server once delivered.
-  - Pushes (FCM): the server key will be a secret in the env file; a push carries no secret, only the alarm.
+  - Pushes (FCM): the Firebase service account's key is fcm.json on the Pi (mode 600, from .secrets, deploy.sh); a
+    push carries no secret, only the alarm.
   - The Wi-Fi check at setup fetches a public generate_204 over plain HTTP and sends nothing of the owner's.
 
 
@@ -90,7 +99,8 @@ the test that found them.
 6. Open items (to decide)
 -------------------------
 
-  1. App authentication on :8093 (TLS + per-phone credential), before anything leaves the LAN (section 4).
+  1. The bench's test port :8094 (no authentication, LAN): keep it only while tests need it; the phone keys on
+     :8445 are done (2026-12-04, section 4), but they are not bound to the devices a phone set up.
   2. Signed OTA images (section 5).
   3. BL616 flash encryption; eFuse locks for ISP/JTAG.
   4. Which console commands stay in release builds; whether the console stays on USB-C 1 at all.

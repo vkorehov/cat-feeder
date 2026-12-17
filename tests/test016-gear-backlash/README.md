@@ -1,17 +1,18 @@
 # test016 gear backlash: measured from the Hall edges and by hand, at home and at both open ends
 
-Status: **pass 2026-11-27 on the Hall figure: the same edge from the two directions ~168 steps apart at 184 steps/s (play + the sensor's hysteresis, tests/test015 step 2); part A's single steps on hold (they run at the speed that stalled); part B by eye: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level, **unassisted** (user 2026-11-25: "no manual assist needed": the Hall
+Status: **pass 2026-11-27 on the Hall figure: the same edge from the two directions ~168 steps apart at the then 184 steps/s on the 30 : 1 gears (play + the sensor's hysteresis, tests/test015 step 2); part A's single steps on hold (they run at the speed that stalled); part B by eye: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now"); to run again on the 48.1 : 1 gears fitted 2026-12-14 (a new first stage, other play)** (2026-11-27; written 2026-11-25). Low level, **unassisted** (user 2026-11-25: "no manual assist needed": the Hall
 sensor's very edge detects the motion; part B, one visual reading, is needed only once per magnet/sensor geometry to
 learn the sensor's hysteresis h), on the **main firmware**'s console commands (no separate test firmware, user 2026-11-25).
 
 ## Why
 
-Between the stepper and the discs are two printed stages (30 : 1 on the V1 retrofit: pinion, middle gear, disc), each
-with play (the pinion's teeth 0.19 mm, the middle gear on its M5 bolt ~0.3 mm, TODO.txt 2026-11-24). When the motor
+Between the stepper and the discs are two printed stages (48.1 : 1 since 2026-12-14: pinion 12 -> middle gear 77, its
+12 -> the disc's 90; 30 : 1 before, where the runs below were made), each with play (on 30 : 1: the pinion's teeth
+0.19 mm, the middle gear on its M5 bolt ~0.3 mm, TODO.txt 2026-11-24). When the motor
 reverses, it turns through the backlash before the discs move. The firmware needs that number:
 - homing ends moving in the direction that seals the upper valve (DESIGN.md, Motor and homing), so at home the play is
   always taken up on the closing side; every move that reverses from there loses the backlash at the disc;
-- the open positions (+-95 deg = 1584 steps) are reached after a reversal: without the backlash added, the opening
+- the open positions (`MOTOR_FILL_STEPS` / `MOTOR_EMPTY_STEPS`, 2807 / 2374 steps on 48.1 : 1) are reached after a reversal: without the backlash added, the opening
   is short by it;
 - the stall check (home expected at a step count, TODO.txt SAFETY) must allow for it;
 - a value that grows over the weeks shows wear (the printed teeth, the middle gear's bore).
@@ -19,17 +20,16 @@ reverses, it turns through the backlash before the discs move. The firmware need
 ## Setup
 
 As test015: V1 board with the main firmware, USB-C 1 to the bench PC (USB power, both windings), feeder assembled with
-the 30 : 1 train, hopper **empty**, nothing in the openings. For the assisted part: a thin pointer (a strip of tape)
+the 48.1 : 1 train, hopper **empty**, nothing in the openings. For the assisted part: a thin pointer (a strip of tape)
 stuck on the gear disc's rim and a fixed mark (pen line on tape) on the frame beside it, so a movement of the disc of
 ~0.2 mm (~0.1 deg) is visible; good light.
 
-Needs: test015 done first (`HOME_DIR`, `HOME_CLEAR_STEPS`, the edge spread and the sampling lag at 20 steps/s), and the
-main firmware's `hall`, `motor move <steps> [rate]`, `motor off` (test015 Needs table). `motor move` with a rate of
-20 steps/s is its own ramp start: every move still ramps (DESIGN.md), it just never goes faster.
-
 ## Needs
 
-test015 done first (`HOME_DIR`, `HOME_CLEAR_STEPS`, the edge spread and the sampling lag at 20 steps/s); the main firmware's `hall`, `motor move <steps> [rate]`, `motor home`, `motor off` (firmware/bl616_main/motor.c); `mem`, `metrics`, `crash`.
+test015 done first (`HOME_DIR`, `HOME_CLEAR_STEPS`, the edge spread); the main firmware's `hall`, `motor move <steps> [rate]`,
+`motor goto <position>`, `motor home`, `motor off` (firmware/bl616_main/motor.c); `mem`, `metrics`, `crash`. `motor move`
+refuses a rate under the ramp's start (40 steps/s, motor.c V0): part A's single steps at 20 steps/s need `motor v0 20`
+first (test only, until a reset). `BACKLASH_STEPS` in motor.h stays 0 until this test measures it.
 
 ## Steps
 
@@ -51,7 +51,7 @@ count on the motor.
 4. No single Hall method separates B from h (each edge passed in the other direction differs by B + h, and so does
    the window's centre). **h comes from part B**: h = (B + h)_hall - B_hand. Once h is known, the firmware can measure
    B by itself at any time with steps 1-3 (wear of the printed teeth over the weeks) without a person.
-5. The same at 184 steps/s with ramped moves (lag ~9 steps): only to see the lag; the firmware's self-check uses the
+5. The same at `MOTOR_RATE` (170 steps/s) with ramped moves (lag ~9 steps): only to see the lag; the firmware's self-check uses the
    single steps.
 
 ### B. By hand, once per magnet/sensor geometry (to learn h), at home and at both open ends
@@ -64,7 +64,7 @@ press Enter the moment the pointer leaves the mark.
    taken up in -. Then `motor move +1 20` repeatedly, one step per 0.5 s; the runner counts the steps until the person
    says the main valve (the gear disc) started to move: n+. Then `motor move +50` more (play taken up in +), and single
    steps `-1` until the person says it moves: n-. Back and forth like this 5 times each way.
-5. **At the upper-open end** (`motor move` to -1584 from home, ramped) and **at the lower-open end** (+1584): the same
+5. **At the upper-open end** (`motor goto -2807`, ramped) and **at the lower-open end** (`motor goto 2374`): the same
    as step 4 there. The gears mesh on different teeth at each end: runout of the printed gears shows as a different B.
 6. If n+ and n- differ by more than 2 steps: the motor's own detent / the driver's step error is in it; report both,
    B_hand = their mean.
@@ -87,11 +87,11 @@ that reverses direction, so the discs reach the commanded angle; the open positi
 
 ## Result
 
-Partly run, board 7C3E8262BA4F (V1), 2026-11-26 (HISTORY.md). Part A with single steps: **B + h = 93 steps on the upper-open edge (83 .. 105), 125 on
-the lower-open edge (94 .. 143)**, i.e. 5.6 / 7.5 deg at the disc. The scatter on the lower edge is wide and not
+Partly run on the 30 : 1 gears, board 7C3E8262BA4F (V1), 2026-11-26 (HISTORY.md). Part A with single steps: **B + h = 93 steps on the upper-open edge (83 .. 105), 125 on
+the lower-open edge (94 .. 143)**, i.e. 5.6 / 7.5 deg at the disc on 30 : 1 (the 48.1 : 1 gears: not measured). The scatter on the lower edge is wide and not
 explained. BACKLASH_STEPS stays 0 in motor.h until h is known.
 
-Open: 10 cycles per edge, step 5, part B (by hand: h), part C.
+Open: all of it again on 48.1 : 1; 10 cycles per edge, step 5, part B (by hand: h), part C.
 
 Open (test quality review, 2026-11-25): no run.py yet; step numbers repeat (A 1-5, B 4-7, C 8); part B's "press Enter when the pointer moves" is a person's judgement with no bound and nothing the board can detect (bound it, `r.hand`); memory only before / after (a `mem` per back-and-forth, >= 8).
 
@@ -105,11 +105,11 @@ Open (test quality review, 2026-11-25): no run.py yet; step numbers repeat (A 1-
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
 | B + h on the Hall edge, single steps (steps, spread, each edge) | **MISSING** | - |  |
 | h, the sensor hysteresis (steps) | **MISSING** | - |  |
-| B + h at 184 steps/s ramped (lag seen) | **MISSING** | - |  |
+| B + h at `MOTOR_RATE` ramped (lag seen) | **MISSING** | - |  |
 | B by hand at home, n+ / n- (steps) | **MISSING** | - |  |
 | B by hand at the upper-open end | **MISSING** | - |  |
 | B by hand at the lower-open end | **MISSING** | - |  |
-| B in degrees at the disc (steps x 1.8 / 30) | **MISSING** | - |  |
+| B in degrees at the disc (steps x 1.8 / 48.1) | **MISSING** | - |  |
 | Current idle / during (min / avg / peak) | **MISSING** | - | USB-C 1 VBUS meter; the motor's from the cell |
 | Voltage under load (min) | **MISSING** | - | BAT_SENSE (`bat`), VDD (`metrics` vdd) |
 | Power, energy per operation | **MISSING** | - | per feeding for the motor |

@@ -1,6 +1,6 @@
 # test112: the setup firmware hands over to the main firmware on a USB plug, only after its check-in passed
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F) (the server-down plug step failed in 2 of 4 runs, cause open: HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test127 (the USB handover to the full firmware), adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 10 of 10 checks, board 7C3E8262BA4F; the server-down plug step failed in 2 of 4 runs on 2026-11-26, cause open: HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test127 (the USB handover to the full firmware), adapted to the feeder.
 
 The setup firmware asleep on the cell; USB-C 1 plugged (test101's wake) -> its check-in (join, address, the server's answer over mTLS); it switches only when that passed and slot 0 holds an intact main firmware. Every other outcome keeps the setup firmware, awake on USB and advertising, its reason in `switch_to_main`.
 
@@ -29,7 +29,12 @@ reachable, its reason named in `switch_to_main`; no TCP connection left after a 
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 10 of 10 checks in two runs; HISTORY.md): the plug hands over to the main firmware only
+after a passing check-in; with the server down, with no user (410) and with no network stored the setup firmware
+stays, awake and advertising, its reason in `switch_to_main`; no TCP left.
+
+Open: on 2026-11-26 the server-down plug step failed in 2 of 4 runs (the main firmware's shell 4 s after the plug,
+then the setup firmware advertising): not reproduced by hand, cause open (HISTORY.md).
 
 ## Metrics (skill feeder-test-metrics)
 

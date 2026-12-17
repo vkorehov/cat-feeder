@@ -1,8 +1,7 @@
 # test109: the battery level on every channel and the app's icon (high level: firmware + server + app)
 
-Status: **app part pass** 2026-12-02 (run.py, 10/10 checks); the board part (steps with the real board,
-the meter and the relay box) not run (written 2026-11-25; from LEAKCAM test131, where the K230 measured; here the BL616's
-BAT_SENSE reading, tests/test007).
+Status: **app part pass 2026-12-03 (run.py, 10/10 checks); the board part (steps with the real board, the meter and the relay box) not run** (written 2026-11-25). From LEAKCAM test131, where the K230 measured; here the BL616's
+BAT_SENSE reading, tests/test007.
 
 DESIGN.md 7 (from LEAKCAM 5.3.9): the board reports its level on every channel - the check-in (`bat=<mV>&chg=<0|1>`;
 the server's `battery_mv` / `charging` in `GET /v1/devices/{id}`), the BLE advertisement (battery byte, 20 mV steps,
@@ -32,7 +31,7 @@ Firmware: BAT_SENSE read and reported (DESIGN.md 7), the advertisement byte, the
    20 mV step).
 4. **USB cable only:** the phone on USB-C 1 (relay), Bluetooth and Wi-Fi off: the `ID` line's mV and `usb 1`; the
    row's icon green, filled to the level.
-5. **Low:** the bench supply in place of the cell at 3.45 V (about 15 %): the icon red on all three channels.
+5. **Low:** the bench supply in place of the cell at 3.6 V (15 % by the app's curve, BatteryIcon): the icon red on all three channels.
 6. **No reading yet:** a fresh boot before its first reading (or the firmware's `bat` forced to none for the test):
    the outline only, the long press "battery not measured yet".
 7. **Redraw only on change** (LEAKCAM rule): with the level steady, the app's row is not redrawn per advertisement or
@@ -45,7 +44,7 @@ fill, colour and text right on battery, on USB, low and unknown.
 
 ## Result
 
-App part (`run.py`, a fake board at the Pi's server, the bench phone): **10/10 checks pass**, 2026-12-02: no percent
+App part (`run.py`, a fake board at the Pi's server, the bench phone): **10/10 checks pass**, 2026-12-02 and 2026-12-03: no percent
 before a reading; the percent by the app's curve at 4180 / 3950 / 3700 / 3450 / 3200 mV with the battery icon; on USB
 power the plug in place of the battery icon; no row redraw over three identical check-ins (found and fixed that day:
 the rows were rebuilt each time the minute of "Last check-in" changed, HISTORY.md).
@@ -53,7 +52,7 @@ the rows were rebuilt each time the minute of "Last check-in" changed, HISTORY.m
 The board part (the real board's reading on each channel against a meter, plug / unplug through the relay box) is not
 run.
 
-Open (test quality review, 2026-11-25): no run.py for the board part; steps 3 and 4 switch the phone's Wi-Fi / Bluetooth off and delete the board from the app with no restore step; step 5's bench supply in place of the cell is a hand step; step 7's "not redrawn" needs the app's redraw count in its log.
+Open (test quality review, 2026-11-25): run.py covers the server channel with a fake board only (the board's own reading: tests/test007, tests/test122); steps 3 and 4 switch the phone's Wi-Fi / Bluetooth off and delete the board from the app with no restore step; step 5's bench supply in place of the cell is a hand step; step 7's "not redrawn" needs the app's redraw count in its log.
 
 ## Metrics
 

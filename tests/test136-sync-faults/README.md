@@ -1,6 +1,6 @@
 # test136: the feeder and the server reconcile - a lost report, a restart in a feeding
 
-Status: **pass 2026-11-27 (e2e.py 136 on the real feeder, 17 of 17 checks; rerun after the home-search fix, no rib contact)**. Whole product flow on the real feeder with the simulated chamber
+Status: **pass (e2e.py 136 on the real feeder, 17 of 17 checks; rerun after the home-search fix, no rib contact)** (2026-11-27). Whole product flow on the real feeder with the simulated chamber
 (`tools/test-runner/e2e.py 136`).
 
 DESIGN.md 11.1 (user, 2026-11-27: "board should ack all commands and eventually consistent state should be
@@ -49,8 +49,8 @@ repeated only on the user's Retry; no crash record.
 
 ## Result
 
-2026-11-27, the feeder on USB-C 1 (no working cell at the time: the battery figures in the reports mean nothing),
-main firmware 0.1+gc049ebf-dirty-202611271416, the server on the Pi: 17 of 17 checks, 173 s.
+Last run 2026-11-27 18:57 UTC (e2e.py 136), the feeder on USB-C 1 and its cells, the server on the Pi: 17 of 17
+checks, 162 s (three passes that day, one fail at 15:59 UTC: the late report came after the check's wait, HISTORY.md).
 
 - The report held back by `wifi off` (feeding 7) stayed in the board ("a report waits"); the server kept the order
   as `sent` and Feed now off. 3 s after `wifi on` and a check-in it arrived, once, with its number; the order closed
@@ -58,8 +58,10 @@ main firmware 0.1+gc049ebf-dirty-202611271416, the server on the Pi: 17 of 17 ch
 - The `reboot` 5 s into feeding 8: reported as `reset` right after the start (0 servings); the alarm `reset` opened
   and the order closed; the card "The feeder restarted during the feeding." with Retry.
 - The board fed nothing by itself at its next check-in. Retry: the card went at once, the board homed and fed in
-  59 s, the OK report closed the alarm. That feeding's home check read 57 steps (the limit is 40): the disc was left
-  mid-move by the restart; not looked into yet.
+  43 s, the OK report closed the alarm (home_err 8; -7 and -11 in the runs before; 57 in the first run of the day,
+  before the home-search fix).
+- Not run since 2026-11-27: not on the 48.1 : 1 gears nor with the homing in one pass (2026-12-14); e2e.py still
+  expects one serving per report, while a big portion is two cycles since 2026-12-05 (feed.c cycles()).
 - No crash record.
 
 ## Metrics

@@ -1,6 +1,6 @@
 # test107: the app's Feeders row follows presence (Wi-Fi icon, red)
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test118, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 3 of 3 checks, a fake board)** (written 2026-11-25): copied from LEAKCAM test118, adapted to the feeder.
 
 The Feeders list's row for a board: the Wi-Fi icon while it is present at the server, the row red when it has no presence (offline after three missed check-ins). The app logs every redraw ("row <id> wifi 0|1 red 0|1"). No board: a fake Feeder checks in from the bench over mTLS. LEAKCAM's Bluetooth-icon steps are gone (its test firmware's `pt_ble adv`; the Feeders list has no Bluetooth icon).
 
@@ -25,7 +25,8 @@ Every change in the row within its bound; the first draw under 15 s.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 3 of 3 checks in the last four runs; HISTORY.md): the row with the Wi-Fi icon at the start,
+red with no icon after three missed check-ins, back within one app refresh (Metrics).
 
 ## Metrics (skill feeder-test-metrics)
 

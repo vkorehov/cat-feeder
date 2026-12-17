@@ -1,7 +1,8 @@
 /*
- * The feeder's BL616 main firmware, slot 0 (image "main"): the PLACEHOLDER growing into the feeding firmware. The red
- * LED (D10) is off while nothing is wrong and blinks the alarm's rhythm (beep.c, DESIGN.md 9.2); the low-level commands `hall` and `motor` are in motor.c (no separate test
- * firmware, user 2026-11-25). The check-ins and every way back to the setup firmware (OTA, 410, server lost, boot
+ * The feeder's BL616 main firmware, slot 0 (image "main"): the feeding firmware (feed.c, the feedings the server tells
+ * and the fallback feeding in presence.c). The red
+ * LED (D10) is off while nothing is wrong and blinks the alarm's rhythm (beep.c, DESIGN.md 9.2); the low-level commands (`hall`, `motor`, `level`, `feed`, ...) are in
+ * their modules (no separate test firmware, user 2026-11-25). The check-ins and every way back to the setup firmware (OTA, 410, server lost, boot
  * guard, the cable's SETUP, the fallback feeding's run) are presence.c; the USB device's setup port answers ID and PIN
  * (setup_port.c) and SETUP (presence.c). USB power is PGOOD on the comparator ACOMP0, polled here for the `usb:` lines. On the cell it sleeps in HBN between its events, woken by the RTC and
  * PGOOD's ACOMP0 only (hbn_sleep.c, DESIGN.md 6.2).

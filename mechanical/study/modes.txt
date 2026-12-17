@@ -152,8 +152,8 @@ What the ribs change
   (ring-fixed old 153 Hz / tone 167, old 321 / 358, free old 345 / 358) are coincidence until a model with the real
   screw points and the motor's mass is run.
 
-Cross-check (not made by this script): SolidWorks Simulation on the same two parts, free-free, FREQ.txt in
-this folder: old 259.7 274.8 346.7 559.1 824.0, ribs 224.5 336.8 491.1 629.1 880.9 Hz - within 0.7 % of the table above.
+Cross-check (not made by this script): SolidWorks Simulation on the same two parts, free-free, FREQ.txt at
+the repo root: old 259.7 274.8 346.7 559.1 824.0, ribs 224.5 336.8 491.1 629.1 880.9 Hz - within 0.7 % of the table above.
 
 Not done
 - The real mounting (screw bosses fixed): the fixing faces could not be told from the STEP with confidence, so the

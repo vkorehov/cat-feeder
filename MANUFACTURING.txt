@@ -1,5 +1,5 @@
 CAT FEEDER: MANUFACTURING 100 KITS (VERSION 2)
-Status 2026-11-17. The kit holds the assembled board (controller + 2 sensor boards), the stepper and the vibration
+Status 2026-11-17, checked 2026-12-17. The kit holds the assembled board (controller + 2 sensor boards), the stepper and the vibration
 motor (both with 2.0 mm PH plugs fitted at the factory), 2 sensor cables, the hardware, in a box. No battery and no
 printed parts (STL download), as decided in MARKETING.txt. Packed and checked by the user in Riga, minimum hand work:
 no soldering, no crimping, nothing to cut but the sensor boards out of the panel.
@@ -11,12 +11,11 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
 1. LOCKED (decided by the user)
 
 1.1 Assembled boards: JLCPCB, all SMD, one side, pick-and-place only
-    Real quote 2026-11-16 for 100 (version 1, THT headers): $864.52. Version 2 changes from that quote's unit
-    prices: SMD 2.0 mm headers (XUNPU WAFER-PH2.0, $0.51 a board against $0.36 for 1.25 mm) and SMD optics, no hand
-    soldering: about -$22 per 100. Y3 placed: +$11.
-    -> ~$853 + DHL ~$80-120 (estimate; JLCPCB shows it at checkout) = ~$935-975 = EUR 850-887.
+    Real quote 2026-11-18 for 100 single units of version 2 (MARKETING.txt 1, all SMD, 41 part numbers): $884.71
+    ($8.85 per set). (Before it, estimated from the version 1 quote of 2026-11-16, $864.52: ~$853.)
+    -> $885 + DHL ~$80-120 (estimate; JLCPCB shows it at checkout) = ~$965-1005 = EUR 877-914.
     Programming pads PR1 stay (2026-11-17): first firmware by hand in Riga, fast enough at 100.
-    To do before ordering: a fresh quote (order the single unit catfeeder_fab.zip with PickPlace_catfeeder.csv and BOM_ASSEMBLY.csv: cheapest, holes instead of V-cuts; for larger quantities panelize it in JLCPCB's order page, our own 3 x 3 panel was $10.01 vs $8.85 per set at ~100 and is removed); BL616 module stock (100-180 on 11-16).
+    To do before ordering: a fresh quote (order the single unit catfeeder_fab.zip with PickPlace_catfeeder.csv and BOM_ASSEMBLY.csv, rebuilt 2026-12-16 from bc1753a: cheapest, holes instead of V-cuts; for larger quantities panelize it in JLCPCB's order page, our own 3 x 3 panel was $10.01 vs $8.85 per set at ~100 and is removed); BL616 module stock (100-180 on 11-16).
 
 1.2 Vibration motor: Shenzhen Zhongda Motor (ZDDC), 24 mm dia x 12.5 mm can, eccentric weight, leads fitted
     https://www.alibaba.com/product-detail/Eccentric-Wheel-Micro-Vibrator-Motor-3V_1601234602796.html
@@ -26,13 +25,16 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
     The board is back to 2.0 mm: follow-up sent in the Alibaba chat 2026-11-17 asking for a PH 2.0 mm 2-pin plug
     (PHR-2, crimped, 80-100 mm leads) instead. No answer from Zhongda yet. (The inquiry also reached other makers:
     Shenzhen Xinyongtai offered a 29 x 71 mm 12/24 V motor at $1.42, not suitable.)
-    Version 2 mechanics: the 29 mm ring on mid_lower becomes 24 mm, 12.5 mm deep, room for the weight.
+    Version 2 mechanics: the 29 mm ring on mid_lower is to become 24 mm, 12.5 mm deep, room for the weight (not
+    done: build_feeder.py still has the 29 mm motor in use, TODO.txt).
 
 1.3 Battery (NOT in the kit; the cell the instructions name): Battery-lucky 604050 1500 mAh, NTC 10 k B3435,
     1.25 mm 3-pin plug. NO LONGER FITS since JB1 went back to 2.0 mm (2026-11-17): find the same cell with a PH 2.0
     3-pin plug (ask this seller first; most cell makers fit PH 2.0 to order)
     https://www.aliexpress.com/item/1005006173948444.html  (EUR 8.19 one, EUR 2.68 each in 20s, free shipping)
-    6 x 40 x 50 mm: the version 2 battery tray takes it. Check its wire order: JB1 pin 1 GND, 2 BAT, 3 NTC.
+    6 x 40 x 50 mm. SUPERSEDED 2026-11-26: the version 2 tray takes version 1's 50 x 35 x 5.5 cell (README.md
+    "Battery"; the feeder runs on two in parallel), so the cell the instructions name is OPEN (TODO.txt "Sourcing"):
+    a 50 x 35 cell with PH 2.0 3-pin plug and 10 k NTC. Check its wire order: JB1 pin 1 GND, 2 BAT, 3 NTC.
     A 2-wire cell does not charge (TS open): the instructions say so.
 
 2. PROPOSED: CHEAPEST REAL LISTINGS (my picks, waiting for your OK)
@@ -62,6 +64,10 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
       https://www.aliexpress.com/item/1005006312991609.html                    5 packs        = EUR 45.94
     Magnets 5 x 5 mm, Shop1102790102, EUR 6.01 / 100 (only 2 packs in stock), ship EUR 2.11
       https://www.aliexpress.com/item/1005010158195213.html                    2 packs        = EUR 14.13
+    NOT in this list (added by the second gear stage and the full top part, README.md / TODO.txt; not priced):
+    the middle gear's axle (5 x 35 hardened pin or M5 x 40 bolt + 2 washers + lock nut), 2 more 625 bearings,
+    4 x M3 x 12 countersunk (holder legs), 4 x M4 rod 67 mm + 8 nuts, 2 x M3 x 16 countersunk, 1 x M3 x 10 (sensor
+    keeper).
     Subtotal EUR 282.01 + 13 positions x EUR 3 (3 + 2 + 3 + 2 + 1 + 1 + 1) = EUR 321.01 = EUR 3.21 per kit.
     The EUR 39 of position fees is 14 % of the hardware: one store with all the screws in ONE order above EUR 150
     pays normal duty (~3.7 %, ~EUR 10) instead. The set screws are the dearest item.
@@ -85,7 +91,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
 
 4. PRICE PER KIT AND FOR 100 KITS (EUR, before VAT)
                                           per kit       100 kits
-   Boards (JLCPCB + DHL)                  8.50-8.87     850-887     real quote + DHL estimate
+   Boards (JLCPCB + DHL)                  8.77-9.14     877-914     real quote + DHL estimate
    Board import clearance (DHL)           ~0.15         ~15         estimate; PCBA duty ~0 %
    Stepper with plug (OPEN)               5-8           500-800     real listings + shipping estimate
    Vibration motor with PH plug           0.64-0.74     64-74       EUR 0.46 (assumed with plug) + EUR 3 position +
@@ -95,7 +101,7 @@ of the order, user 2026-11-17); above EUR 150 normal duty instead (motors, cable
    Bags                                   0.05          5           real, 1 position
    Box + card (Riga)                      0.5-0.7       50-70       estimate
    Packing in Riga                        0             0           own time
-   Total                                  ~18.5-22.1    ~1,845-2,210
+   Total                                  ~18.7-22.4    ~1,874-2,241
    Position fees in all: 17 x EUR 3 = EUR 51 (~EUR 0.51 per kit). Boards and steppers are orders above EUR 150:
    normal duty, no position fee.
    The stepper is the biggest unknown; the hardware (EUR 3) is the next lever.

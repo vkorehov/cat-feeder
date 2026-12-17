@@ -1,6 +1,6 @@
 # test128: the server lost - one serving every 7 hours until out of granules (whole product flow)
 
-Status: **pass** 2026-12-03 (run.py, 10/10 checks, 225 s; on USB power).
+Status: **pass** (2026-12-03, run.py, 10/10 checks, 225 s; on USB power; not run since the 48.1 : 1 gears).
 
 DESIGN.md 3.3 and 11 (user, 2026-11-25: "switch to setup and back, same design as with LEAKCAM, if cannot reach the
 server 3 times. In contrast to LEAKCAM, we should keep feeding every 7 hours, hardcoded, until out of granules";
@@ -16,7 +16,7 @@ server 3 times. In contrast to LEAKCAM, we should keep feeding every 7 hours, ha
 
 Main (feeding) firmware in slot 0, setup in slot 1, network stored, the server on the Pi, the bench phone with the
 Feeder app, USB-C 1 on the bench relay box, the cell fitted (the setup firmware asleep between advertisements, as in
-the field). Feeder on the bench, 30 : 1 train, homed, food for two servings in the hopper (so the third fallback finds
+the field). Feeder on the bench, the 48.1 : 1 train (since 2026-12-14; the runs so far on 30 : 1), homed, food for two servings in the hopper (so the third fallback finds
 it empty). **The 7 h period shortened for the test** to 90 s with the console override `fallback period 90` (RAM only:
 a reset or a real board keeps 7 h; step 8 checks that). Check-in interval 20 s.
 
@@ -32,7 +32,7 @@ than one), the fill level, `feed_empty`. Setup firmware: the 7 h fallback timer 
    counts its failed contacts 1, 2 (still main), 3 -> `slot: 0 -> 1`, reason `lost` (as test119). The app's Setup
    screen sees the board advertising within 10 s.
 2. **First fallback feeding:** 90 s after the last feeding: setup -> main (`fallback`), home, one serving (the moves
-   ramped, 184 steps/s), the fill level read before and after, the record kept, one check-in tried and failed, back to
+   ramped, `MOTOR_RATE` 170 steps/s), the fill level read before and after, the record kept, one check-in tried and failed, back to
    setup (`lost`) at once. Record: the time in the main firmware (switch to switch) and the feeding's start error.
 3. **Second fallback feeding:** the same 90 s later; the hopper now runs empty: the fill level after the serving reads
    empty -> `feed_empty` stored.

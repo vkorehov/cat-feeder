@@ -1,6 +1,6 @@
 mid_lower modal (frequency) study, SolidWorks Simulation - 2026-11-28
 
-RESULT of the first attempt (the licence then refused; solved later the same day, see FREQ.txt): NOT RUN. RunAnalysis on the frequency study returned 22 =
+RESULT of the first attempt (the licence then refused; solved later the same day, see FREQ.txt at the repo root): NOT RUN. RunAnalysis on the frequency study returned 22 =
 swsRunAnalysisErrorAuthorizationFailed (licence refused). No frequencies, no mode shapes,
 no animations exist. Stopped there as agreed; no workaround tried, the RIB part was not opened.
 

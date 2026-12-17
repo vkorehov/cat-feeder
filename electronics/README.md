@@ -6,7 +6,7 @@ every part SMT on the top layer, assembled by JLCPCB.
 | File | From | State |
 |---|---|---|
 | `catfeeder.PrjPcb` | LEAKCAM.PrjPcb | the seven sheets (POWER, WIFI, BUZZ, HALL, LEVEL, STEP, VIBRATOR), the board and the libraries below; output settings kept |
-| `POWER.SchDoc` | POWER.SchDoc | cut by `tools/prune_sch.py`: charger U1 with USB-C, battery connector JB1 (pin 3 TS = the cell's own NTC), 3V3_SLEEP regulator U5 |
+| `POWER.SchDoc` | POWER.SchDoc | cut by `tools/prune_sch.py`: charger U1 with USB-C, battery connector JB1 (pin 3 TS = the cell's own NTC), 3V3_SLEEP regulator U5; added: the stepper's boost U3 / L1 / D8 (VMOT, R19 / R20), on net BAT (the cells) since bc1753a |
 | `WIFI.SchDoc` | WIFI.SchDoc | cut the same way: BL616 module U11, antenna ANT1 + CT1 (not fitted), 32 kHz crystal, decoupling, EN/BOOT/PGOOD resistors, programming pads PR1 (bare pads, not placed) |
 | `catfeeder.PcbDoc` | MIFA.PcbDoc | rules, outline 36.9 x 64.9, antenna, feed, ground plane kept; version 2 layout: 79 SMT placements, all on the top layer |
 | `LEAKCAM.SCHLIB`, `LEAKCAM.PcbLib` | same | unchanged copies |
@@ -20,7 +20,7 @@ every part SMT on the top layer, assembled by JLCPCB.
 | `SMD9018.SchLib`, `SMD9018.PcbLib` | EasyEDA data of C49246958 (`easyeda/C49246958.json`) | beeper: passive SMD piezo buzzer XHXDZ SMD9018, 9 x 9 x 1.8 mm, 4 kHz, 65 dB at 3 V (listing), Extended (JLCPCB has no fee-free buzzer). Two pads 1.6 x 3.8 at +-4.0. Driven straight from a module pin: pin 1 to GPIO22 (net BUZZ, U11 pin 38), pin 2 to GND, tone = square wave about 4 kHz. In `catfeeder.PrjPcb` |
 | `DRV8833PWPR.SchLib`, `DRV8833PWPR.PcbLib` | EasyEDA data of C50506 (`easyeda/C50506.json`) | stepper driver TI DRV8833PWPR, dual H-bridge, 2.7-10.8 V, 1.5 A, HTSSOP-16 with thermal pad (pad 17 = GND; EasyEDA's four thermal vias are left out: add vias in the layout), Extended (JLCPCB has no fee-free motor driver). External parts: 10 uF on VM, 2.2 uF VINT to GND, 10 nF VCP to VM; AISEN and BISEN to GND; nSLEEP low = sleep (about 2 uA). In `catfeeder.PrjPcb` |
 | `MT3608.SchLib`, `MT3608.PcbLib` | EasyEDA data of C84817 (`easyeda/C84817.json`) | boost converter for the stepper's supply, SOT-23-6: pins 1 SW, 2 GND, 3 FB (0.6 V), 4 EN, 5 IN, 6 NC; 2-24 V in, 1.2 MHz, 4 A switch. Extended (the only fee-free boost chips, TPS61040 and MC34063, are too weak). In `catfeeder.PrjPcb` |
-| `APH0630T100M.SchLib`, `APH0630T100M.PcbLib` | EasyEDA data of C5349698 (`easyeda/C5349698.json`) | boost inductor 10 uH, 4.5 A, 68 mOhm, moulded 7 x 6.6 x 3 mm, Extended (no fee-free power inductor found). In `catfeeder.PrjPcb` |
+| `APH0630T100M.SchLib`, `APH0630T100M.PcbLib` | EasyEDA data of C5349698 (`easyeda/C5349698.json`) | boost inductor 10 uH, 4.5 A rated, 5.5 A saturation, 68 mOhm, moulded 7 x 6.6 x 3 mm, Extended (no fee-free power inductor found). In `catfeeder.PrjPcb` |
 | `SS34.SchLib`, `SS34.PcbLib` | EasyEDA data of C8678 (`easyeda/C8678.json`) | boost diode, Schottky 40 V 3 A, SMA, Basic. Pin 1 = cathode, pin 2 = anode. In `catfeeder.PrjPcb` |
 | `H5VUD5BB.SchLib`, `H5VUD5BB.PcbLib` | EasyEDA data of C20615820 (`easyeda/C20615820.json`) | USB data line protection D4 (AI_D_P) and D9 (AI_D_N), each to GND (2026-11-15): single-line bidirectional ESD diode, 5 V, 0.3 pF, SOD-523 (pads 0.6 x 0.4, 0.9 apart), fee-free, no supply pin. Replaces the SOT886 array with a VCC pin (the LEAKCAM bugs/bug-002 leak); a two-line DFN1006-3L part (H5VU13U) was tried the same day and dropped for its 0.2 mm pad gaps. In `catfeeder.PrjPcb` |
 | `CL05B103KB5NNNC.SchLib`, `.PcbLib` | EasyEDA data of C15195 (`easyeda/C15195.json`) | 10 nF 50 V X7R 0402, Basic: stepper driver's charge pump capacitor, VCP (pin 11) to VM (pin 12). In `catfeeder.PrjPcb` |
@@ -110,7 +110,7 @@ Library footprints and sheet pins against the datasheets, pin by pin (all match)
 
 | Part | Checked against | Pins |
 |---|---|---|
-| U1 BQ24072 (RGT) | TI SLUS810N, top view | 1 TS, 2-3 BAT, 4 CE, 5 EN2, 6 EN1, 7 PGOOD, 8 VSS, 9 CHG, 10-11 OUT, 12 ILIM, 13 IN, 14 TMR, 15 TD, 16 ISET, pad VSS; counter-clockwise from the top left |
+| U1 BQ24072 (RGT) | TI SLUS810K (`bq24072.pdf` in LEAKCAM), top view | 1 TS, 2-3 BAT, 4 CE, 5 EN2, 6 EN1, 7 PGOOD, 8 VSS, 9 CHG, 10-11 OUT, 12 ILIM, 13 IN, 14 TMR, 15 TD, 16 ISET, pad VSS; counter-clockwise from the top left |
 | U5 TPS63802 (DLA) | TI SLVSEU9D, top view | 1 EN, 2 MODE, 3 AGND, 4 FB, 5 PG, 6 VOUT, 7 L2, 8 GND, 9 L1, 10 VIN |
 | U11 Ai-M62-CBS | module specification 1.0.0, pin table | all 44 pins + the IO2 pad; every IO used is on the pin of its number |
 | U4 DRV8833 (PWP) | TI pinout | 1 nSLEEP, 2 AOUT1, 3 AISEN, 4 AOUT2, 5 BOUT2, 6 BISEN, 7 BOUT1, 8 nFAULT, 9 BIN1, 10 BIN2, 11 VCP, 12 VM, 13 GND, 14 VINT, 15 AIN2, 16 AIN1, pad GND |
@@ -187,15 +187,15 @@ placed in the SMT run); unplated: 8 mounting holes 3.2, 2 USB-C pegs 0.6. Rebuil
     python3 ~/.claude/skills/verify-jlc-placement/scripts/verify_jlc_cpl.py PickPlace_catfeeder.csv BOM_ASSEMBLY.csv \
         "Project Outputs for catfeeder/catfeeder.tgz" --pinmap JLC_PINMAP.csv
     python3 $S/build_fab_zip.py "Project Outputs for catfeeder" "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip --board catfeeder \
-        --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \\
+        --notch=-0.5,25.68,23.6,26.68 --notch=-0.5,52.36,23.6,53.36 --cheese 1.0,0.5 --grow-bottom 0.11 \
         --perf x=23.4:-0.11:65,1.0,0.5,22.34:23.47,32.40:34.89,39.88:42.02
     python3 $S/check_npth_copper.py "Project Outputs for catfeeder/catfeeder.tgz" catfeeder_fab.zip    # every 1.0 hole >= 0.2 from copper
 
 A new export that moves copper near x 23.4 needs new keep-outs (y ranges where a hole centre would come within 0.25 of
 copper); check_npth_copper.py fails when a hole is closer than 0.2.
 
-Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads) and CT1 (not
-fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
+Every part is surface-mount on the top layer and placed by JLCPCB; only PR1 (bare programming pads, on the bottom
+layer), ANT1 (copper) and CT1 (not fitted) stay out. No hand soldering. Version 1: THT headers, optics and D10 hand-soldered, D10 / J3 / J4 on the bottom.
 Rotation corrections (`JLC_ROTATION.csv`): Q5, Q6, U2 +180 (SOT-23 of LEAKCAM.PcbLib against EasyEDA's). D1, D10 and
 D2 D3 D5 D6 have their pads numbered the other way round than EasyEDA's (`JLC_PINMAP.csv`); their rotation is right as exported.
 R22 is 510k C11616 (fee-free) since 2026-11-16: the 511k part had a 10,000 minimum; 3V3_SLEEP stays 3.30 V.

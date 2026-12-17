@@ -1,8 +1,8 @@
 # test008: the 32.768 kHz crystal Y3 and the HBN RTC - it starts, its ppm against the host, the RTC wake from HBN
 
-Status: **not measured on the feeder by decision (user 2026-11-27: "use leakcam data and dont measure"): LEAKCAM's +17 ppm on the same clock circuit; the wake from HBN by the RTC on the feeder passes (tests/test122)** (written 2026-11-25). From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3:
+Status: **not measured on the feeder by decision (user 2026-11-27: "use leakcam data and dont measure"): LEAKCAM's +17 ppm on the same clock circuit; the wake from HBN by the RTC seen on the feeder (tests/test122: pass 2026-11-27; its runs of 2026-12-02 / 12-03 fail on the check-ins' spacing, once 43 s at 20 s with two wakes, cause open there)** (written 2026-11-25). From LEAKCAM test032, where the same BL616 RTC woke from HBN on its Y3:
 10 s -> 13.7 s, 600 s -> 603.7 s, +17 ppm +- 35. Low level, on the main firmware's console (no test firmware, user
-2026-11-25); the wake from HBN on the cell is seen by the server. run.py open: it needs `rtc` (to add). Bring-up
+2026-11-25); the wake from HBN on the cell is seen by the server. No run.py (by the decision above; one would need `rtc`, not in the firmware). Bring-up
 order 8.
 
 The circuit (V1 schematic = git bad6f9c electronics/WIFI.SchDoc, netlist checked 2026-11-25): Y3 (Q13FC13500004, Epson
@@ -62,7 +62,8 @@ host-timed over 600 s), the RC32K +0.44 %. `rtc` was not added to the firmware.
 
 What the feeder itself shows (tests/test122, on the cells, the main firmware asleep in HBN between events):
 - the crystal starts and wakes the chip: check-ins 21-23 s apart at a 20 s interval (the wake and the check-in
-  itself ~2 s), none missed;
+  itself ~2 s), none missed (test122's pass of 2026-11-27; its runs of 2026-12-02 / 12-03 saw one 43 s gap with two
+  RTC wakes and a spread over 2 s: open in test122);
 - a feeding planned for 21:40:00 was started by the RTC wake and reported 39 s later (the feeding ~35 s);
   the day's first try showed the wake at 21:27:02 for 21:27:00;
 - the wall clock stays within a second of the server's over a check-in interval (tests/test116).

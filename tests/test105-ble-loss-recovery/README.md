@@ -1,6 +1,6 @@
 # test105: setup app recovery from losses during a setup
 
-Status: **pass 2026-11-27 (run.py; the board restarting inside the setup takes 17-19 s: the user's exception to the 15 s limit, bounded at 23 s)** (written 2026-11-25): copied from LEAKCAM test110, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 13 of 13 checks; the board restarting inside the setup takes 17-19 s: the user's exception to the 15 s limit, bounded at 23 s)** (written 2026-11-25): copied from LEAKCAM test110, adapted to the feeder.
 
 Every case of test102's setup with a loss from outside, as it comes to a person: the phone's Bluetooth off for 4 s before the save and during the check, the board reset during the check. The app either recovers by itself or names a failure in time, and never contradicts what the board stored.
 
@@ -32,7 +32,11 @@ a working setup; the bench restored.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 12-13 of 13 checks in six runs; HISTORY.md): every loss named, the app and the board never
+disagreed, a clean setup after each. The board reset during the check takes 17-19 s to its result: the phone's own 5 s
+link timeout, then a reconnect that fails on the stale bond and a new pairing; run.py times the two waits apart, each
+under 15 s (the user's exception, bound 23 s). Tried and dropped: a 2 s STATUS timeout in the app, a 2 s link
+timeout asked by the firmware (no gain).
 
 ## Metrics (skill feeder-test-metrics)
 

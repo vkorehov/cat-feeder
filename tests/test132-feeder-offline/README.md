@@ -13,7 +13,7 @@ then lists this board although it is one of this phone's (near it over Bluetooth
 
 **UI part** (`run.py`, no board): the bench phone on adb, the debug app as a throwaway phone (`feeder_phone_id`), a
 fake board that exists only as its calls to the server with a test certificate (tools/test-runner/appui.py). The
-server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` until the Firebase project exists; the alarm is
+server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` (the Pi's server has its Firebase key since 2026-12-02; the UI part keeps the broadcast); the alarm is
 quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `adb reverse`
 (`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`); the local server with short watch times (`FEEDER_OFFLINE_AFTER_S=6 FEEDER_OFFLINE_SILENCE_S=6 FEEDER_WATCH_S=2`; the product waits an hour of silence since 2026-12-12), the board's check-in interval 10 s.
 
@@ -59,9 +59,9 @@ A silent feeder is told once as a notice and shown as a card with the way back; 
 
 ## Result
 
-UI part (`run.py`): **14/14 checks pass**, 2026-11-26, the bench phone SM-G715FN on USB, the debug app built for a server on this machine (`FEEDER_LOCAL_SERVER=8093,8444`, short watch times), a fake board; the push as the bench's broadcast (no Firebase project yet), the alarm quiet.
+UI part (`run.py`): **14/14 checks pass**, 2026-11-27, the bench phone SM-G715FN, the debug app built for a server on this machine (`FEEDER_LOCAL_SERVER=8093,8444`, short watch times), a fake board; the push as the bench's broadcast, the alarm quiet. It found the "back online" notice taken away with the "offline" one (fixed 2026-11-27); since 2026-12-12 the `online` push only takes the offline notice away (step 5) and the product's offline notice waits an hour of silence: run.py has not run since those changes.
 
-End to end: not run (the real feeder was not on the bench; firmware parts under Needs are not built).
+End to end: not run: a feeder silent for an hour needs the router's Wi-Fi changed by hand (no console way to break the network of both firmwares; `wifi off` is the main firmware's alone, tests/test127).
 
 ## Metrics
 

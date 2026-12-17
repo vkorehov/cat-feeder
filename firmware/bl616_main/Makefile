@@ -1,4 +1,4 @@
-# The feeder's BL616 main firmware, slot 0 (image "main"): a placeholder for the feeding firmware (main.c).
+# The feeder's BL616 main firmware, slot 0 (image "main"): the feeding firmware (main.c).
 #   make          build (in LEAKCAM's K230 build container on an arm64 host: ../bl616_common/host.mk)
 #   make publish  this image to the server as bl616_main.bin: the boards fetch it at their next check-in through the
 #                 setup firmware (SOFTWARE.md "Check-in and OTA")

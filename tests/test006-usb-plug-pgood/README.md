@@ -54,7 +54,10 @@ firmware from HBN at once (not at its RTC); no stuck state over 100 random cycle
 
 Partly run, board 7C3E8262BA4F (V1), 2026-11-25, on the setup firmware only: PGOOD reads 0 mV on IO3's ADC with USB in (`pgood`, 2000 samples, three runs); USB out for 5 s and in again gave `usb: ... edges 2 (plugged 1, unplugged 1)`, a PDS sleep and a wake by the plug. The comparator stays at 1.65 V (test001 HISTORY has the meter's 2 V story).
 
-Open: the steps on the main firmware (ACOMP0, HBN).
+Main firmware, 2026-11-27: the plug is in its event log after the battery runs of test102, 103 and 112, also as the
+wake from HBN.
+
+Open: the main firmware's measured steps (ACOMP0 timing, the HBN wake against a 600 s check-in, the 100 random cycles).
 
 Open (test quality review, 2026-11-25): no run.py yet; step 2's plug -> console time has no bound (LEAKCAM: 2 s, as step 3); step 1 waits a fixed 2 s between cycles (poll `usb_seen` instead); step 7's "3V3_SLEEP does not dip below brown-out" needs a scope (none on the bench): judge by no reset (`metrics` rst / boots unchanged); the main firmware's HBN (step 3) is not built.
 

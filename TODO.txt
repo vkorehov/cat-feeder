@@ -1,8 +1,12 @@
 cat-feeder to-do
-Version 1 (THT board, prints of 2026-11-15/17) is built as it is: assembled 2026-11-19, seems OK so far (user), waiting
-for the PCBs. Everything below is VERSION 2. Status 2026-11-19.
+Status 2026-12-17. Version 1 (THT boards hand-soldered 2026-11-24, the second gear stage retrofit, 48.1 : 1 since
+2026-12-14, the full top part, two cells in parallel since 2026-11-27) feeds the cat on the server's schedule. With
+the 48.1 : 1 gear and the gears greased it runs much better, and bugs/bug-001 is resolved (2026-12-17: the boost on
+the cells, the battery self-stops removed); the user expects it to run until the cells are empty. The one thing left
+on the drive: the true 5 mm axle for the middle gear (Mechanics below). Version 2 (SMD boards, JLCPCB) is designed,
+order files ready (bc1753a, 2026-12-16), not ordered.
 
-Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
+Schematic, version 2: FINAL (sheets done, nets checked with altium_sch_netlist.py; changes since: bugs/v2.txt)
 - All parts surface-mount, one assembly order at JLCPCB, no hand soldering:
   - wire-to-board headers, all seven one family: 2.0 mm XUNPU WAFER-PH2.0-xPWB (JST PH compatible): JB1 battery 3-pin
     (1 GND, 2 BAT, 3 TS = the cell's own 10 k NTC; JT removed), JB2 vibration motor 2-pin, J1 / J3 6-pin, J2 / J4 3-pin,
@@ -10,186 +14,93 @@ Schematic: FINAL (sheets done, nets checked with altium_sch_netlist.py)
   - fill level optics: IR emitters D2 D3 D5 D6 IR26-21C/L110/CT (C131280), phototransistors Q1-Q4 PT26-21C/TR8
     (C73930), switched by Q5 AO3400A;
   - D10 red SIDE-VIEW XL-1606SURC (C965860), top layer at the board edge beside the USB-C, shining sideways.
-  - D1 charging LED yellow SIDE-VIEW XL-1606UYC (C965862, on while charging, hardware); red D10 = firmware signals: blinking = out of granules, faults with a pattern of their own (user 2026-11-25, DESIGN.md 9.2).
-- Drawn and reviewed: charger BQ24072 + TPS63802, boost MT3608 9.4 V for the stepper (R19 100 k / R20 6.8 k), DRV8833,
+  - D1 charging LED yellow SIDE-VIEW XL-1606UYC (C965862, on while charging, hardware); red D10 = firmware signals: blinking = out of granules, a failed feeding with a faster blink (user 2026-11-25, DESIGN.md 9.2, beep.c).
+- Drawn and reviewed: charger BQ24072 + TPS63802, boost MT3608 9.4 V for the stepper (R19 100 k / R20 6.8 k), fed
+  from the cells (BAT) since bc1753a (2026-12-16, bugs/v2.txt 1), no large boost capacitor (bugs/v2.txt 2), DRV8833,
   Hall DRV5032FA (U2 + C4), vibration motor switch (Q6, D7, C5), beeper SMD9018, USB ESD diodes D4 / D9, BL616 module.
 - PR1 programming pads stay (first firmware by hand in Riga, decided 2026-11-17); CT1 not fitted.
 - Assembly files: jlc_assembly_files.py --skip PR1,ANT1,CT1; verify_jlc_cpl.py with JLC_PINMAP.csv (IR26 and XL-1606
   have pads 1 / 2 renumbered: pad 1 = anode).
+- OPEN (bugs/v2.txt 4, 5): 5-6 vias per group on the motor's BAT path and the bottom track 1.5-2 mm or a pour (three
+  vias have little margin at 2.86 A); JB1 (PH 2.0) is rated 2 A per pin against the motor's 2.2-2.7 A: a 3 A part or
+  one plug per cell.
 
 Board layout in Altium (user)
 - DONE 2026-11-18: Update PCB (header, optics and D10 footprints, JT gone); headers' mouths at the board edges; TS
   routed U1.1 -> JB1.3; D1 / D10 side-view at the board edge beside the USB-C (Altium x 25); U2 on the top layer at
   (42.03, 6.51); MH4 (57.0, 49.0); sensor boards 25.68 high, J3 / J4 on the top layer; every part on the top layer
   (only PR1, bare pads, on the bottom); 3D models attached to the 8 version 2 libraries, buried bodies lifted
-  (pcblib_body_raise.py). Order files: 79 placements, 41 part numbers, verify_jlc_cpl 79 ok, 0 fail.
-- Review 2026-11-18 (ODB++ export a2ffd3c): L3 / U5 switch pins on their pours; BAT path JB1.2 -> top pour -> 3 vias ->
-  bottom pour -> 3 vias -> 1.0 mm track -> U1.2/3: 2.4 A at +10 C, 3.3 A at +20 C, enough for the 2.2-2.7 A push. Done.
+  (pcblib_body_raise.py).
+- DONE 2026-12-16 (f25121d): order files rebuilt from bc1753a (the boost on the cells): fab zip, 79 placements, 41
+  part numbers, verify_jlc_cpl 79 ok; the BAT path's copper reviewed (bugs/v2.txt 4).
 - MH2 has J2's tab 0.54 mm and MH7 has J3's tab 0.73 mm from the hole edge: an M3 head (dia 5.5) on the top side would
   sit on them. In the assembly both heads are on the bottom-layer side (controller board mounted top layer down,
   sensor boards screwed from the back): fine as long as that stays.
-- DONE 2026-11-18: order files (electronics/README.md): the single unit catfeeder_fab.zip (cheapest; no V-cut: JLCPCB
-  V-cuts only a "Panel by Customer" order): a line of 1.0 holes at x 23.4 between the sensor strip and the controller
-  board, rows of 1.0 holes between the sensor boards and above the receiver (2 mm routed slots until 2026-11-20;
-  receiver moved up 1 mm by the user). The own 3 x 3 customer panel was removed on 2026-11-20 (dearer; larger orders
-  are panelized in JLCPCB's order page, V-cuts between copies free).
-  Copper measured on the 2026-11-18 export: >= 0.41 from every unit edge, >= 0.65 (controller board) / 1.3 (sensor
-  side) from x 23.6, 0.35 from the nearest break-line hole (JLCPCB: >= 0.2 from drilled / routed edges).
-- DONE 2026-11-20: the user moved the receiver 1 mm down (1.0 gaps, the hole row's width) and every sensor part and
-  hole 0.5 to +x; fab zips, JLC placement (79 ok) and the assembly follow (sensor reference x 11.235, receiver 39.52;
-  screw holes and optics land on the seats as before, no printed part changes; interference as on 11-18).
+- DONE 2026-11-18 / 11-20: the single unit catfeeder_fab.zip (cheapest; no V-cut: JLCPCB V-cuts only a "Panel by
+  Customer" order): a line of 1.0 holes at x 23.4 between the sensor strip and the controller board, rows of 1.0
+  holes between the sensor boards and above the receiver. The own 3 x 3 customer panel was removed on 2026-11-20
+  (dearer; larger orders are panelized in JLCPCB's order page, V-cuts between copies free). Copper >= 0.2 from every
+  drilled or routed edge (JLCPCB's rule; 2026-12-16: holes >= 0.25 from copper).
 - OPEN: catfeeder.PrjPcb lists CAMtastic1..23.Cam; none is in the repo (*.Cam is gitignored): remove the entries in
   Altium (project panel, Remove from Project).
-- DONE 2026-11-18: version 2 JLCPCB quotes (2 units, 100 single units, 3 x 3 customer panel) in MARKETING.txt;
-  1000 still open there.
+- OPEN: a fresh JLCPCB quote before ordering; 1000 still not quoted (MARKETING.txt).
 
-Mechanics, version 2 (SolidWorks)
-- DONE 2026-11-18 (5b0f27b): printed parts and feeder.SLDASM are version 2, boards cut from the Altium STEP of
-  2026-11-18 (board-models/ controller_board and sensor_board regenerated; the 21.0 sensor board model gone). Magnet over
-  U2, 16.51 from the axis, arm 21; sensor seats with 2.2 mm apertures in front of the 1206 domes and pockets for the
-  J3 / J4 bodies; board posts 6.7 for the SMD headers; MH4 post at 49.0; USB_X 14.69; old red LED notch removed;
-  battery tray and clip for the 604050 (6 x 40 x 50); wall screws 78 apart.
-  Interference: none apart from the USB-C plug tip in the receptacle model's shallow opening (model only) and a
-  0.004 mm3 touch.
-- OPEN: JB1 / J2 at the board's inner end, mouths towards the pivot, face the coupling bar's sweep. With a PH plug
-  sticking out 3.0 mm beyond the header mouth (ASSUMED) the plug end is 0.6 mm inside the bar's swept circle for both
-  JB1 and J2: a real plug does not fit. Fix in Altium (turn them to open to the long edges) or confirm the real plug
-  length.
-- OPEN: J3 (receiver, opens towards +X) points at the lower part's -Z tie screw block (X 14.5..23.5, |Z| 19..27): with
-  the same 3.0 mm plug the plug end is 0.13 mm short of the block, and the cable cannot leave straight. Check with a
-  real plug; fixes: J3 turned to open towards -X in Altium, or the tie screws moved (user-placed, 2026-11-14).
-- FOUND 2026-11-20 (bench, real cat food, 16HS2405 at 9.6 V, 100 steps/s ramped, tools/motor_bench.py feed): with the
-  pipe vertical the disc stalled on trapped granules even at 50 % open (254 steps); with the feeder tilted ~45 deg it
-  cut through at 200, 230, 254 and 280 steps (31-60 % open; user: the tilt cuts the chance of a trapped granule a lot)
-  but stalled fully open (396 steps = 95 deg); turning the stalled disc by hand then also needed far more torque: a
-  granule pinched between the closing edge and the bore, not a weak motor (design force ~12 N at the pipe axis does
-  not crush kibble). OPEN: mounting angle (~45 deg), opening limit, edge shape that pushes granules out of the pinch,
-  firmware back-off-and-retry; repeat with many cycles.
-- PRINTED 2026-11-21/22, all good (user): disc v4, base, twin gear + holder + spacer (gear re-printed with the spacer).
-  NEXT: assemble the 30 : 1 retrofit and test with cat food. The list as planned:
-- PRINTED 2026-11-23: the combined plate (holder v2 + outer spacer + thick pinion) clogged halfway on the old 30 W heater; only the
-  outer spacer came out good. 40 W heater fitted, retraction 0.6; holder v2 alone re-printed the same evening (catfeeder_v1g2_holder2_abs_r06.gcode,
-  3 h 13 min): perfect (user, 2026-11-24).
-- PRINTING 2026-11-24: pinion with unthinned teeth (0.19 play vs 0.38; PINION_THIN = 0), alone, teeth on the bed, no support
-  (catfeeder_v1g2_pinion_thick_abs.gcode, 29 min, 1.8 g).
-- DONE 2026-11-24: assembled with holder v2, outer spacer, outer bearing and the thick-teeth pinion (middle gear refitted by the
-  user); swing tests: half steps lost torque, full steps by ear best at 184 steps/s (motor_bench.py feed default, FEED_RATE).
-- TESTED ON THE BENCH BOARD (2026-12-16, setup 0.1+gfb0bb49 by wire, main 0.1+gc7a458b): the server's address as a
-  setup parameter (DESIGN.md 3.4b) over the cable: `bad..host:99999` -> ERR SERVER; `192.168.1.250:8444` -> STATUS
-  25 (0x19 NO_API) in 6 s and the stored address kept; `vhome:8444` (the Pi's name from the router's DNS) saved,
-  the main firmware checks in through it; setup without SERVER keeps it; back to 192.168.1.159:8444. 8 check-ins:
-  rssi -40/-41, scan step 21 ms, free steady, no TCP left, no crash. An OTA through the new setup firmware
-  (1235552 B, checked). Found and fixed: the main firmware's cable SETUP overflowed its 512-word task (c7a458b,
-  2048), the board reset into main instead of setup. main 0.1+gc7a458b published 2026-12-16 07:40 Riga, the
-  feeder took it 07:42. The feeder runs setup 0.1+gc4c6af0 since 2026-12-16 08:34 Riga (by wire) and main
-  0.1+g2a28847. Still to do: BLE characteristic 6 + the app's BOARD_SERVER on the phone.
-- FIXED (2026-12-16, setup 2a28847): a main/setup ping-pong when the setup firmware's stored main keys did not match
-  slot 0 (a `make usb` that failed after the write, before main_keys.py): main saw the server's image differ from its
-  own and switched to setup, setup reported main= from its keys, got no offer and switched back (bench: ~12 switches
-  in 24 s). Setup now looks for "feeder-build main <ver>" (with its NUL) in slot 0 once per start and drops the keys
-  when it is not there (ota.c api_main_version): the bench went once to setup, downloaded, and stayed in main.
-- FIXED (2026-12-16, c4c6af0): every other incremental build appended the SDK's DWARF CFI table to the .bin a second
-  time (+20480 B, e.g. main 1235552 vs 1215072 B for the same ELF): firmware/bl616_common/host.mk now relinks every
-  build. Same fix in LEAKCAM (b173f61dd).
-- WAITING (2026-12-15): hardened 5 x 35 pins (20, AliExpress item 1005012395333058) as the idler's axle. The M5 bolt
-  measures 4.77 (user): 0.23 play in the 77-tooth gear and in both 625 bearings = the wobble and the noise at every
-  speed (180 "same noise" as 200). When they come: measure a pin, try it in a 625 (tolerance not stated, may need
-  sanding). A pin that presses into the inner rings needs nothing else (user: "maybe it will be tight fit and no caps
-  will be needed"): pin into the inner bearing by its inner ring, spacer tube, gear, outer spacer, outer bearing; one
-  that slides: thread-locker in the rings; only then two screwed printed caps (pilot holes in the deck's block
-  drilled by hand through the cap). The gear's bore from the pin (mechanical/v1_gear2/build_feeder_v1.py IDLER_BORE).
-- NEXT (2026-12-14, the 48.1 : 1 gears fitted, firmware steps geared by 77 / 48, one speed, 170 steps/s since 2026-12-15): tests/test015 on the new
-  train (the Hall edges, both ribs, the rest position: the constants in use are scaled, not measured), the sound and
-  lost steps at 170 steps/s, the one-pass homing in test015, test016, test017. The first feedings on it are the check so far.
-- DONE with real feedings since 2026-12-04: feed test with cat food at 320 steps/s (MOTOR_RATE since 2026-12-02, user: "mostly clear", resonance only on the
-  ramps, 230 heard after it "clearly worse"; 100 from 2026-12-01, when 140 still resonated by ear); tests/test015-017 rerun at 320.
-- OPEN (user, 2026-11-27): the main noise is the motor's pinion against the middle gear; it is quiet only when the
-  pinion is pressed tight into that gear (the 2026-11-24 note below loosened it against chatter: the opposite of what is
-  heard now). The motor's slots set that mesh by hand and nothing holds it tight. To decide: a fixed centre distance
-  (holes at the gears' design distance instead of the slots) or a light spring holding the motor into the mesh; and
-  the middle gear's own axial play on its bearings (a finger on its side stops the noise, DESIGN.md 10): a shim or a
-  wave washer. 2026-12-01 (user): at 100 steps/s the remaining noise sounds like the middle gear rattling, only over one part of
-  its turn; filing a bit helped, not fully. Suspect the gear's runout (bore off-centre or oval: the mesh loose on one
-  side) or a local tooth defect (aligned seam); mark the noisy part and watch the mesh gap over a turn to tell them apart.
-  The user's limits (2026-11-27): no pressing the gear hard into the mesh just to stop the noise ("i dont want to
-  press gear harg just to sto noise"), no half steps ("no halfsteps please"); "audible noise is very annoying".
-  Plan: full steps drive the rotor in 1.8 deg jerks (0.28 mm at the pinion's pitch circle, 184 times a second) and
-  the teeth rattle in the play; first sine microstepping by PWM on the DRV8833's four inputs (IO0, IO1, IO10, IO15:
-  whether each has its own PWM channel is to confirm on the bench) behind a console switch, full steps kept as the
-  fallback; then grease; then the tooth form (12 teeth at module 1.5 are undercut: module 1 with 18 / 72 teeth, or
-  herringbone); soft feet last.
-  2026-11-28 (user): silicone spray on the two gears, "seems ok"; DESIGN.md 10 has what to watch.
-  2026-11-28: 8 microsteps by PWM built and made the default (DESIGN.md 10: -50 dB against -39 dB at 184 steps/s by
-  microphone). Speed sweep: 80 steps/s the best by ear (user) but "it is slow, so better to eliminate board
-  resonance, it is behaving like piano sound board"; the speed stays 184. The lower deck (mechanical/build_feeder.py, the script's
-  checks pass, built in SolidWorks on the PC's scratch folder C:\hw\feeder_try only; the repo's mid_lower.SLDPRT is
-  still the 2026-11-20 part; NOT printed, no interference check in the assembly yet, the wires' paths over the 8 mm
-  honeycomb not checked): edge rib from the motor's wall along the edge into the tray's screw column, inner rib,
-  root ribs A B C from the chamber, the bearing block run on to the motor, a second wall beside the motor with two
-  ties, a honeycomb of 1.2 mm walls over the whole deck level with the bearing block (not under the board), the
-  vibrator ring closed (user's requests of 2026-11-28). SolidWorks studies, FREQ.txt and
-  shake_response.png: first mode 145 -> 218 Hz, 1 N at the motor's seat moves it 16.3 -> 6.1 um, the highest
-  resonance peak there 154 -> 67 um/N (2 % damping assumed); the resonances move up, they do not vanish; 108.7 ->
-  116.6 g of ABS with the honeycomb (the deck as it was: not weighed in SolidWorks).
-  2026-11-29: the same design in the V1 script (v1_gear2/build_feeder_v1.py), built and checked in the V1 assembly
-  with the real V1 boards: clean after two rib ends were lowered under the board's corners (FREQ.txt).
-  The bearing block as walls + honeycomb (user's question) was built and measured and NOT taken: its third mode
-  lands 15 Hz above twice the step rate. Review 2026-11-29: the lower part's wall screw holes and their cuts
-  removed, the vibrator's ring raised to the honeycomb's height (FREQ.txt, AFTER THE REVIEW; studies not
-  rerun on it). PRINT started 2026-11-29 (user's go; new spool, glue): catfeeder_v1_mid_lower_honeycomb_abs.gcode,
-  proven ABS presets, 14 h 39 min, 76.0 g; STL C:\hw\prints\cat-feeder\mid_lower_v1_honeycomb.STL. Result pending.
-  Was NEXT: the user's go for a print of C:\hw\feeder_try\v1\mid_lower.SLDPRT
-  (PC), then the knock test and the speed sweep by microphone on the printed deck. Before
-  and after it: a knock test by microphone (tools: scratchpad listen.py's recorder) on the middle gear, the holder
-  and the deck, to name the part that rings (loud bands at 115 / 160 steps/s near 125 Hz and at 220-300).
-  Knock test BEFORE the rib, 2026-11-28 (user knocks, the bench PC's microphone, hum under 150 Hz filtered out,
-  8 Hz resolution; the knocks' strength differs, the ring's length does not depend on it): the DECK beside the motor
-  rings longest by far (to 1/10 in 30-250 ms and more; tones 167, 233, 358, 425, 467 Hz), the trapezoid holder and
-  the middle gear die out in 7-15 ms (holder 208, 292, 358 Hz; gear 242, 325, 492 Hz). The deck's tones lie on the
-  series the motor made loudest at 160 steps/s (122, 246, 375, 498 Hz). So the deck is the sounding board (user:
-  "it is behaving like piano sound board"); the same knocks again on the ribbed deck.
-- DONE 2026-11-24: V1 boards soldered by hand (user) from docs/v1-soldering-top.png / -bottom.png (polarity checked against
-  the V1 schematic and the Everlight drawings). Motor mesh loosened a little by hand against the middle gear's chatter.
-- NEXT (2026-11-25): first programming through PR1, then the firmware with OTA re-flash, built like the LEAKCAM setup firmware.
-  Plus a Go server for the feeder (check-ins, OTA images, schedule), on the LEAKCAM server pattern.
-- NEXT PRINTS 2026-11-21 morning (V1 retrofit, second axle 30 : 1, mechanical/v1_gear2/, assembly feeder_v1_gear2.SLDASM,
-  interference clean but for the old USB-plug / tray touches; script build_feeder_v1.py incl. the user's back rib), ABS:
-  1. mid_lower (new base: motor moved 45 mm to the back wall, closed motor frame + axle block with a 625 pocket, back rib,
-     ears for the holder legs) - FIRST;
-  2. idler (12 + 48 teeth, 5 mm bore; 48 teeth on the bed);
-  3. idler_holder (trapezoid plate with a 625 pocket on four legs; plate on the bed);
-  4. idler_spacer (tube 8 x 7.3);
-  5. disc_plain with the user's own serving hole v4 (drawn 2026-11-20 in v1_gear2/hole_drawing.SLDPRT, reworked ending),
-     smoothed, turned 3 deg, solid circle R12.8 round the axle kept (user), outline hole_user_v4.json; flat face on the bed,
-     bevel up; G-code catfeeder_v1g2_disc_plain_v4hole_abs.gcode (2 h 49 min, 21 g). 1.1 mm clear of the bore when closed,
-     83 / 87 % open at 90 / 95 deg, closes last 14.6 mm from the axle (~121 N with 30 : 1; V1 ~18 N), the last 10 % over 25 deg.
-     (The studies and animations were deleted 2026-11-25, user: no use.)
-  Reused from V1: discs, cap, coupling, pinion (goes on the motor turned over), mid_upper, the rest. Hardware: M5 x 40
-  bolt, 2 washers, M5 lock nut, 2 x 625 bearings, 4 x M3 x 12 countersunk (holder legs).
+Mechanics, version 2 (SolidWorks; README.md "Design")
+- OPEN: JB1 / J2 at the board's inner end, mouths towards the pivot, face the coupling bar's sweep (decided
+  2026-11-18: they stay there, plugged before the board goes in). With a PH plug sticking out 3.0 mm beyond the header
+  mouth (ASSUMED) the plug end is 0.6 mm inside the bar's swept circle for both (build_feeder.py's NOTE lines,
+  2026-12-17): a real plug may not fit. Confirm the real plug length, or turn them to the long edges in Altium.
+- OPEN: J3 (receiver, opens towards +X) points at the lower part's -Z tie screw block: with the same 3.0 mm plug the
+  plug end is 0.13 mm short of the block, and the cable cannot leave straight. Check with a real plug; fixes: J3
+  turned to open towards -X in Altium, or the tie screws moved (user-placed, 2026-11-14).
 - OPEN: vibration motor ring 29 mm -> 24 mm dia, 12.5 mm deep, room for the eccentric weight (Zhongda motor; measure a
-  sample first: weight sweep, current at 3.7 V).
+  sample first: weight sweep, current at 3.7 V). build_feeder.py still has the 29 mm motor in use (VIB_D).
 - OPEN: light budget and cross-talk test on a printed seat before ordering (20 deg emitters, 4 beams 7 mm apart).
-- OPEN: new STLs and slices; re-render the docs images that still show version 1 boards.
+- OPEN: the repo's version 2 .SLDPRT files and feeder.SLDASM are still the single-stage parts of 2026-11-20 (the
+  current build is on the PC, README.md "Design"); new STLs and slices; re-render the docs images that still show
+  version 1 boards.
+
+Mechanics, version 1 on the feeder (mechanical/v1_gear2)
+- WAITING (2026-12-15): the true 5 mm axle for the middle gear: hardened 5 x 35 pins (20, AliExpress item
+  1005012395333058, ordered). The M5 threaded bolt measures 4.77 (user): 0.23 play in the 77-tooth gear and in both
+  625 bearings = the big gear's audible wobble, the last noise left on the drive (user 2026-12-17). When they come:
+  measure a pin, try it in a 625 (tolerance not stated, may need sanding). A pin that presses into the inner rings
+  needs nothing else (user: "maybe it will be tight fit and no caps will be needed"): pin into the inner bearing by
+  its inner ring, spacer tube, gear, outer spacer, outer bearing; one that slides: thread-locker in the rings; only
+  then two screwed printed caps (pilot holes in the deck's block drilled by hand through the cap). The gear's bore
+  from the pin (mechanical/v1_gear2/build_feeder_v1.py IDLER_BORE).
+- OPEN (2026-12-14): tests/test015 on the 48.1 : 1 train (the Hall edges, both ribs, the rest position: the constants
+  in use are the 30 : 1 ones scaled by 77 / 48, not measured), lost steps at 170 steps/s, then test016 and test017.
+  The feedings since 2026-12-14 are the check so far.
+
+Software
+- OPEN: the server's address as a setup parameter over BLE (characteristic 6) with the app's BOARD_SERVER step (app
+  1.0.15, published 2026-12-16): tested only over the cable on the bench board (2026-12-16), not yet from the phone.
 
 Sourcing, open (MANUFACTURING.txt has the decided items and prices)
 - Stepper: choose a supplier, 2 samples; lead with a PH 2.0 4-pin plug, A+ A- B+ B- = J5 pin 1-4, winding ~25-30 Ohm.
 - Vibration motor: Zhongda reply (PH 2.0 2-pin plug asked 2026-11-17); assumed EUR 0.46 with plug.
-- Battery for the instructions: the decided 604050 has a 1.25 mm plug; find it (or similar) with a PH 2.0 3-pin plug,
-  NTC 10 k B3435, wired 1 GND, 2 BAT, 3 NTC. A 2-wire cell does not charge (TS open): the instructions say so.
+- Battery for the instructions: the 604050 is dropped (the tray takes version 1's 50 x 35 x 5.5 cell, two in
+  parallel on the feeder); find a 50 x 35 cell with a PH 2.0 3-pin plug, NTC 10 k B3435, wired 1 GND, 2 BAT, 3 NTC.
+  A 2-wire cell does not charge (TS open): the instructions say so.
 - Sensor cables: PH 2.0 double-head 10 cm, 6P and 3P, pin 1 to pin 1.
-- Plastic parts for 100 sets (14 pieces, 160.5 g, 27 h on the CR-10): own print farm or a service; decide.
+- Plastic parts for 100 sets: own print farm or a service; decide. Version 1's 14 pieces were 160.5 g, 27 h on the
+  CR-10; the second gear stage and the full top part add parts (not re-totalled).
 
 Firmware notes (from the circuit)
-- Stepper: one winding at a time as the normal mode (1.1-1.4 A from the cell, ~5 N.cm); both windings (2.2-2.7 A,
-  ~7.6 N.cm) only as a short push or on USB: the charger's battery path trips above ~2 A.
-- Stepper speed (bench 2026-11-20, ACT 16HS2405L20 25 ohm / 22 mH at 9.6 V, TB6612 like the DRV8833 without current
-  regulation): 100 full steps/s (94 % of the 7.7 N.cm holding torque), trapezoid ramp from 20 steps/s at 300 steps/s^2
-  on every move (user: sounds good). Unramped starts stall; 200 steps/s audibly weaker; unloaded resonance ~300.
-  1500 steps per disc turn (7.5 : 1) -> ~15 s. Bench script tools/motor_bench.py.
-- SAFETY (user, 2026-11-20): with 30 : 1 and the new top-disc hole the force at the last pinch is ~114 N (both windings,
-  ~80 N one winding): enough to hurt a finger or a paw. The user limits it in firmware (stall detection: Hall not reached
-  in the expected steps -> stop, reverse a little, release; few retries, then red LED fault; no holding current when idle)
-  and tests it on a wooden stick before the feeder goes near the cat.
-- VMOT_EN (IO29) switches the MT3608 and the driver's nSLEEP together; asleep the FB divider draws ~31 uA from the cell.
-- Pin map (netlist 2026-11-17): HALL_IN IO11, VMOT_EN IO29 (100 k to GND), VIBRATOR_ON IO30, BUZZ GPIO22,
-  RED_LED GPIO21 (D10 via R26 100 R). Red D10: blinking = out of granules (user 2026-11-25), faults too (pattern open); charging is the yellow D1 (charger CHG pin, no firmware).
+- Stepper: both windings in every move (8 microsteps by PWM, the close's cut at 200 % gain, full steps on its retries;
+  motor.c). The motor's current no longer passes the charger's battery switch: the boost runs from the cells
+  (bugs/bug-001, resolved 2026-12-17).
+- Stepper speed: one speed, 170 motor steps/s for the moves, the opening and the close (2026-12-15), 100 for the cut
+  retries and the rest edge; ramp from 40 steps/s at 300 steps/s^2 (motor.h MOTOR_RATE, CUT_RATE, HOME_REST_RATE;
+  motor.c V0, ACCEL). Homing in one pass at speed in one direction, the side of home kept in flash (key motor_side)
+  through a reset (motor.h motor_run_fill()).
+- SAFETY (user, 2026-11-20): the force at the last pinch is ~114 N on 30 : 1 (both windings), so ~180 N on 48.1 : 1
+  (scaled, not measured): enough to hurt a finger or a paw. The firmware stops on a stall (the Hall edge not at its
+  count -> back off, release, retries, then the alarm) and holds no current when idle (DESIGN.md 10). OPEN: the test
+  on a wooden stick (no record of it found).
+- VMOT_EN (IO29) switches the MT3608 and the driver's nSLEEP together; asleep the FB divider draws ~35 uA from the
+  cell (tests/test020).
+- Pin map (netlist 2026-11-17, firmware/bl616_common/board_pins.h): HALL_IN IO11, VMOT_EN IO29 (100 k to GND),
+  VIBRATOR_ON IO30, BUZZ IO22, RED_LED IO21 (D10 via R26 100 R). Red D10: slow blink = out of granules, fast blink =
+  a failed feeding (beep.c); charging is the yellow D1 (charger CHG pin, no firmware).

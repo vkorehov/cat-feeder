@@ -2,21 +2,25 @@
  * One serving, the feeding cycle (DESIGN.md 11; tests/test017), and its console command `feed` (`feed sim [rate]`, test
  * only: the beams' readings come from a simulated chamber that fills and empties by the discs' positions over time,
  * for a cycle without granules; the cycle itself is the same code). Every move ramped at
- * 320 steps/s (motor.c). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
- *   1. home (the last approach seals the upper valve); not found -> `home`;
+ * MOTOR_RATE (motor.h, 170 steps/s). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
+ *   1. home: no move of its own when the shaft stands beyond the magnet on the lower-open side (the flash key
+ *      motor_side): the fill's opening takes the position from the magnet on its way (motor_run_fill()); else the
+ *      full homing (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
  *      LEVEL0 up to LEVEL2 (three beams) was blocked in FILL_AVG_PCT % of its readings of the last
- *      1.0 s (FILL_OPEN_MAX_MS
+ *      0.5 s (FILL_AVG_N; one move at one speed, FILL_SLOW_RATE = MOTOR_RATE; FILL_OPEN_MAX_MS
  *      fully open at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
- *   3. close: back home in full steps at MOTOR_CLOSE_RATE, a lost magnet cut through (motor.h CUT_*) (the stall check), the settled reading after FILL_SETTLE_MS (a jammed close reopens UNJAM_STEPS and homes, UNJAM_TRIES
- *      times at most); no top-ups since 2026-12-11 (user: "with retries it is not needed"): the beam under the
- *      portion's not blocked -> what is in is dropped, `short`;
- *      fill_before read;
- *   4. empty: the lower disc opened all the way (HOME_DIR), left open (the motor off) until all four beams are free +
- *      EMPTY_MARGIN_MS;
- *      not empty EMPTY_TIMEOUT_MS after fully open and still blocked after the rest move -> `nofood`;
- *   5. rest: straight to the rest position by the count, no homing (the next feeding homes), LEVEL_ON off, the motor
- *      off, fill_after read; dropped more than one beam under the portion's -> `short`.
+ *   3. close: the level read with the disc still open (the beam under the portion's not blocked -> what is in is
+ *      dropped all the same, `short`; no top-ups since 2026-12-11, user: "with retries it is not needed"), then one
+ *      move at MOTOR_CLOSE_RATE across home to the lower-open position, no stop, the magnet checked in passing
+ *      (motor_close_through()). That move missing the magnet: the close as before, on the cut drive, a lost magnet
+ *      cut through (motor.h CUT_*) (the stall check), a jammed close reopening UNJAM_STEPS and homing, UNJAM_TRIES
+ *      times at most, then the settled reading after FILL_SETTLE_MS;
+ *   4. empty: the lower disc open all the way (HOME_DIR; already there after the one-move close), left open (the
+ *      motor off) until all four beams are free + EMPTY_MARGIN_MS; not empty EMPTY_TIMEOUT_MS after fully open ->
+ *      to the rest position, `nofood`;
+ *   5. no move back: emptied, the shaft stays on the lower-open position (since 2026-12-15), LEVEL_ON off, the motor
+ *      off.
  * A big serving is two such cycles (feed_run()).
  * A return home whose Hall check fails after the retries -> `stall` (TODO.txt SAFETY), the motor off.
  * Log lines: `feed: home`, `feed: fill open <steps> for <ms> from the first granule at <steps>, beams held|cap, at <ms>`, `feed: close`,
@@ -596,4 +600,4 @@ static void cmd_feed(int argc, char **argv)
            r.fill_after, (unsigned long)r.ms, (long)r.home_err, r.bat_min, r.tries, r.retries[0], r.retries[1],
            r.retries[2], r.retries[3], r.freed[0], r.freed[1], r.freed[2], r.freed[3], (long)r.jam_at);
 }
-SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty home [small: one cycle to three beams - big (default) two - sim rate: the beams from a simulated chamber]);
+SHELL_CMD_EXPORT_ALIAS(cmd_feed, feed, one serving: home fill close empty [small: one cycle to three beams - big (default) two - sim rate: the beams from a simulated chamber]);

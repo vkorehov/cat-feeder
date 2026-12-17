@@ -1,7 +1,6 @@
 # test104: full setup from the phone app over a USB-C cable (whole product flow)
 
-Status: **pass** (2026-12-03 09:03, 68/68 checks, 220 s; from LEAKCAM test113; the feeder's setup firmware is the USB
-device itself).
+Status: **pass 2026-12-03 09:03 (run.py, 68/68 checks, 220 s)** (written 2026-11-25; from LEAKCAM test113; the feeder's setup firmware is the USB device itself). Not run since the cable setup got its `SERVER <hex>` line (2026-12-15, DESIGN.md 3.4b).
 
 DESIGN.md 3.4a (user, 2026-11-25: "same design on provisioning over USB as with LEAKCAM"): the phone on the board's
 USB-C 1 sets the board up with no Bluetooth: the plug opens the app's Setup with the board on the cable, the same PIN
@@ -46,7 +45,7 @@ check-in history (metrics.jsonl on the Pi). The relay box (cable.py `phone`, `be
    setup port reads it at every `PIN` line): the app says "did not accept its setup code", the registration is taken
    back, nothing is stored; then the board's own PIN back on the bench, checked on the setup port (`OK`), also in
    `finally`. The wrong tries are counted per plug (`PIN_TRIES`), so they do not lock the later steps.
-5. **Wi-Fi over USB:** SSID, passphrase, commit; STATUS joining -> address -> internet -> API -> saved; the app shows
+5. **Wi-Fi over USB:** SSID, passphrase, the server's address (`SERVER`, since 2026-12-15: not yet checked by run.py), commit; STATUS joining -> address -> internet -> API -> saved; the app shows
    Done and goes to Feeders with the board picked; the default schedule is written (test123 step 8).
 6. **The switch:** the setup firmware -> the main firmware (the USB device goes and comes back as the main's: step 9
    reads its `ID ... main`); the main firmware checks in (its first check-in in the server's history after Done:

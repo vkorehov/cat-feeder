@@ -68,7 +68,7 @@ Open (test quality review, 2026-11-25): "covered mV above the threshold with mar
 | Boot, reset -> BL616 shell (median / max) | `reboot` -> shell 7.90 / 7.90 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.44 s, shell +4.10 s (2026-11-27, run.py) | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
 | Test run time | 70 s automated (run.py, 2026-11-27), no setup | - | the hand steps included |
-| Speed against the top | one `level` read 115.7 ms = 1157 % of the 10 ms budget (2 steps at 184 steps/s) (2026-11-27) | skill feeder-test-metrics 3 | % of the top |
+| Speed against the top | one `level` read 115.7 ms = 1157 % of the 10 ms budget (~2 steps at 170 steps/s, `MOTOR_RATE`) (2026-11-27) | skill feeder-test-metrics 3 | % of the top |
 | Free / covered mV per phototransistor (Q1..Q4) | **MISSING** | - |  |
 | LED -> beam map (D2 D3 D5 D6 -> LEVELn) | **MISSING** | - |  |
 | Ambient mV per beam (emitters off): room / dark / torch | room: LEVEL0 3199 mV, LEVEL1 3199 mV, LEVEL2 3199 mV, LEVEL3 3199 mV; dark / torch: n/a, not in run.py (the board cannot tell the room's light changed: README step 4 by hand) | - |  |

@@ -1,10 +1,12 @@
 CAT FEEDER AS A DIY PRODUCT: COST AND MARKET NOTES
-Status 2026-11-18. Prices in USD, before EU VAT and import duty.
+Status 2026-11-18, checked 2026-12-17. Prices in USD, before EU VAT and import duty.
 
 1. ASSEMBLED BOARD, REAL JLCPCB QUOTES
 
    VERSION 2, 2 panels (user's quote in the JLCPCB account, 2026-11-18, catfeeder_fab.zip 2e82f3b: the 70 x 75.11
-   panel with V-grooves, one controller board + two sensor boards per panel, every part SMT top side, 41 part numbers):
+   panel with V-grooves, one controller board + two sensor boards per panel, every part SMT top side, 41 part numbers;
+   the order files since 2026-11-18/20 have rows of holes instead of V-grooves and were rebuilt 2026-12-16 from
+   bc1753a with the same 41 part numbers, electronics/README.md):
      PCB (2 panels, special offer)            4.00
      Setup fee                               25.75
      Stencil                                  8.27
@@ -112,7 +114,8 @@ VERSION 1 QUOTES (2026-11-16)
    Box, bags, printed card                   ~1
    Bulk freight to Latvia                    ~2
    Subtotal                                  ~15-17
-   Printed parts: ~170 g ABS (~$3 material) but ~27 h of printing per feeder. 100 feeders = ~2,700 printer
+   Printed parts: ~170 g ABS (~$3 material) but ~27 h of printing per feeder (version 1's parts; the second gear
+   stage and the full top part add some, not re-totalled). 100 feeders = ~2,700 printer
    hours. Better to sell the STL files and let buyers print. Injection moulds (~$10-20k for 6-8 parts) only pay
    from ~1000 units. HT DN50 pipe: cheaper from a local hardware store than shipped.
 
@@ -185,6 +188,6 @@ VERSION 1 QUOTES (2026-11-16)
 
 7. OPEN
    - Y3: JLCPCB flags C32346 though LCSC has stock; check before a real order.
-   - Quote version 2 (all SMT, top side) at 100.
-   - Quote the 1000 run panelized, with the module included.
+   - Quote the 1000 run panelized, with the module included (version 2 at 100: done 2026-11-18, section 1; a fresh
+     quote before ordering).
    - Real shipping prices (JLCPCB shows them only at checkout).

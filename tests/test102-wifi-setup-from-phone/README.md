@@ -1,8 +1,8 @@
 # test102: Wi-Fi setup from the phone, end to end
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test106, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 23 of 23 checks, board 7C3E8262BA4F; `--battery` passed 2026-11-26, 7 of 7)** (written 2026-11-25): copied from LEAKCAM test106, adapted to the feeder.
 
-The installation as a person meets it: a new Feeder on USB power, the Feeder app finds it (the setup firmware advertises), pairs with the PIN from the server, sends the Wi-Fi network; the board checks it up to the server and stores it, then switches to the main firmware. `--battery` does the same with USB-C 1 out: the setup firmware asleep in PDS, advertising every 2 s.
+The installation as a person meets it: a new Feeder on USB power, the Feeder app finds it (the setup firmware advertises), pairs with the PIN from the server, sends the Wi-Fi network and the server's address (BLE characteristic 6, the app's `BOARD_SERVER`, since 2026-12-15: DESIGN.md 3.4b); the board checks it up to the server and stores it, then switches to the main firmware. `--battery` does the same with USB-C 1 out: the setup firmware asleep in PDS, advertising every 2 s.
 
 ## Setup
 
@@ -44,7 +44,13 @@ Done; the bench restored.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 23 of 23 checks, the last two runs; HISTORY.md): every setup Done in one go, the failures
+named with nothing stored, the bond lost by a reset paired anew, no TCP left. `--battery` passed 2026-11-26 (7 of 7;
+the setup on the cell 16.4 s, the user's exception to 15 s). Two runs of 2026-11-27 failed only the harness's 15 s on
+"save without checking" (15.9 s): the step is near the limit.
+
+Open: not run since the server's address became a setup parameter (2026-12-15): run.py does not check the address
+stored (`provision` prints it).
 
 ## Metrics (skill feeder-test-metrics)
 

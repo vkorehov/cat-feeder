@@ -7,9 +7,9 @@ the leak thresholds and the NetHub link.
 
 | Module | Does |
 |---|---|
-| board_pins.h, board_pins.c | the feeder's pin map (SOFTWARE.md "Pins") and `board_pins_park()`: every output low, first thing in both `main()`s |
-| api.c | the check-in (POST /v1/poll on 192.168.1.159:8444, the form with the metrics and `main=`), the crash upload, the answer's JSON values |
-| wifi_check.c, wifi_check_calc.h | the run: join, DHCP, the connectivity probe and/or the API, a download into a sink; the states the app reads |
+| board_pins.h, board_pins.c | the feeder's pin map (SOFTWARE.md "Pins") and `board_pins_park()`: every output low, first thing in both `main()`s; `pins` |
+| api.c | the server's address (flash key `api_addr`, written at setup with the network; default 192.168.1.159:8444), the check-in (POST /v1/poll, the form with the metrics and `main=`), the feeding report, the crash upload, the answer's JSON values |
+| wifi_check.c, wifi_check_calc.h | the run: join (on the remembered AP's channel and BSSID without a scan, flash key `wifi_ap`; a full scan only when that fails), DHCP, the connectivity probe and/or the API, a download into a sink; the states the app reads |
 | wifi_sta.c | the BL616's own Wi-Fi station for wifi_check.c (LEAKCAM's setup firmware's wifi_setup.c) |
 | tls_link.c | mTLS to the server (name `feeder-server`, the feeder's CA) |
 | metrics.c | the check-in's metrics: the battery (BAT_SENSE IO12, VBAT / 2, a 64-sample mean; `bat`), USB power, die temperature, supply, uptime, boots, reset cause, crashes, heap, Wi-Fi, counters; the server's interval; `metrics` |
@@ -22,12 +22,12 @@ the leak thresholds and the NetHub link.
 | setup_port.c | the setup lines on port 1 (DESIGN.md 3.4a): line assembly, `ID`, `PIN` (5 tries), the rest to the firmware's `setup_port_line()` |
 | usb_sense.c | the `usb: plugged/unplugged` lines and `usb` (PGOOD state, the boot's wake, edges); each firmware reads PGOOD its own way |
 | fallback.c | the 7 h fallback feeding's clock (the last feeding in HBN RAM against the RTC); `fallback [period <s>]` |
-| provision_cmd.c | `provision`: the stored network (length + CRC), `erase`, the pairing PIN and the TLS identity stored at flash time |
+| provision_cmd.c | `provision`: the stored network (length + CRC) and the server's address, `erase`, `server <host[:port]>`, the pairing PIN, `main ver\|sha` (`make usb`) and the TLS identity stored at flash time |
 | mem_stat.c | `mem`: heap free / lowest / blocks (also in the metrics) |
 | device_id.c | the device ID (factory MAC) |
 | feeder_version.cmake, version_gen.cmake | feeder_version.h on every build: the image name and the version (../VERSION + git commit) |
 | bl616_feeder.ld.in | the linker script (.hbn_noinit in HBN RAM, sorted by name: the same addresses in both firmwares) |
-| host.mk | the build in LEAKCAM's container (k230d-hw read-only), `make flash` (setup), `make publish` (main) |
+| host.mk | the build in LEAKCAM's container (k230d-hw read-only), `make flash` (setup), `make publish`, `make push`, `make usb` (main) |
 | sdk_check.py | stops the build when the shared SDK lacks LEAKCAM's sdk_patch.py changes |
 
 A module here changes only with both firmwares rebuilt. Both firmwares must link every `.hbn_noinit` record (crash_rec,

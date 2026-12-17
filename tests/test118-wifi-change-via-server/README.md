@@ -1,6 +1,6 @@
 # test118: a Wi-Fi change through the server
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test134, adapted to the feeder.
+Status: **pass 2026-11-28 (run.py, 8 of 8 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test134, adapted to the feeder.
 
 The person types a new network in the app (Change Wi-Fi), which sends it to the server; the main firmware takes it from its next check-in's answer, tests it with a whole check-in on it and stores it only when it passes, else keeps the old one; the result in the next check-in (`wchg`) and at the server (`wifi_change`).
 
@@ -26,7 +26,8 @@ Both results as above; the board online all the time; nothing of the passphrase 
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 8 of 8 checks in every run since 2026-11-27, ~14 s; HISTORY.md): a wrong passphrase fails
+with the old network kept and the board online, the right one is stored; nothing of the passphrase printed.
 
 ## Metrics (skill feeder-test-metrics)
 

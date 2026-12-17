@@ -1,6 +1,6 @@
 # test114: the server drives the main firmware's check-in interval
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test108, adapted to the feeder.
+Status: **pass 2026-11-28 (run.py, 16 of 16 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test108, adapted to the feeder.
 
 Every check-in answer carries `"checkin":<s>` (5 s - 1 h, the server's FEEDER_CHECKIN_S by default, the bench deploy 60 s); `PUT /v1/devices/<id>/intervals` changes it per device (0 = the default); the board takes it with its next check-in. LEAKCAM's leak-check interval is not on the feeder.
 
@@ -31,7 +31,9 @@ after any check-in; no leak over 8 check-ins.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 16 of 16 checks in every run since 2026-11-27; HISTORY.md): the bench default 60 s, 5 s per
+device within one check-in, kept across a reset with the server down, back to 60 s; no TCP left, no leak over 8
+check-ins.
 
 ## Metrics (skill feeder-test-metrics)
 

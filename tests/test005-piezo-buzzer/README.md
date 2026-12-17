@@ -2,7 +2,7 @@
 
 Status: **pass 2026-11-27: the tone heard (2026-11-25); resonance, loudness, current: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one part), on the main firmware's console (no test
 firmware, user 2026-11-25); the sound measured by the bench phone's microphone (assisted). run.py open: it needs
-`buzz <hz> <ms>` (exists; its `failed | empty` rhythms to add) and a recording op on the phone. Bring-up order 5.
+`buzz <hz> <ms>` (exists; `buzz failed | empty` to add: the two rhythms play now only from the alarm, beep.c, tests/test126) and a recording op on the phone. Bring-up order 5.
 
 The circuit (V1 schematic = git bad6f9c electronics/BUZZ.SchDoc + WIFI.SchDoc, netlist checked 2026-11-25): U11.38 IO22
 (net BUZZ) -> BZ1 pin 1; BZ1 pin 2 to GND. BZ1 is the SMD9018 (XHXDZ, C49246958; JLC-assembled on V1 and V2): a

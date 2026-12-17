@@ -13,7 +13,8 @@ on 2026-11-25: the same flows and texts, "Feeder" for "LEAKCAM".
   who         the owner, once per board (again after a router change or a reset)
   phones      Android 8.0 and later, Bluetooth LE (USB host for the cable setup); no account; the phone needs the
               Feeder server
-              (http://192.168.1.159:8093 on the LAN) for the pairing code and the list
+              (release: https://chaplin-feeder.duckdns.org; debug builds: http://192.168.1.159:8093 on the LAN) for
+              the pairing code and the list
 
 
 Every screen is built the same way: the title with the three-lines menu (☰) left of it, the content (list, fields),
@@ -176,7 +177,8 @@ Step 4  Pair, check and save
 
 Over the cable, step 4 instead (no pairing, no Bluetooth needed)                 [help_usb_sending]
   The PIN from the server as for BLE, then the lines `PIN <6 digits>`, `SSID <hex>`, `PSK <hex>` (none for an open
-  network), `COMMIT <1|2> <attempt>`, each answered OK; the board's `STATUS <state> <detail> <attempt>` lines carry the
+  network), `SERVER <hex>` (the board's address of the server, BuildConfig.BOARD_SERVER; an older board's `ERR CMD` is
+  skipped), `COMMIT <1|2> <attempt>`, each answered OK; the board's `STATUS <state> <detail> <attempt>` lines carry the
   same check as over BLE (steps e-f). A board on its main firmware (`ID ... main`, a set-up board new to this phone)
   gets `PIN` and `SETUP` first: it switches to the setup firmware, the USB device goes and comes back, the app asks
   `ID` again and goes on with the lines. Answers: `ERR PIN` [err_usb_pin], `ERR LOCKED` [err_usb_locked], another
@@ -257,7 +259,7 @@ in the phone's time zone, each with its portion and an on/off switch; nothing el
   [off]  17:00      Small [ ●] Big      tap: the phone's time picker, 24 h or 12 h as the phone is set),
   [on ]  22:00      Small [ ●] Big      then the portion switch (user 2026-12-04: big the default; a tap
                                               flips it, a tap on Small or Big sets that)
-  The portion is how full the board fills the dish: small is one fill to the 40 % beam (two beams), big two such fills one after the other
+  The portion is how full the board fills the dish: small is one fill to the 60 % beam (three beams, LEVEL2), big two such fills one after the other
   (firmware feed.c, DESIGN.md 10). Feed now asks Small or Big; the alarm's Feed again is big.
   [ Save                                   ]               (the ⋮ place kept empty)
   [schedule_help] Next feeding 12:00.
@@ -286,10 +288,9 @@ cat-feeder-ace438, the file out of git):
 
   feed_failed {id, reason, at}   the alarm: a full-screen screen over the lock screen, dark red, [alarm_title], the
                                  reason ([alarm_why_stall] / [alarm_why_stuck_battery] / [alarm_why_home] / [alarm_why_empty] /
-                                 [alarm_why_battery] / [alarm_why_nofood] / [alarm_why_short] / [alarm_why_noreport], another
-                                 [alarm_why_other]) and the time, the button [alert_ack]. The emergency attention
-                                 signal on the alarm stream repeats until then, with vibration, through silent mode
-                                 and Do Not Disturb (channel [alarm_channel]). One per feeder: a second replaces it.
+                                 [alarm_why_reset] / [alarm_why_nofood] / [alarm_why_short] / [alarm_why_noreport], another
+                                 [alarm_why_other]) and the time, the button [alert_ack]. No sound (user 2026-12-10):
+                                 vibration repeating until then, through Do Not Disturb (channel [alarm_channel]). One per feeder: a second replaces it.
   offline {id, since}            [offline_title] / [offline_text]: a normal high-priority notification (channel
   online {id, since}             [presence_channel]), no alarm screen; online replaces offline ([online_title] /
                                  [online_text]); a tap opens Feeders with that feeder picked.

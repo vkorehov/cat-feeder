@@ -1,6 +1,6 @@
 # test019: the phone sees the board's USB device and talks to its setup port (low level: the cable link the app uses)
 
-Status: **pass** 2026-12-03 (run.py, 27/27 checks, 226 s; from LEAKCAM test044, where the device was the K230's).
+Status: **pass 2026-12-03 (run.py, 27/27 checks, 226 s)** (written 2026-11-25). From LEAKCAM test044, where the device was the K230's.
 
 DESIGN.md 3.4a: USB-C 1 is the BL616's own USB. The setup firmware is a composite USB device, ID ffff:fee0, serial =
 the device ID: CDC port 0 the shell, CDC port 1 the setup lines. The phone is the USB host (OTG) and powers the board.

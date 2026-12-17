@@ -32,7 +32,13 @@ Every offer upgrades within one check-in (60 s download, 40 s switch); every bad
 
 First run on a board, board 7C3E8262BA4F (V1), 2026-11-25: the main firmware (1,186,096 B) downloaded in 15.1 s (78 KB/s), its SHA-256 read back in 169 ms, the switch to it by itself; done three more times that evening. The first two attempts stopped after 3868 B: the server's TLS records grew past the board's 4096 B receive buffer; the server now sends the image in 2048 B pieces (`RecordMax`, test `TestOTARecordsFitTheBoard`).
 
-Open: the test's own steps (run.py); wifi_check.c does not tell a read error from the end of the answer.
+Pass 2026-11-27 21:11 (run.py, 10 of 10 checks; HISTORY.md): the offer upgrades within one check-in, a download
+with other bytes than offered and a cut download are refused (the setup firmware stays) and the next check-in
+recovers, the guard's action (`switch_to_setup guard`) keeps that version out of slot 0. The guard's counting of three
+starts without a check-in is not shown on the bench: the board joins Wi-Fi and tries the server before its console is
+back, so the server lost (three failed contacts) comes first.
+
+Open: wifi_check.c does not tell a read error from the end of the answer.
 
 ## Metrics (skill feeder-test-metrics)
 

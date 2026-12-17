@@ -3,7 +3,7 @@ package main
 // The homing order: test only (2026-12-14, the 48.1 : 1 gears just fitted and the feeder on its cells, no console; user:
 // "you can test home now? withotu feeding?", "add homing order over wifi"). Like the hold order (hold.go) it goes in the
 // check-in answer. PUT /v1/devices/{id}/home {"n":3} queues n homings (the firmware's motor_home(), from the rest
-// position the short homing a feeding starts with: the upper disc stays sealed; a full homing is followed by the move
+// position the short homing a feeding started with until 2026-12-14: the upper disc stays sealed; a full homing is followed by the move
 // onto the rest position); every answer tells it ("home", "mseq") until a check-in names its number back (mseq=) with
 // the result: mn= homings run, mok= found, mpos= the position at the end (steps from home), moff= each homing's
 // offset, the step count before it minus the position it found (a comma list; an "s" after a short homing, "x" for

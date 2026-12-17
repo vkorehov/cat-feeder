@@ -50,7 +50,7 @@ android {
             buildConfigField("String", "BOARD_SERVER", "\"${findProperty("feederBoardServer") ?: "192.168.1.159:8444"}\"")
         }
         release {
-            // the public name, boards and app on one TLS port (server/public.go); no plain HTTP at all
+            // the public name: the app's TLS port (server/public.go, the router's 443); no plain HTTP at all
             // (src/release/res/xml/network_security_config.xml)
             buildConfigField("String", "SERVER", "\"https://chaplin-feeder.duckdns.org\"")
             // the boards stay on the Pi's private address (server/public.go: 8444 is not forwarded)

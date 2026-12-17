@@ -1,8 +1,8 @@
 # test101: USB plugged in wakes the setup firmware from BLE sleep
 
-Status: **not run on the feeder yet** (2026-11-25): copied from LEAKCAM test121, adapted to the feeder.
+Status: **fail 2026-12-03 (run.py, 59 of 60 checks: every plug woke the board, cycle 8's "asleep, found within 6 s" failed: the phone's advert reception, as test100)** (written 2026-11-25): copied from LEAKCAM test121, adapted to the feeder.
 
-The low-level proof that the setup firmware notices USB-C 1 plugged in while it sleeps in PDS with BLE advertising: VBUS feeds the charger, whose PGOOD (IO3, SOFTWARE.md "Pins") goes low; the PDS IO wake on its falling edge. Only the detection here: the handover after it is test112, which runs this path every time. `run.py` written 2026-12-02, not run yet.
+The low-level proof that the setup firmware notices USB-C 1 plugged in while it sleeps in PDS with BLE advertising: VBUS feeds the charger, whose PGOOD (IO3, SOFTWARE.md "Pins") goes low; the PDS IO wake on its falling edge. Only the detection here: the handover after it is test112, which runs this path every time. `run.py` written 2026-12-02, run 2026-12-02 and 12-03.
 
 ## Setup
 
@@ -37,7 +37,16 @@ no sleep with USB in; no leak over the cycles.
 
 ## Result
 
-Not run on the feeder yet.
+Run on the feeder 2026-12-02 and 12-03 (HISTORY.md): the wake by the plug works: in the last run cycles 1-7 passed
+every check (plug -> console back 3.7 s, `usb plugged` in the evlog, usbw risen, the sleep logged with its advertising
+wakes, no sleep with USB in), no WEDGE. **Fail** on the phone's side only: in cycle 8 (and cycle 3 of the run before)
+the phone did not find the sleeping board within 6 s: the bench phone hears ~40 % of the adverts while its own 2.4 GHz
+Wi-Fi is on (test100's cause, proven 2026-12-03). The first run's plug took 15.6 s against the 15 s bound once (not
+seen again).
+
+Open: with test100, the user's decision on the sleeping board's advertising interval (2 s now, 1 s would make a 6 s
+scan miss it far less often); until then this test fails about one run in three. The 8 cycles' leak verdict needs one
+run through all 8.
 
 ## Metrics (skill feeder-test-metrics)
 

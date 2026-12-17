@@ -1,6 +1,6 @@
 # test126: a failed feeding or empty hopper beeps and blinks at the feeder, each its own rhythm, every 5 minutes (whole product flow)
 
-Status: **planned, not run** (written 2026-11-25; run.py written 2026-12-02, not run yet).
+Status: **fail 2026-12-02 (run.py, 34 of 36); both failed checks changed in run.py / harness.py since, not run again** (written 2026-11-25).
 
 DESIGN.md 11 (user, 2026-11-25: "on a failed feed we should not only send notifications but activate the buzzer every
 5 minutes"): at a failed feeding the board sounds the piezo (BZ1 on IO22, ~4 kHz, 3 x 200 ms) at once and then every
@@ -83,8 +83,12 @@ cell and with the server away; never a beep for a healthy board; the real period
 
 ## Result
 
-Not run. `run.py` (2026-12-02) covers every step above; checked offline only (its console patterns against beep.c,
-feed.c and presence.c, and its line reader on a pseudo-terminal).
+One run, 2026-12-02 (run.py, 500 s): 34 of 36. Every beep, period, All clear, Retry, server-away, real-period and
+memory check passed (the figures in Metrics). The two failures were the checks, not the board: (1) the homing before
+the test ended `home (short) at 374` (the rest position, off the magnet by design) and was taken as not found:
+harness.py `Run.home()` accepts the short homing since; (2) step 8a's beep line came 0.07 s *before* the feeding's
+result line (the beep task prints first) and was not counted: run.py's `first_beep()` takes the nearest beep either
+side within the tolerance since 2026-12-04. Not run again since, nor since the 48.1 : 1 gears (2026-12-14).
 
 Open: the LED's on / off times have no console read-back (the row below is n/a until a camera run); the sound level
 is not measured here (tests/test005); a real stall and real granules by hand.
@@ -115,7 +119,9 @@ is not measured here (tests/test005); a real stall and real granules by hand.
 
 ## Boot time
 
-**MISSING**: the BL616's start (reset -> shell: port gone, enumerated, shell) in this test, and this part's share.
+The main firmware's start, timed by the harness's `reboot` (Boot row: 7.97 s, 2026-12-02); step 7's reset is the same
+start. On the cell each beep is an RTC wake from HBN, a reset (test122). This part's share: n/a until a BL616 floor
+image exists.
 
 ## Battery energy
 

@@ -1,6 +1,6 @@
 # test115: every metric in every check-in
 
-Status: **pass 2026-11-27 (run.py; the reset cause after `reboot` is 00 on this chip, HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test136 (its BL616 part), adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 20 of 20 checks; the reset cause after `reboot` is 00 on this chip, HISTORY.md)** (written 2026-11-25): copied from LEAKCAM test136 (its BL616 part), adapted to the feeder.
 
 Every check-in is `POST /v1/poll?id=<id>` with a form of the board's metrics (firmware/bl616_common/metrics.c): USB power, die temperature, supply, uptime, boots, the reset cause, crashes, the heap, this check-in's Wi-Fi, the failed check-ins and switches since the last good one; plus `bat` and the slot versions. The server keeps the last (`GET /v1/devices/{id}` -> `metrics`) and appends each to FEEDER_METRICS (/home/pi/feeder-server/metrics.jsonl). LEAKCAM's AHT20, probe and K230 keys are not on the feeder.
 
@@ -33,7 +33,9 @@ Every key in every check-in with plausible values; the counters follow the board
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 20 of 20 checks; HISTORY.md): every key in every check-in, in range, the counters following
+the switches, the server's history, no leak, no TCP left. The reset cause after the shell's `reboot` and after a
+firmware switch reads 00 on this chip (08 after a watchdog reset, 7d after a power-on or a wake): the check expects 00.
 
 ## Metrics (skill feeder-test-metrics)
 

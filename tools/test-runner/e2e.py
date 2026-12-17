@@ -165,7 +165,7 @@ def battery_low(dev):
     """test133: the check-in's battery under the server's notice level on the cell -> battery_low, the card; a serving on
     it reports its lowest voltage; back on USB power it clears"""
     con("feed mode sim 50", r"feed: mode.*")
-    check("133: the battery reading faked at 3450 mV", "FAKED 3450" in con("bat fake 3450", r"bat: FAKED.*"))
+    check("133: the battery reading faked at 3350 mV", "FAKED 3350" in con("bat fake 3350", r"bat: FAKED.*"))
     intervals(dev, checkin=10)
     bl("presence now", 1, r"check-in now")
     time.sleep(6)
@@ -181,7 +181,7 @@ def battery_low(dev):
         after = int(time.time()) - 1
         ui.http("POST", f"/v1/devices/{dev}/feed-again")
         f, t = report(dev, after, 180)
-        check("133: a serving on the low battery: fed, the report carries bat_min", f and f["result"] == "ok" and f.get("bat_min") == 3450,
+        check("133: a serving on the low battery: fed, the report carries bat_min", f and f["result"] == "ok" and f.get("bat_min") == 3350,
               f"{t:.0f} s, bat_min {f.get('bat_min')}" if f else "no report")
         check("133: still battery low after it", device(dev).get("battery_low"), device(dev).get("battery_low"))
     finally:

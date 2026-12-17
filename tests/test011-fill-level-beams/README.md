@@ -41,7 +41,7 @@ Main firmware: the `level` command (LEVEL_ON IO28, ADC on IO27 / IO20 / IO14 / I
 6. **LEVEL_ON off between reads:** the emitters only on for a read (~65 mA from the cell for 4 x ~16 mA, a few ms):
    with `level` idle, LEVEL_ON (IO28) low (parked) - measure the current with the meter: no emitter current at rest.
 7. **Read time:** one `level` read (LEVEL_ON on, settle, 4 x 64 samples, off): record ms; the feeding cycle reads it
-   while the disc moves (at 184 steps/s a read of 10 ms = ~2 steps).
+   while the disc moves (at `MOTOR_RATE`, 170 steps/s, a read of 10 ms = ~2 steps).
 8. **Memory:** `mem` before and after 200 reads: no leak.
 
 ## Pass

@@ -1,7 +1,7 @@
 # test130: a stuck feeder - the alarm, the card with how to clean it, Retry
 
 Status: **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (tools/test-runner/e2e.py 130, 12 of 12); the real stall and the cleaning text by hand: not done** (written 2026-11-26). Whole product flow, in two parts: the app's screens with a fake board
-(`run.py`), and end to end on the real feeder (by hand; parts of the firmware are not built yet, named under Needs).
+(`run.py`), and end to end on the real feeder (`tools/test-runner/e2e.py`, the simulated chamber; the hand steps named under Steps).
 
 DESIGN.md 9.3 case 1 (user, 2026-11-26: "stucked feeder. button to retry, instruction how to clean it"). A feeding
 that ends `stall`, `home` or `nofood` is the full-screen alarm "Feeder stuck"; on Feeders the feeder's row carries the
@@ -12,7 +12,7 @@ alert icon and its card says what failed, which feeding was not given, how to cl
 
 **UI part** (`run.py`, no board): the bench phone on adb, the debug app as a throwaway phone (`feeder_phone_id`), a
 fake board that exists only as its calls to the server with a test certificate (tools/test-runner/appui.py). The
-server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` until the Firebase project exists; the alarm is
+server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` (the Pi's server has its Firebase key since 2026-12-02; the UI part keeps the broadcast); the alarm is
 quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `adb reverse`
 (`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`).
 
@@ -22,7 +22,7 @@ this phone, the server on the Pi with the Firebase key (the real push), the phon
 ## Needs
 
 App: the problem card (MainActivity drawAlarm), FeedAlarm's title per case. Server: the alarm, `feed-again`, `clear`.
-End to end: the firmware's feeding report (`POST .../feed`) and the feeding told by the answer (`"feed":0`): **not built yet**.
+End to end: the firmware's feeding report (`POST .../feed`), the feeding told by the answer (`"feed":0`), `feed mode sim` (all built); e2e.py 130.
 
 ## Steps
 
@@ -51,9 +51,16 @@ The alarm and the card name the case, the failed feeding and the cleaning steps;
 
 ## Result
 
-UI part (`run.py`): **not passed yet**, 2026-11-26, the bench phone SM-G715FN on USB, a server on this machine, a fake board. The card, its texts, its buttons and the server's states passed every check in a run with the phone unlocked, but there the alarm came as a heads-up notification, not the full screen (the harness's "alarm screen under 15 s" failed). Triggered from a dark screen the full-screen alarm did appear with the right title and reason (read from the screen), but the script looked for its button by a text in the wrong case and so failed every later step; fixed (the button by its id `alert_ack`), **not run again: the phone left adb** (USB disconnect) during that run. HISTORY.md has the runs.
+UI part (`run.py`): **20/20 checks pass**, 2026-11-27 (53 s), the bench phone, a fake board: the full-screen alarm
+from a dark screen, the card with its texts, Retry (off while the feeding waits) and Dismiss, the server's states.
 
-End to end: not run (the real feeder was not on the bench; firmware parts under Needs are not built).
+End to end (`tools/test-runner/e2e.py 130`, the real feeder on the simulated chamber with nothing leaving it): **12 of
+12**, 2026-11-27 18:31 UTC: Feed now -> `nofood`, the alarm open, the card Feeder stuck with Retry; Retry closes the
+alarm as soon as the server takes it, one serving `ok`, the card gone.
+
+Open: steps 6-8 by hand (a real stall with the stick, the cleaning text checked on the mechanism, the outlet taped).
+Not run since 2026-11-27: e2e.py still expects one serving for Retry, while a big portion is two cycles since
+2026-12-05 (feed.c cycles()); not run on the 48.1 : 1 gears.
 
 ## Metrics
 

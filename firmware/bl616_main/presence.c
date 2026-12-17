@@ -1,18 +1,20 @@
 /*
  * The main firmware's presence (DESIGN.md 3.3, 6.2): the
  * mTLS check-in on the stored network every "checkin" s (the server's, kept in HBN RAM across resets and switches; 60 s
- * until it gave one; no sleep yet), and every way back to the setup firmware (setup_why):
+ * until it gave one; on the cell HBN sleep between, hbn_sleep.c), the feedings it tells (feeding(), the reports from
+ * feedlog.c), and every way back to the setup firmware (setup_why):
  *   ota      an offer in the answer: the setup firmware downloads it into slot 0;
  *   unused   410: the board's last phone left;
- *   lost     three failed server contacts in a row (a check-in; later a feeding report too), counted in HBN RAM
+ *   lost     failed server contacts for LOST_AFTER_S (1 h) and MISSED_MAX (3) in a row at least, counted in HBN RAM
  *            (metrics' fails); after a fallback feeding the first failure;
  *   guard    a start after three without a successful check-in (main_starts in flash, cleared by one);
  *   cable    `SETUP` on the USB setup port with the board's PIN (DESIGN.md 3.4a);
  *   (none)   no network stored.
  * A Wi-Fi change in the answer ("wifi":{"ssid","psk"}) is checked with a whole check-in on the new network, stored
  * only when it passes, and reported at once (wchg=). main_why=fallback (the setup firmware's fallback feeding, fallback.h)
- * runs the feeding hook, then one check-in: answered -> the board stays, not -> straight back to setup (lost).
- * Console: `presence` (state, interval, missed), `presence now`, `switch_to_setup lost|unused`, `wifi off|on` (RAM
+ * runs one feeding, then one check-in: answered -> the board stays, not -> straight back to setup (lost).
+ * Console: `presence` (state, interval, missed, the next feeding), `presence now`, `presence lostafter <s>`,
+ * `switch_to_setup lost|unused|guard`, `wifi off|on` (RAM
  * only: every contact fails as out of range until `wifi on` or a reset; tests/test127).
  */
 #include "presence.h"
@@ -204,8 +206,8 @@ static bool hold_order(const char *body)
 /* the server's homing order (test only, user 2026-12-14, the 48.1 : 1 gears just fitted and no USB: "you can test home
  * now? withotu feeding?", "add homing order over wifi"; server/home.go): `home` x motor_home(), each followed by
  * motor_park() when it was the full homing (so the next one is the short homing from the rest position, the one a
- * feeding starts with: it stays on the lower-open side of home, the upper disc sealed, no granule falls; only a
- * homing that does not find the rest edge goes the full way). Each homing's offset (the count before minus the
+ * feeding started with until 2026-12-14: it stays on the lower-open side of home, the upper disc sealed, no granule
+ * falls; only a homing that does not find the rest edge goes the full way). Each homing's offset (the count before minus the
  * position found) goes into every next check-in's form (api_poll_home()) until the server stops telling the order.
  * With "pass": 1 each run is the feeding's homing in one pass instead, without a feeding (motor.h motor_run_fill()):
  * from the rest position across the magnet, stopped just past the edge the position is taken from (the ramp down

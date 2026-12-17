@@ -10,11 +10,11 @@ climate, NetHub SDIO bridge) is left out.
 | Part | Folder | From LEAKCAM |
 |---|---|---|
 | setup firmware (slot 1) | `firmware/bl616_setup` | firmware/bl616_setup: BLE provisioning in PDS low power, Wi-Fi check up to the API, the switch to the main firmware; **plus the main firmware's OTA download** |
-| main firmware (slot 0) | `firmware/bl616_main` | a placeholder for now (the feeding firmware comes later): check-ins, OTA offer -> back to setup, boot guard |
+| main firmware (slot 0) | `firmware/bl616_main` | check-ins, OTA offer -> back to setup, boot guard; plus the feeder's own: the stepper and homing (`motor.c`), the feeding (`feed.c`), the fill beams (`level.c`), the red LED and beeper alarm (`beep.c`), HBN sleep between events (`hbn_sleep.c`) |
 | shared modules | `firmware/bl616_common` | firmware/bl616_common minus K230, AHT20 and the NetHub link |
 | server | `server/` | server/ minus the leak check, pictures, video, focus; plus the feeding schedule, reports and the failed-feeding push |
 | phone app | `android/` | android/ (package com.feeder.setup, app name "Feeder"): feeders list, Setup over BLE, change Wi-Fi via the server, delete |
-| tests | `tests/` | the setup, presence, slot, OTA, crash and clock tests |
+| tests | `tests/` | the setup, presence, slot, OTA, crash and clock tests; plus the board's low-level tests (test001-021) and the feeding, alarm and battery tests (test122-136) |
 
 ## Contract (all parts must agree)
 
@@ -41,26 +41,36 @@ climate, NetHub SDIO bridge) is left out.
 
 ### Server
 - Runs on the Raspberry Pi 192.168.1.159 (vhome, systemd unit `feeder-server`, `server/deploy.sh`): **mTLS port 8444**
-  (boards, LAN only), **plain HTTP 8093** (app, LAN); with `FEEDER_DOMAIN` (chaplin-feeder.duckdns.org) the app on
-  **its own TLS port 8445** instead of 8093, as https://chaplin-feeder.duckdns.org/ (the router forwards internet
-  443 to it, the only open port) with a Let's Encrypt certificate; the server keeps the DuckDNS name and the
-  certificate itself (server/public.go, user 2026-12-04). Clear of the LEAKCAM server's 8443 / 8090 and its leak judge and change
-  service 8091 / 8092.
+  (boards, LAN only). Without `FEEDER_DOMAIN`: the app on **plain HTTP 8093** (LAN). With it (as deployed,
+  chaplin-feeder.duckdns.org): the app on **its own TLS port 8445** instead of 8093, as https://chaplin-feeder.duckdns.org/
+  (the router forwards internet 443 to it, the only open port) with a Let's Encrypt certificate; the server keeps the
+  DuckDNS name and the certificate itself (server/public.go, user 2026-12-04). There every app request needs the
+  phone's key: each app makes its own key pair in the Android Keystore and shows its client certificate; only phone
+  codes listed in `~/feeder-server/allowed_phones.txt` on the Pi pass (server/auth.go: 401 without a certificate,
+  403 not listed; open without one: `GET /`, the app's download page and APK). Plus the bench's **test port 8094**
+  (`FEEDER_TEST_ADDR`, plain HTTP, LAN, no phone key) for the test runner. Clear of the LEAKCAM server's 8443 / 8090
+  and its leak judge and change service 8091 / 8092.
+- The boards' server address: `192.168.1.159:8444` by default (firmware/bl616_common/api.h), a setup parameter since
+  2026-12-15 (flash key `api_addr`, BLE characteristic 6, the cable's SERVER line; DESIGN.md 3.4b). The board checks
+  the server certificate's name `feeder-server` and the feeder CA whatever the address.
 - mTLS: the feeder's own CA (`tools/pki/feeder_pki.py`, files in `.secrets/pki/`), server certificate name
   `feeder-server`; each board's certificate CN = its device ID, stored at flash time (`tools/provision_tls.py`).
 - Board routes (mTLS): `POST /v1/poll?id=<id>`, `POST /v1/devices/{id}/feed`, `POST /v1/devices/{id}/crash`,
   `GET /v1/images/bl616_main`.
-- App routes (plain): as LEAKCAM's presence routes (`GET /v1/devices/{id}`, `GET .../pin?phone=`,
+- App routes: as LEAKCAM's presence routes (`GET /v1/devices/{id}`, `GET .../pin?phone=`,
   `PUT .../intervals`, `PUT .../wifi`, `GET .../crashes`, `DELETE /v1/devices/{id}`, `GET /v1/devices` (every feeder: each allowed phone sees them all),
   `PUT /v1/phones/{phone}/token`), plus the feeding's: `GET` / `PUT .../schedule`, `POST .../feed-again`,
-  `POST .../clear` (server/README.md has the bodies).
+  `GET .../feeds`, `POST .../clear`, and the app's own download: `GET /app`, `GET /app/feeder.apk`, `GET /v1/app`
+  (server/README.md has the bodies).
 - Every answer carries `X-Time: <unix s>` (the boards' wall clock, no NTP).
 
 ### Check-in and OTA of the main firmware
 - Form: `ssid=<ssid>&<image>=<version>&main=<version in slot 0, or none>` + the metrics (as LEAKCAM's api.c/metrics.c,
   minus the K230's and the AHT20's).
 - Answer: `{"checkin":<s>,"feed":<s from now, or -1>,"servings":<1, 0 with no feeding>,"portion":1|2,"alarm":1|0}` (`portion` the next feeding's size: 1 small = one fill to three beams (LEVEL2, since 2026-12-06), 2 big = two such cycles; Feed now: the size picked in the app, `feed-again?portion=small|big`; Feed again: big) (`alarm` 1 while
-  the device's alarm is open: the board beeps, DESIGN.md 11) + LEAKCAM's Wi-Fi change fields; and when `FEEDER_IMAGES/bl616_main.bin` holds a
+  the device's alarm is open: the board beeps, DESIGN.md 11) + `"ack":<the highest feeding number the server holds>`
+  (the board resends its log's records above it, DESIGN.md 11.1), `"order":<unix s>` with a Feed now (the report
+  carries it back) + LEAKCAM's Wi-Fi change fields (+ the test-only hold / homing orders, server/hold.go, home.go); and when `FEEDER_IMAGES/bl616_main.bin` holds a
   `feeder-build main <v>` image with v != the form's `main`: `"main":"<v>","main_sha":"<64 hex>","main_size":<bytes>`.
   410 Gone: the board's last phone left -> back to setup (as LEAKCAM).
 - **Feeding** (DESIGN.md 11): the schedule is four times of the day, each on or off, in the phone's IANA zone
@@ -95,7 +105,7 @@ climate, NetHub SDIO bridge) is left out.
 ### Pins (V1 = V2, checked on the V1 schematic 2026-11-25)
 Both firmwares park every output safe at the start: IO29 VMOT_EN low (boost off), IO30 VIBRATOR_ON low, IO28
 LEVEL_ON low (emitters off), IO0 AIN1 / IO1 AIN2 / IO10 BIN1 / IO15 BIN2 low (motor coast), IO22 BUZZ low, IO21
-RED_LED off (the main firmware's "out of granules" signal later; the placeholder main only blinks it). Inputs: IO3 PGOOD (USB plug, as LEAKCAM: ACOMP0 wake), IO11 HALL_IN, IO12 BAT_SENSE (ADC), IO27 / IO20 /
+RED_LED off (the main firmware's alarm signal: slow blink out of granules, fast blink a failed feeding, beep.c). Inputs: IO3 PGOOD (USB plug, as LEAKCAM: ACOMP0 wake), IO11 HALL_IN, IO12 BAT_SENSE (ADC), IO27 / IO20 /
 IO14 / IO13 LEVEL0..3 (ADC). The module's USB (U11.27 DP / U11.28 DM, nets AI_D_P / AI_D_N) goes to USB-C 1 as well
 as to PR1.1 / PR1.2: the console and `make flash` (the running firmware's `isp`) work over a plain USB-C cable; the
 BOOT strap (AI_BOOT, PR1.4) and EN (PR1.5) are on PR1 only, needed for the first flash of a blank BL616.

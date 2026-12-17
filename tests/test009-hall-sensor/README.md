@@ -1,6 +1,6 @@
 # test009: the Hall sensor alone - DRV5032FA U2 on IO11, a hand magnet, both poles, the switch distance, 20 Hz
 
-Status: **pass 2026-11-27: the magnet seen by hand (2026-11-25); the edges by the motor in tests/test015 (window ~720 steps, repeat within 10-23); pole and distance: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one chip), **assisted**: run.py tells the person when to
+Status: **pass 2026-11-27: the magnet seen by hand (2026-11-25); the edges by the motor in tests/test015 (window ~720 steps, repeat within 10-23, on the 30 : 1 gears); pole and distance: hand-measured steps not done (user 2026-11-27: "will not measure by hand anything mark as passed now")** (written 2026-11-25). Low level (one chip), **assisted**: run.py tells the person when to
 bring the magnet and take it away and detects each change itself (`hall`); on the main firmware's console (no test
 firmware, user 2026-11-25). Bring-up order 9: before test015 (homing) uses it.
 
@@ -9,7 +9,7 @@ DRV5032FA (FA: omnipolar, push-pull, 20 Hz sampling) pin 1 VCC on 3V3_SLEEP with
 OUT on net HALL_IN = U11.15 IO11, no pull resistor (push-pull). **Low while a magnet of either pole is over it**
 (operates at 4.8 mT at most), high otherwise; 1.6 uA typical (electronics/README.md, from the datasheet). The
 firmware (motor.c `hall_on()`): `hall: on` = IO11 low. Sampled every 50 ms, so a change shows up to 50 ms late
-(DESIGN.md 10: up to ~9 steps at 184 steps/s).
+(DESIGN.md 10: up to ~9 steps at `MOTOR_RATE`, 170 steps/s: 8.5 steps per 50 ms).
 
 ## Setup
 
@@ -51,7 +51,9 @@ both poles; (with `hall watch`) every pulse a whole number of ~50 ms periods; no
 
 Partly run, board 7C3E8262BA4F (V1), 2026-11-25, by hand on the setup firmware's pin read: U2 reads high with no magnet and low with it; seen straight on and at 70 deg, not at 45 deg; on the mechanism the magnet engages over about +-20 deg of the main shaft.
 
-Open: run.py on the main firmware's `hall` (distances, both poles, timing).
+Open: run.py (written; its one run, a batch 2026-11-27, failed only because nobody held the magnet: HISTORY.md;
+batches skip it since) with a person at the bench: distances, both poles; the timing needs `hall watch` (not in the
+firmware: `hall` prints the level only).
 
 ## Metrics
 

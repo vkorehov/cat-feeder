@@ -1,6 +1,6 @@
 # test123: the app's Schedule screen - four times, portions, on/off switches, saved to the server
 
-Status: **pass** 2026-12-02 (run.py, 14/14 checks). App only: no board needed (the server on the Pi, or a local one
+Status: **pass** (2026-12-03, run.py, 14/14 checks; step 4b not run yet). App only: no board needed (the server on the Pi, or a local one
 through adb reverse).
 
 DESIGN.md 9.1 and 11 (user, 2026-11-25): one screen with exactly four feeding times a day, default 07:00 / 12:00 /
@@ -51,7 +51,7 @@ every step under 15 s.
 
 ## Result
 
-**14/14 checks pass**, 2026-12-02, run.py on the bench phone with a fake board at the Pi's server: the default times
+**14/14 checks pass**, 2026-12-03 (and 2026-12-02), run.py on the bench phone with a fake board at the Pi's server: the default times
 with "these are the default times" when none are stored; Save keeps the four times with the phone's zone; a picked
 time, a switched-off time (its time kept), all four off (the board's check-in is told no feeding, the Feeders status
 "Next feed: none planned"); two equal times switch Save off with the reason; a change made elsewhere shows on
@@ -66,7 +66,7 @@ Open: step 4b (the portion, 2026-12-04) is written but not run yet.
 |---|---|---|---|
 | Boot, reset -> BL616 shell (median / max) | n/a: app only, no board | - | port gone / enumerated / shell; longest step |
 | This part's boot share | n/a: app only, no board | floor image | what this test's part adds to the boot |
-| Test run time | 173 s automated (run.py, 2026-12-02), no setup | - |  |
+| Test run time | 174 s automated (run.py, 2026-12-03), no setup | - |  |
 | Speed against the top | slowest user step 4.1 s = 28 % of the 15 s budget | skill feeder-test-metrics 3 | % of the top |
 | Screen open -> times shown (s) | 3.7 first, 3.8 again | - |  |
 | Save -> confirmed (s) | 4.0 | - |  |

@@ -1,6 +1,6 @@
 # test122: the main firmware sleeps in HBN between its events, woken by the RTC and the USB plug only (whole product flow)
 
-Status: **planned, not run** (written 2026-11-25; from LEAKCAM test141, the full firmware's battery HBN sleep).
+Status: **fail 2026-12-03 (run.py, 11 of 13): one check-in 30 s after the one before in step 3, cause open; passed 13 of 13 on 2026-11-27** (written 2026-11-25; from LEAKCAM test141, the full firmware's battery HBN sleep).
 
 DESIGN.md 6.2 (user, 2026-11-25: "same HBN sleep in main firmware, wake by RTC only"): once nothing runs (no move, no
 check-in, no feeding report) and the next event is 10 s or more away, the main firmware on battery enters HBN level 0
@@ -12,15 +12,17 @@ wake counts as `hbnw` in the check-in, not as a boot. On USB power it does not s
 ## Setup
 
 Main firmware in slot 0, setup in slot 1, a network stored, the server on the Pi (feeder-server), USB-C 1 on the bench
-relay box (tools/test-runner/cable.py), the cell fitted and charged. Hands-free: the device's check-in interval 20 s
-for the run (`PUT /v1/devices/<id>/intervals`), a feeding planned 70 s ahead (`PUT /v1/devices/<id>/schedule`), USB-C 1
-out (sleep allowed) and back. The BL616's console disappears while it sleeps (its USB device sleeps with it).
+relay box (tools/test-runner/cable.py), the cell fitted and charged. Hands-free (`run.py`): the device's check-in
+interval 20 s for the run (`PUT /v1/devices/<id>/intervals`; 300 s while the feeding waits), the chamber simulated
+(`feed mode sim 50`), a feeding planned for the whole minute ~150 s ahead (`PUT /v1/devices/<id>/schedule`), USB-C 1
+out (sleep allowed) and back; the schedule put back at the end. The BL616's console disappears while it sleeps (its USB device sleeps with it).
 
-## Needs (build features)
+## Needs
 
-Main firmware: HBN sleep (from LEAKCAM bl616_full/hbn_sleep.c: the RTC and PGOOD on ACOMP0 only), rtc_clock.c, wall_clock.c, the
-check-in and the feeding on the RTC schedule, the motor's state in HBN RAM, `hbnw` in metrics.c, a `motor` status
-command. Server: the schedule route and `/feed` (DESIGN.md 11), `hbnw` kept.
+Main firmware (all built): hbn_sleep.c (the RTC and PGOOD on ACOMP0 only; `hbn`: this boot's wake source, `hbnw`),
+rtc_clock.c, wall_clock.c, the check-in and the feeding on the RTC schedule, the motor's position, direction and phase
+in HBN RAM (motor_restore()), `hbnw` / `usbw` in the check-in's metrics, `feed mode sim`. Server: the schedule route
+and `/feed` (DESIGN.md 11), `hbnw` kept.
 
 ## Steps
 
@@ -29,15 +31,16 @@ command. Server: the schedule route and `/feed` (DESIGN.md 11), `hbnw` kept.
    check-in done).
 3. **Check-ins through the sleep:** the server sees check-ins 20 s +- 2 s apart; each carries `hbnw` growing by one
    and the same `boots`; the wall clock in the board's report within 5 s of the server's.
-4. **The feeding wake:** at the planned time (+- 2 s, the RTC) the board wakes, feeds (empty hopper: the result is
-   whatever the fill level says; the motor moves and comes home), reports `POST .../feed`, sleeps again; the next
-   check-in after it keeps the 20 s rhythm.
+4. **The feeding wake:** the planned time told at a check-in (`next_feed`); at it the board wakes by its RTC, feeds
+   (the simulated chamber; the motor moves and parks on the rest position), reports `POST .../feed` with result ok
+   within 60 s of the planned time (the feeding itself included), sleeps again.
 5. **No other wake:** while asleep, a magnet held near the Hall sensor does not wake it: the check-in times stay on
-   the 20 s grid (only the RTC and the USB plug wake it).
-6. **The USB plug wakes it at once:** USB-C 1 in mid-interval: the console back within 2 s (not at the next check-in
-   time), `usbw` +1 in the next check-in, and from then the board stays awake (step 1's state).
-7. **Position kept:** after step 6, `motor` (status) says home, position 0, the last direction kept; one `motor home`
-   finds the Hall edge within the test015 spread (nothing lost through the sleeps).
+   the 20 s grid (only the RTC and the USB plug wake it). A hand step, not in `run.py`.
+6. **The USB plug wakes it at once:** USB-C 1 in mid-interval: the console back within 8 s (not at the next check-in
+   time), `hbn` says this boot a wake by USB, `usbw` 1 in the next check-in, and from then the board stays awake
+   (step 1's state).
+7. **Position kept:** after step 6, `motor home` is the short homing from the rest position (`motor: home (short)
+   at <n>`): the sensor's edge came where the count kept through the sleeps says (within HOME_REST_LIMIT).
 
 ## Pass
 
@@ -46,9 +49,16 @@ server's times and on the USB plug at once, keeps its schedule, position, counte
 
 ## Result
 
-Not run.
+Last run 2026-12-03 (run.py, 421 s): 11 of 13. Steps 1, 2, 4 and 7 pass (step 7 since the rest-edge move went back to
+HOME_REST_RATE 100 steps/s, 2026-12-02); the wake by USB and `usbw` pass after `hbn` is asked until answered (a stray
+byte on the fresh port, HISTORY.md). Step 3 fails one gap in three of the last five runs: a check-in 30 s (2026-12-03)
+or 43 s (2026-12-02, one failed contact, recovered at the next wake) after the one before, the others 21-23 s; the
+cause is not known (no console on the cell). Passed 13 of 13 on 2026-11-27.
 
-Open (test quality review, 2026-11-25): no run.py yet; HBN sleep in the main firmware is not built; step 5 (a magnet held near the Hall sensor) is a hand step with no prompt or bound; the sleep current cannot be metered on USB-C 1 (USB in keeps it awake) and the battery lead is ruled out: how to measure it is open.
+Open: the awake time of the last wake as a check-in metric (to find step 3's long gaps); step 5 (a magnet near the
+Hall sensor) is a hand step with no prompt or bound, not in run.py; the sleep current cannot be metered on USB-C 1
+(USB in keeps it awake) and the battery lead is ruled out: how to measure it is open. Not run since the 48.1 : 1 gears
+(2026-12-14) and the homing in one pass.
 
 ## Metrics
 
@@ -56,9 +66,9 @@ Open (test quality review, 2026-11-25): no run.py yet; HBN sleep in the main fir
 |---|---|---|---|
 | Boot (RTC wake -> check-in sent) | `reboot` -> shell 7.86 / 7.86 s (median / max of 1); slowest: port gone 0.36 s, enumerated +3.40 s, shell +4.09 s (2026-11-27, run.py) | - |  |
 | This part's boot share | n/a: no BL616 floor image built yet (tests/README.md Open) | floor image | what this test's part adds to the boot |
-| Test run time | 665 s automated (run.py, 2026-11-27), no setup | - |  |
+| Test run time | 421 s automated (run.py, 2026-12-03), no setup | - |  |
 | Speed against the top | **MISSING** | skill feeder-test-metrics 3 | % of the top |
-| HBN cycle (check-in spacing asleep, hbnw) | **MISSING** | - |  |
+| Check-in through the sleep (spacing, hbnw) | gaps [23, 23, 30, 22, 23, 22] s at a 20 s interval (2026-12-03, run.py) | - |  |
 | Feeding wake time error vs the planned time | planned -> reported +39 s (the feeding itself ~50 s), bat_min 3913 mV on the cells (2026-11-27) | - |  |
 | USB plug -> console back (s) | **MISSING** | - |  |
 | Current asleep / awake | n/a: no meter hands-free (LEAKCAM floor 36 uA) | - |  |

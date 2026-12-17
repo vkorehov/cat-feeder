@@ -38,7 +38,7 @@ try:
     check("1: a good battery: no card", not ui.card(n) and not ui.device(b.id)["battery_low"])
 
     # 2. low on the cell
-    b.checkin(bat="3450", chg="0")
+    b.checkin(bat="3350", chg="0")
     check("2: the server has the battery low", ui.device(b.id)["battery_low"] is True)
     n, t = ui.dump_until(lambda n: ui.card(n))
     steps["low -> card"] = t
@@ -52,7 +52,7 @@ try:
     check("2: the alert icon on the row", ui.find(n, desc="needs attention"))
 
     # 3. the notice
-    ui.trigger("battery_low", b.id, mv=3450)
+    ui.trigger("battery_low", b.id, mv=3350)
     time.sleep(1)
     notes = ui.notifications()
     check("3: the battery notification is posted", f"Feeder {b.id}: battery low" in notes and "% left" in notes)

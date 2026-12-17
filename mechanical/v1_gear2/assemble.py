@@ -1,8 +1,8 @@
 """V1 RETROFIT (2026-11-20, second axle; 48.1 : 1 since 2026-12-13, 30 : 1 before): feeder_v1_gear2.SLDASM from the version 1 parts in this folder
-(mechanical/v1_gear2, as printed 2026-11-15/17) + the new mid_lower, idler, idler_spacer. Copy of assemble.py of befbd6b.
+(mechanical/v1_gear2, as printed 2026-11-15/17) + the new mid_lower, idler, idler_spacer, idler_spacer_outer, idler_holder. Copy of assemble.py of befbd6b.
 
-Place the parts of mechanical/feeder.SLDASM (finished product) or, with ASM = "feeder_prototype" set before
-exec, mechanical/feeder_prototype.SLDASM (rest position: both discs closed). Run on the SolidWorks PC
+Place the parts of feeder_v1_gear2.SLDASM (default ASM: finished product) or, with ASM = "feeder_prototype" set before
+exec, feeder_prototype.SLDASM (rest position: both discs closed). Run on the SolidWorks PC
 through solidworks-mcp: first the new_assembly tool with PARTS below (in this order; the prototype has PROTO
 in place of FINAL) saved under that name, then run_python with this file.
 
@@ -56,7 +56,7 @@ PLACE = {
     "spacer-4": (SAME, (BACK_X, -CAP_Y, -BACK_Z)),
     "motor_16HS2405L20-1": (FLIP, (MESH_X, -MID_H + DECK_T, -PINION_Z)),     # on the lower deck, shaft down
     "pinion-1": (HALF_TOOTH, (MESH_X, -MID_H - PIN_S0 - PINION_FACE, -PINION_Z)),   # turned over: hub towards the deck, teeth out,
-                                                # turned half a tooth (15 deg) so its teeth fall in the 48 teeth's gaps
+                                                # turned so its teeth fall in the 77 teeth's gaps (_ht: 0 for the odd 77, 15 deg was for the 48)
     "idler-1": (SAME, (IDLER_X, -MID_H - IDLER_S1, -IDLER_Z)),          # 77 teeth outside, 12 teeth in the disc's plane
     "idler_spacer-1": (SAME, (IDLER_X, -MID_H - IDLER_S0, -IDLER_Z)),   # up through the deck to the inner bearing
     "bearing_625-3": (SAME, (IDLER_X, -MID_H + IDLER_BLOCK_Y - BRG_W, -IDLER_Z)),   # in the block's pocket

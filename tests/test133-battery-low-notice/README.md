@@ -1,7 +1,7 @@
 # test133: battery low - told beforehand, again with every serving, the card with how to charge
 
 Status: **pass 2026-11-27: UI part (run.py) and end to end on the real feeder on the two cells with the faked battery reading (e2e.py 133, 10 of 10); the bench-supply steps: not done** (written 2026-11-26). Whole product flow, in two parts: the app's screens with a fake board
-(`run.py`), and end to end on the real feeder (by hand; parts of the firmware are not built yet, named under Needs).
+(`run.py`), and end to end on the real feeder (`tools/test-runner/e2e.py`, the simulated chamber; the hand steps named under Steps).
 
 DESIGN.md 9.3 case 4 (user, 2026-11-26: "Battery low and soon shutdown notification. beforehand and repeat
 notifications with each serving on low battery"). The board's check-in battery at or under the server's `BatLowMV`
@@ -13,7 +13,7 @@ On Feeders the card "Battery low" gives the level and how to charge; nothing to 
 
 **UI part** (`run.py`, no board): the bench phone on adb, the debug app as a throwaway phone (`feeder_phone_id`), a
 fake board that exists only as its calls to the server with a test certificate (tools/test-runner/appui.py). The
-server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` until the Firebase project exists; the alarm is
+server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` (the Pi's server has its Firebase key since 2026-12-02; the UI part keeps the broadcast); the alarm is
 quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `adb reverse`
 (`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`).
 
@@ -23,14 +23,14 @@ this phone, the server on the Pi with the Firebase key (the real push), the phon
 ## Needs
 
 App: the card, the `battery_low` notification. Server: `battery_low`, the notice per serving (`FEEDER_BAT_LOW_MV`).
-End to end: the feeding report with `bat_min`: **not built yet** in the firmware.
+End to end: the feeding report with `bat_min` (feedlog.c, built), `bat fake <mV>` on the console; e2e.py 133.
 
 ## Steps
 
 UI part (`run.py`):
 
 1. **A good battery:** check-in 3950 mV: no card.
-2. **Low:** check-in 3450 mV on the cell: the server's `battery_low`; the card "Battery low - <id>" with the percent
+2. **Low:** check-in 3350 mV on the cell: the server's `battery_low`; the card "Battery low - <id>" with the percent
    and volts, "told again with every serving", how to charge; no button; the alert icon.
 3. **The notice:** the `battery_low` push: a notification "Feeder <id>: battery low" with the percent, no alarm screen.
 4. **With each serving:** an OK feeding report on the low battery: the card stays (the server pushes again: its Go
@@ -51,9 +51,17 @@ The notice comes with at least a day of servings left before the motor's limit, 
 
 ## Result
 
-UI part (`run.py`): **11/11 checks pass**, 2026-11-26, the bench phone SM-G715FN on USB, the debug app built for a server on this machine (`FEEDER_LOCAL_SERVER=8093,8444`, short watch times), a fake board; the push as the bench's broadcast (no Firebase project yet), the alarm quiet.
+UI part (`run.py`): **11/11 checks pass**, 2026-11-27, the bench phone, a fake board, the push as the bench's
+broadcast, the alarm quiet.
 
-End to end: not run (the real feeder was not on the bench; firmware parts under Needs are not built).
+End to end (`tools/test-runner/e2e.py 133`, the real feeder on its cells with the battery reading faked by `bat fake`):
+**10 of 10**, 2026-11-27 15:44 UTC: battery low at the server after a check-in on the cell, the card, a serving on it
+with `bat_min` in the report, still low after it, gone on USB power.
+
+Both ran with 3450 mV, under the server's level of then (3900-4100 mV idle). Since 2026-12-14 the level is 3400 mV idle
+/ 3200 mV under load (server/watch.go), so run.py and e2e.py fake 3350 mV now (changed 2026-12-17, not run again).
+
+Open: the bench-supply steps 6-8 (the real notice voltage, the servings left before the motor's limit).
 
 ## Metrics
 

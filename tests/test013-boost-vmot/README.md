@@ -35,7 +35,7 @@ Main firmware: `vmot on|off` (VMOT_EN with the DRV8833's outputs all low: the bo
    step 1's value (C6 / C8 discharge into R19 / R20: ~2 ms).
 3. **Full load:** `motor hold 3000` (both windings, 0.75 A from VMOT): VMOT during the hold (the meter's min hold):
    >= 9.0 V; VBAT during the hold (on USB power the charger feeds it); the board does not reset.
-4. **Moving:** `motor move 1584` and back at 184 steps/s: VMOT during the move (min hold) >= 9.0 V; no reset; the Hall
+4. **Moving:** `motor move 1584` and back at `MOTOR_RATE` (170 steps/s since 2026-12-15; `motor move`'s default): VMOT during the move (min hold) >= 9.0 V; no reset; the Hall
    home found after (the supply does not cost steps).
 5. **Boost efficiency:** with the meter in series at JB1 / the bench supply in place of the cell at 3.7 V: the input
    current at `motor hold` against VMOT x 0.75 A: efficiency (MT3608 datasheet ~85-90 % at this load); the

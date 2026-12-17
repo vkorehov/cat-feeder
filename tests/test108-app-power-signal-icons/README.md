@@ -1,6 +1,6 @@
 # test108: the app shows the board's power and signal as icons
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test129, adapted to the feeder.
+Status: **pass 2026-11-28 (run.py, 5 of 5 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test129, adapted to the feeder.
 
 The setup firmware advertises its USB power in the flags byte (bit 1) and the battery in 20 mV steps; the Setup list's row shows the battery icon (green on USB power), the signal as 1-4 bars (>= -60 dBm 4, >= -70 3, >= -80 2, else 1), the dB value on a long press ("dbm <n>" in the log).
 
@@ -28,7 +28,9 @@ press, the board back on the main firmware with this phone its user.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 5 of 5 checks; HISTORY.md): `power plug` on USB, the bars matching the dB value, the dB
+value on a long press, the board back on the main firmware. One run of 2026-11-28 failed at its start (the board did
+not go to the setup firmware: still main); the next passed.
 
 ## Metrics (skill feeder-test-metrics)
 

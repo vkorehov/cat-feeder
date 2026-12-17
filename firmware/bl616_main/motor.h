@@ -1,6 +1,6 @@
 /*
- * The stepper (DESIGN.md 10; motor.c): ramped full-step moves on both windings, timed by a hardware timer, the Hall
- * home sensor, the position and the last direction, homing, the stall check (TODO.txt SAFETY).
+ * The stepper (DESIGN.md 10; motor.c): ramped moves counted in full steps (driven in microsteps, motor.c MICRO_N),
+ * timed by a hardware timer, the Hall home sensor, the position and the last direction, homing, the stall check (TODO.txt SAFETY).
  */
 #ifndef FEEDER_MOTOR_H
 #define FEEDER_MOTOR_H
@@ -21,14 +21,15 @@
  * GEARED_RATE(), 513 / 192 / 160 steps/s = the same speeds at the disc; calculated with tools/motor_model.py, mean
  * pull-out at the motor 5.10 N.cm at 320 and 4.27 at 513, so still 34 % more torque at the discs): three homings ran
  * and found home, and the user heard them: "it is noisy, speed is too fast". Back to the rates heard and measured
- * before. The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15
+ * before; since 2026-12-15 one speed, MOTOR_RATE below, for the moves, the opening and the close (CUT_RATE for the
+ * retries, HOME_REST_RATE onto the rest edge). The fill's slow opening alone kept its speed AT THE DISC (feed.c FILL_SLOW_RATE, GEARED_RATE(40) = 64) until 2026-12-15
  * (the portion was tuned to it); since then the opening is one move at MOTOR_RATE.
  * The ramp (V0, ACCEL) is in motor steps and not geared either */
 #define GEAR_NUM          77
 #define GEAR_DEN          48
 #define GEARED(n)         (((n) * GEAR_NUM + GEAR_DEN / 2) / GEAR_DEN)
 #define GEARED_RATE(r)    ((r) * GEAR_NUM / GEAR_DEN)
-/* 150 since 2026-12-15 (user: "use averaging of 0.5sec and 150 steps single speed please", "it will be quiet and more
+/* MOTOR_RATE IS 170 (the last of the three notes below). 150 first on 2026-12-15 (user: "use averaging of 0.5sec and 150 steps single speed please", "it will be quiet and more
  * conservative to not over feed"): moves, opening and close alike, retries at 100. Calculated (tools/motor_model.py):
  * 5.85 N.cm on the moves' drive and 6.19 on the cut drive, 3-4 % more than at 200. Not checked: the feeder's first
  * calculated mode is 144 Hz (FREQ.txt; ~151 with the knock test's correction), next to 150 steps/s: the sound is the
@@ -36,7 +37,7 @@
 /* 160 the same morning (user: "ok move to 160"; 150 never ran a feeding). Calculated ~5.8 N.cm on the moves' drive.
  * Earlier notes name 160 steps/s as a loud band (on the old base and gears: the list further down, TODO.txt): the
  * sound on this build is the user's to hear */
-/* 170 next (user: "170 then?"): between the old loud band at 160 and the calculated mode near 190-199 */
+/* 170 next and in use since (user: "170 then?"): between the old loud band at 160 and the calculated mode near 190-199 */
 #define MOTOR_RATE       170.0f     /* 200 on 2026-12-14 on the 48.1 : 1 gears, heard one speed at a time in feedings
                                        (user: "320 is resonating", then at 240: "240 resonates, try 200"; ~11 s more
                                        per feeding than 320; 200 not judged yet).
@@ -134,7 +135,7 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
 /* 200 since 2026-12-14 on the 48.1 : 1 gears: one speed for the moves and the close (user: "use single speed maybe?
  * 200 ?"). Calculated (tools/motor_model.py, the cut drive): 6.02 N.cm at 190-200 against 6.32 at 120, 5 % less at
  * the motor, and with the gears still ~52 % more at the disc than 30 : 1 had at 120; the close of ~2100 steps takes
- * 10.5 s instead of 17.5. The text above is the choice of 120 on 30 : 1. The 07:00 feeding of 2026-12-15 closed at 200 on granules: 2 servings, 1 try. 150 since then (MOTOR_RATE) */
+ * 10.5 s instead of 17.5. The text above is the choice of 120 on 30 : 1. The 07:00 feeding of 2026-12-15 closed at 200 on granules: 2 servings, 1 try. 150, 160, then 170 since then (MOTOR_RATE) */
 #define MOTOR_CLOSE_RATE  MOTOR_RATE
 /* the cut retry, when the close never saw the magnet (a granule held the disc, steps lost): full steps at CUT_RATE
  * (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES

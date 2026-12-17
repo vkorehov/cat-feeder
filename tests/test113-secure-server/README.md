@@ -1,6 +1,6 @@
 # test113: secure server (mTLS, device identity, the date rule)
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test109 (its BL616 part), adapted to the feeder.
+Status: **pass 2026-11-28 (run.py, 9 of 9 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test109 (its BL616 part), adapted to the feeder.
 
 Every board request goes over mTLS to port 8444: the feeder's own CA (tools/pki/feeder_pki.py), the server certificate `feeder-server`, each board's certificate with CN = its device ID stored at flash time (tools/provision_tls.py). The date rule: without a clock the first exchange ignores only the certificate dates and its X-Time sets the clock; with a clock the dates are checked.
 
@@ -33,7 +33,9 @@ Every check above; no session without both certificates; no TCP connection left;
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-28 (run.py, 9 of 9 checks in every run since 2026-11-27; HISTORY.md): TLS 1.3 check-ins, no answer
+without a device certificate, 403 for another device's certificate, the date rule, no TCP left, no leak over the
+sessions.
 
 ## Metrics (skill feeder-test-metrics)
 

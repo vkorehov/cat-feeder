@@ -85,7 +85,10 @@ vibration, emitters and D10 dark, no sound); every input reads what the meter re
 
 Partly run, board 7C3E8262BA4F (V1), 2026-11-25, with the new `pins` command (every GPIO's configuration and pad level). State 2 (setup firmware awake) matches the table. Two firmware faults found and fixed: the Hall input read low at the reset default pin function (now configured as an input), and after a PDS sleep all nine parked outputs were high impedance (now parked again at every wake, setup_sleep.c lp_exit; checked after an unplug / replug).
 
-Open: state 1 (held in reset, by eye), the main firmware's states 3-5.
+Main firmware, 2026-11-27 (`pins`): LEVEL_ON (28), VMOT_EN (29) and VIBRATOR_ON (30) outputs parked low
+(board_pins_park()), LEVEL0 (27) and the unnamed pins 25, 26, 31-34 with input and output off, no pull.
+
+Open: state 1 (held in reset, by eye), the main firmware's states 4-5, the meter checks (no hand measurements, user 2026-11-27).
 
 ## Metrics
 

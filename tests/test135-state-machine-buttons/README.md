@@ -1,12 +1,12 @@
 # test135: the feeder's state machine drives the app - the card, the buttons and the notifications
 
-Status: **pass 2026-11-27 (run.py, 24 of 24 checks, against the Pi and against a server on this machine)**. Whole product flow, app + server with a fake board (`run.py`); the same
-states on the real feeder are run by tools/test-runner/e2e.py (tests/test130, 131, 133, 134).
+Status: **pass (run.py, 24 of 24 checks, against the Pi and against a server on this machine)** (2026-11-28). Whole product flow, app + server with a fake board (`run.py`); the same
+states on the real feeder are run by tools/test-runner/e2e.py (tests/test130, 131, 133, 136).
 
 DESIGN.md 9.4 (user, 2026-11-27: "drive UI buttons from server", "base on device state machine", "feed now should be
 disabled if feeder self-shutdown and not presence", "if feeding already in progress, should disable as well",
-"implement test cases for that and design"). The server gives every feeder one state (`empty`, `stuck`,
-`offline`, `battery_low`, `ok`, `new`) and the actions offered in it (`feed`, `dismiss`, `setup`); the app shows the
+"implement test cases for that and design"). The server gives every feeder one state (`empty`, `stuck`, `short`,
+`offline`, `battery_low`, `ok`, `new`: server/main.go `deviceState()`) and the actions offered in it (`feed`, `dismiss`, `setup`); the app shows the
 card, enables its buttons and keeps its notifications from these alone.
 
 ## Setup
@@ -40,7 +40,9 @@ command accepted by the server takes the card (and the notification) within 6 s.
 
 ## Result
 
-2026-11-27, against a server on this machine (the bench's Pi out of reach), the phone on USB: 24 of 24 checks.
+2026-11-28 (two runs) and 2026-11-27, against the Pi and against a server on this machine: 24 of 24 checks. The
+`short` state (a feeding that gave less than its portion, `feed` and `dismiss`) and `offline` by `noreport` (`feed`,
+`setup`, `dismiss`) came after: in the server's Go test, not in run.py.
 The first run found one fault: after Dismiss the card stayed as "The feeding failed ()" until the next refresh (the
 app kept the old state); the command's answer now carries the new state and actions and the app applies them at once.
 

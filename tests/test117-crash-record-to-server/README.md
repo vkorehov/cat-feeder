@@ -1,6 +1,6 @@
 # test117: crash records reach the server at the first check-in
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test128, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 7 of 7 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test128, adapted to the feeder.
 
 A crash record (exception, watchdog hang, assert, stack overflow, malloc failure) is sent by the first firmware that reaches the server after it, with the build that wrote it (POST /v1/devices/<id>/crash over mTLS); the board clears it only once the server confirmed it. Nothing over BLE or USB.
 
@@ -31,7 +31,10 @@ Every crash reaches the server once, with its build, at the first contact; clear
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 7 of 7 checks; HISTORY.md): an exception and a watchdog hang reach the server at the next
+check-in, decoded, cleared only after the server confirmed; kept while the server is down and sent once when it is
+back; the setup firmware sends the main firmware's record; two crashes one record with count 2. Runs that day also
+failed once on step 7 and once on the harness's TCP check (no lwIP line in `mem`): HISTORY.md.
 
 ## Metrics (skill feeder-test-metrics)
 

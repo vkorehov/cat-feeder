@@ -1,7 +1,7 @@
 /*
  * The piezo, the red LED and the failed feeding's alarm (beep.h; DESIGN.md 9.2): two rhythms, the failure wins over
  * empty -
- *   failed (stall, home, nofood, battery, noreport): LED fast 100 ms on / 150 ms off, beep 3 x 200 ms;
+ *   failed (stall, home, nofood, short):             LED fast 100 ms on / 150 ms off, beep 3 x 200 ms;
  *   empty (out of granules):                         LED slow 200 ms on / 1800 ms off, beep 1 x 800 ms.
  * The beeps at once and every period; the LED on USB power all the time, on the cell for a 10 s burst after each beep
  * (the board stays awake for it) and for as long as any other wake lasts (a flash at each check-in). No alarm: the LED off. `led: fast|slow|off` on each change. The square wave on IO22 is timer1's compare interrupt toggling the

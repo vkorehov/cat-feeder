@@ -1,6 +1,6 @@
 # test125: the app's failed-feeding alarm, emergency style (from LEAKCAM test133, the leak alert)
 
-Status: **pass** 2026-12-03 (run.py, 37/37 checks, 104 s). App only: no board (the trigger is the debug build's broadcast,
+Status: **pass** (2026-12-03, run.py, 37/37 checks, 104 s). App only: no board (the trigger is the debug build's broadcast,
 then the server's push).
 
 DESIGN.md 11 (user, 2026-11-25: "failed feeding produces alarm on phone, same as with leaks"): a failed feeding

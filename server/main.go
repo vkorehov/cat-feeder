@@ -1,7 +1,8 @@
 // Feeder server (SOFTWARE.md "Server"): each board checks in with its
 // device ID (POST /v1/poll?id=, mTLS only, mtls.go), the app asks whether a board is online (GET /v1/devices/{id}), and
 // the server keeps the boards' crash records (POST /v1/devices/{id}/crash, sent at a board's first API contact after a
-// crash; listed by GET /v1/devices/{id}/crashes). Presence is in memory (after a restart the boards check in again);
+// crash; listed by GET /v1/devices/{id}/crashes). Presence (each board's last check-in) is kept across a restart in
+// FEEDER_STATE (state.go);
 // crash records are kept on disk (FEEDER_CRASHES, one JSON line each): the board clears its own copy once the server
 // answered, so a restart must not lose one. The server is the one source of truth for who uses which board: a phone is
 // registered as a board's user when it is issued the board's pairing PIN (GET /v1/devices/{id}/pin?phone=); every

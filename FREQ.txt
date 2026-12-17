@@ -1,5 +1,11 @@
 FREQ.txt - the feeder's noise as a resonance problem: everything studied and changed, 2026-11-28 .. 30
 
+STATUS 2026-12-17: the study below is history, on the 30 : 1 train at 184 steps/s. The honeycomb base and the full
+top part were printed and fitted (the unit heard 2026-12-02, below). The speed since: 320 steps/s by ear (2026-12-02),
+on the 48.1 : 1 gears (2026-12-14) one speed of 170 steps/s (2026-12-15, firmware/bl616_main/motor.h MOTOR_RATE).
+With those gears greased the feeder runs much better (user 2026-12-17); the noise left is the middle gear's wobble
+on its 4.77 mm bolt, to be cured by a 5 mm axle (TODO.txt), not by the frame.
+
 Files: mechanical/study/ (scripts cwlib.py, cwrun.py, holder_run.py, asm_run.py, shake_plot.py, deck_plan.py; curves
 shake_deck_*.csv; graph shake_response.png; mode animations sw_deck_base_mode*.gif (the base as it was) and
 sw_deck_v1_review_mode*.gif (the form printed); plan deck_ribs_plan.png (deck_plan.py)). Pictures of the forms in
@@ -178,18 +184,19 @@ FINAL STUDY (2026-11-29): the drive as an assembly, original parts against fixed
   on that disk space box; free the space first (each finished *-shake.CWR is 4-15 GB; the curves are in the .csv
   files here: drive_orig and drive_fixed's were deleted for it). Before a harmonic run: 25 GB free on C:.
 
-OPEN
-- Nothing is measured on a printed honeycomb base yet: knock test and speed sweep by microphone when the print is done.
+OPEN (as of 2026-11-30; see STATUS at the top)
+- The printed honeycomb base: speed heard by ear on the assembled unit (2026-12-02, below); no knock test on it is
+  recorded.
 - Damping of printed ABS is assumed (2 %): the peaks' heights scale with it, the comparison between designs does not.
 - The M5 bolt's weight is not measured and not in the study.
 - Step rate: the user's idea 120-130 steps/s, the calculation's 230 (whole-now: worst 6 um/N, 7 with the modes 10 %
   off; 184: 16 / 27; 130: 34 / 157; about 4-5 % less torque than at 184, ESTIMATED from the motor's catalogue
-  roll-off). Not decided: the speed sweep 60-260 steps/s by microphone on the printed base decides.
+  roll-off). DECIDED by ear since: 320 (2026-12-02), 170 on the 48.1 : 1 gears (2026-12-15).
 - Idea kept, NOT to be done now (user 2026-11-29: "it will be big waste of plastic, if honeycomb fixes vibration"):
   a printed strut from the motor arm's free end to a cap (mechanical/study/brace_idea.png, a sketch on a side
   view, not designed, not calculated; the lower route could share the holder's leg screws). Only if the printed
   honeycomb base is still loud in the test.
-- Step rate with the full top part: the calculation's 210 (above); still decided by the speed sweep.
+- Step rate with the full top part: the calculation's 210 (above); decided by ear instead (STATUS at the top).
 - Not modelled anywhere: the upper half screwed on, wires, the controller board and the battery on the tongue.
 
 DETAIL 1: THE BASE (mid_lower), studies of 2026-11-28

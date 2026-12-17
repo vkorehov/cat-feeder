@@ -31,7 +31,9 @@ Every check above; every user-facing step (screen opens, a send, a delete) under
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 47 of 47 checks in the last four runs, board 7C3E8262BA4F, the Pi; HISTORY.md): every
+screen, the status block with the next check-in, the pending Wi-Fi change delivered by the next check-in, Setup
+skipping the known board, the last board deleted -> Setup.
 
 ## Metrics (skill feeder-test-metrics)
 

@@ -1,6 +1,6 @@
 # test119: presence lost brings BLE back
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 19 of 19 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test117, adapted to the feeder.
 
 The main firmware has no BLE. DESIGN.md 3.3 / 11 (user 2026-11-25): after **three** failed server contacts in a row (check-in or feeding report) **spanning an hour** (`LOST_AFTER_S` 3600, since 2026-12-12; the test shortens it with `presence lostafter 0`) it goes to the setup firmware, reason `lost` (LEAKCAM: at once), which advertises so a phone nearby can set the Wi-Fi; the setup firmware's next check-in that reaches the server switches it back by itself. A missing network saved without checking: the setup firmware's own check-in fails and it stays, advertising, until the phone sets the real one.
 
@@ -39,7 +39,12 @@ connection left after any contact, failed or not; the bench restored.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 19 of 19 checks; HISTORY.md): two failed contacts keep the main firmware, the third switches
+to setup and the phone finds it; the server back -> the main firmware by itself; the network gone and set again from
+the app. Two runs that day failed only the harness's 15 s on a setup (15.2 and 15.8 s). `--battery` passed
+2026-11-26 (setups on the cell 18.5-18.7 s, the user's exception).
+
+Open: not run since `LOST_AFTER_S` (3600 s, 2026-12-12); run.py shortens it with `presence lostafter`.
 
 ## Metrics (skill feeder-test-metrics)
 

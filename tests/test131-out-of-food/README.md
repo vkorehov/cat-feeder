@@ -1,7 +1,7 @@
 # test131: out of granules - told at every feeding time until refilled, the card on the main screen
 
 Status: **pass 2026-11-27: UI part (run.py) and end to end on the real feeder with the simulated chamber (e2e.py 131, 13 of 13); real granules at the very end** (written 2026-11-26). Whole product flow, in two parts: the app's screens with a fake board
-(`run.py`), and end to end on the real feeder (by hand; parts of the firmware are not built yet, named under Needs).
+(`run.py`), and end to end on the real feeder (`tools/test-runner/e2e.py`, the simulated chamber; the hand steps named under Steps).
 
 DESIGN.md 9.3 case 2, the most important failure (user, 2026-11-26: "end of granules notification, attempt to feed by
 schedule and send again and again notification and add on main screen. most important error case"). The fill beam
@@ -13,7 +13,7 @@ counting the feedings not given, with **Feed now** for after the refill.
 
 **UI part** (`run.py`, no board): the bench phone on adb, the debug app as a throwaway phone (`feeder_phone_id`), a
 fake board that exists only as its calls to the server with a test certificate (tools/test-runner/appui.py). The
-server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` until the Firebase project exists; the alarm is
+server's push is the bench's broadcast `com.feeder.setup.TEST_ALERT` (the Pi's server has its Firebase key since 2026-12-02; the UI part keeps the broadcast); the alarm is
 quiet (`feeder_quiet`). The server: the Pi's, or one on this machine through `adb reverse`
 (`FEEDER_LOCAL_SERVER=8093,8444`, the app built with `-PfeederServer=http://127.0.0.1:8093`).
 
@@ -23,7 +23,7 @@ this phone, the server on the Pi with the Firebase key (the real push), the phon
 ## Needs
 
 App: the card (no Dismiss, Feed now), the count. Server: every failed feeding pushed, also with the alarm open; `missed_feeds`.
-End to end: the firmware's feeding by the answer and its report: **not built yet**.
+End to end: the firmware's feeding by the answer and its report, `feed mode sim` (all built); e2e.py 131.
 
 ## Steps
 
@@ -52,9 +52,16 @@ Every feeding not given for lack of food rings the phone; the card stays on Feed
 
 ## Result
 
-UI part (`run.py`): **not passed yet**, 2026-11-26, the bench phone SM-G715FN on USB, a server on this machine, a fake board. The card, its texts, its buttons and the server's states passed every check in a run with the phone unlocked, but there the alarm came as a heads-up notification, not the full screen (the harness's "alarm screen under 15 s" failed). Triggered from a dark screen the full-screen alarm did appear with the right title and reason (read from the screen), but the script looked for its button by a text in the wrong case and so failed every later step; fixed (the button by its id `alert_ack`), **not run again: the phone left adb** (USB disconnect) during that run. HISTORY.md has the runs.
+UI part (`run.py`): **16/16 checks pass**, 2026-11-27 (59 s), the bench phone, a fake board: the alarm and the card
+Out of food with Feed now only, the count of feedings not given, no Dismiss, the card gone after an OK feeding.
 
-End to end: not run (the real feeder was not on the bench; firmware parts under Needs are not built).
+End to end (`tools/test-runner/e2e.py 131`, the real feeder on the simulated chamber with nothing coming): **13 of
+13**, 2026-11-27 15:55 UTC: `empty` reported, the alarm and the card, again at the next try with the count 2, Feed now
+after the "refill" `ok`, the count back to 0.
+
+Open: real granules (user: "at very end"); the motor energy of an empty attempt (step 7). Not run since 2026-11-27:
+e2e.py still expects one serving after the refill, while a big portion is two cycles since 2026-12-05 (feed.c
+cycles()); not run on the 48.1 : 1 gears.
 
 ## Metrics
 

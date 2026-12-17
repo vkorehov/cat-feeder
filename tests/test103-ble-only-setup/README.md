@@ -1,8 +1,8 @@
 # test103: the whole setup over BLE alone, no USB
 
-Status: **pass on the feeder 2026-11-26 UTC (run.py, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test116, adapted to the feeder.
+Status: **pass 2026-11-27 (run.py, 16 of 16 checks, board 7C3E8262BA4F)** (written 2026-11-25): copied from LEAKCAM test116, adapted to the feeder.
 
-A Feeder set up from the app on its cell, USB-C 1 unplugged by the relay box: the setup firmware asleep in PDS, advertising every 2 s; the app finds it, pairs, sets the network; the main firmware checks in. On battery the board has no console (USB-C 1 carries it): the phone's scan and the server tell its state. LEAKCAM's "erased on battery" step becomes "no user left on battery" (the server's 410): a console command cannot reach the cell.
+A Feeder set up from the app on its cell, USB-C 1 unplugged by the relay box: the setup firmware asleep in PDS, advertising every 2 s; the app finds it, pairs, sets the network and the server's address (DESIGN.md 3.4b, since 2026-12-15); the main firmware checks in. On battery the board has no console (USB-C 1 carries it): the phone's scan and the server tell its state. LEAKCAM's "erased on battery" step becomes "no user left on battery" (the server's 410): a console command cannot reach the cell.
 
 ## Setup
 
@@ -32,7 +32,11 @@ bench restored.
 
 ## Result
 
-Not run on the feeder yet.
+Pass 2026-11-27 (run.py, 16 of 16 checks in three runs; HISTORY.md): set up on the cell from the app alone, silent
+once configured, the 410 on the cell brings the setup firmware back and it is set up again, the plug edge logged by
+the main firmware. The setups on the cell took 16.3-27.9 s (the user's exception to the 15 s limit; bound 45 s).
+
+Open: not run since the server's address became a setup parameter (2026-12-15).
 
 ## Metrics (skill feeder-test-metrics)
 

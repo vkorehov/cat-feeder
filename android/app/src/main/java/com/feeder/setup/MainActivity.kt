@@ -75,10 +75,11 @@ fun barCount(dbm: Int) = when {
  * comes back. The plug launches the app (default handler) on the setup screen with the cable's board picked; it shows
  * with a USB icon only while the link is up.
  *
- * Four screens: Feeders (status: every Feeder on this server - each allowed phone sees them all, user 2026-12-04 -
+ * Five screens: Feeders (status: every Feeder on this server - each allowed phone sees them all, user 2026-12-04 -
  * BuildConfig.SERVER, GET /v1/devices every 10 s; no Bluetooth search), Feeder setup (new boards only, one continuous BLE
  * scan and the cable, the nearest one offered), Change Wi-Fi (one of mine: only the network, PUT
- * /v1/devices/<id>/wifi, taken at its next check-in) and Schedule (its four feeding times, Schedule.kt). The server is
+ * /v1/devices/<id>/wifi, taken at its next check-in), Schedule (its four feeding times, Schedule.kt) and History (its latest feedings, GET
+ * /v1/devices/<id>/feeds). The server is
  * the one source of truth: the app stores no list; the server registers the phone as a board's user when it issues the
  * PIN, and a delete goes to the server (the board back in setup when no user is left). An empty list answered by the server opens the setup screen (a list not read: a spinner). Each board advertises its device ID and a flags byte (scan response,
  * manufacturer data, company 0xFFFF: the BL616's factory MAC, bit 0 a stored network, bit 1 USB power, then the

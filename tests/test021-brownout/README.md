@@ -22,7 +22,7 @@ identity, and the partition table chooses the slot.
 
 **Over Wi-Fi, no USB** (user 2026-11-26: "design test to communicate over wifi to board"): with the supply in place of
 the cell the test reads the board through its check-ins (`bat`, `vdd`, `up`, `boots`, `rst`, `crash` at the server,
-`GET /v1/devices/{id}`; interval 20 s by `PUT .../intervals`) and loads it with a serving (`POST .../feed-again`): no VBUS-cut cable is needed. A missing check-in for 3 intervals = down; coming back, `boots` and
+`GET /v1/devices/{id}`; interval 10 s by `PUT .../intervals`, tools/test-runner/supply.py `IV`) and loads it with a serving (`POST .../feed-again`): no VBUS-cut cable is needed. A missing check-in for 3 intervals = down; coming back, `boots` and
 `rst` tell a brown-out reset. The console (`evlog`, `provision`, `slot`, `crash`) is read afterwards with USB back. The
 lines below about USB-C 1 with VBUS cut are the older plan, kept as the fallback.
 

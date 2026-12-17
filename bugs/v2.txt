@@ -14,8 +14,8 @@ Motor supply (bug-001)
    sheet, DRC 0 violations.
 2. DROPPED (user, 2026-12-16): no large capacitor at the boost, neither on its input nor on VMOT. The reworked V1
    board held VMOT under the full load down to 3.5 V with ceramics only (bug-001, 2026-12-13); the cells are the
-   input's reservoir. VMOT keeps C6 + C8 (10 uF 25 V each) and C10 10 nF; the input C7 10 uF. The polymer can
-   picked 2026-12-08 (C320569) and its library files were removed again.
+   input's reservoir. VMOT keeps C6 + C8 (10 uF 25 V each; C10 10 nF there is the DRV8833's charge pump, VCP to
+   VM); the input C7 10 uF. The polymer can picked 2026-12-08 (C320569) and its library files were removed again.
 3. If the traces blame the boost itself (VMOT sagging with its input held): a boost with a higher current limit and
    an inductor to match, in place of the MT3608 / APH0630T100M.
    Candidate (2026-12-11, also a V1 rework, same SOT-23-6 footprint): TI TLV61048DBVR (LCSC C2861467, ~0.19 USD):
