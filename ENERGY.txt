@@ -49,8 +49,9 @@ Written 2026-11-26, recalculated from the live run 2026-12-17.
 3. Per day and battery life
 ---------------------------
 
-  FROM THE LIVE RUN (2026-12-17): the feeder on its two cells, no USB, since the charge ended 2026-12-16 06:34 UTC
-  (4187 mV; 4028 at rest an hour later). Schedule (Riga): 07:00, 13:00, 17:00 big, 22:00 small, as the server
+  FROM THE LIVE RUN (2026-12-17): the feeder on its two cells, no USB, since a brief plug-in ended 2026-12-16
+  06:34 UTC (4187 mV while charging, 4028 at rest an hour later; NOT a full charge, user 2026-12-17: the run does
+  not start from full). Schedule (Riga): 07:00, 13:00, 17:00 big, 22:00 small, as the server
   ran them: 3 big + 1 small a day. Check-ins every minute (the user's decision), HBN sleep between.
 
   Measured on the cell's resting voltage (`bat` at the check-ins, metrics.jsonl):
@@ -61,12 +62,15 @@ Written 2026-11-26, recalculated from the live run 2026-12-17.
   Converted with a typical Li-ion open-circuit curve (~10 mV per % near 4.0 V, ~6-7 mV per % near 3.9 V) [e]:
     Check-ins + sleep    ~0.7 % per 7 h = ~2 % a day = ~45-50 mAh a day (the estimate 1440 x ~0.04 = ~58 agrees)
     Feedings             ~7-8 % a day = ~140-160 mAh (3 big + 1 small; the model above: 3 x 60 + 30 = ~210)
-    Total                ~9-10 % a day, ~190-260 mAh a day of the two cells' ~1900 usable
+    Total                ~9-10 % a day, ~190-260 mAh a day
 
-  Extrapolated: about 7-10 days from full to the motor's limit (~3.5 V at the board under load, ~3.75 V at rest; bugs/
-  bug-001); the server's low-battery notice (3.4 V idle / 3.2 V under load, server/watch.go) comes near the end. The
-  user expects it to run until the cells are empty (2026-12-17): the run goes on, this section is to be replaced with
-  the days actually reached.
+  The motor's limit is ~3.5 V at the board under load (bugs/bug-001), ~3.75 V at rest with the ~0.25 V sag, about
+  40 % left on a typical curve: from full only ~60 % (~1200 mAh of the two cells) is usable by the motor, not the
+  ~1900 down to an empty cell. Extrapolated: ~5-6 days from full.
+  From 2026-12-17 13:02 (feeding seq 188: 3922 mV at rest, bat_min 3680; ~19 mV per feeding at rest and under load
+  over seq 177-188): ~180 mV to the limit = ~10-15 more feedings, ~3-4 days. The server's low-battery notice (3.4 V
+  idle / 3.2 V under load, server/watch.go) comes after the motor's limit. The user expects it to run until the
+  cells are empty (2026-12-17): the run goes on, this section is to be replaced with the feedings actually reached.
 
   Without feedings the minute check-ins alone would last ~40 days; the feedings decide the battery life.
   While an alarm is open the board checks in every 15 s the first day (DESIGN.md 11): 5760 a day, ~230 mAh.
