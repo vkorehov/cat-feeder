@@ -1,18 +1,19 @@
 /*
  * One serving, the feeding cycle (DESIGN.md 11; tests/test017), and its console command `feed` (`feed sim [rate]`, test
  * only: the beams' readings come from a simulated chamber that fills and empties by the discs' positions over time,
- * for a cycle without granules; the cycle itself is the same code). Every move ramped at
- * MOTOR_RATE (motor.h, 170 steps/s). No vibration motor (user 2026-11-26: the stepper shakes the granules enough):
+ * for a cycle without granules; the cycle itself is the same code). Every move ramped at MOTOR_RATE (motor.h, 170
+ * steps/s; CUT_RATE only in the cut retries). No vibration motor (user 2026-11-26: the stepper shakes the granules
+ * enough):
  *   1. home: no move of its own when the shaft stands beyond the magnet on the lower-open side (the flash key
  *      motor_side): the fill's opening takes the position from the magnet on its way (motor_run_fill()); else the
  *      full homing (the last approach seals the upper valve); not found -> `home`;
  *   2. fill by the averaged beams: the upper disc opened towards the upper-open end (-HOME_DIR) until every beam from
  *      LEVEL0 up to LEVEL2 (three beams) was blocked in FILL_AVG_PCT % of its readings of the last
- *      0.5 s (FILL_AVG_N; one move at one speed, FILL_SLOW_RATE = MOTOR_RATE; FILL_OPEN_MAX_MS
- *      fully open at most), fully open and nothing seen after FILL_TIMEOUT_MS -> close, `empty`;
+ *      0.5 s (FILL_AVG_N; one move at MOTOR_RATE; FILL_OPEN_MAX_MS fully open at most), fully open and nothing
+ *      seen after FILL_TIMEOUT_MS -> close, `empty`;
  *   3. close: the level read with the disc still open (the beam under the portion's not blocked -> what is in is
  *      dropped all the same, `short`; no top-ups since 2026-12-11, user: "with retries it is not needed"), then one
- *      move at MOTOR_CLOSE_RATE across home to the lower-open position, no stop, the magnet checked in passing
+ *      move at MOTOR_RATE across home to the lower-open position, no stop, the magnet checked in passing
  *      (motor_close_through()). That move missing the magnet: the close as before, on the cut drive, a lost magnet
  *      cut through (motor.h CUT_*) (the stall check), a jammed close reopening UNJAM_STEPS and homing, UNJAM_TRIES
  *      times at most, then the settled reading after FILL_SETTLE_MS;
@@ -30,7 +31,6 @@
  * tests/test011 and test017 measure them (real granules run since 2026-12-01, the averaging not tuned yet).
  */
 #include "feed.h"
-#include "easyflash.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,74 +46,38 @@
 #include "metrics.h"
 #include "motor.h"
 
-/* the fill stops at this beam (LEVEL0 is the lowest): LEVEL2 (three beams), for both sizes; small is
- * one cycle, big two (feed_run()). Mounted at 45 deg the other way round since 2026-12-06: two beams gave "too low
- * portion" (user: "need to use 4 beams not 2 to detect chamber full"), four were tried for some feedings, then
- * "change feed to 3 beams". Before, at LEVEL1 (two beams):
- * upright since 2026-12-05: small at two beams "worked well"; big at three beams (one
- * cycle) came out "almost like small" (user: "change firmware to work twice for big portion instead"). Mounted at
- * 45 deg (2026-12-04) one cycle gave at most about two tablespoons. No "more than the portion" result (`over`, the
- * beam above it blocked, 2026-12-04 to 12-05): upright the granules settle on past the stop and every normal serving
- * fills all four beams (user: "it serves more or less consistent", "remove that over reporting"). test017 */
-#define FILL_BEAM_SMALL  2
-static int fill_beam = FILL_BEAM_SMALL;
-/* the fill's opening (user 2026-11-27): stepped 20 at a time with the user watching, the upper disc showed its first
- * gap between -240 and -280 steps from home and at -280 "one granula can fit": fast to FILL_START_STEPS, then ("need
- * slower speed opening from here till led") slowly on: FILL_SLOW_RATE, the ramp's own start speed (35 s from the first gap to fully open). One move since
- * 2026-12-05: ramped down from MOTOR_RATE to FILL_SLOW_RATE by FILL_START_STEPS and on, no stop between (user: "when
- * speed changes and direction not changing ... it can be improved to not stop") */
-#define FILL_START_STEPS GEARED(780)       /* 280 (the first gap) + 2 x 15 deg at the disc (user 2026-11-27: "change to
-                                       * slower speed 15 degrees futher. otherwise too slow", then "can be moved 15
-                                       * degrees more"). To learn from real feedings: the reports' steps of 12-01..12-03
-                                       * (907-932) were bench runs on the simulated chamber, not granules (user
-                                       * 2026-12-04); one real feeding so far (12-04 09:44, leftovers only) */
-/* the slow opening keeps its speed at the disc on the 48.1 : 1 train (motor.h GEARED_RATE): 40 steps/s on 30 : 1 = 64 now,
- * so the opening takes as long as before and the averaged beams see the same flow growing */
-/* = MOTOR_RATE since 2026-12-15: the opening is one move at one speed (user: "use two speeds only 200 and 100, 100 to
- * be used ONLY for retries. close and open use same 200"; after the 07:00 feeding: "it stops, changing speeds,
- * why??"). The text above is the slow opening as it was (64 steps/s from FILL_START_STEPS on). Not measured: how much
- * more the chamber overfills before the beams end the move, and what the close then has to cut */
-#define FILL_SLOW_RATE   MOTOR_RATE
+/* the fill stops at this beam (LEVEL0 is the lowest): LEVEL2 (three beams), for both sizes; small is one cycle, big
+ * two (feed_run()). Mounted at 45 deg since 2026-12-06: two beams gave "too low portion", four were tried, then
+ * (user) "change feed to 3 beams". One cycle to three beams came out "almost like small", hence two cycles for big
+ * (user 2026-12-05). No "more than the portion" result (user: "remove that over reporting"). test017 */
+#define FILL_BEAM          2
+/* the opening is one move at MOTOR_RATE (user 2026-12-15: "close and open use same", "it stops, changing speeds,
+ * why??"; a slow part from the first gap on until then). Not measured: how much more the chamber overfills before
+ * the beams end the move, and what the close then has to cut */
 #define FILL_TIMEOUT_MS  20000      /* fully open and no granule seen this long: `empty` (placeholder: test017 step 5) */
-/* THE PORTION BY THE AVERAGED BEAMS (user 2026-12-04: "lets try not measuring by time, but instead take averaging of
- * beam tripping", "all beams return tripped at the same time with averaging", then "average all beams and all should
- * report 80%", "maybe make it at least one second minimum time", "can you raise to 100% maybe?"). The timed doses
- * before it (1 s / 2 s) gave about half a spoon; stopping the opening at the first granule and then averaging gave a
- * tablespoon (open_ms 480: the beams were all blocked already when the first granule was seen). While the upper disc
- * is open the beams see the granules falling past as well as the level: a falling granule blocks a beam for a moment,
- * the level holds every beam below it. So from the start of the opening the beams LEVEL0 up to the portion's (fill_beam) are read
- * every FILL_AVG_PERIOD_MS (all of them, ~7 ms each, level_beam_blocked()), each beam's blocked readings counted over
- * the last FILL_AVG_N, and the opening stops - and the disc closes at once - only when EVERY one of those beams was
- * blocked in FILL_AVG_PCT % of its readings of the window (0.5 s since 2026-12-15, 1.0 s since 2026-12-11, 1.5 s before); at the latest FILL_OPEN_MAX_MS after the disc stood fully open
- * (the report's open_ms counts from the first granule: the first reading with one of those beams blocked). The closed chamber's settled
- * reading then decides: the beam under the portion's not blocked (one beam less is enough, FILL_OK_BELOW) -> what is in is dropped, `short` (up to two
- * top-ups by the same rule until 2026-12-11, user: "remove topup from firmware, i think with retries it is not needed"). The window and the share are PLACEHOLDERS until real
- * granules (test017); what falls while the disc closes comes on top */
+/* THE PORTION BY THE AVERAGED BEAMS (user 2026-12-04: "take averaging of beam tripping", "can you raise to 100%
+ * maybe?"; timed doses before gave about half a spoon). While the upper disc is open the beams see the granules
+ * falling past as well as the level: a falling granule blocks a beam for a moment, the level holds every beam below
+ * it. So from the start of the opening the beams LEVEL0 up to FILL_BEAM are read every FILL_AVG_PERIOD_MS (~7 ms
+ * each, level_beam_blocked()), each beam's blocked readings counted over the last FILL_AVG_N, and the opening stops -
+ * the disc closing at once - only when EVERY one of those beams was blocked in FILL_AVG_PCT % of its readings of the
+ * window; at the latest FILL_OPEN_MAX_MS after the disc stood fully open (the report's open_ms counts from the first
+ * granule: the first reading with one of those beams blocked). The level read before the close then decides: the
+ * beam under the portion's not blocked (FILL_OK_BELOW) -> what is in is dropped, `short` (no top-ups, user
+ * 2026-12-11: "with retries it is not needed"). The window and the share are PLACEHOLDERS until real granules
+ * (test017); what falls while the disc closes comes on top */
 #define FILL_AVG_PERIOD_MS 30       /* one reading of the beams (3 beams take ~21 ms) */
-#define FILL_AVG_N         17       /* the window: 17 x 30 ms = 0.5 s, also the shortest time to a close. 0.5 s since
-                                     * 2026-12-15 (user, the opening one move at 150 steps/s instead of the slow 64:
-                                     * "maybe average speed should also be faster? if speed is faster", "use averaging
-                                     * of 0.5sec and 150 steps single speed", "more conservative to not over feed"):
-                                     * the disc opens 75 steps further in one window at 150, 85 at the 170 in use (64 in the 1.0 s at 64 steps/s).
-                                     * 0.75 s was set for some minutes on a misreading of "150 steps" and never ran a
-                                     * feeding. A shorter window takes falling granules for the level sooner: not
-                                     * measured.
-                                     * 1.0 s (33) before (user
-                                     * 2026-12-11: "fill a bit less granules, by making average of beams a bit
-                                     * faster": 1.5 s before; 2026-12-06, at 45 deg the other way round: "increase averaging timing to be 3x
-                                     * more then current" = 0.9 s, then "make window 1.5sec"; 0.3 s upright 12-05, 1 s
-                                     * at 45 deg before that) */
+#define FILL_AVG_N         17       /* the window: 17 x 30 ms = 0.5 s, also the shortest time to a close (user
+                                     * 2026-12-15: "use averaging of 0.5sec", "more conservative to not over feed"; the
+                                     * disc opens ~85 steps further in one window at 170). A shorter window takes
+                                     * falling granules for the level sooner: not measured */
 #define FILL_AVG_PCT       100      /* each beam blocked in this share of its readings in the window */
-#define FILL_OPEN_MAX_MS   20000    /* the longest wait fully open with granules seen (a flow that stops under the beam);
-                                     * 10 s until 2026-12-06, 30 s for an hour (user: "increase this to 30sec"), then
-                                     * "make it 15 second timeout", then (seq 139 closed on the limit) "increase
-                                     * timeout to 20 secs" */
+#define FILL_OPEN_MAX_MS   20000    /* the longest wait fully open with granules seen (a flow that stops under the beam;
+                                     * user 2026-12-06: "increase timeout to 20 secs") */
 #define UNJAM_STEPS        GEARED(200)     /* a close that fails (a granule jammed in the closing disc, user 2026-12-04: "it can
                                      * also unjam motor on second try"): open this far again, then a full homing,
                                      * UNJAM_TRIES times at most per close */
-#define UNJAM_TRIES        5        /* user 2026-12-07, after a close that "jammed a bit": "also increase unjamming
-                                     * attempts", "to 5" (until then while a top-up was left: two at most, and it
-                                     * counted as one; top-ups gone since 2026-12-11) */
+#define UNJAM_TRIES        5        /* user 2026-12-07: "increase unjamming attempts", "to 5" */
 static int unjams;                  /* this serving's reopens, for its tries */
 static int unjam_freed;             /* the closes its reopens ended */
 #define FILL_SETTLE_MS     300      /* after a close, before the reading: the last granules land (placeholder) */
@@ -212,7 +176,7 @@ static bool beam(int n)
     return (sim_mask() >> n & 1) || (sim_flow > 0 && rand() % 100 < 30);
 }
 
-/* the averaged beams (above): one reading every FILL_AVG_PERIOD_MS whoever calls; held = every beam up to fill_beam
+/* the averaged beams (above): one reading every FILL_AVG_PERIOD_MS whoever calls; held = every beam up to FILL_BEAM
  * blocked in FILL_AVG_PCT % of its last FILL_AVG_N readings; flow = any of them that was free before the opening seen blocked once (the first granule;
  * the portion's beam alone until 2026-12-06: the top beam may not see the falling granules at 45 deg, and a fill
  * without `flow` ends as `empty`) */
@@ -233,7 +197,7 @@ static bool avg_step(void)
     avg.t = now;
     int i = avg.n % FILL_AVG_N;
     bool all = true;
-    for (int b = 0; b <= fill_beam; b++) {
+    for (int b = 0; b <= FILL_BEAM; b++) {
         bool x = beam(b);
         avg.hits[b] += x - avg.win[i][b];
         avg.win[i][b] = x;
@@ -273,7 +237,7 @@ static uint8_t beams(void)
 #define FILL_OK_BELOW 1
 static bool level_reached(void)
 {
-    return beams() >> (fill_beam - FILL_OK_BELOW) & 1;
+    return beams() >> (FILL_BEAM - FILL_OK_BELOW) & 1;
 }
 
 /* every way out: the emitters and the motor off */
@@ -287,14 +251,6 @@ static const char *finish(const char *result)
     return result;
 }
 
-/* A BIG PORTION'S TWO CYCLES IN ONE GO (user 2026-12-14: "we can remove homing in between of big portion, it is
- * enought o reach magnet in the middle of run"): the first cycle, once its chamber is seen empty, stays on the
- * lower-open position (chain_stay: no move to rest), and the second starts there (chain_cross): no homing, one move
- * across home to the fill, the position taken from the magnet's edge on the way (motor_run_fill(): every feeding's
- * homing since the same day). A first
- * cycle that did not see the chamber empty within EMPTY_TIMEOUT_MS ends the serving as the failure `nofood`, the
- * shaft at rest, no second cycle (user the same day: "dont keep old way, if chamfer is not empty, fire error") */
-static bool chain_stay, chain_cross;
 
 const char *feed_once(struct feed_result *r)
 {
@@ -306,13 +262,11 @@ const char *feed_once(struct feed_result *r)
     feeding = true;
     uint64_t t0 = bflb_mtimer_get_time_ms();
 
-    /* always a full homing at the start (user 2026-11-26: "better home at start"), also when the count says home */
-    /* NO HOMING MOVES when the shaft stands beyond the magnet on the lower-open side, where every feeding leaves it
-     * (the rest position; a big portion's second cycle: the lower-open position; the flash key says so through a
-     * reset): the move to the fill is the homing, one pass at speed (motor.h motor_run_fill(); user 2026-12-14).
-     * Until then every feeding began with the short homing: back onto the magnet and forward to the rest edge
-     * again. Anywhere else (a first run, after a failure, the sensor on): the full homing, as ever */
-    chain_cross = false;
+    /* NO HOMING MOVES when the shaft stands beyond the magnet on the lower-open side, where every emptied cycle leaves
+     * it (the lower-open position, or the rest position after `nofood`; the flash key says so through a reset): the
+     * move to the fill is the homing, one pass at speed (motor.h motor_run_fill(); user 2026-12-14; so a big portion's
+     * second cycle needs no homing either). Anywhere else (a first run, after a failure, the sensor on): the full
+     * homing */
     bool pass = !motor_hall() && motor_side_plus();
     if (pass)
         printf("feed: no homing move: the fill's opening takes the position from the magnet on its way\r\n");
@@ -331,19 +285,13 @@ const char *feed_once(struct feed_result *r)
     bool flowed = false;
     bool through = false;                   /* the close ran on across home to the lower-open position (step 3) */
     if (!full) {
-        /* open: fast to FILL_START_STEPS, then on slowly in the same move (not small start-stop moves: 23 of them put the count
-         * 27-41 steps off; held at 40 steps/s a move lost 3 steps in 700, tests/test015), both ended by the averaged
-         * beams; fully open: on until they hold, FILL_OPEN_MAX_MS at most, FILL_TIMEOUT_MS if no granule */
+        /* open in one move (not small start-stop moves: 23 of them put the count 27-41 steps off, tests/test015),
+         * ended by the averaged beams; fully open: on until they hold, FILL_OPEN_MAX_MS at most, FILL_TIMEOUT_MS if no
+         * granule */
         memset(&avg, 0, sizeof(avg));
         avg.base = beams();
-        /* one move from home, slowing down at the fast part's end without a stop (user 2026-12-05: a stop only where
-         * the direction turns) */
-        /* fast to FILL_START_STEPS FROM HOME. Until 2026-12-14 they were counted from the move's start, the rest
-         * position after the short homing: the slow part began at -406 from home (30 : 1 steps) instead of -780, ~9 s
-         * of slow opening before any gap (user 2026-12-13: "slow speed starts too early while even no single bean
-         * drops") */
         int32_t err;
-        if (pass && motor_run_fill(MOTOR_FILL_STEPS, FILL_START_STEPS, MOTOR_RATE, FILL_SLOW_RATE, fill_poll, &m, &err))
+        if (pass && motor_run_fill(MOTOR_FILL_STEPS, MOTOR_RATE, fill_poll, &m, &err))
             printf("feed: home in the pass: the count was %ld steps off at the magnet's edge\r\n", (long)err);
         else {
             if (pass) {                     /* the edge did not come: where the shaft is is not known */
@@ -351,14 +299,11 @@ const char *feed_once(struct feed_result *r)
                 if (!motor_home())
                     return finish("home");
             }
-            motor_run_slow(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), FILL_START_STEPS, MOTOR_RATE,
-                           FILL_SLOW_RATE, fill_poll, &m);
+            motor_run(-HOME_DIR * MOTOR_FILL_STEPS - motor_position(), MOTOR_RATE, false, fill_poll, false, &m);
         }
         uint64_t t = bflb_mtimer_get_time_ms();
-        /* the cap counts from fully open (or the first granule, if later): counted from the first granule alone it had
-         * run out during the slow opening, which takes up to 23 s, and the disc closed the moment it stood fully
-         * open, the beams not held (2026-12-06 seq 138: open_ms 13018, then a top-up; the first granule is seen
-         * earlier since any beam counts) */
+        /* the cap counts from fully open (or the first granule, if later): counted from the first granule alone it
+         * could run out before the disc stood fully open (2026-12-06 seq 138) */
         while (!avg.held && (avg.flow ? since(avg.flow_t > t ? avg.flow_t : t) < FILL_OPEN_MAX_MS
                                       : since(t) < FILL_TIMEOUT_MS)) {
             avg_step();
@@ -395,26 +340,24 @@ const char *feed_once(struct feed_result *r)
             } else
                 printf("feed: the close did not pass home: the close with retries\r\n");
         }
-        bool home = through;
         if (!through) {
-        motor_cut_drive(true);              /* the strong microsteps, full steps on every retry (motor.h) */
-        home = motor_return_home();
-        for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
-            unjams++;
-            printf("feed: close jammed: open %d steps again, home, try %d of %d\r\n", UNJAM_STEPS, k, UNJAM_TRIES);
-            motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
-            motor_retry_back(UNJAM_STEPS);
-            home = motor_home();
-            if (home) {
-                unjam_freed++;
-                printf("feed: freed by the reopen\r\n");
+            motor_cut_drive(true);          /* the strong microsteps, full steps on every retry (motor.h) */
+            bool home = motor_return_home();
+            for (int k = 1; !home && k <= UNJAM_TRIES; k++) {
+                unjams++;
+                printf("feed: close jammed: open %d steps again, home, try %d of %d\r\n", UNJAM_STEPS, k, UNJAM_TRIES);
+                motor_run(-HOME_DIR * UNJAM_STEPS, MOTOR_RATE, false, move_poll, false, &m);
+                motor_retry_back(UNJAM_STEPS);
+                home = motor_home();
+                if (home) {
+                    unjam_freed++;
+                    printf("feed: freed by the reopen\r\n");
+                }
             }
-        }
-        motor_cut_drive(false);
-        if (home)
+            motor_cut_drive(false);
+            if (!home)
+                return finish("stall");
             r->home_err = motor_home_error();
-        if (!home)
-            return finish("stall");
         }
         if (seen && !through) {             /* !seen: fully open and nothing came: the container is empty */
             t = bflb_mtimer_get_time_ms();
@@ -450,14 +393,11 @@ const char *feed_once(struct feed_result *r)
         vTaskDelay(pdMS_TO_TICKS(EMPTY_MARGIN_MS));
     }
 
-    /* 5. no move back: seen empty, the shaft stays on the lower-open position after EVERY cycle since 2026-12-15 (user:
-     * "whay you still moving back after feeding done?"; until then to the rest position by the count, a big portion's
-     * first cycle alone stayed). The next feeding's opening crosses the magnet from here and takes the position from
-     * it (motor_run_fill(): the side kept in flash, a reset assumes this very position). The upper disc stays sealed;
-     * the lower one stands open to the bowl between feedings. Not seen empty (`nofood`): to rest as before */
+    /* 5. no move back: seen empty, the shaft stays on the lower-open position after every cycle (user 2026-12-15:
+     * "whay you still moving back after feeding done?"). The next opening crosses the magnet from here and takes the
+     * position from it (motor_run_fill(): the side kept in flash, a reset assumes this very position). The upper disc
+     * stays sealed; the lower one stands open to the bowl between feedings. Not seen empty (`nofood`): to rest */
     bool stay = empty;
-    chain_cross = chain_stay && empty;
-    chain_stay = false;
     if (stay) {
         printf("feed: staying on the lower-open position\r\n");
     } else {
@@ -469,9 +409,7 @@ const char *feed_once(struct feed_result *r)
     r->ms = since(t0);
     /* `nofood` (food stuck in the chamber): not seen empty within EMPTY_TIMEOUT_MS of the lower disc standing fully
      * open, every cycle alike (user 2026-12-14: "chamfer should be fully open and that cannot leave beams blocked",
-     * "do same behavior in both"). Until then a cycle passed when every beam was free once the shaft stood at rest
-     * (`emptied late`: the first real feeding, 2026-12-04 21:49, timed out with a beam blocked while open and had the
-     * food in the bowl); a big portion's first cycle fails this way since the same day */
+     * "do same behavior in both"); a big portion's first cycle ends the serving this way, no second cycle */
     if (!empty)
         return finish("nofood");
     r->servings = 1;
@@ -480,24 +418,13 @@ const char *feed_once(struct feed_result *r)
 
 /* `feed mode sim <rate> [out]` (test only): every feeding the server orders runs on the simulated chamber: rate %/s
  * in at fully open (0: nothing comes, the feeding ends `empty`), out x rate through the lower disc (default 2; 0:
- * nothing leaves, `nofood`). `feed mode real` ends it. In RAM only since 2026-12-04 (user: "remove simulated feeding",
- * the first serving with real granules): any reset, an HBN wake included, ends it, so a board cannot stay on the
- * simulated chamber unseen. It was kept in flash (key feed_mode) from 2026-11-27: feed_start() deletes that key */
-#define MODE_KEY "feed_mode"
+ * nothing leaves, `nofood`). `feed mode real` ends it. In RAM only (user 2026-12-04): any reset, an HBN wake included,
+ * ends it, so a board cannot stay on the simulated chamber unseen */
 struct feed_mode {
     int16_t rate, out;
 };
 static struct feed_mode mode;
 static bool mode_sim;
-
-void feed_start(void)
-{
-    size_t n = 0;
-    if (ef_get_env_blob(MODE_KEY, NULL, 0, &n), n) {
-        (void)ef_del_env(MODE_KEY);
-        printf("feed: the stored simulated mode removed: real feedings\r\n");
-    }
-}
 
 static const char *run(struct feed_result *r, int rate, int out)
 {
@@ -545,15 +472,9 @@ static const char *serve(struct feed_result *r, int portion, int rate, int out)
 
 static const char *cycles(struct feed_result *r, int portion, int rate, int out)
 {
-    fill_beam = FILL_BEAM_SMALL;
-    chain_stay = portion != FEED_SMALL;
-    chain_cross = false;
     const char *res = run(r, rate, out);
-    chain_stay = false;
-    if (portion == FEED_SMALL || r->servings == 0) {
-        chain_cross = false;                /* stayed open: it stays so (2026-12-15) */
+    if (portion == FEED_SMALL || r->servings == 0)
         return res;
-    }
     struct feed_result first = *r;
     printf("feed: big: the second cycle\r\n");
     const char *res2 = run(r, rate, out);

@@ -20,7 +20,6 @@
 
 #include "ble_pairing.h"
 #include "setup_boot.h"   /* SETUP_ADV_SLEEP_MS */
-#include "bflb_wdg.h"
 #include "board_pins.h"
 #include "metrics.h"
 #include "switch_to_main.h"
@@ -28,13 +27,13 @@
 #include "usb_console2.h"
 #include "wdg_guard.h"
 
-static volatile struct setup_sleep_stats st;
+static volatile uint32_t ble_wakes;     /* wakes by the BLE controller (LPFW_WAKEUP_BLE): its advertising events */
+static volatile uint32_t exited;        /* wakes through lp_exit */
 static bool usb_off, sleeping, paused;
 static uint32_t window_ble;     /* BLE wakes since the sleep window began */
 static TaskHandle_t usb_plug_handle;
 
-/* -Wl,--wrap=vApplicationSleep (CMakeLists.txt): the SDK's idle hook (tickless_accurate.c) behind a BLE check and the
- * counters. BLE up but idle: the SDK's sleep path asks the controller for its next deadline (btble_controller_sleep(0))
+/* -Wl,--wrap=vApplicationSleep (CMakeLists.txt): the SDK's idle hook (tickless_accurate.c) behind a BLE check. BLE up but idle: the SDK's sleep path asks the controller for its next deadline (btble_controller_sleep(0))
  * before any veto, and with no deadline that put the BLE core to sleep for good: after any software reset its init
  * spun forever in rwip_time_get, only the EN pin cleared it. Idle as with tickless
  * off instead. */
@@ -42,22 +41,10 @@ void __real_vApplicationSleep(TickType_t idle);
 void __wrap_vApplicationSleep(TickType_t idle)
 {
     if (!ble_pairing_sleep_ok()) {
-        st.vetoed++;
         __WFI();
         return;
     }
-    st.calls++;
-    if (idle <= configEXPECTED_IDLE_TIME_BEFORE_SLEEP)
-        st.short_idle++;
-    if (idle > st.max_idle)
-        st.max_idle = idle;
     __real_vApplicationSleep(idle);
-}
-
-/* the SDK's power manager asks whether the app holds buffers that keep it awake */
-int bflb_pm_app_check(void)
-{
-    return pm_pbufc_check();
 }
 
 /* The parked BLE controller (2026-11-08/09, skill bl616-ble-low-power 5): asleep with the host advertising, the
@@ -73,10 +60,9 @@ static bool wedge_logged;
 static void wedge_check(TimerHandle_t t)
 {
     (void)t;
-    uint32_t ble = st.ble_wakes, wakes = st.exited;
+    uint32_t ble = ble_wakes, wakes = exited;
     if (sleeping && !paused && ble_pairing_sleep_ok() && ble == wedge_ble && !wedge_logged) {
         wedge_logged = true;
-        st.wedges++;
         evlog_add(EV_WEDGE, 1, wakes - wedge_wakes);
         blecore_dump(BLECORE_PARKED);
     }
@@ -90,8 +76,8 @@ static void wedge_watch(bool on)
         (wedge_timer = xTimerCreate("wedge", pdMS_TO_TICKS(WEDGE_CHECK_MS), pdTRUE, NULL, wedge_check)) == NULL)
         vAssertCalled();
     if (on) {
-        wedge_ble = st.ble_wakes;
-        wedge_wakes = st.exited;
+        wedge_ble = ble_wakes;
+        wedge_wakes = exited;
     }
     if ((on ? xTimerReset(wedge_timer, 0) : xTimerStop(wedge_timer, 0)) != pdPASS)
         vAssertCalled();
@@ -138,7 +124,7 @@ void setup_sleep_begin(bool usb_too)
     blecore_dump(BLECORE_SLEEP_BEGIN);
     sleeping = true;
     paused = false;
-    window_ble = st.ble_wakes;
+    window_ble = ble_wakes;
     wedge_logged = false;
     wedge_watch(true);
     wdg_guard_feed_hold(true);
@@ -160,7 +146,7 @@ void setup_sleep_pause(bool pause)
 void setup_sleep_end(void)
 {
     wedge_watch(false);
-    evlog_add(EV_SLEEP, 0, st.ble_wakes - window_ble);
+    evlog_add(EV_SLEEP, 0, ble_wakes - window_ble);
     blecore_dump(BLECORE_SLEEP_END);
     sleeping = false;
     awake();
@@ -171,11 +157,6 @@ bool setup_sleeping(void)
     return sleeping;
 }
 
-void setup_sleep_stats(struct setup_sleep_stats *s)
-{
-    *s = st;
-}
-
 /* USB-C 1 plugged in during the sleep: PGOOD (IO3) goes low and wakes the chip from PDS. The wake callback
  * runs in the low-power layer's software interrupt (bl616_lp_callback.c): it only notifies usb_plug_task */
 static void usb_wake_cb(uint64_t io_bits)
@@ -184,7 +165,6 @@ static void usb_wake_cb(uint64_t io_bits)
 
     if (!(io_bits & ((uint64_t)1 << PIN_USB_PGOOD)))
         return;
-    st.usb_wakes++;
     metrics_usb_wake();
     vTaskNotifyGiveFromISR(usb_plug_handle, &woken);
     portYIELD_FROM_ISR(woken);
@@ -280,10 +260,6 @@ static void usb_wake_init(void)
 static int lp_enter(void *arg)
 {
     (void)arg;
-    st.entered++;
-    uint16_t c = bflb_wdg_get_countervalue(bflb_device_get_by_name("watchdog0"));
-    if (c > st.wdg_enter_max)
-        st.wdg_enter_max = c;
     if (!usb_off) {
         usb_console_suspend();
         usb_off = true;
@@ -341,7 +317,7 @@ static int lp_exit(void *arg)
     BaseType_t woken = pdFALSE;
 
     (void)arg;
-    st.exited++;
+    exited++;
     /* PDS gives every pad back as high impedance (`pins` after a sleep, 2026-11-25: the nine parked outputs oe 0,
      * IO10 and IO11 at their reset default): parked low again first, at every wake. Asleep they float: VMOT_EN and
      * VIBRATOR_ON have their 100 k pull-downs, LEVEL_ON only the emitter board's (tests/test003 HISTORY) */
@@ -350,13 +326,10 @@ static int lp_exit(void *arg)
     board_recovery();
     vPortSetupTimerInterrupt();
     wdg_guard_pause(false);
-    uint16_t c = bflb_wdg_get_countervalue(bflb_device_get_by_name("watchdog0"));
-    if (c > st.wdg_exit_max)
-        st.wdg_exit_max = c;
 
     uint32_t why = bl_lp_get_wake_reason();
     if (why & LPFW_WAKEUP_BLE)
-        st.ble_wakes++;
+        ble_wakes++;
     /* USB power as state, not only its edge: power back between the sleep's last check and the PDS entry gave no
      * falling edge on PGOOD, and the board slept on USB power for good. Read at every
      * wake (the advertising's, every 2 s): a plug seen within one period; the edge's own wake notifies too (harmless:

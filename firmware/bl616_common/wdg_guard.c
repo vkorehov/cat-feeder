@@ -4,8 +4,6 @@
 #include "bflb_wdg.h"
 #include "bflb_clock.h"
 #include <stdio.h>
-#include <string.h>
-#include "bl616_glb.h"
 #include "bl616_hbn.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -14,7 +12,6 @@
 static struct bflb_device_s *wdg;
 static TaskHandle_t feed_task;
 static volatile bool feed_held;
-static uint8_t reset_record;
 static const struct bflb_wdg_config_s cfg = {
     .clock_source = WDG_CLKSRC_32K,
     .clock_div = 31,                        /* 32768 / 32: ~1 kHz */
@@ -34,12 +31,8 @@ static void wdg_feed_task(void *arg)
     }
 }
 
-bool wdg_guard_start(void)
+void wdg_guard_start(void)
 {
-    GLB_RESET_RECORD_Type rr;
-    if (GLB_Get_Reset_Reason(&rr) != SUCCESS || GLB_Clr_Reset_Reason() != SUCCESS)
-        vAssertCalled();
-    memcpy(&reset_record, &rr, 1);          /* the eight record bits */
     /* the watchdog's bus clock: a low-power build's board_init() gates it (peripheral_clock_init_lp()) */
     PERIPHERAL_CLOCK_TIMER0_1_WDG_ENABLE();
     wdg = bflb_device_get_by_name("watchdog0");
@@ -47,12 +40,6 @@ bool wdg_guard_start(void)
     bflb_wdg_start(wdg);
     if (xTaskCreate(wdg_feed_task, "wdg", 256, NULL, configMAX_PRIORITIES - 1, &feed_task) != pdPASS)
         vAssertCalled();
-    return rr.reset_recorder_wdt_rst_n;
-}
-
-uint8_t wdg_guard_reset_record(void)
-{
-    return reset_record;
 }
 
 /* setup mode: no feeding while the chip sleeps in PDS between radio events; stopped before the sleep,

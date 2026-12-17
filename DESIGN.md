@@ -748,7 +748,8 @@ proved only by those feedings so far.
   teeth at module 1, its 12 teeth -> the disc's 90; 30 : 1 until then, README Gears). Every step count and rate in
   this section and in section 11 was measured or chosen on 30 : 1 and is written here as that number, with its
   history. The firmware keeps those numbers too and gears them (`motor.h`): `GEARED(n)` = n x 77 / 48 for positions and
-  strokes (the same angle at the disc), `GEARED_RATE(r)` = r x 77 / 48 was kept only for the slow fill's rate (64) until 2026-12-15, when the opening became one move at 200 (user: "close and open use same 200"). The other rates
+  strokes (the same angle at the disc); the rates are not geared (the slow fill's 40 kept its speed at the disc, 64, until
+  2026-12-15, when the opening became one move at one speed, user: "close and open use same 200"). The rates
   were geared too on 2026-12-14 (513 / 192 / 160) and taken back the same evening for the noise (user: "it is noisym
   speed is too fast"; then 320 "resonating", 240 "resonates", 180 "same noise" as 200: **one speed, 200 steps/s (170 since 2026-12-15, user: "150 steps single speed", "quiet and more conservative to not over feed", then "ok move to 160", "170 then?"), for
   the moves and the close**, user: "keep 200"). So the discs turn slower than on 30 : 1 and the Hall sensor's lag is smaller in disc angle than
@@ -759,7 +760,7 @@ proved only by those feedings so far.
   |---|---|---|---|---|---|---|
   | `MOTOR_FILL_STEPS`, `MOTOR_LIMIT_FILL` | 1750 | 2807 | | `HOME_WINDOW_STEPS` | 716 | 1149 |
   | `MOTOR_EMPTY_STEPS`, `MOTOR_LIMIT_EMPTY` | 1480 | 2374 | | `HOME_CLEAR_STEPS` | 600 | 963 |
-  | `FILL_START_STEPS` (feed.c) | 780 | 1251 | | `HOME_OFF_STEPS` | 960 | 1540 |
+  | `HOME_OFF_STEPS` | 960 | 1540 | | | | |
   | `HOME_EDGE_IN` | -358 | -574 | | `HOME_BLIND_STEPS` | 1450 | 2326 |
   | `HOME_EDGE_BACK` | 192 | 308 | | `HOME_PEEK_STEPS` | 300 | 481 |
   | `HOME_EDGE_OFF` | 358 | 574 | | `HOME_SURE_MINUS` / `_PLUS` | 340 / 170 | 545 / 273 |
@@ -767,8 +768,7 @@ proved only by those feedings so far.
   | `HOME_REST_BACK` / `_LIMIT` | 250 / 150 | 401 / 241 | | `HOME_TAKEUP_STEPS` | 200 | 321 |
   | `CUT_BACK_STEPS` / `CUT_PUSH_STEPS` | 150 / 250 | 241 / 401 | | `SAW_BACK_STEPS` / `SAW_FWD_STEPS` | 80 / 100 | 128 / 160 |
   | `UNJAM_STEPS` (feed.c), `BACKOFF_STEPS` (motor.c) | 200, 100 | 321, 160 | | | | |
-  | `MOTOR_RATE` | 320 steps/s | 170 (not geared; 200 on 2026-12-14) | | `MOTOR_CLOSE_RATE` | 120 steps/s | 170 (= `MOTOR_RATE`) |
-  | rest edge rate | 100 steps/s | `MOTOR_RATE` 170 since 2026-12-17 (`HOME_REST_RATE` 100 removed: one speed, 100 only for retries) | | `FILL_SLOW_RATE` (feed.c) | 40 steps/s | 170 (= `MOTOR_RATE` since 2026-12-15: no slow part; 64 geared on 2026-12-14) |
+  | `MOTOR_RATE`: every move | 320 steps/s (the close 120, the rest edge 100, the fill's slow part 40) | 170 (not geared; 200 on 2026-12-14; the close since 2026-12-15, the rest edge since 2026-12-17) | | | | |
   | `HOME_EDGE_OUT` (one-pass homing) | 526 | 844 | | `CLOSE_EDGE_LATE` (the close through home) | 190 | 305 |
 
   Not geared: the ramp (40 steps/s at both ends, 300 steps/s^2: motor steps, so a ramp to 170 runs 46 steps where
@@ -829,8 +829,8 @@ proved only by those feedings so far.
   never saw the magnet is reported as `home_err` 9999 (`HOME_ERR_UNSEEN`) when the full homing then found home.
 - **No hold at a turn-round, measured** (user, 2026-11-27: "too fast turn around?"). A move's end switches the
   windings and the boost off within ~10 ms of the last step, and the next move gives the boost 5 ms before the
-  windings draw. Compared on the two cells with `motor settle <ms>` (test only: the windings held before the first
-  and after the last step): after three swings -900 / +300 (six turn-rounds) the home was off by 4 and -1 steps with
+  windings draw. Compared on the two cells with the windings held before the first and after the last step (a test
+  option, removed 2026-12-17): after three swings -900 / +300 (six turn-rounds) the home was off by 4 and -1 steps with
   no hold, 2 and 8 with 150 ms. No difference: the lost steps of that day came from the supply (the bullet above),
   the default stays 0.
 - **The speed: 320 full steps/s on 30 : 1 (on 48.1 : 1 200 from 2026-12-14, 170 since 2026-12-15: first bullet), both windings on** (user, 2026-12-02; the choice at the end of this bullet. First: "300 is perfect, tacky geeze solved final
@@ -969,7 +969,7 @@ proved only by those feedings so far.
   microsteps written here until then was that lowest value, not the mean) and 15 dB quieter by microphone
   (`tools/sound_sweep.py` on the feeder, the close at 120: full steps -43.8 dB, 400 % -52.2, 283 % -49.8, 200 % -58.4,
   141 % -55.7, the room -56 .. -65; 16 microsteps no quieter). Plain full steps only from the first close that missed
-  the magnet (the cut retry and every later try). The close at `MOTOR_CLOSE_RATE` 120 steps/s (= `MOTOR_RATE` on 48.1 : 1, 200 from 2026-12-14 and 170 since 2026-12-15, not measured there; on 30 : 1 measured the same day:
+  the magnet (the cut retry and every later try). The close at 120 steps/s on 30 : 1 (on 48.1 : 1 at `MOTOR_RATE`, 200 from 2026-12-14 and 170 since 2026-12-15, not measured there; on 30 : 1 measured the same day:
   160 and 240 ring in every drive, full steps -35.8 and -38.9 dB; 100 and 140 are 3-5 dB louder than 120), calculated (user: "dont pick by ear, calculate or estimate best
   speed"): ~94 % of the torque against ~81 % at 320 (README Motor, calculated), and its full-step harmonics 2x = 240 and 3x = 360 clear of the
   rotor's resonance (f0 = 1/2pi sqrt(T_hold Z / J) ~ 300 Hz unloaded, 250-290 heard; 100, 140 and 150 put a
@@ -1001,9 +1001,9 @@ proved only by those feedings so far.
   counted from home, as written below.
   **The fill opened slowly from 2026-11-27 to 2026-12-15 (user; since then one move at `MOTOR_RATE`, first bullet):** opened all the way at once the upper disc "would fill
   chamber fully in real granules, which we dont want". Its first gap shows between -240 and -280 steps from home and
-  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft goes fast to `FILL_START_STEPS` 780 (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
+  at -280 one granule fits (seen by the user, 20 steps at a time): the shaft went fast to 780 steps (the first gap + 2 x 15 deg at the disc: user, "change to slower speed
   15 degrees futher. otherwise too slow", "can be moved 15 degrees more"),
-  slowing down to `FILL_SLOW_RATE` 40 steps/s (no slow part since 2026-12-15 on 48.1 : 1: `FILL_SLOW_RATE` = `MOTOR_RATE`, 170) by then and on at it in the same move, no stop between (since 2026-12-05,
+  slowing down to 40 steps/s by then and on at it in the same move, no stop between (since 2026-12-05,
   user: a stop only where the direction turns; 35 s to fully open), the stop beam read all the
   while, and turns back the moment it is blocked. (First built as 20-step openings with 0.5 s after each: 23 start-stop
   moves put the count 27-41 steps off, at the edge of the return's +-40 check; one flat move does not.) The numbers are for real granules to confirm at the end (tests/test017).
@@ -1070,7 +1070,7 @@ presence.c, feedlog.c) and the app (Schedule, alarm, History); the feeder feeds 
      the same: the beams were all blocked by then, `open_ms` 480.) While the disc is open the beams also see the
      granules falling past (a few in the air must not end the fill): a falling granule blocks a beam for a moment, the
      level holds every beam below it. So the upper (hopper-side) disc opens in one move at `MOTOR_RATE` (since
-     2026-12-15; until then fast to `FILL_START_STEPS` 780 and slowly on), and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
+     2026-12-15; until then fast to 780 steps and slowly on), and from the start of the opening the beams LEVEL0 to LEVEL2 are read every `FILL_AVG_PERIOD_MS`
      30 ms, each beam's blocked readings counted over the last `FILL_AVG_N` 17 (0.5 s since 2026-12-15: the disc opens 85 steps further in one window at 170 steps/s, 64 in the old 1.0 s at 64 steps/s; 33 = 1.0 s since 2026-12-11; 1.5 s since 2026-12-06, after 0.9 s for some feedings, user: "make window 1.5sec"; 0.3 s upright
      12-05: "make it trip faster, average should be faster in vertical position"; 1 s at 45 deg before). The opening stops and the disc closes only when
      every one of them was blocked in `FILL_AVG_PCT` 100 % of its readings of that window, at the latest
@@ -1114,7 +1114,7 @@ presence.c, feedlog.c) and the app (Schedule, alarm, History); the feeder feeds 
      every serving). LEVEL_ON off, the motor off (no holding current). The fill level (`fill_after`, 0 when it stayed:
      just seen empty), then the report (`POST .../feed`).
   A return home whose magnet never comes, not even on the longer trip (section 10) -> stop, ramped back off, a few
-  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM_SMALL` = the beam for both sizes, the
+  retries, then failure `stall` (TODO.txt SAFETY). The constants (`FILL_BEAM` = the beam for both sizes, the
   averaging window, the timeouts, the margins) are firmware constants in feed.c, placeholders until tests/test017 sets
   them with real granules (the timed doses of 2026-12-04, small 1000 ms, big 2000 ms, top-up 300 ms, went with the
   averaged beams the same day); the beams and their levels by tests/test011.

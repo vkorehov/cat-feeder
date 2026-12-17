@@ -10,7 +10,7 @@ alone shakes the granules enough, so the firmware has none):
 
 1. home (the last approach seals the upper valve);
 2. fill: upper disc opening while the beams are read, stop when LEVEL0-LEVEL2 (three beams) are blocked in every
-   reading of the last 0.5 s (feed.c FILL_BEAM_SMALL, FILL_AVG_*); fully open and nothing seen in `FILL_TIMEOUT_MS` ->
+   reading of the last 0.5 s (feed.c FILL_BEAM, FILL_AVG_*); fully open and nothing seen in `FILL_TIMEOUT_MS` ->
    `empty`. Small and big alike: **big is two such cycles** (the server's default portion);
 3. close: one move across home to the lower-open position, the magnet checked in passing (`fill_before` read with the
    disc still open; under the beam: `short`, dropped all the same); a missed magnet: the cut retries (motor.h CUT_*);
@@ -47,7 +47,7 @@ Main firmware: `feed` (the cycle, DESIGN.md 11), `level` (test011), `motor` / `h
    found within the test015 spread).
 2. **The serving size:** 10 cycles, each serving weighed: mean and spread (g); `fill_before` (the beams after the
    close) per cycle: how full the chamber ended up (`feed small`: one cycle, `feed`: two). The stop beam is LEVEL2 now
-   (feed.c FILL_BEAM_SMALL, the user's choice after two and four beams); repeat with LEVEL1 and LEVEL3: **pick the beam that gives a chamber about half full after the close** (the granules still falling while it
+   (feed.c FILL_BEAM, the user's choice after two and four beams); repeat with LEVEL1 and LEVEL3: **pick the beam that gives a chamber about half full after the close** (the granules still falling while it
    closes) and the steadiest weight. Record the opening steps at which the beam blocked.
 3. **Emptying is complete:** each cycle's `fill_after` all beams open; the video: nothing left falling after the
    disc closed; a look into the chamber after 3 cycles: no granules lodged on the lower disc. Record the time from
@@ -103,7 +103,7 @@ Open (test quality review, 2026-11-25): no run.py yet; no time bound for one cyc
 | Chamber level after the close (beams) per stop beam | **MISSING** | - |  |
 | Fill time / empty time (s) | **MISSING** | - |  |
 | One whole cycle (s) | **MISSING** | - |  |
-| FILL_BEAM_SMALL / FILL_TIMEOUT_MS / EMPTY_TIMEOUT_MS / EMPTY_MARGIN_MS chosen | **MISSING** | - |  |
+| FILL_BEAM / FILL_TIMEOUT_MS / EMPTY_TIMEOUT_MS / EMPTY_MARGIN_MS chosen | **MISSING** | - |  |
 | Lost steps over 50 cycles | **MISSING** | - |  |
 | Cell voltage sag per cycle (mV), energy per serving (mAh) | **MISSING** | - |  |
 | Current idle / during (min / avg / peak) | **MISSING** | - | USB-C 1 VBUS meter; the motor's from the cell |

@@ -113,7 +113,7 @@ void hbn_sleep_ack_set(uint32_t seq)
     st.ack = seq;
 }
 
-void hbn_sleep_motor_save(int32_t position, int8_t last_dir, int phase)
+static void motor_save(int32_t position, int8_t last_dir, int phase)
 {
     st.position = position;
     st.last_dir = last_dir;
@@ -174,7 +174,7 @@ static const char *awake_why(void)
 static void enter(uint32_t s, bool acomp)
 {
     (void)rtc_xtal();
-    hbn_sleep_motor_save(motor_position(), motor_last_dir(), motor_phase());
+    motor_save(motor_position(), motor_last_dir(), motor_phase());
     printf("sleep: HBN %lu s%s\r\n", (unsigned long)s, acomp ? "" : ", no USB wake");
     bflb_mtimer_delay_ms(20);            /* the console sends the line */
     vTaskSuspendAll();

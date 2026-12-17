@@ -2,7 +2,7 @@
  * The main firmware on the cell sleeps in HBN between its events (DESIGN.md 6.2, tests/test020, test122): once nothing runs (no check-in, no motor move, no feeding) and the next event
  * is HBN_SLEEP_MIN_S or more away, HBN level 0 until the next check-in (RTC) or the USB plug (PGOOD on ACOMP0); nothing
  * else wakes it (the next event: the check-in or an open alarm's next beep, beep.c). Every output is parked low first (board_pins_park()); the motor is off anyway between moves (motor.c),
- * but it is NOT homed before the sleep (the homing constants are measured since tests/test015 2026-11-26; every feeding ends at home anyway). Every wake is a reset: the next check-in, the
+ * and it is NOT moved before the sleep (it stands where the last feeding left it, the side kept in flash: motor.c). Every wake is a reset: the next check-in, the
  * motor's position and last direction are kept here in HBN RAM against the RTC (the interval, the fails count, the
  * wall clock and the fallback clock in their own records); a wake counts as hbnw in the check-in, not as a boot. On USB
  * power it never sleeps.
@@ -38,8 +38,7 @@ void hbn_sleep_portion_set(int portion);
  * 0 and the log's records go once more, which the server ignores (DESIGN.md 11.1) */
 uint32_t hbn_sleep_ack(void);
 void hbn_sleep_ack_set(uint32_t seq);
-/* the motor's position, last direction and phase through the sleep (motor.c); false: none kept */
-void hbn_sleep_motor_save(int32_t position, int8_t last_dir, int phase);
+/* the motor's position, last direction and phase kept through the sleep (motor.c); false: none kept */
 bool hbn_sleep_motor(int32_t *position, int8_t *last_dir, int *phase);
 
 #endif

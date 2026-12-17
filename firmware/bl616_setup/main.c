@@ -69,7 +69,7 @@ int main(void)
     GLB_AHB_MCU_Software_Reset(GLB_AHB_MCU_SW_PDS);
     board_init();                   /* also the USB console and its shell (defconfig) */
     crash_rec_report();
-    (void)wdg_guard_start();
+    wdg_guard_start();
     if (xTaskCreate(boot_task, "boot", 1024, NULL, 10, NULL) != pdPASS)
         vAssertCalled();
     vTaskStartScheduler();

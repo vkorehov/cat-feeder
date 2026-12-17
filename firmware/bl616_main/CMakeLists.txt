@@ -9,7 +9,7 @@ list(FILTER _app_sources EXCLUDE REGEX "usb_app/usb_console\\.c$")
 set_property(TARGET app PROPERTY SOURCES ${_app_sources})
 target_include_directories(app PRIVATE ${BL_SDK_BASE}/bsp/common/usb_app)
 
-# the main firmware placeholder: main.c here, the modules it shares with the setup firmware in firmware/bl616_common.
+# the main firmware: its own modules here, the modules it shares with the setup firmware in firmware/bl616_common.
 # This folder first: FreeRTOSConfig.h and lwipopts_user.h are its own
 set(S ${CMAKE_CURRENT_SOURCE_DIR}/../bl616_common)
 sdk_add_include_directories(${CMAKE_CURRENT_SOURCE_DIR})

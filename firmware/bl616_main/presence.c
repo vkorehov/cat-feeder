@@ -242,7 +242,7 @@ static bool home_order(const char *body)
         struct motor_move m;
         int32_t err;
         int32_t to = HOME_EDGE_OUT + (int32_t)((r * r - 1600.0f) / 600.0f) + PASS_ON;   /* the ramp down + PASS_ON */
-        bool found = motor_run_fill(to, to, r, r, NULL, &m, &err);
+        bool found = motor_run_fill(to, r, NULL, &m, &err);
         bool back = found ? motor_return_home() : motor_home();
         long herr = back && found ? (long)motor_home_error() : 0;
         if (back)
@@ -314,10 +314,8 @@ static void take_answer(const char *body)
         printf("presence: next feeding in %ld s%s\r\n", f, feed_order ? " (ordered from the app)" : "");
 }
 
-/* No shutdown of its own on a low cell (user 2026-12-09: "remove this mechanism", "stall will happen first and we dont
- * need server to device to shutdown"): until then a check-in off USB that read the battery at or under 3000 mV sent
- * alert=battery and put the board into HBN until the USB plug, a running move or not (bugs/bug-001). The server still
- * tells the phones of a low battery from the check-ins' readings (DESIGN.md 3.6) */
+/* No shutdown of its own on a low cell (user 2026-12-09: "stall will happen first"): the server tells the phones of
+ * a low battery from the check-ins' readings (DESIGN.md 3.6) */
 
 static bool check_in(void)
 {

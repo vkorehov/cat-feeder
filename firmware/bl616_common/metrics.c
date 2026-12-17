@@ -117,7 +117,23 @@ static bool adc_raw(struct bflb_device_s *adc, uint32_t *raw)
 #define BAT_SAMPLES 64
 #define BAT_SKIP    6                        /* the SDK's first results after a start are stale (low): dropped */
 
+/* `bat fake <mV>` (test only, key bat_fake in flash so it holds through the HBN sleep's resets): the low-battery notice
+ * of tests/test133 without a bench supply or a drained cell. Read from flash once per boot (every battery read used
+ * it: each move's reads, every 250 ms), 0 = none */
 #define BAT_FAKE_KEY "bat_fake"
+static int32_t bat_fake;
+static bool bat_fake_read;
+
+static int32_t fake_mv(void)
+{
+    if (!bat_fake_read) {
+        size_t n = 0;
+        if (ef_get_env_blob(BAT_FAKE_KEY, &bat_fake, sizeof(bat_fake), &n) != sizeof(bat_fake))
+            bat_fake = 0;
+        bat_fake_read = true;
+    }
+    return bat_fake;
+}
 
 /* BAT_SENSE: VBAT halved by R16 / R17 (1 M / 1 M, C1 100 nF), the mean of BAT_SAMPLES conversions (DESIGN.md 7,
  * tests/test007): the 1 M source rides on C1, one conversion alone is noisy */
@@ -159,12 +175,8 @@ static void bat_read(struct bflb_device_s *adc)
     }
     bat_raw = (int)(raw_sum / got);
     bat_mv = (int)(2 * mv_sum / got);        /* the divider halves it */
-    /* `bat fake <mV>` (test only, key bat_fake in flash so it holds through the HBN sleep's resets): the low-battery
-     * notice of tests/test133 without a bench supply or a drained cell */
-    int32_t fake;
-    size_t fn = 0;
-    if (ef_get_env_blob(BAT_FAKE_KEY, &fake, sizeof(fake), &fn) == sizeof(fake))
-        bat_mv = (int)fake;
+    if (fake_mv())
+        bat_mv = (int)fake_mv();
     bat_spread = 2 * (hi - lo);
 }
 
@@ -320,12 +332,11 @@ static void cmd_bat(int argc, char **argv)
             (void)ef_set_env_blob(BAT_FAKE_KEY, &mv, sizeof(mv));
         else
             (void)ef_del_env(BAT_FAKE_KEY);     /* `bat fake off` */
+        bat_fake_read = false;                  /* read back from flash: what is stored is what counts */
     }
     metrics_sample();
-    int32_t fake;
-    size_t fn = 0;
-    if (ef_get_env_blob(BAT_FAKE_KEY, &fake, sizeof(fake), &fn) == sizeof(fake))
-        printf("bat: FAKED %ld mV (test only, `bat fake off`); the real reading follows as raw\r\n", (long)fake);
+    if (fake_mv())
+        printf("bat: FAKED %ld mV (test only, `bat fake off`); the real reading follows as raw\r\n", (long)fake_mv());
     printf("bat: %d mV (raw mean %d, spread %d mV, %d samples), PGOOD %s\r\n", bat_mv, bat_raw, bat_spread, BAT_SAMPLES,
            metrics_usb_power() ? "low (USB power)" : "high (no USB power)");
 }

@@ -30,19 +30,4 @@ bool setup_usb_present(void);
  * check-in (switch_to_main.c) */
 void setup_usb_plugged(void);
 
-struct setup_sleep_stats {
-    uint32_t calls;         /* idle hook calls that went to the SDK's sleep path */
-    uint32_t short_idle;    /* of those, idle time too short to sleep */
-    uint32_t max_idle;      /* the longest idle time offered, ms */
-    uint32_t entered;       /* sleeps that reached the low-power firmware */
-    uint32_t exited;        /* of those, wakes through lp_exit (the clocks, the tick and the watchdog restarted) */
-    uint32_t wdg_enter_max; /* the watchdog counter at a sleep's start, highest (it restarts at every wake) */
-    uint32_t wdg_exit_max;  /* the counter right after a wake's restart, highest (0 or near) */
-    uint32_t vetoed;        /* idle hook calls kept out of the sleep path: BLE up but idle */
-    uint32_t usb_wakes;     /* wakes by the USB plug */
-    uint32_t ble_wakes;     /* wakes by the BLE controller (LPFW_WAKEUP_BLE): its advertising events */
-    uint32_t wedges;        /* parked-controller detections (EV_WEDGE 1) */
-};
-void setup_sleep_stats(struct setup_sleep_stats *s);
-
 #endif
