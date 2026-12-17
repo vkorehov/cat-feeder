@@ -14,8 +14,8 @@ The circuit (V1 schematic = git bad6f9c electronics/POWER.SchDoc, netlist checke
 buck-boost holds 3.30 V while its input falls well below the cell's range (its datasheet: a 1.3 V minimum input
 once running), so the BL616's own brown-out comes only when U5 stops regulating; the 604050's protection board (~2.4-
 2.5 V, LEAKCAM bug-004: the BQ24072 has no discharge cut-off) normally cuts first. The firmware has no guard of its own
-(DESIGN.md 3.6). What can be damaged by a slow brown-out: a flash write in flight - every
-main firmware start writes the boot guard's `main_starts` (DESIGN.md 3.3), easyflash holds the network, PIN and TLS
+(DESIGN.md 3.6). What can be damaged by a slow brown-out: a flash write in flight - easyflash
+holds the network, PIN and TLS
 identity, and the partition table chooses the slot.
 
 ## Setup
@@ -58,7 +58,7 @@ Main firmware: `slot`, `provision` (lengths and CRCs of the stored settings), `p
    stopped).
 3. **Back up slowly** (only after a real stop): the person raises the supply 0.10 V every 20 s until the runner sees
    the first check-in: its `bat` is where the BL616 starts again; the next three check-ins show it started once, no
-   restart loop (each start writes `main_starts`).
+   restart loop.
 4. **10 brown-outs at the edge** (only after a real stop): the supply 0.05 V above the last level that answered, then
    10 x: down 0.2 V for 2 s and back; after each a check-in from a new start.
 5. **The fast cut:** the supply's output switched off and on at 3.70 V 10 times; after each a check-in from a new

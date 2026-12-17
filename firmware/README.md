@@ -39,7 +39,7 @@ credentials are checked, the cable leaves, `switch_to_main now`, or 120 s (`CABL
 
 Flash keys (easyflash): `wifi_ssid`, `wifi_psk`, `api_addr` (the server's address, set with the network: `bl616_common/api.h`),
 `wifi_ap` (the last AP's channel and BSSID: the join without a scan, `wifi_check.c`), `pair_pin`, `tls_ca`, `tls_crt`, `tls_key`,
-`setup_why`, `main_ver`, `main_sha`, `main_broken` (setup's `ota.c`), `main_starts` (main's boot guard), `main_why`
+`setup_why`, `main_ver`, `main_sha`, `main_broken` (setup's `ota.c`), `main_why`
 (setup's `fallback` for the main firmware), `feed_log`, `motor_side`, `bat_trace` (main's feeding log, the shaft's side of
 home, the last move's battery), `bat_fake` (test only). HBN RAM (survives resets and the
 switch, `bl616_common/bl616_feeder.ld.in`): the crash record, the fallback clock, the metrics, the wall clock, the event

@@ -30,7 +30,7 @@ replaced without the programming header (SOFTWARE.md "Check-in and OTA"; LEAKCAM
   switch, so the app sets the board up over the cable in the setup firmware;
 - a Wi-Fi change in the answer (`"wifi":{"ssid","psk"}`, the app's PUT .../wifi): a whole check-in on the new network,
   stored only when it passes; the result (`wchg=`, 0x04 = stored) in a check-in right after;
-- the boot guard: each start counts in flash (`main_starts`), a check-in that reaches the server clears it; a start
+- the boot guard: each start counts in HBN RAM (since 2026-12-17; flash before: ~2900 writes a day), a check-in that reaches the server clears it; a start
   after three without one -> `setup_why=guard` and the switch (the setup firmware then keeps this version out of
   slot 0 until a different one is offered);
 - the crash recorder (sent to the server at the first API contact), the watchdog and `isp`, the USB console.

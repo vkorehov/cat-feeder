@@ -7,7 +7,7 @@
  *   unused   410: the board's last phone left;
  *   lost     failed server contacts for LOST_AFTER_S (1 h) and MISSED_MAX (3) in a row at least, counted in HBN RAM
  *            (metrics' fails); after a fallback feeding the first failure;
- *   guard    a start after three without a successful check-in (main_starts in flash, cleared by one);
+ *   guard    a start after three without a successful check-in (counted in HBN RAM, cleared by one);
  *   cable    `SETUP` on the USB setup port with the board's PIN (DESIGN.md 3.4a);
  *   (none)   no network stored.
  * A Wi-Fi change in the answer ("wifi":{"ssid","psk"}) is checked with a whole check-in on the new network, stored
@@ -54,7 +54,14 @@
                                          * "3 checkin attempts is too little", "do it if it is 1h") */
 static uint32_t lost_after_s = LOST_AFTER_S;    /* `presence lostafter <s>`: a test's shorter one, until a reset */
 #define GUARD_STARTS  3                 /* starts in a row without a successful check-in: back to setup */
-#define GUARD_KEY     "main_starts"     /* in flash: counts through every kind of reset, cleared by a check-in */
+#define GUARD_MAGIC   0x31445247u       /* "GRD1" */
+/* the starts without a check-in, in HBN RAM since 2026-12-17 (was the flash key main_starts: a write at every start and
+ * a delete at every check-in, ~2900 flash writes a day with the minute check-ins; user: "please do"). It counts
+ * through wakes, crashes and watchdog resets (HBN RAM keeps its power); a power loss starts it from 0 again. Main
+ * firmware only: sorted last ("zzz"), after every other record, so none of theirs moves */
+static struct {
+    uint32_t magic, starts;
+} guard_rec __attribute__((section(".hbn_noinit.zzzguard")));
 
 static uint32_t checkin_s = CHECKIN_S;
 static enum wifi_check_state last = WIFI_CHK_IDLE;
@@ -88,17 +95,15 @@ static void switch_to_setup(const char *why)
  * starts before this one without a check-in: back to setup now */
 static void guard(void)
 {
-    char v[4] = { 0 };
-    size_t n = 0;
-    (void)ef_get_env_blob(GUARD_KEY, v, sizeof(v) - 1, &n);
-    int before = atoi(v);
-    if (before >= GUARD_STARTS) {
-        (void)ef_del_env(GUARD_KEY);
+    if (guard_rec.magic != GUARD_MAGIC || guard_rec.starts > GUARD_STARTS) {
+        guard_rec.magic = GUARD_MAGIC;
+        guard_rec.starts = 0;
+    }
+    if (guard_rec.starts >= GUARD_STARTS) {
+        guard_rec.starts = 0;
         switch_to_setup("guard");
     }
-    snprintf(v, sizeof(v), "%d", before + 1);
-    if (ef_set_env_blob(GUARD_KEY, v, strlen(v)) != EF_NO_ERR)
-        printf("presence: %s not stored\r\n", GUARD_KEY);
+    guard_rec.starts++;
 }
 
 /* a JSON string value "<key>":"..." at or after `from`, unescaped into out (\" \\ \/ and \u00XX; anything else
@@ -354,7 +359,7 @@ static bool check_in(void)
         return false;
     }
     fallback_run = false;                   /* the server is back: the board stays */
-    (void)ef_del_env(GUARD_KEY);            /* reached the server: this firmware works */
+    guard_rec.starts = 0;                   /* reached the server: this firmware works */
     take_answer(body);
     if (api_answer_str(body, "main", ver, sizeof(ver)) && strcmp(ver, api_version()) != 0) {
         printf("presence: main firmware %s offered\r\n", ver);

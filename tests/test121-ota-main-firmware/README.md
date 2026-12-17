@@ -10,7 +10,7 @@ The product pair on the feeder board: the main firmware in slot 0 (published wit
 
 ## Needs (build features and dependencies)
 
-Main firmware: the offer -> `setup_why=ota`, the boot guard (`main_starts`). Setup firmware: ota.c, flash_sha.c, the streaming download in wifi_check.c, `ota`, `switch_to_main [now]`. Server: the image's meta reread on a new time stamp or size, GET /v1/images/bl616_main.
+Main firmware: the offer -> `setup_why=ota`, the boot guard (its count in HBN RAM). Setup firmware: ota.c, flash_sha.c, the streaming download in wifi_check.c, `ota`, `switch_to_main [now]`. Server: the image's meta reread on a new time stamp or size, GET /v1/images/bl616_main.
 
 ## Steps
 

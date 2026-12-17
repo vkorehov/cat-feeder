@@ -137,8 +137,9 @@ main firmware (section 4).
   - no network stored;
   - `410 Gone` to its check-in: the board's last phone left (`unused`, section 6.3);
   - an OTA offer in its check-in answer (`ota`, section 4);
-  - the **boot guard**: three starts in a row without a successful check-in (`guard`; the count `main_starts` in
-    flash survives every kind of reset and is cleared by a check-in the server answered). So a main firmware that
+  - the **boot guard**: three starts in a row without a successful check-in (`guard`; the count is kept in HBN RAM
+    since 2026-12-17, not flash: it survives wakes, crashes and watchdog resets, a power loss starts it from 0; cleared
+    by a check-in the server answered). So a main firmware that
     hangs, crashes or cannot reach the server at its start cannot strand the board (feeder, 2026-11-25).
   - **Server lost: failed server contacts in a row for an hour (at least three) -> setup** (reason `lost`; user
     2026-11-25: "switch to setup and back, same design as with leakcam, if cannot reach server 3 times"; a contact = a
