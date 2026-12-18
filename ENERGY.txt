@@ -68,7 +68,7 @@ Written 2026-11-26, recalculated from the live run 2026-12-17.
   The motor has fed with the cell at 3.2 V under load (user, 2026-12-17; the boost holds full VMOT to 3.5 V and
   94 % at 3.2 V, bugs/bug-001): ~3.45 V at rest with the ~0.25 V sag, ~5-10 % left on a typical curve, so ~85-90 %
   of the two cells (~1700-1800 mAh) is usable by the motor. Extrapolated: ~8 days, ~30 feedings from full.
-  From 2026-12-17 13:02 (feeding seq 188: 3922 mV at rest, bat_min 3680, ~65-70 % left on the curve): ~1200-1300 mAh
+  From 2026-12-17 17:02 Riga (feeding seq 188: 3922 mV at rest, bat_min 3680, ~65-70 % left on the curve): ~1200-1300 mAh
   = ~20-25 more feedings, ~5-6 days (the mV per feeding, ~19 over seq 177-188, flattens on the plateau and steepens
   below ~3.6 V at rest). The server's low-battery notice (3.4 V idle / 3.2 V under load, server/watch.go) comes at
   about the motor's limit. The user expects it to run until the
