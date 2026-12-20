@@ -41,7 +41,12 @@ struct wifi_check_target {
      * HOLD_POLL_MS. When it says stop (a feeding due, a check-in asked, USB power gone), the run ends as reached
      * (WIFI_CHK_INTERNET) with an empty body: no failure, the server's hold just ends. Over the mTLS session only */
     bool (*waiting)(void);
+    /* more requests on this run's link once the check-in is answered (LEAKCAM: the K230's console text; no user
+     * here yet): asked with the last one's result (-1 before the first, 1 reached, 0 failed), it fills x and says
+     * true while there is one; x NULL: only the result. At most WIFI_CHK_EXTRA_MAX per run */
+    bool (*extra)(struct wifi_check_target *x, int last);
 };
+#define WIFI_CHK_EXTRA_MAX 8
 extern const struct wifi_check_target wifi_check_probe;   /* WIFI_CHK_PROBE_HOST / PATH, 204 */
 
 /* the link of the running (or last) check: the AP the scan picked and the time of each step, 0 = not reached */
