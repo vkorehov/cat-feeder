@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -285,29 +286,56 @@ func poll(w http.ResponseWriter, r *http.Request) {
 		in.Image, in.Version = "main", in.Main // the main firmware: running = slot 0's
 	}
 	appendSample(Sample{id, in.At.UTC().Format(time.RFC3339), in.Image, in.Version, in.Main, in.Bat, in.Chg, in.Metrics})
+	// a quiet answer to a board that waits (longpoll.go) is held, then made again from the start
+	wait, fseq := waitOf(r), q.Get("fseq")
+	var ans map[string]any
+	for pass := 0; ; pass++ {
+		var gone, quiet bool
+		var told string
+		ans, gone, quiet, told = checkInAnswer(id, q, fseq, &in)
+		if gone {
+			http.Error(w, "no user: back to setup", http.StatusGone)
+			return
+		}
+		if pass > 0 || wait == 0 || !quiet {
+			break
+		}
+		fseq = "" // its note is logged once
+		if !held(r, id, in.Main, told, wait) {
+			return // the board is gone: nobody to answer
+		}
+	}
+	reply(w, ans)
+}
+
+// checkInAnswer: one check-in taken and its answer made (gone: the 410, no user left); quiet: the answer holds nothing
+// new for the board, told is what it says (toldLocked)
+func checkInAnswer(id string, q url.Values, fseq string, in *CheckIn) (ans map[string]any, gone, quiet bool, told string) {
 	mu.Lock()
 	iv := deviceIntervalsLocked(id)
 	in.Told = iv.Checkin
 	if p, ok := phones[id]; ok && len(p) == 0 {
 		in.Told = 0 // back to the setup firmware: no check-ins until it is set up again (no next check-in time)
-		seen[id] = in
+		seen[id] = *in
 		unwatch(id)
 		mu.Unlock()
-		http.Error(w, "no user: back to setup", http.StatusGone)
-		return
+		return nil, true, false, ""
 	}
-	checkInSync(id, q.Get("fseq"), q.Get("ford"))
-	ans := boardAnswer(id)
-	checkInWifi(id, in, ans)
+	checkInSync(id, fseq, q.Get("ford"))
+	ans = boardAnswer(id)
+	ans["wait"] = HoldS
+	checkInWifi(id, *in, ans)
 	checkInHold(id, q, ans)        // test only (hold.go)
 	checkInHome(id, q, ans)        // test only (home.go)
 	in.Told = ans["checkin"].(int) // the 5-min wake mode's own interval, when in it
-	seen[id] = in
+	seen[id] = *in
 	sendLater(append(backOnline(id), checkInBattery(id, in.Bat, in.Chg)...))
+	quiet, told = quietAnswer(ans), toldLocked(id)
 	mu.Unlock()
 	// the main firmware on offer to any image whose slot 0 holds another version (the setup firmware fetches it,
 	// the main firmware switches to setup for it)
-	if im, ok := image("bl616_main", "main"); ok && im.Version != in.Main {
+	if im, ok := image("bl616_main", "main"); ok && im.Version != in.Main && offers(id) {
+		quiet = false
 		ans["main"], ans["main_sha"], ans["main_size"] = im.Version, im.SHA, im.Size
 		mu.Lock()
 		first := offered[id] != im.Version
@@ -317,7 +345,7 @@ func poll(w http.ResponseWriter, r *http.Request) {
 			log.Printf("%s: main %s -> %s offered (%s running)", id, in.Main, im.Version, in.Image)
 		}
 	}
-	reply(w, ans)
+	return ans, false, quiet, told
 }
 
 // images: GET /v1/images/bl616_main, the main firmware's .bin as offered (the board checks its SHA-256 against the
@@ -788,7 +816,7 @@ func main() {
 		{"FEEDER_PHONES", &phoneFile}, {"FEEDER_IMAGES", &imageDir}, {"FEEDER_METRICS", &metricFile},
 		{"FEEDER_SCHEDULE", &scheduleFile}, {"FEEDER_FEEDS", &feedFile}, {"FEEDER_TOKENS", &tokenFile},
 		{"FEEDER_FCM_CREDENTIALS", &fcmFile}, {"FEEDER_STATE", &stateFile}, {"FEEDER_APP", &appDir},
-		{"FEEDER_ALLOWED", &allowedFile}} {
+		{"FEEDER_ALLOWED", &allowedFile}, {"FEEDER_NO_OFFER", &noOfferFile}} {
 		if v := os.Getenv(e.name); v != "" {
 			*e.v = v
 		}

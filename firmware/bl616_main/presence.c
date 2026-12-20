@@ -71,6 +71,31 @@ static bool fallback_run;               /* this start is the setup firmware's fa
 static volatile bool radio_off;         /* `wifi off` (tests/test127): no run, every contact fails as out of range */
 static TaskHandle_t task;
 static volatile bool busy = true;       /* a check-in running or asked; the first one at the start */
+/* the held check-in on USB power (DESIGN.md 6.2 "The held check-in on USB power"; user 2026-12-20: "over usb UI
+ * actions should be done instantly", "on battery same 1 minute checkins"): on USB power the check-in asks the server to
+ * hold its answer up to the answer's own "wait" s, and the next one starts HELD_GAP_S after it, so Feed now and every
+ * setting arrive within a second instead of at the next interval. On the cell nothing changes */
+#define HOLD_MAX_S     50
+#define HELD_GAP_S     1
+#define HELD_MIN_S     5                /* held runs never start closer than this: a server that does not hold */
+#define HOLD_LATE_S    10               /* no answer this long after the hold's end: the check-in failed */
+static uint32_t hold_s;                 /* the server's longest hold, from its last answer; 0: none said yet */
+static uint32_t hold_from;              /* rtc s: the running held check-in's start, 0 none */
+static bool hold_late;                  /* its answer did not come in the hold + HOLD_LATE_S: a failed check-in */
+static volatile bool now_asked;         /* `presence now` during a held check-in: the hold given up for it */
+
+/* a held answer is waited for while the board is on USB power and nothing else is due: a planned feeding, a check-in
+ * asked now. A server that died never answers: past the hold + HOLD_LATE_S the wait ends as a failed check-in
+ * (LEAKCAM's bench 2026-12-20: the server locked up and the board held for 3 min without a missed check-in) */
+static bool hold_waiting(void)
+{
+    if (hold_from && rtc_clock_s() - hold_from > hold_s + HOLD_LATE_S) {
+        hold_late = true;
+        return false;
+    }
+    uint32_t feed = hbn_sleep_feed_due();
+    return metrics_usb_power() && !now_asked && !radio_off && !(feed && (int32_t)(feed - rtc_clock_s()) <= 0);
+}
 
 static void no_progress(enum wifi_check_state st, uint16_t detail)
 {
@@ -343,7 +368,23 @@ static bool check_in(void)
         metrics_checkin(false);
     } else {
         api_poll_target(&t, path, ssid, sl, body, sizeof(body));
+        now_asked = false;                  /* this run is the one asked for */
+        if (hold_s > 0 && hold_waiting()) { /* held: the server answers when it has something, or after hold_s */
+            size_t at = strlen(path);
+            if (snprintf(path + at, sizeof(path) - at, "&wait=%lu", (unsigned long)hold_s) >= (int)(sizeof(path) - at))
+                vAssertCalled();            /* API_PATH_CAP: a build-time mistake */
+            t.waiting = hold_waiting;
+            hold_from = rtc_clock_s();
+            hold_late = false;
+        }
         last = wifi_check_run(ssid, sl, psk, ps ? pl : 0, &t, NULL, no_progress, &last_detail);
+        hold_from = 0;
+        if (hold_late && last == WIFI_CHK_INTERNET) {
+            printf("presence: no answer %u s after the hold's end: a failed check-in\r\n", HOLD_LATE_S);
+            last = WIFI_CHK_NO_INTERNET;
+            last_detail = 0;
+            metrics_checkin(false);
+        }
     }
     last_ms = (uint32_t)bflb_mtimer_get_time_ms();
     memset(psk, 0, sizeof(psk));
@@ -360,6 +401,11 @@ static bool check_in(void)
     }
     fallback_run = false;                   /* the server is back: the board stays */
     guard_rec.starts = 0;                   /* reached the server: this firmware works */
+    if (!body[0])
+        return false;                       /* a hold given up (hold_waiting): reached, nothing told */
+    long hw = api_answer_num(body, "wait");
+    if (hw >= 0)
+        hold_s = hw > HOLD_MAX_S ? HOLD_MAX_S : (uint32_t)hw;
     take_answer(body);
     if (api_answer_str(body, "main", ver, sizeof(ver)) && strcmp(ver, api_version()) != 0) {
         printf("presence: main firmware %s offered\r\n", ver);
@@ -498,11 +544,17 @@ static void presence_task(void *arg)
             continue;
         }
         asked = false;
+        uint32_t began = rtc_clock_s();
         bool again = check_in();
         if (last == WIFI_CHK_INTERNET)
             (void)send_reports();           /* the log's records the server does not hold yet (its ack) */
-        hbn_sleep_checkin_set(rtc_clock_s() + (again ? 0 : checkin_s));
-        busy = again;
+        /* on USB power with a server that holds: the next one right after this one's answer (its hold is the wait) */
+        bool next_held = last == WIFI_CHK_INTERNET && hold_s > 0 && metrics_usb_power();
+        uint32_t next = rtc_clock_s() + (again ? 0 : next_held ? HELD_GAP_S : checkin_s);
+        if (!again && next_held && (int32_t)(began + HELD_MIN_S - next) > 0)
+            next = began + HELD_MIN_S;
+        hbn_sleep_checkin_set(next);
+        busy = again || now_asked;
         (void)ulTaskNotifyTake(pdTRUE, 0);
     }
 }
@@ -555,6 +607,7 @@ static void cmd_presence(int argc, char **argv)
     }
     if (argc > 1 && !strcmp(argv[1], "now")) {
         busy = true;                        /* asked: no sleep before it ran */
+        now_asked = true;                   /* a held check-in running: given up for this one */
         if (task)
             xTaskNotifyGive(task);
         printf("presence: check-in now\r\n");

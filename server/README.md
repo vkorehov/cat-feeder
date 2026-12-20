@@ -110,6 +110,7 @@ read again when its time stamp or size changes: publishing needs no restart.
 | `FEEDER_ACME_URL` | Let's Encrypt | the ACME directory; `https://acme-staging-v02.api.letsencrypt.org/directory` for a trial |
 | `FEEDER_ACME_EMAIL` | none | Let's Encrypt's contact for expiry notices (optional) |
 | `FEEDER_ALLOWED` | `/home/pi/feeder-server/allowed_phones.txt` | the phones allowed on the app's side, one phone code per line (`7F3A-91C2-0B4D-E615`, dashes and case free), `#` comments; kept on the Pi only, edited there (read again on a change); none: nobody |
+| `FEEDER_NO_OFFER` | `/home/pi/feeder-server/no_offer.txt` | device IDs, one per line, never offered the published main firmware (a bench board keeps the build flashed over USB: `make usb-slot0`); no file: every board is offered |
 | `FEEDER_APP` | `/home/pi/feeder-server/app` | `feeder.apk` + `app.json`, the app shared from here (app.go, android/publish.sh) |
 | `FEEDER_ACME_DIR` | `/home/pi/feeder-server/acme` | the ACME account key, `cert.pem`, `key.pem` (600), made by the server |
 | `FEEDER_DEV_ADDR` | `:8444` | the boards' mTLS (LAN only, in both modes) |
@@ -179,3 +180,9 @@ feeder-server itself, and stops with the holder's line otherwise; it ends with `
 
 The app port 8093 is the next one after the LEAKCAM server's 8090-8092 (the server, its leak judge, its change
 service), so the two servers can share a machine.
+
+## The held check-in (longpoll.go)
+
+`POST /v1/poll?id=<id>&wait=<s>` (a board on USB power; DESIGN.md 6.2): an answer with nothing new for the board is
+held up to `wait` s (50 at most, the answer's `"wait"`), ended at once by anything to tell, then made again whole.
+Without `wait=` nothing is held.

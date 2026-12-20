@@ -41,6 +41,7 @@ func resetState(t *testing.T) string {
 	planned, missed, offlineSince = map[string]time.Time{}, map[string]time.Time{}, map[string]time.Time{}
 	unreported, batLow = map[string]int{}, map[string]bool{}
 	tokens, tokenFile, push = map[string]string{}, dir+"/tokens.json", fakePush
+	noOfferFile, holdTick = dir+"/no_offer.txt", 10*time.Millisecond
 	stateFile, stateSaved, started = dir+"/state.json", nil, time.Time{}
 	pushMu.Lock()
 	pushed = nil

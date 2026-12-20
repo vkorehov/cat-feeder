@@ -32,7 +32,7 @@ $(FLASHER):
 	tar -C $(BL_SDK_BASE)/tools/bflb_tools/bouffalo_flash_cube --exclude='*.exe' --exclude='*-macos' \
 	    --exclude='*-freebsd' --exclude='*-arm' --exclude=BLFlashCube-ubuntu --exclude='./log/*' -cf - . | \
 	    tar -C $(FLASH_CUBE) -xf -
-.PHONY: all build flash publish push usb clean
+.PHONY: all build flash publish push usb usb-slot0 clean
 # The SDK's own build (project.build) deletes the CMake cache and regenerates autoconfig.h on every make, so every
 # build recompiled the whole SDK: over 10 min. With the configuration unchanged (defconfig and
 # CMakeLists.txt older than the cache) the generated build in build/ runs directly: only changed files compile, and
@@ -107,7 +107,10 @@ push: publish
 # written straight into slot 0 (0x10000) over USB-C 1 with the board in its main firmware, then the OTA's flash keys
 # set to match (tools/main_keys.py). Only slot 0 is written: boot2, the partition table and the stored keys stay.
 USB_INI := $(CURDIR)/build/flash_main_usb.ini
-usb: publish $(FLASHER)
+usb: publish usb-slot0
+# `make usb-slot0`: the same write without publishing, for a bench board on the server's no-offer list
+# (server/longpoll.go offers(): it keeps the build flashed here, and no other board is offered it)
+usb-slot0: build $(FLASHER)
 	printf '[cfg]\nerase = 1\nskip_mode = 0x0, 0x0\nboot2_isp_mode = 0\n' > $(USB_INI)
 	printf '\n[FW0]\nfiledir = %s\naddress = 0x10000\n' $(abspath $(BIN)) >> $(USB_INI)
 	port=$$($(ISP)) && \

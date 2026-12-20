@@ -473,6 +473,24 @@ rule switches the board off, aborts a move or skips a feeding for a low reading;
   1 per check-in); tests/test122 itself not run yet. The feeder's budget is ENERGY.txt (from
   LEAKCAM's measured sleep and check-in figures and the stepper's design current; the stepper is by far the largest item).
 
+**The held check-in on USB power** (user 2026-12-20: "long polling on usb", "over usb UI actions should be done
+instantly", "on battery same 1 minute checkins"; from LEAKCAM DESIGN.md 5.3.11). Every answer carries `"wait"`, the
+longest hold the server gives (50 s; `"hold"` is the motor test's order). The main firmware on USB power adds
+`&wait=<s>` to its check-in. The server takes the check-in as usual; when its answer holds nothing new for the board,
+it keeps the request open until there is something (Feed now, a schedule, interval or Wi-Fi change, an alarm opened or
+closed, a test order, a new firmware, no user left) or the wait is over, looking every 0.2 s, and then makes the whole
+answer again. The board starts the next check-in 1 s after the answer (never closer than 5 s to the last start). While
+it waits it asks every 0.5 s whether something else is due (a planned feeding, `presence now`, USB power gone) and
+gives the hold up without a failure; no answer 10 s after the hold's end is a failed check-in. Nothing is told only
+once: an answer the board never got is told again at the next check-in (11.1). On the cell the board sends no
+`wait=` and sleeps between its check-ins as before. The app still reads the server every 10 s (user 2026-12-20).
+Measured on the bench board (2026-12-20, 7C3E8262B1E9): a motor hold order on the board 0.2-0.3 s after the
+server took it, a new interval within ~2 s (the test reads the console once a second).
+
+**A bench board keeps its own build:** the boards listed in the server's `no_offer.txt` (`FEEDER_NO_OFFER`, on the Pi
+only) are never offered the published main firmware, so a build flashed over USB (`make usb-slot0`) stays and nothing
+has to be published for a test.
+
 ### 6.3 A board nobody uses (from LEAKCAM DESIGN.md 5.3.5, user 2026-11-04 / 2026-11-07)
 
 - A phone becomes a user of a board when the server issues it the board's pairing PIN (every setup asks for it); the
