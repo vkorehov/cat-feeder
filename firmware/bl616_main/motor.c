@@ -819,34 +819,21 @@ int32_t motor_home_error(void)
 
 /* the quick way home by the count (motor.h). A move that starts off the magnet must see the sensor turn on at its
  * count; one that starts on it (a small opening) cannot be checked by an edge and ends on the count alone */
-/* the cut retry (motor.h CUT_*): pushes and saw strokes towards home, each ended by the magnet; *saw: the magnet
- * came on a saw stroke (else on a push) */
-static bool cut_through(bool *saw)
+/* the cut retry (motor.h CUT_*, SAW_*): saw strokes towards home, each ended by the magnet */
+static bool cut_through(void)
 {
     struct motor_move m;
-    *saw = false;
     full_steps = cut_drive;                  /* the first close missed the magnet: full steps from here (CUT_GAIN) */
-    for (int k = 1; k <= CUT_TRIES; k++) {
+    for (int k = 1; k <= SAW_STROKES; k++) {
         home_retries++;
-        retries.push++;
-        printf("motor: magnet not seen on the way back: cut try %d of %d\r\n", k, CUT_TRIES);
-        motor_run(-HOME_DIR * CUT_BACK_STEPS, MOTOR_RATE, false, NULL, false, &m);
-        motor_run(HOME_DIR * CUT_PUSH_STEPS, CUT_RATE, true, NULL, false, &m);
+        retries.saw++;
+        printf("motor: magnet not seen on the way back: saw stroke %d of %d\r\n", k, SAW_STROKES);
+        motor_run(-HOME_DIR * SAW_BACK_STEPS, MOTOR_RATE, false, NULL, false, &m);
+        motor_run(HOME_DIR * SAW_FWD_STEPS, CUT_RATE, true, NULL, false, &m);
         if (hall_on()) {
-            retry_back = CUT_BACK_STEPS;
+            retry_back = SAW_BACK_STEPS;
             jam_found(m.edge_on);
             return true;
-        }
-        for (int i = 0; i < SAW_CYCLES; i++) {
-            retries.saw++;
-            motor_run(-HOME_DIR * SAW_BACK_STEPS, MOTOR_RATE, false, NULL, false, &m);
-            motor_run(HOME_DIR * SAW_FWD_STEPS, CUT_RATE, true, NULL, false, &m);
-            if (hall_on()) {
-                *saw = true;
-                retry_back = SAW_BACK_STEPS;
-                jam_found(m.edge_on);
-                return true;
-            }
         }
     }
     return false;
@@ -875,15 +862,11 @@ static bool home_quick(void)
              * "it might loose steps, so if magnet is not sensed try longer trip"; 2026-12-11: "a retry built to cut",
              * "a sawing retry", full steps): cut_through(), then home on the magnet exactly (motor_home() from on the
              * magnet). Not from the lower-open side (its move ends past home on purpose) */
-            bool saw;
-            if (from * HOME_DIR < 0 && cut_through(&saw)) {
+            if (from * HOME_DIR < 0 && cut_through()) {
                 if (!motor_home())
                     return false;
-                printf("motor: freed by a %s\r\n", saw ? "saw stroke" : "push");
-                if (saw)
-                    retries.freed_saw++;
-                else
-                    retries.freed_push++;
+                printf("motor: freed by a saw stroke\r\n");
+                retries.freed_saw++;
                 return true;
             }
             return false;

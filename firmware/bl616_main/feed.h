@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 /* the kinds of an extra attempt (the feeding report's `how`, user 2026-12-13: "get finer stats of what helped"): the
- * cut retry's push and its saw stroke (motor.h CUT_*, SAW_*), the back-off with a full homing (motor.c STALL_TRIES),
+ * cut retry's push (none since 2026-12-21: the slot stays 0) and its saw stroke (motor.h SAW_*), the back-off with a full homing (motor.c STALL_TRIES),
  * the reopen of a jammed close with a homing (feed.c UNJAM_*) */
 enum { FEED_K_PUSH, FEED_K_SAW, FEED_K_BACKOFF, FEED_K_REOPEN, FEED_KINDS };
 

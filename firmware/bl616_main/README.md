@@ -83,8 +83,9 @@ The steps are timed by timer0's compare interrupt (1 MHz); the interrupt compute
 Hall edge while homing, the stop beam while filling) shortens the move to its ramp-down. Every return home has the
 stall check of TODO.txt SAFETY: the Hall must come at the expected count; from the upper-open side a late or early edge
 sets the count from it (lost steps, 2026-12-04), no edge -> the cut retry (`CUT_RATE` 100 steps/s since 2026-12-14, 50
-before: `CUT_TRIES` 5 x back 150 + push 250 + 3 saw strokes back 80 / on 100 (60 / 160 and 20 / 40 until 2026-12-13),
-the pushes stopping on the magnet). The close that falls back to this path runs on the cut drive (`motor_cut_drive()`:
+before: `SAW_STROKES` 20 saw strokes back 80 / on 100, each stopping on the magnet; until 2026-12-21 `CUT_TRIES` 5 x
+back 150 + push 250 + 3 saw strokes (60 / 160 and 20 / 40 until 2026-12-13): the pushes freed no jam in 8, a saw
+stroke did). The close that falls back to this path runs on the cut drive (`motor_cut_drive()`:
 the 8 microsteps at 200 % gain, 95 % of the full steps' torque, 15 dB quieter) at `MOTOR_RATE`,
 and every retry after the first miss in plain full steps; the one-move close of a normal feeding is on the normal drive
 (since 2026-12-15). Only then stop, a ramped back-off, release, up to 3 tries (`STALL_TRIES`), then `stall` with the

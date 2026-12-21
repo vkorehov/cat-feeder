@@ -459,9 +459,9 @@ static const char *serve(struct feed_result *r, int portion, int rate, int out)
     const char *res = cycles(r, portion, rate, out);
     r->tries = 1 + (int)(motor_home_retries() - base) + unjams;
     motor_retries_get(&b);
-    uint32_t n[FEED_KINDS] = { b.push - a.push, b.saw - a.saw, b.backoff - a.backoff, (uint32_t)unjams };
-    uint32_t f[FEED_KINDS] = { b.freed_push - a.freed_push, b.freed_saw - a.freed_saw,
-                               b.freed_backoff - a.freed_backoff, (uint32_t)unjam_freed };
+    /* kind 0, the cut retry's push, is gone (motor.h SAW_STROKES): its slot stays 0 in the report */
+    uint32_t n[FEED_KINDS] = { 0, b.saw - a.saw, b.backoff - a.backoff, (uint32_t)unjams };
+    uint32_t f[FEED_KINDS] = { 0, b.freed_saw - a.freed_saw, b.freed_backoff - a.freed_backoff, (uint32_t)unjam_freed };
     for (int k = 0; k < FEED_KINDS; k++) {
         r->retries[k] = (uint8_t)(n[k] > 255 ? 255 : n[k]);
         r->freed[k] = (uint8_t)(f[k] > 255 ? 255 : f[k]);

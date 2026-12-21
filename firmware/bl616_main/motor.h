@@ -87,17 +87,15 @@ _Static_assert(MOTOR_FILL_STEPS <= MOTOR_LIMIT_FILL && MOTOR_EMPTY_STEPS <= MOTO
  * full steps' pull-out torque, 15 dB quieter; calculated and measured by microphone 2026-12-13), plain full steps from
  * the first cut retry on. Inertia does not help the cut (~8 uJ in the rotor against ~2 mJ of work per step): the
  * torque cuts, so the retries run slower, at CUT_RATE.
- * The cut retry: full steps at CUT_RATE (near holding torque), CUT_TRIES times: back CUT_BACK_STEPS and push
- * CUT_PUSH_STEPS (Hall stop), then SAW_CYCLES saw strokes (back SAW_BACK_STEPS, on SAW_FWD_STEPS, Hall stop) through
- * the granule. Net forward per try 160 steps, 800 in all; still no magnet: the feeding's reopen + homing (feed.c
- * UNJAM_*). Long strokes since 2026-12-13 (user: "make it travel back and forth more": a jam freed only by the
- * reopen). The back strokes carry no load: at MOTOR_RATE. CUT_RATE 100 (user 2026-12-14: "100 to be used ONLY for
- * retries"; calculated 6.70 N.cm on full steps, tools/motor_model.py) */
+ * The cut retry: full steps at CUT_RATE (near holding torque), SAW_STROKES saw strokes (back SAW_BACK_STEPS, on
+ * SAW_FWD_STEPS, Hall stop) through the granule; still no magnet: the feeding's reopen + homing (feed.c UNJAM_*).
+ * Saw strokes only since 2026-12-21 (user: "start directly from which kind of retry helped"): the longer pushes
+ * before them (back 150, on 250) freed no jam in 8 (2026-12-14, 2026-12-21), a saw stroke did; 20 strokes take about
+ * the time of the 5 pushes + 15 strokes before. Long strokes since 2026-12-13 (user: "make it travel back and forth
+ * more": a jam freed only by the reopen). The back strokes carry no load: at MOTOR_RATE. CUT_RATE 100 (user
+ * 2026-12-14: "100 to be used ONLY for retries"; calculated 6.70 N.cm on full steps, tools/motor_model.py) */
 #define CUT_RATE          100.0f
-#define CUT_TRIES         5
-#define CUT_BACK_STEPS    GEARED(150)
-#define CUT_PUSH_STEPS    GEARED(250)
-#define SAW_CYCLES        3
+#define SAW_STROKES       20
 #define SAW_BACK_STEPS    GEARED(80)
 #define SAW_FWD_STEPS     GEARED(100)
 /* the gear train's backlash, taken up when a move turns round: 0 until tests/test016 measures it */
@@ -192,16 +190,16 @@ bool motor_run_fill(int32_t to, float rate, bool (*poll)(void), struct motor_mov
                                        * found home after it: the report must not read as a clean return (it read 0
                                        * before 2026-11-27) */
 int32_t motor_home_error(void);
-/* how often since the boot a return home needed more than its one move: each cut try (motor.h CUT_*) and
+/* how often since the boot a return home needed more than its one move: each saw stroke of the cut retry (motor.h SAW_*) and
  * every back-off with a full homing, one each (the feeding report's tries, feed.c) */
 uint32_t motor_home_retries(void);
 /* the same by kind, since the boot, and which kind found home (user 2026-12-13, after a serving that took 11 tries:
- * "get finer stats of what helped"): the cut retry's pushes (back CUT_BACK_STEPS, on CUT_PUSH_STEPS) and its saw
- * strokes, the back-offs with a full homing; freed_*: the returns home that failed at first and were ended by a
- * stroke of that kind (the magnet seen on it and the homing after it good) */
+ * "get finer stats of what helped"): the cut retry's saw strokes, the back-offs with a full homing; freed_*: the
+ * returns home that failed at first and were ended by a stroke of that kind (the magnet seen on it and the homing
+ * after it good). The report keeps the pushes' slot (0 since 2026-12-21, motor.h SAW_STROKES) */
 struct motor_retries {
-    uint32_t push, saw, backoff;
-    uint32_t freed_push, freed_saw, freed_backoff;
+    uint32_t saw, backoff;
+    uint32_t freed_saw, freed_backoff;
     int32_t jam_at;         /* where the disc was held in the last jam that a retry ended, in steps from home (negative:
                              * the upper disc open), 0 none yet. An estimate from the stroke that freed it: that
                              * stroke backed off b steps from the jam and then met the magnet's edge (HOME_EDGE_IN)
