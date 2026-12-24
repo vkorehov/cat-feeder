@@ -308,6 +308,13 @@ presence will send notification to user"). It runs until the motor stalls or the
 from the stall alarm (`stuck_battery` on a low battery), the battery-low notice and the offline notice. No firmware
 rule switches the board off, aborts a move or skips a feeding for a low reading; never add one.
 
+**A retry waits for the battery (server, user 2026-12-24: "do not attempt retry before minimum charge", "allow retry
+only once idle estimate is 3.6V so 3.8V during charging"):** after a failed feeding Feed now / Retry are refused (409)
+until the battery is at 3600 mV at rest; on USB the server takes off the 200 mV the charger lifts the reading
+(`battery_rest_mv`, less near full). The app greys the button and says why. The schedule's feedings are not held back.
+Each restart on a flat battery is kept (`restarts.jsonl`, `battery_restarts`). It is on the server because the board's
+HBN RAM is lost with the power (the start counter went 75 -> 1). All in server/battery.go.
+
 - **Gone 2026-12-09:** the 2.5 V stop in a move (`BAT_LOST_MV`, section 10) and the low-battery shutdown (`BAT_OFF_MV`
   3000: a last check-in with `alert=battery`, then HBN with only the USB plug to wake it; `presence batoff`; the
   server's `shutdown` alarm and state). On the bench supply both fired while the motor still turned (bugs/bug-001).

@@ -311,3 +311,11 @@ Fix 3 alone (cut + wire) is the whole cure if the traces show the charger's swit
 only when a trace shows VMOT or the boost's input dipping at single steps with the wire in.
 
 V2 takes 3 and 4 into the layout, with the capacitor footprints of 2: [../v2.txt](../v2.txt).
+
+## The run-down to empty, closed (2026-12-24)
+
+The feeder ran on its two cells from the full charge of 2026-12-14 20:09 to 2026-12-24 22:00 (Riga). Rest `bat` 4167 ->
+3206 mV; the lowest in a feeding fell slowly to 3.40 V (12-23), then 3359, 3230, 3053, 2736 mV in the last four served.
+22:00: power lost in the feeding (start counter 75 -> 1, `bat` 2845 after it). USB in at 22:02:22, Feed again from the
+app at 22:02:41 at 3242 mV on the charger: power lost again, 2584 mV at 22:07:10. Homed on the first try at 22:13 with
+3677 mV on the charger. After it a retry waits for 3600 mV at rest (server/battery.go). The user closed the bug.

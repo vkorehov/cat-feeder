@@ -1,12 +1,25 @@
 # bug-001: the motor stalls with the cells still near full
 
-Status: **resolved (2026-12-17).** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
+Status: **closed (user, 2026-12-24; resolved 2026-12-17).** Measurements, captures, corrections and the full reasoning: [HISTORY.md](HISTORY.md).
 The cure: the boost fed straight from the cells (both V1 boards reworked, the second 2026-12-09, the feeder's
 2026-12-11; V2 has it in the layout, bc1753a, 2026-12-16) and the firmware's battery self-stops removed
 (0.1+g1fccf89). Measured 2026-12-13: the motor's supply is held under the full load down to 3.5 V at the board. With the
 48.1 : 1 gear and the gears greased (user, 2026-12-17) the feeder runs much better on its cell, the motor sounds
-different, and the user expects it to run until the cell is empty. Next 2 and 3 (trace restored, the unpatched board
+different. **Proven by a full run-down, 2026-12-14 to 12-24: 10 days and 40 feedings on one charge, to an empty
+battery** (next section). Next 2 and 3 (trace restored, the unpatched board
 for comparison) are not needed any more.
+
+## Proof: the run-down on the cells (2026-12-14 to 2026-12-24)
+
+![The feeder's battery at rest and its lowest in each feeding, from full to empty](discharge.png)
+
+- From full (4167 mV, 2026-12-14 20:09 Riga) on two cells, with only two plug-ins of 2-4 minutes (12-16, 12-20):
+  **10 days 2 h, 40 feedings served** (27 with the cells at 3.5 V or more under load, the motor's full supply; 13 below it).
+- The last one served started at 3430 mV at rest and sagged to **2736 mV** under load (12-24 17:01), first try.
+- The next, at 22:00 from 3206 mV at rest, took the board's power away (`reset`, 0 servings). Feed again at 22:02,
+  just plugged in, did the same. So the limit is the empty battery, no longer the boost's feed.
+- One feeding needed 4 tries (12-21 17:03, 3442 mV lowest); before the fix the motor stalled at 4027 mV at rest.
+- Data: [discharge/](discharge/) (from the server's metrics.jsonl and feeds.jsonl), drawn by `draw_discharge.py`.
 
 ## Problem
 
