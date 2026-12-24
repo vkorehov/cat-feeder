@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -299,5 +300,68 @@ func TestStuckOnLowBattery(t *testing.T) {
 	postFeed(t, s, charged)
 	if getDevice(t, s).BatteryLow {
 		t.Fatal("low on USB power")
+	}
+}
+
+// after a failed feeding no retry under RetryMinMV at rest (user 2026-12-24): refused, not offered, an open order
+// dropped; charged it is taken again; a feeder that has not failed is not held back. A flat battery's restarts kept
+func TestRetryNeedsCharge(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	at := func(mv int, boots string) map[string]any {
+		f := url.Values{"bat": {strconv.Itoa(mv)}, "chg": {"1"}, "boots": {boots}}
+		for k, v := range setupForm {
+			if f[k] == nil {
+				f[k] = v
+			}
+		}
+		ans, _ := checkIn(t, s, f)
+		return ans
+	}
+	order := func(want int, what string) {
+		t.Helper()
+		if r := must(http.Post(s.URL+"/v1/devices/"+TestID+"/feed-again", "", nil)); r.StatusCode != want {
+			t.Errorf("%s: %s, want %d", what, r.Status, want)
+		}
+	}
+	at(3242, "75")
+	order(http.StatusOK, "low, nothing failed")
+	at(2584, "1") // the power gone: the start counter from 1 again
+	postFeed(t, s, feedForm("reset", time.Now().Unix()+1))
+	order(http.StatusConflict, "failed, 2584 mV")
+	d := getDevice(t, s)
+	if slices.Contains(d.Actions, "feed") || d.RetryMinMV != RetryMinMV || d.RestMV != 2584-ChargeLiftMV {
+		t.Errorf("failed, 2584 mV: %v, retry_min_mv %d, rest %d", d.Actions, d.RetryMinMV, d.RestMV)
+	}
+	if d.LowRestarts != 1 || d.LastRestartAt == 0 {
+		t.Errorf("one restart, its check-in and its report: %d at %d", d.LowRestarts, d.LastRestartAt)
+	}
+	must(http.Post(s.URL+"/v1/devices/"+TestID+"/clear", "", nil))
+	at(RetryMinMV+ChargeLiftMV-1, "1")
+	order(http.StatusConflict, "dismissed, just under on the charger")
+	at(RetryMinMV+ChargeLiftMV, "1")
+	if d := getDevice(t, s); !slices.Contains(d.Actions, "feed") || d.RetryMinMV != 0 {
+		t.Errorf("charged: %v, retry_min_mv %d", d.Actions, d.RetryMinMV)
+	}
+	order(http.StatusOK, "charged")
+	if ans := at(3300, "1"); ans["feed"] == float64(0) || ans["order"] != nil {
+		t.Errorf("an open order on a battery under the mark, still told: %v", ans)
+	}
+	restarts = map[string][]Restart{}
+	loadRestarts()
+	if len(restarts[TestID]) != 1 {
+		t.Errorf("read back: %d restarts, want 1", len(restarts[TestID]))
+	}
+}
+
+func TestRestMV(t *testing.T) {
+	for _, c := range []struct {
+		bat  int
+		chg  bool
+		want int
+	}{{3700, false, 3700}, {3800, true, 3600}, {4050, true, 3850}, {4180, true, 4180}, {4180, false, 4180}} {
+		if v := restMV(c.bat, c.chg); v != c.want {
+			t.Errorf("%d mV, charging %v: %d at rest, want %d", c.bat, c.chg, v, c.want)
+		}
 	}
 }

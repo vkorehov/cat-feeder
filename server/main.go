@@ -88,6 +88,13 @@ type Device struct {
 	// BatLowMV on the cell
 	MissedFeeds int  `json:"missed_feeds"`
 	BatteryLow  bool `json:"battery_low"`
+	// RetryMinMV while the battery under it is what holds back the next feeding after a failed one (battery.go
+	// retryTooLow), else 0: the app greys Feed now / Retry and says so, with
+	// battery_rest_mv, the last reading as at rest (on USB less the charger's lift, battery.go), -1 unknown
+	RetryMinMV    int   `json:"retry_min_mv"`
+	RestMV        int   `json:"battery_rest_mv"`
+	LowRestarts   int   `json:"battery_restarts"`     // restarts on a flat battery so far
+	LastRestartAt int64 `json:"last_battery_restart"` // the newest one, unix s, 0 none
 }
 
 // MetricKeys: the check-in's metrics (firmware/bl616_common/metrics.c);
@@ -322,6 +329,11 @@ func checkInAnswer(id string, q url.Values, fseq string, in *CheckIn) (ans map[s
 		return nil, true, false, ""
 	}
 	checkInSync(id, fseq, q.Get("ford"))
+	if c, ok := seen[id]; ok { // the battery of this check-in decides on a retry (battery.go retryTooLow), not the last one's
+		restartSeen(id, c, *in)
+		c.Bat, c.Chg, c.Metrics = in.Bat, in.Chg, in.Metrics
+		seen[id] = c
+	}
 	ans = boardAnswer(id)
 	ans["wait"] = HoldS
 	checkInWifi(id, *in, ans)
@@ -501,9 +513,12 @@ func deviceCrashes(w http.ResponseWriter, r *http.Request) {
 // deviceInfo: a board's state for the app; mu held
 func deviceInfo(id string) Device {
 	c, ok := seen[id]
-	d := Device{ID: id, LastSeen: -1, Phones: len(phones[id]), BatteryMV: -1, Intervals: deviceIntervalsLocked(id),
+	d := Device{ID: id, LastSeen: -1, Phones: len(phones[id]), BatteryMV: -1, RestMV: -1, Intervals: deviceIntervalsLocked(id),
 		WifiChange: wifiState(id), Pending: pending(id), LastFeed: lastFeed(id), Alarm: alarmView(id),
 		MissedFeeds: missedFeeds(id), BatteryLow: batLow[id]}
+	if r := restarts[id]; len(r) > 0 {
+		d.LowRestarts, d.LastRestartAt = len(r), r[len(r)-1].At
+	}
 	if t, ok := offlineSince[id]; ok {
 		d.OfflineSince = t.Unix()
 	}
@@ -517,6 +532,9 @@ func deviceInfo(id string) Device {
 		d.LastSeen = int64(time.Since(c.At).Seconds())
 		d.SSID = c.SSID
 		d.BatteryMV, d.Charging = c.Bat, c.Chg
+		if c.Bat >= 0 {
+			d.RestMV = restMV(c.Bat, c.Chg)
+		}
 		d.Metrics = c.Metrics
 		// three check-ins missed: offline, by the interval the board was told (a new one is taken at its next
 		// check-in: a shortened one judged at once made a board on the old 60 s "offline" for a minute)
@@ -526,7 +544,11 @@ func deviceInfo(id string) Device {
 	// a feeding ordered from the app and not reported yet, or a scheduled one due and not reported yet: one is in
 	// progress, no second one (user 2026-11-27: "if feeding already in progress, should disable as well")
 	p, due := planned[id]
-	d.State, d.Actions = deviceState(d, feedNow[id] || (due && !p.After(time.Now())))
+	busy, low := feedNow[id] || (due && !p.After(time.Now())), retryTooLow(id)
+	if d.Online && !busy && low {
+		d.RetryMinMV = RetryMinMV
+	}
+	d.State, d.Actions = deviceState(d, busy || low)
 	return d
 }
 
@@ -543,8 +565,9 @@ func deviceInfo(id string) Device {
 //	new          never checked in                                                     -
 //
 // "feed" (Feed now, the card's Retry / Feed now) is offered only while the board is present at the server and no
-// feeding is ordered or in progress (told and not reported yet); "setup" (Set up again) is the app's own screen.
-func deviceState(d Device, feedOrdered bool) (string, []string) {
+// feeding is ordered or in progress (told and not reported yet), and after a failed feeding only with the battery at
+// RetryMinMV or more at rest (battery.go retryTooLow); "setup" (Set up again) is the app's own screen.
+func deviceState(d Device, noFeed bool) (string, []string) {
 	state, acts := "ok", []string{"feed"}
 	switch r := d.Alarm.Reason; {
 	case d.Alarm.Open && r == "empty":
@@ -562,7 +585,7 @@ func deviceState(d Device, feedOrdered bool) (string, []string) {
 	case d.LastSeen < 0:
 		state, acts = "new", nil
 	}
-	if !d.Online || feedOrdered {
+	if !d.Online || noFeed {
 		acts = slices.DeleteFunc(acts, func(a string) bool { return a == "feed" })
 	}
 	if acts == nil {
@@ -814,7 +837,7 @@ func main() {
 		v    *string
 	}{{"FEEDER_ADDR", &addr}, {"FEEDER_DEV_ADDR", &devAddr}, {"FEEDER_TLS", &tlsDir}, {"FEEDER_CRASHES", &crashFile},
 		{"FEEDER_PHONES", &phoneFile}, {"FEEDER_IMAGES", &imageDir}, {"FEEDER_METRICS", &metricFile},
-		{"FEEDER_SCHEDULE", &scheduleFile}, {"FEEDER_FEEDS", &feedFile}, {"FEEDER_TOKENS", &tokenFile},
+		{"FEEDER_SCHEDULE", &scheduleFile}, {"FEEDER_FEEDS", &feedFile}, {"FEEDER_RESTARTS", &restartsFile}, {"FEEDER_TOKENS", &tokenFile},
 		{"FEEDER_FCM_CREDENTIALS", &fcmFile}, {"FEEDER_STATE", &stateFile}, {"FEEDER_APP", &appDir},
 		{"FEEDER_ALLOWED", &allowedFile}, {"FEEDER_NO_OFFER", &noOfferFile}} {
 		if v := os.Getenv(e.name); v != "" {
@@ -824,6 +847,7 @@ func main() {
 	loadCrashes()
 	loadPhones()
 	loadFeeds()
+	loadRestarts()
 	loadJSON(scheduleFile, &schedules)
 	loadJSON(tokenFile, &tokens)
 	loadState()
@@ -839,6 +863,9 @@ func main() {
 	}
 	if v, err := strconv.Atoi(os.Getenv("FEEDER_BAT_LOAD_LOW_MV")); err == nil && v > 0 {
 		BatLoadLowMV = v
+	}
+	if v, err := strconv.Atoi(os.Getenv("FEEDER_RETRY_MIN_MV")); err == nil && v > 0 {
+		RetryMinMV = v
 	}
 	for name, d := range map[string]*time.Duration{"FEEDER_WATCH_S": &WatchEvery, "FEEDER_NOREPORT_AFTER_S": &NoReportAfter,
 		"FEEDER_OFFLINE_AFTER_S": &OfflineAfter, "FEEDER_OFFLINE_SILENCE_S": &OfflineSilence} {

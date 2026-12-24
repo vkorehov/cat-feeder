@@ -205,7 +205,8 @@ class MainActivity : Activity() {
     private val seen = HashMap<String, Long>()       // address -> last advertisement (elapsedRealtime ms)
     private val ids = HashMap<String, String>()   // address -> device ID from the advertisement
     private val usbPower = HashMap<String, Boolean>()   // address -> the board has USB power (flags bit 1)
-    // device ID -> its battery (DESIGN.md 7): the board's last reading on battery (mV) and USB power (charging), from
+    // device ID -> its battery (DESIGN.md 7): its level idle (mV; on USB the server's
+    // estimate without the charger's lift, battery_rest_mv) and USB power (charging), from
     // whichever channel told last: the server (check-in), the BLE advertisement
     private val batteryMv = HashMap<String, Int>()
     private val charging = HashMap<String, Boolean>()
@@ -242,6 +243,24 @@ class MainActivity : Activity() {
     // worked out here
     private val devState = HashMap<String, String>()
     private val devActions = HashMap<String, Set<String>>()
+
+    // the server's retry_min_mv: a retry waits for this battery, 0 none
+    private val retryMinMv = HashMap<String, Int>()
+
+    /** Feed now / Retry (the offline card's Set up again: not [feeds]): on, off, or (a retry the battery is too low
+     *  for, the server's retry_min_mv) greyed with a tap
+     *  or a long press showing why. Android shows no tooltip on a disabled view, so that one only looks disabled */
+    private fun feedButton(b: Button, on: Boolean, feeds: Boolean = true, act: () -> Unit) {
+        val min = if (on || feedSending || !feeds) 0 else retryMinMv[selected] ?: 0
+        b.isEnabled = on || min > 0
+        b.alpha = if (min > 0) 0.38f else 1f
+        b.tooltipText = when {
+            min == 0 -> null
+            else -> getString(if (charging[selected] == true) R.string.feed_battery_low_charging else R.string.feed_battery_low,
+                              (batteryMv[selected] ?: 0) / 1000.0, min / 1000.0)
+        }
+        b.setOnClickListener { if (min > 0) b.performLongClick() else act() }
+    }
 
     private fun may(id: String, action: String) = devActions[id]?.contains(action) == true
     private var resetup = ""                         // an offline board of mine the setup screen may list (Set up again)
@@ -310,7 +329,6 @@ class MainActivity : Activity() {
         pendingList = findViewById(R.id.pending_list)
         more = findViewById(R.id.more)
         feedNowButton = findViewById(R.id.feed_now)
-        feedNowButton.setOnClickListener { if (selected.isNotEmpty()) feedNow(selected) }
         historyPanel = findViewById(R.id.history_panel)
         historyList = findViewById(R.id.history_list)
         historyStatus = StatusBlock(findViewById(R.id.history_status))
@@ -350,11 +368,6 @@ class MainActivity : Activity() {
         scheduleSave = findViewById(R.id.schedule_save)
         scheduleSave.setOnClickListener { saveSchedule() }
         scheduleStatus = StatusBlock(findViewById(R.id.schedule_status))
-        findViewById<View>(R.id.feed_again).setOnClickListener {
-            if (selected.isNotEmpty()) {
-                if (problemOf(selected) == "offline") setupAgain(selected) else alarmAction(selected, true)
-            }
-        }
         findViewById<View>(R.id.all_clear).setOnClickListener { if (selected.isNotEmpty()) alarmAction(selected, false) }
         // the rare actions, one menu next to the action buttons (user 2026-11-07: no button or menu in the rows): the
         // feedings so far, a Wi-Fi change (through the server, at its next check-in), Delete; a new board: the app
@@ -813,7 +826,6 @@ class MainActivity : Activity() {
         // the battery once anything about it is known (in range, a level, or the server's `charging` alone: the
         // outline, test109 step 6)
         if (pct != null || address != null || charging.containsKey(id))
-            // on USB power the reading is the charger's rail: the level is the last one on battery
             icons.add(RowIcon(BatteryIcon(pct, chg, resources.displayMetrics.density),
                               getString(if (chg) R.string.icon_plug else R.string.icon_battery),
                               when {
@@ -1027,7 +1039,7 @@ class MainActivity : Activity() {
         // the tap (test110's Delete, 2026-11-01)
         val now = all.joinToString("|") {
             "${it.first},${it.second},${online[it.first]},${batteryMv[it.first]},${charging[it.first]},${ssids[it.first]},${pend[it.first]},${alarms[it.first]}," +
-            "${offlineSince[it.first]},${missedFeeds[it.first]},${devState[it.first]},${devActions[it.first]}"
+            "${offlineSince[it.first]},${missedFeeds[it.first]},${devState[it.first]},${devActions[it.first]},${retryMinMv[it.first]}"
         } + "|$selected|${getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()}" +
             "|$loaded,${fails >= FAILS_SHOWN}"
         if (now == shown)
@@ -1097,7 +1109,7 @@ class MainActivity : Activity() {
         drawAlarm()
         // the server's "feed" action: present, no feeding ordered or in progress (one asked feeding waits at most; user
         // 2026-11-27: "feed now should be disabled if ... not presence")
-        feedNowButton.isEnabled = selected.isNotEmpty() && !feedSending && may(selected, "feed")
+        feedButton(feedNowButton, selected.isNotEmpty() && !feedSending && may(selected, "feed")) { feedNow(selected) }
         scheduleButton.isEnabled = selected.isNotEmpty()
         // what waits for its check-ins, in the server's order (user 2026-11-07): one Wi-Fi change and one asked
         // feeding at most
@@ -2015,7 +2027,7 @@ class MainActivity : Activity() {
                     mine = list.map { it.getString("id") }.toSet()
                     for (j in list) {
                         online[j.getString("id")] = j.getBoolean("online")
-                        j.optInt("battery_mv", -1).takeIf { it >= 0 }?.let { batteryMv[j.getString("id")] = it }
+                        j.optInt("battery_rest_mv", j.optInt("battery_mv", -1)).takeIf { it >= 0 }?.let { batteryMv[j.getString("id")] = it }
                         if (j.has("charging"))
                             charging[j.getString("id")] = j.getBoolean("charging")
                         j.optString("ssid").takeIf { it.isNotEmpty() }?.let { ssids[j.getString("id")] = it }
@@ -2030,6 +2042,7 @@ class MainActivity : Activity() {
                         val id = j.getString("id")
                         devState[id] = j.optString("state")
                         devActions[id] = actionsOf(j)
+                        retryMinMv[id] = j.optInt("retry_min_mv", 0)
                         // the notifications follow the state too: one whose cause is over at the server goes,
                         // whoever ended it (another phone, the feeder's next OK feeding, the charger)
                         val nm = getSystemService(android.app.NotificationManager::class.java)
@@ -2182,7 +2195,10 @@ class MainActivity : Activity() {
         first.visibility = if (primary == null) View.GONE else View.VISIBLE
         primary?.let { first.setText(it) }
         // one asked feeding waits at most: Retry / Feed now off until the board took it
-        first.isEnabled = if (kind == "offline") may(selected, "setup") else !feedSending && may(selected, "feed")
+        if (kind == "offline")
+            feedButton(first, may(selected, "setup"), false) { setupAgain(selected) }
+        else
+            feedButton(first, !feedSending && may(selected, "feed")) { alarmAction(selected, true) }
         second.visibility = if (may(selected, "dismiss")) View.VISIBLE else View.GONE
         second.setText(R.string.dismiss)
         second.isEnabled = !feedSending

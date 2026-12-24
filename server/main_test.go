@@ -36,6 +36,7 @@ func resetState(t *testing.T) string {
 	offered, imageMeta = map[string]string{}, map[string]Image{}
 	wifiChanges = map[string]*WifiChange{}
 	schedules, scheduleFile, feeds, feedFile = map[string]Schedule{}, dir+"/schedule.json", map[string][]Feed{}, dir+"/feeds.jsonl"
+	restarts, restartsFile = map[string][]Restart{}, dir+"/restarts.jsonl"
 	alarms, askedAt, feedNow = map[string]*Alarm{}, map[string]time.Time{}, map[string]bool{}
 	feedTold = map[string]bool{}
 	planned, missed, offlineSince = map[string]time.Time{}, map[string]time.Time{}, map[string]time.Time{}

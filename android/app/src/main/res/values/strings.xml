@@ -212,6 +212,8 @@
     <string name="alarm_why_noreport">The feeder did not report the feeding.</string>
     <string name="alarm_why_other">The feeding failed (%1$s).</string>
     <string name="alert_ack">I see it</string>
+    <string name="feed_battery_low">Battery too low: %1$.2f V, a retry needs %2$.1f V. Plug in USB</string>
+    <string name="feed_battery_low_charging">Battery too low: %1$.2f V, charging, a retry needs %2$.1f V</string>
     <string name="feed_again">Feed again</string>
     <string name="all_clear">All clear</string>
     <string name="feed_again_within">Feeds at the next check-in (within %1$d s).</string>

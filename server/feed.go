@@ -234,6 +234,11 @@ func boardAnswer(id string) map[string]any {
 	}
 	now := time.Now()
 	feed, portion := nextFeedTime(id, now)
+	if feedNow[id] && retryTooLow(id) { // an order still open after a failure on a flat battery: dropped, not repeated
+		delete(feedNow, id)
+		delete(feedPortion, id)
+		log.Printf("%s: feed again dropped: battery %d mV, a retry needs %d at rest", id, seen[id].Bat, RetryMinMV)
+	}
 	if feedNow[id] {
 		portion = cmp.Or(feedPortion[id], PortionDefault) // Feed now's own portion, Feed again: the default serving
 		// state, not an event (user 2026-11-27: "board should ack all commands and eventually consistent state should
@@ -436,6 +441,9 @@ func feed(w http.ResponseWriter, r *http.Request) {
 		if f.BatMin != nil && *f.BatMin > 0 && *f.BatMin <= BatLoadLowMV && f.Metrics["chg"] != true && !batLow[id] {
 			batLow[id] = true
 			log.Printf("%s: battery low under load (%d mV in the moves)", id, *f.BatMin)
+		}
+		if c := seen[id]; f.Result == "reset" && c.Bat >= 0 && restMV(c.Bat, c.Chg) <= BatLowMV {
+			batteryRestart(id, f.At, c.Bat)
 		}
 		reason := f.Result
 		if batLow[id] && (f.Result == "stall" || f.Result == "home" || f.Result == "reset") {
@@ -723,6 +731,13 @@ func feedAgain(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mu.Lock()
+	if retryTooLow(id) {
+		bat := seen[id].Bat
+		mu.Unlock()
+		log.Printf("%s: feed again refused: battery %d mV, a retry needs %d at rest", id, bat, RetryMinMV)
+		http.Error(w, fmt.Sprintf("battery %d mV: a retry needs %d at rest", bat, RetryMinMV), http.StatusConflict)
+		return
+	}
 	feedNow[id] = true
 	if portion == "" {
 		delete(feedPortion, id)
