@@ -1,8 +1,8 @@
 cat-feeder to-do
 Status 2026-12-17. Version 1 (THT boards hand-soldered 2026-11-24, the second gear stage retrofit, 48.1 : 1 since
 2026-12-14, the full top part, two cells in parallel since 2026-11-27) feeds the cat on the server's schedule. With
-the 48.1 : 1 gear and the gears greased it runs much better, and bugs/bug-001 is resolved (2026-12-17: the boost on
-the cells, the battery self-stops removed); the user expects it to run until the cells are empty. The one thing left
+the 48.1 : 1 gear and the gears greased it runs much better, and bugs/bug-001 is closed (2026-12-24: the boost on
+the cells, the battery self-stops removed; 10 days and 40 feedings from full to empty). The one thing left
 on the drive: the true 5 mm axle for the middle gear (Mechanics below). Version 2 (SMD boards, JLCPCB) is designed,
 order files ready (bc1753a, 2026-12-16), not ordered.
 
