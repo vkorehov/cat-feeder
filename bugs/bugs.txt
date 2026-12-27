@@ -3,3 +3,4 @@ One folder per bug: bugs/bug-NNN/README.md (problem, evidence, cause, measuremen
 
 ID       Found       Status                          Title
 bug-001  2026-12-08  closed 2026-12-24              Motor stalls with the cells still near full (4.0 V rest): the boost is fed through the charger's battery switch (VBAT = BQ24072 OUT), which drops and cuts off near the motor's 2.2-2.7 A. Fixed: boost on the cells (V1 rework, V2 bc1753a), self-stops removed; proven by a run-down to empty: 10 days, 40 feedings
+bug-002  2026-12-22  open                            Rare crashes on both V1 boards (3 proven: 12-03, 12-22, 12-25): the processor ran an instruction differing by 1-3 bits from the firmware file, at start and after 15 h, on USB and on battery. Suspected: flash read timing at the fast flash clock; not proven. Next: slow-flash build on the bench board

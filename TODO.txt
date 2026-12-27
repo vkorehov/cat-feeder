@@ -5,6 +5,8 @@ the 48.1 : 1 gear and the gears greased it runs much better, and bugs/bug-001 is
 the cells, the battery self-stops removed; 10 days and 40 feedings from full to empty). The one thing left
 on the drive: the true 5 mm axle for the middle gear (Mechanics below). Version 2 (SMD boards, JLCPCB) is designed,
 order files ready (bc1753a, 2026-12-16), not ordered.
+Open bug (2026-12-27): bugs/bug-002, rare crashes where the processor ran an instruction that is not the one in the
+firmware file (both boards, 3 proven); next: a slow-flash build (CONFIG_BOARD_FLASH_LOW_SPEED=y) on the bench board.
 
 Schematic, version 2: FINAL (sheets done, nets checked with altium_sch_netlist.py; changes since: bugs/v2.txt)
 - All parts surface-mount, one assembly order at JLCPCB, no hand soldering:

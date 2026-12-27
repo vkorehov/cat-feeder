@@ -4,8 +4,8 @@ Dry-food doser for a cat on a 50 mm plumbing pipe: the pipe is the hopper, rotat
 discs cut one serving off the column and drop it. Driven by one NEMA 16 stepper through printed gears.
 
 Status 2026-12-17: version 1 (THT boards, the second gear stage at 48.1 : 1, the full top part, two cells) feeds the
-cat; bugs/bug-001 is resolved and, with the gears greased, it runs well on its cells. Left on the drive: the true
-5 mm axle for the middle gear (TODO.txt). Version 2 (SMD boards, assembled by JLCPCB): order files ready (bc1753a,
+cat; bugs/bug-001 is closed (2026-12-24) and, with the gears greased, it runs well on its cells. Left on the drive: the true
+5 mm axle for the middle gear (TODO.txt). Open: bugs/bug-002, rare crashes from a wrong instruction read (2026-12-27). Version 2 (SMD boards, assembled by JLCPCB): order files ready (bc1753a,
 2026-12-16), not ordered. Models are built in SolidWorks from the scripts
 in `mechanical/` (run through the solidworks-mcp `run_python` tool on the PC, files in
 `C:\hw\cat-feeder\mechanical`).
