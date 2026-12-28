@@ -78,6 +78,11 @@ Mechanics, version 1 on the feeder (mechanical/v1_gear2)
 Software
 - OPEN: the server's address as a setup parameter over BLE (characteristic 6) with the app's BOARD_SERVER step (app
   1.0.15, published 2026-12-16): tested only over the cable on the bench board (2026-12-16), not yet from the phone.
+- OPEN (user 2026-12-28): a served feeding whose return never saw the magnet (report home_err 9999 =
+  HOME_ERR_UNSEEN, motor.h) is told to the app as a mechanical fault ("the drive slips or is blocked: check the
+  gears"). Today the report reads "ok" and the app shows nothing. Seen 2026-12-28 22:01: the top part had come loose,
+  6 tries, home_err 9999, one portion served. The firmware already reports it: server (a notice state from the last
+  feeding, one push) and app (a notice on the row) only.
 
 Sourcing, open (MANUFACTURING.txt has the decided items and prices)
 - Stepper: choose a supplier, 2 samples; lead with a PH 2.0 4-pin plug, A+ A- B+ B- = J5 pin 1-4, winding ~25-30 Ohm.
