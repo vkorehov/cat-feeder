@@ -88,6 +88,9 @@ type Device struct {
 	// BatLowMV on the cell
 	MissedFeeds int  `json:"missed_feeds"`
 	BatteryLow  bool `json:"battery_low"`
+	// the last feeding was served, but its return never saw the home magnet (home_err HomeErrUnseen): the drive
+	// slips or is blocked (user 2026-12-28, a loose top part: "report ... as mechanical error ... to the application")
+	Mechanical bool `json:"mechanical"`
 	// RetryMinMV while the battery under it is what holds back the next feeding after a failed one (battery.go
 	// retryTooLow), else 0: the app greys Feed now / Retry and says so, with
 	// battery_rest_mv, the last reading as at rest (on USB less the charger's lift, battery.go), -1 unknown
@@ -515,7 +518,7 @@ func deviceInfo(id string) Device {
 	c, ok := seen[id]
 	d := Device{ID: id, LastSeen: -1, Phones: len(phones[id]), BatteryMV: -1, RestMV: -1, Intervals: deviceIntervalsLocked(id),
 		WifiChange: wifiState(id), Pending: pending(id), LastFeed: lastFeed(id), Alarm: alarmView(id),
-		MissedFeeds: missedFeeds(id), BatteryLow: batLow[id]}
+		MissedFeeds: missedFeeds(id), BatteryLow: batLow[id], Mechanical: homeUnseen(lastFeed(id))}
 	if r := restarts[id]; len(r) > 0 {
 		d.LowRestarts, d.LastRestartAt = len(r), r[len(r)-1].At
 	}
@@ -561,6 +564,7 @@ func deviceInfo(id string) Device {
 //	short        a feeding gave less than its portion (short)                         feed, dismiss
 //	offline      a check-in overdue, or a planned feeding never reported (noreport)   setup; noreport: feed, dismiss too
 //	battery_low  the battery at the notice level on the cell                          feed
+//	mechanical   the last feeding was served, its return never saw the magnet         feed
 //	ok           checking in, nothing wrong                                           feed
 //	new          never checked in                                                     -
 //
@@ -582,6 +586,8 @@ func deviceState(d Device, noFeed bool) (string, []string) {
 		state, acts = "offline", []string{"setup"}
 	case d.BatteryLow:
 		state = "battery_low"
+	case d.Mechanical:
+		state = "mechanical"
 	case d.LastSeen < 0:
 		state, acts = "new", nil
 	}

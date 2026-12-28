@@ -44,6 +44,16 @@ var FeedResults = map[string]bool{"ok": true, "short": true, "stall": true, "hom
 // Fed: a result that fed the serving it should (not less)
 func Fed(result string) bool { return result == "ok" }
 
+// HomeErrUnseen: a report's home_err when the return never saw the magnet and only the full homing found home
+// (firmware motor.h HOME_ERR_UNSEEN)
+const HomeErrUnseen = 9999
+
+// homeUnseen: a served feeding whose return never saw the magnet: the drive slips or is blocked, a mechanical fault
+// the report's "ok" does not tell (2026-12-28 22:01: the top part loose, 6 tries, one portion served)
+func homeUnseen(f *Feed) bool {
+	return f != nil && Fed(f.Result) && f.HomeErr != nil && *f.HomeErr == HomeErrUnseen
+}
+
 // AlarmSteps: an open alarm's check-in interval by the time since it opened or the app's last request (user
 // 2026-11-13/17): every 15 s the first day, every minute the second, every 5 min the third, then the
 // normal interval
@@ -473,6 +483,11 @@ func feed(w http.ResponseWriter, r *http.Request) {
 			log.Printf("%s: alarm: feeding failed (%s)", id, reason)
 			msgs = append(msgs, map[string]string{"type": "feed_failed", "id": id, "reason": reason,
 				"at": strconv.FormatInt(f.At, 10)})
+		}
+		// a served feeding that never saw the magnet on its return: the notice, with each such serving
+		if homeUnseen(&f) && !(newest != nil && f.At < newest.At) {
+			log.Printf("%s: mechanical: served, the return never saw the magnet", id)
+			msgs = append(msgs, map[string]string{"type": "mechanical", "id": id, "at": strconv.FormatInt(f.At, 10)})
 		}
 		// a serving on a low battery: the notice again with each one (user 2026-11-26)
 		if batLow[id] {

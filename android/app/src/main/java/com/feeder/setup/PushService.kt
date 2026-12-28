@@ -28,6 +28,7 @@ class PushService : FirebaseMessagingService() {
         const val TAG = "FeederPush"
         const val PRESENCE_CHANNEL = "presence"
         const val BATTERY_CHANNEL = "battery"
+        const val MECHANICAL_CHANNEL = "mechanical"
         const val EXTRA_BOARD = "board"         // MainActivity: this board picked on the Feeders screen
 
         /** one message, from FCM or the bench's trigger */
@@ -36,6 +37,7 @@ class PushService : FirebaseMessagingService() {
             when (data["type"]) {
                 "feed_failed" -> FeedAlarm.show(context, data)
                 "battery_low" -> batteryLow(context, data["id"].orEmpty(), data["mv"]?.toIntOrNull() ?: -1)
+                "mechanical" -> mechanical(context, data["id"].orEmpty())
                 "offline", "online" -> presence(context, data["type"] == "online", data["id"].orEmpty(),
                                                 data["since"]?.toLongOrNull() ?: 0)
             }
@@ -91,6 +93,29 @@ class PushService : FirebaseMessagingService() {
                 .setAutoCancel(true)
                 .build())
             Log.i(TAG, "battery low $id $mv mV")
+        }
+
+        /** a feeding was served but its return never saw the home magnet (the server, with each such serving; user
+         *  2026-12-28, a loose top part): a normal notification, one per feeder; a tap opens the Feeders screen with
+         *  that feeder picked, where the card says what to check. It goes when the server's state does */
+        fun mechanical(context: Context, id: String) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(MECHANICAL_CHANNEL, context.getString(R.string.mechanical_channel),
+                                                             NotificationManager.IMPORTANCE_HIGH))
+            val open = android.app.PendingIntent.getActivity(context, ("mechanical$id").hashCode(),
+                android.content.Intent(context, MainActivity::class.java).putExtra(EXTRA_BOARD, id)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val text = context.getString(R.string.mechanical_note_text)
+            nm.notify(("mechanical$id").hashCode(), Notification.Builder(context, MECHANICAL_CHANNEL)
+                .setSmallIcon(R.drawable.ic_alert)
+                .setContentTitle(context.getString(R.string.mechanical_note_title, id))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build())
+            Log.i(TAG, "mechanical $id")
         }
 
         /** a feeder silent for an hour: a normal notification (no alarm screen, no alarm sound), one per feeder; a tap

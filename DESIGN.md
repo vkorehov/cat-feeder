@@ -743,6 +743,7 @@ server without them: the app's own reading of the alarm, as before).
 | `short` | a feeding reported `short` (less than its portion) | an OK feeding; Feed now or Dismiss accepted | Portion too small | `feed`, `dismiss` | the alarm |
 | `offline` | no check-in for an hour (at least the interval + 2 min), or a planned feeding never reported (`noreport`) | its next check-in (for `noreport`: Dismiss, Feed now, or its next OK feeding) | Feeder offline | `setup`; for `noreport` also `dismiss` and, once the feeder checks in again, `feed` (the feeding it missed can be given at once: found 2026-11-27, a feeder back at the server kept Feed now greyed until Dismiss) | the offline notice; the alarm for `noreport` |
 | `battery_low` | a check-in on the cell at or under the notice level | on USB power, or 100 mV higher | Battery low | `feed` | the notice, again with every serving |
+| `mechanical` | the last feeding was served (`ok`) but its return never saw the home magnet (`home_err` 9999, motor.h HOME_ERR_UNSEEN): the drive slips or is blocked (user 2026-12-28, the top part loose: 6 tries, one portion served) | the next feeding whose return sees the magnet | Drive slipping | `feed` | a notice (push `mechanical`), with every such serving |
 | `ok` | checking in, nothing of the above | - | none | `feed` | none |
 | `new` | never checked in | its first check-in | none | none | none |
 
@@ -755,7 +756,7 @@ server without them: the app's own reading of the alarm, as before).
   the pending list until the feeder's report acknowledges it (section 11).
 - **Notifications follow the state:** at every refresh the app cancels the alarm's notification for a feeder whose
   state is no longer `stuck` / `empty` / `short` (and has no open alarm), the battery notice when it is not
-  `battery_low`, the offline notice when it is not `offline`: whoever ended the cause (another phone, the feeder's
+  `battery_low`, the drive notice when it is not `mechanical`, the offline notice when it is not `offline`: whoever ended the cause (another phone, the feeder's
   next OK feeding, the charger), no stale notification stays on this phone. The `online` push takes the offline
   notice away and shows nothing (user 2026-12-12: "alert on phone should clear automatically device is back and
   present"; until then an "is back online" notice replaced it and stayed until read, tests/test132).

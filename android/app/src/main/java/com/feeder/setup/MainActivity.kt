@@ -238,7 +238,7 @@ class MainActivity : Activity() {
     private val offlineSince = HashMap<String, Long>()  // device ID -> its last contact once a check-in is overdue (server)
     private val missedFeeds = HashMap<String, Int>()    // device ID -> feedings in a row not given (server)
     // The server's state machine per device (DESIGN.md 9.4; user 2026-11-27: "drive UI buttons from server", "base on
-    // device state machine"): its state (empty, stuck, short, offline, battery_low, ok, new) and the actions it
+    // device state machine"): its state (empty, stuck, short, offline, battery_low, mechanical, ok, new) and the actions it
     // offers there (feed, dismiss, setup). The card, the buttons and the notifications follow these, nothing is
     // worked out here
     private val devState = HashMap<String, String>()
@@ -2050,6 +2050,8 @@ class MainActivity : Activity() {
                             FeedAlarm.acknowledge(this, id)
                         if (devState[id] != "battery_low")
                             nm.cancel(("battery$id").hashCode())
+                        if (devState[id] != "mechanical")
+                            nm.cancel(("mechanical$id").hashCode())
                         if (devState[id] != "offline")
                             nm.cancel(("presence$id").hashCode())
                     }
@@ -2120,7 +2122,7 @@ class MainActivity : Activity() {
     // ---------------- the alarm panel (DESIGN.md 11, tests/test125) ----------------
 
     /** what is wrong with a board, as the server's state machine has it (DESIGN.md 9.3, 9.4): empty, stuck, short,
-     *  offline, battery; null: nothing */
+     *  offline, battery, mechanical (served, but the return never saw the home magnet: user 2026-12-28); null: nothing */
     private fun problemOf(id: String): String? {
         // offline not while the last action's answer for this board is fresh (a minute) and no alarm is open: just set
         // up or its Wi-Fi changed, the server still counts it offline until its next check-in, and the tall card
@@ -2130,6 +2132,7 @@ class MainActivity : Activity() {
             "empty", "stuck", "short" -> devState[id]
             "offline" -> if (alarms[id] == null && fresh) null else "offline"
             "battery_low" -> "battery"
+            "mechanical" -> "mechanical"
             else -> null
         }
     }
@@ -2176,6 +2179,11 @@ class MainActivity : Activity() {
                                                  String.format(java.util.Locale.US, "%.2f", mv / 1000.0))
                        else getString(R.string.battery_low_unknown)
                 steps = R.string.battery_steps; primary = null; dismiss = false
+            }
+            "mechanical" -> {            // served, the drive slips or is blocked: stays until a feeding runs clean
+                title = getString(R.string.mechanical_title, selected)
+                text = getString(R.string.mechanical_text)
+                steps = R.string.mechanical_steps; primary = null; dismiss = false
             }
             else -> {
                 val battery = a?.first == "stuck_battery"   // stuck on a low battery: charge, not clean (2026-12-06)

@@ -302,7 +302,7 @@ itself off). The alarm's title and the card's are per case
 (FeedAlarm.title): [stuck_title] for stall / home / nofood, [stuck_battery_title] for stuck_battery, [short_title] for short, [empty_title],
 [offline_card_title] for noreport, [alarm_title] else. The card (MainActivity drawAlarm) on top of Feeders for the
 picked feeder, the most important problem only; a feeder with one carries the alert icon [icon_problem] in its row.
-The case is the server's `state` (stuck, short, empty, offline, battery_low: server deviceState, worked out as the
+The case is the server's `state` (stuck, short, empty, offline, battery_low, mechanical: server deviceState, worked out as the
 column below says), the buttons enabled and Dismiss shown by its `actions` (feed, dismiss, setup); the app works
 none of it out itself.
 
@@ -315,6 +315,8 @@ none of it out itself.
   offline            offline_since > 0, or alarm noreport  [offline_since_text] (+ the feeding   [offline_steps]    [setup_again]
                                                            not given)                                               (+ [dismiss] with the alarm)
   battery low        battery_low                           [battery_low_text] (percent, volts)   [battery_steps]    none
+  drive slipping     mechanical (served, the return never  [mechanical_text]                     [mechanical_steps] none
+                     saw the home magnet)
 
   +----------------------------------------------+
   | Out of food — 7C3E8262B149                   |   red card; title, what happened, what to do, the one button
@@ -329,7 +331,9 @@ none of it out itself.
 
 Retry and Feed now are the request of section 1's Feed now (off while one waits). Set up again opens the setup screen
 with this board allowed in its list (new boards only otherwise). The battery notice ([battery_note_title],
-[battery_note_text]; push `battery_low {id, mv}`, channel [battery_channel]) is a normal notification like offline.
+[battery_note_text]; push `battery_low {id, mv}`, channel [battery_channel]) is a normal notification like offline, and so is the drive notice
+([mechanical_note_title], [mechanical_note_text]; push `mechanical {id, at}`, channel [mechanical_channel]; title
+[mechanical_title] on the card).
 
 I see it stops the alarm and opens Feeders with that feeder picked; its card shows while the server
 has the alarm open:

@@ -10,8 +10,9 @@ import android.graphics.drawable.Drawable
 
 /**
  * The battery icon of a Feeder's row (DESIGN.md 7, tests/test109): an outline filled to the charge; on USB power
- * (charging) all green with a lightning bolt over a pale level (user 2026-12-24: "there is no charging icon": the
- * green fill alone does not show on an empty battery); else red at 15 % and below, grey above; only the outline when the level is not
+ * (charging) all green, the level a solid green and a white lightning bolt with a green edge over it (user 2026-12-24:
+ * "there is no charging icon": the green fill alone does not show on an empty battery; 2026-12-27: the level, pale
+ * and under a big bolt, did not show the charge rising); else red at 15 % and below, grey above; only the outline when the level is not
  * known yet. The level is the board's last reading on battery (it reports it on both channels: check-in, BLE
  * advertisement); the percent goes on the view's tooltip (hover, long press).
  */
@@ -45,17 +46,18 @@ class BatteryIcon(private val percent: Int?, private val charging: Boolean, dens
         if (percent != null && percent > 0) {
             val inner = RectF(body.left + stroke, body.top + stroke, body.right - stroke, body.bottom - stroke)
             inner.right = inner.left + inner.width() * percent.coerceIn(0, 100) / 100f
-            canvas.drawRect(inner, if (charging) Paint(fill).apply { alpha = 0x50 } else fill)
+            canvas.drawRect(inner, fill)
         }
         if (charging) {
             val bolt = Path().apply {
-                moveTo(12.5f * d, 5 * d); lineTo(7 * d, 12.8f * d); lineTo(10.6f * d, 12.8f * d)
-                lineTo(9.5f * d, 19 * d); lineTo(15 * d, 11.2f * d); lineTo(11.4f * d, 11.2f * d); close()
+                moveTo(12.3f * d, 7.5f * d); lineTo(8.6f * d, 12.6f * d); lineTo(10.9f * d, 12.6f * d)
+                lineTo(9.7f * d, 16.5f * d); lineTo(13.4f * d, 11.4f * d); lineTo(11.1f * d, 11.4f * d); close()
             }
-            canvas.drawPath(bolt, Paint(Paint.ANTI_ALIAS_FLAG).apply {   // a white rim, off the outline and the level
-                style = Paint.Style.STROKE; strokeWidth = stroke; color = 0xFFFFFFFF.toInt()
+            // white with a green edge: it shows on the green level and on the empty part alike
+            canvas.drawPath(bolt, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = stroke; strokeJoin = Paint.Join.ROUND; color = GREEN
             })
-            canvas.drawPath(bolt, fill)
+            canvas.drawPath(bolt, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0xFFFFFFFF.toInt() })
         }
         canvas.restore()
     }

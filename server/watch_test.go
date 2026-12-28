@@ -365,3 +365,38 @@ func TestRestMV(t *testing.T) {
 		}
 	}
 }
+
+// a served feeding whose return never saw the magnet (home_err 9999; 2026-12-28 22:01, the top part loose): the
+// state "mechanical" with Feed now still offered, one push per such serving, no alarm; the next clean serving ends it
+func TestMechanicalNotice(t *testing.T) {
+	s := testServer(t)
+	withPhones(t)
+	checkIn(t, s, setupForm)
+	pushes()
+	now := time.Now().Unix()
+	serve := func(at int64, homeErr string) Device {
+		f := feedForm("ok", at)
+		f.Set("home_err", homeErr)
+		f.Set("tries", "6")
+		if code, _ := postFeed(t, s, f); code != http.StatusOK {
+			t.Fatalf("report: %d", code)
+		}
+		return getDevice(t, s)
+	}
+	d := serve(now-20, "-48")
+	if d.State != "ok" || d.Mechanical || len(pushes()) != 0 {
+		t.Errorf("a clean return: state %s, mechanical %v", d.State, d.Mechanical)
+	}
+	d = serve(now-10, "9999")
+	if d.State != "mechanical" || !d.Mechanical || d.Alarm.Open || !slices.Contains(d.Actions, "feed") {
+		t.Errorf("the magnet not seen: state %s, mechanical %v, alarm %v, actions %v", d.State, d.Mechanical, d.Alarm.Open, d.Actions)
+	}
+	at := strconv.FormatInt(now-10, 10)
+	if p := pushes(); !slices.Equal(p, []string{"tokA mechanical " + TestID + "  " + at, "tokB mechanical " + TestID + "  " + at}) {
+		t.Errorf("pushed %v", p)
+	}
+	d = serve(now, "17")
+	if d.State != "ok" || d.Mechanical || len(pushes()) != 0 {
+		t.Errorf("clean again: state %s, mechanical %v", d.State, d.Mechanical)
+	}
+}

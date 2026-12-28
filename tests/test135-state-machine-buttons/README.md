@@ -6,7 +6,7 @@ states on the real feeder are run by tools/test-runner/e2e.py (tests/test130, 13
 DESIGN.md 9.4 (user, 2026-11-27: "drive UI buttons from server", "base on device state machine", "feed now should be
 disabled if feeder self-shutdown and not presence", "if feeding already in progress, should disable as well",
 "implement test cases for that and design"). The server gives every feeder one state (`empty`, `stuck`, `short`,
-`offline`, `battery_low`, `ok`, `new`: server/main.go `deviceState()`) and the actions offered in it (`feed`, `dismiss`, `setup`); the app shows the
+`offline`, `battery_low`, `mechanical` (2026-12-28, covered by the server test TestMechanicalNotice only, not by this test), `ok`, `new`: server/main.go `deviceState()`) and the actions offered in it (`feed`, `dismiss`, `setup`); the app shows the
 card, enables its buttons and keeps its notifications from these alone.
 
 ## Setup

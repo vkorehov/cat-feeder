@@ -101,8 +101,8 @@ builds `https://chaplin-feeder.duckdns.org` (below).
 
 Push messages (FCM data, server/README.md): `feed_failed` `{id, reason, at}` (reason `stall`, `home`, `empty`,
 `nofood`, `short`, `reset`, `stuck_battery`, `noreport`) -> the alarm (an `ok` feeding shows in the status line and the
-history as fed, with its size: small / big from `servings`); `offline` / `online` `{id, since}` and `battery_low`
-`{id, mv}` -> a notice.
+history as fed, with its size: small / big from `servings`); `offline` / `online` `{id, since}`, `battery_low`
+`{id, mv}` and `mechanical` `{id, at}` (served, the return never saw the home magnet) -> a notice.
 
 `{phone}` is the Android ID; a debug build takes `settings put global feeder_phone_id <16 hex>` instead (a bench phone
 acting as a phone with no boards). Debug builds only: `settings put global feeder_fast_timing 1` runs the periods 3x

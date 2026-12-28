@@ -199,6 +199,13 @@
     <string name="setup_again">Set up again</string>
     <string name="icon_problem">needs attention</string>
     <string name="battery_channel">Feeder battery</string>
+    <!-- a served feeding whose return never saw the home magnet (server state mechanical, push mechanical) -->
+    <string name="mechanical_title">Drive slipping — %1$s</string>
+    <string name="mechanical_text">The last feeding was served, but the disc did not find its home position on the way back: the drive slips or something blocks it.</string>
+    <string name="mechanical_steps">1. Check that the top part and the gears sit tight.\n2. Check that nothing is jammed between the discs.\nThe feeder finds its home position again before the next feeding; this goes away after a feeding that runs clean.</string>
+    <string name="mechanical_channel">Feeder mechanics</string>
+    <string name="mechanical_note_title">Feeder %1$s: drive slipping</string>
+    <string name="mechanical_note_text">The feeding was served, but the disc did not find its home position. Check that the top part and the gears sit tight.</string>
     <string name="battery_note_title">Feeder %1$s: battery low</string>
     <string name="battery_note_text">%1$d %% left. Plug in a USB-C charger: it switches itself off when the battery is empty.</string>
     <string name="battery_note_text_unknown">Plug in a USB-C charger: it switches itself off when the battery is empty.</string>
